@@ -1,0 +1,61 @@
+# Octave Web
+
+A single-page app: React, React Aria Components, Vite and TypeScript. So far it is an empty shell with its security and speed checks.
+
+## Commands
+
+You need Node 24, the pnpm version `package.json` pins (`corepack enable` provides it), installed Google Chrome, and Playwright's Firefox (`pnpm exec playwright install firefox`; set `PLAYWRIGHT_SKIP_BROWSER_GC=1` to keep other projects' browsers).
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | install what the lockfile pins |
+| `pnpm dev` | development server; the policy is **not** applied |
+| `pnpm check` | type check, lint, release build |
+| `pnpm e2e` | the app and the policy in Chrome and Firefox |
+| `pnpm budgets` | first-load size; lab Core Web Vitals in Chrome |
+| `pnpm build && pnpm preview` | the release build under the policy |
+
+`pnpm e2e` and `pnpm budgets` serve on ports 4173–4175 of this machine.
+
+## The build
+
+- `dist/` uses relative asset addresses, so one build serves `/` or a prefix; file names are hashed. There is no service worker.
+- Relative addresses resolve only from the app's own folder. Before adding a route with its own path, choose hash routes or a server-set base address (the policy now forbids `<base>`).
+- The tests' probe page is built apart, into `dist-probe/`; a release holds no debug page.
+- `pnpm budgets` does not measure Interaction to Next Paint: the shell has no control.
+
+## Security rules
+
+- `security-policy.ts` is the Content-Security-Policy. Whatever serves a release must send it as a header; `pnpm preview` does.
+- Lint (`eslint.boundary.js`) forbids network calls, workers, storage and HTML injection in app code, and `eslint-disable` comments are ignored. It catches mistakes; the policy is what the browser enforces.
+- The one network client is not written yet. It brings the only exception to the network rule, with same origin and `redirect: "error"`.
+
+## What the policy meets, tried 2026-11-28
+
+Installed Chrome 157 and Playwright 1.65.1's Firefox.
+
+- **React Aria 1.22.1:** a select with a popover works. Its press handling injects one stylesheet, allowed by hash. Its source injects a second one on iOS to lock scrolling, which is not allowed here (untried). Its announcer clears itself with `innerHTML = ""`; Trusted Types refuses that assignment (tried on its own), and the source shows the spin button calling it (not tried in a component).
+- **hls.js 1.7.4**, one generated two-segment clip, tried once by hand: Chrome refuses playback without `media-src blob:`, which arrives with the player. The module build starts no `blob:` worker. Without `workerPath` it converts on the main thread. With `workerPath`, Trusted Types refuses the worker and it falls back to the main thread. Keeping a worker needs `worker-src 'self'` and a Trusted Types policy; the player milestone decides.
+
+## Dependency record, checked 2026-11-28
+
+Versions, dates and licences are from the npm registry; repository state is from the GitHub API (none archived).
+
+| Dependency | Version (published) | Repository last pushed | Licence |
+|---|---|---|---|
+| react, react-dom | 19.3.1 (2026-10-14) | 2026-11-26 | MIT |
+| react-aria-components | 1.22.1 (2026-10-09) | 2026-11-27 | Apache-2.0 |
+| vite | 8.4.0 (2026-11-26) | 2026-11-27 | MIT |
+| @vitejs/plugin-react | 6.3.0 (2026-11-09) | 2026-11-27 | MIT |
+| typescript | 6.0.3 (2026-04-16) | 2026-11-28 | Apache-2.0 |
+| eslint; @eslint/js | 10.16.0 (2026-11-27); 10.0.1 (2026-02-06) | 2026-11-28 | MIT |
+| typescript-eslint | 8.74.0 (2026-11-23) | 2026-11-27 | MIT |
+| @playwright/test, tests only | 1.65.1 (2026-11-13) | 2026-11-27 | Apache-2.0 |
+| @axe-core/playwright, tests only | 4.14.1 (2026-11-24) | 2026-11-24 | MPL-2.0 |
+| @types/react; @types/react-dom; @types/node | 19.3.3 (2026-11-25); 19.3.0 (2026-09-09); 24.19.4 (2026-11-25) | 2026-11-28 | MIT |
+| pnpm | 12.23.0 (2026-11-22) | 2026-11-28 | MIT |
+| `actions/setup-node`, CI only | v7.1.0 (2026-10-08) | 2026-11-19 | MIT |
+
+- TypeScript stays on 6.0: typescript-eslint 8.74.0 requires `typescript <6.1.0`.
+- Of these, only react, react-dom and react-aria-components can ship; the shell imports the first two. Licences of the packages they depend on have not been checked.
+- Not added: react-router (no route), hls.js (the player adds it), Vitest and Testing Library (nothing to unit test).

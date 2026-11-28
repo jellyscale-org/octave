@@ -1,0 +1,6 @@
+/* System colours, stated so contrast can be checked, until the design tokens arrive. */
+:root {
+  color-scheme: light dark;
+  background: Canvas;
+  color: CanvasText;
+}

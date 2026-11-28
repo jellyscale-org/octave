@@ -1,0 +1,25 @@
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+import tseslint from "typescript-eslint";
+import { boundaryRules } from "./eslint.boundary.js";
+
+export default defineConfig(
+  globalIgnores(["dist", "dist-probe", "test-results", "playwright-report"]),
+  // No eslint-disable comments: an exception to a rule is made here, where review sees it.
+  { linterOptions: { noInlineConfig: true } },
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  {
+    rules: {
+      "no-nested-ternary": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+    },
+  },
+  // Everything that can ship. Tests and check scripts attack and fetch on purpose.
+  {
+    ignores: ["e2e/**", "budgets/**"],
+    // The eval rules only see these names when ESLint knows they are globals.
+    languageOptions: { globals: { window: "readonly", setTimeout: "readonly", setInterval: "readonly" } },
+    rules: boundaryRules,
+  },
+);
