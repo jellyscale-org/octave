@@ -1,0 +1,19 @@
+import { defineConfig, devices } from "@playwright/test";
+import { appAddress, prefixedAddress, probeAddress } from "./e2e/servers.ts";
+
+// The scripts build first; these only serve what was built, under the policy.
+const servers = [
+  { command: "pnpm preview --bypass-lock --port 4173", url: appAddress },
+  { command: "pnpm preview --bypass-lock --port 4174 --base /some/prefix/", url: prefixedAddress },
+  { command: "pnpm preview --bypass-lock --config e2e/probe/vite.config.ts --port 4175", url: probeAddress },
+];
+
+export default defineConfig({
+  testDir: "e2e",
+  forbidOnly: Boolean(process.env.CI),
+  webServer: servers.map((server) => ({ ...server, reuseExistingServer: false })),
+  projects: [
+    { name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  ],
+});

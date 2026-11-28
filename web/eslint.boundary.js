@@ -1,0 +1,80 @@
+// What app code may not touch. These catch mistakes, not a determined author:
+// a name built at run time gets past them, and the Content-Security-Policy is what the browser enforces.
+// The one network client gets its own narrow exception in eslint.config.js when it is written.
+
+const network = "Only the one client may use the network (same origin, redirect: 'error').";
+const storage = "Octave persists nothing from page scripts.";
+const markup = "No string becomes markup or code.";
+
+const banned = [
+  {
+    message: network,
+    globals: [
+      "fetch",
+      "fetchLater",
+      "XMLHttpRequest",
+      "WebSocket",
+      "WebTransport",
+      "EventSource",
+      "RTCPeerConnection",
+      "Worker",
+      "SharedWorker",
+    ],
+    // Reached only as a property.
+    properties: ["sendBeacon", "serviceWorker"],
+  },
+  {
+    message: storage,
+    globals: ["localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore"],
+    properties: ["cookie", "storage"],
+  },
+  {
+    message: markup,
+    globals: ["DOMParser"],
+    properties: [
+      "innerHTML",
+      "outerHTML",
+      "insertAdjacentHTML",
+      "setHTMLUnsafe",
+      "parseHTMLUnsafe",
+      "createContextualFragment",
+      "srcdoc",
+    ],
+  },
+];
+
+// `window.fetch`, `window["fetch"]` and `const { fetch } = window`.
+function propertySelectors(names) {
+  const pattern = `/^(${names.join("|")})$/`;
+  return [
+    `MemberExpression[computed=false] > Identifier.property[name=${pattern}]`,
+    `MemberExpression[computed=true] > Literal.property[value=${pattern}]`,
+    `ObjectPattern > Property > Identifier.key[name=${pattern}]`,
+    `ObjectPattern > Property > Literal.key[value=${pattern}]`,
+  ];
+}
+
+export const boundaryRules = {
+  "no-eval": "error",
+  "no-implied-eval": "error",
+  "no-new-func": "error",
+  "no-script-url": "error",
+  "no-restricted-globals": [
+    "error",
+    ...banned.flatMap(({ message, globals }) => globals.map((name) => ({ name, message }))),
+  ],
+  "no-restricted-properties": [
+    "error",
+    { object: "document", property: "write", message: markup },
+    { object: "document", property: "writeln", message: markup },
+  ],
+  "no-restricted-syntax": [
+    "error",
+    ...banned.flatMap(({ message, globals, properties }) =>
+      propertySelectors([...globals, ...properties]).map((selector) => ({ selector, message })),
+    ),
+    { selector: "JSXAttribute[name.name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
+    // The same props built as an object and spread in.
+    { selector: "Property > Identifier.key[name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
+  ],
+};

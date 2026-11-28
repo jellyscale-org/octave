@@ -33,6 +33,7 @@ xcuserdata/
 # Web (commit the lockfile)
 /dist/
 /web/dist/
+/web/dist-probe/
 /web/coverage/
 test-results/
 playwright-report/
