@@ -31,7 +31,7 @@ Run from `android/`:
 - `app-tv/scripts/check-release-apk.sh`: checks the release APK just built; `android-tv.yml` runs it
 - `app-tv/scripts/install.sh <serial> <apk>`: the only way to install; a physical device must be a TV and the APK signed, not with a debug key, and not debuggable
 
-Never run Gradle's `installDebug` or `connected*AndroidTest` while any device that is not an emulator is attached: they install on every attached device, past the guard.
+Never run Gradle's `installDebug` or `connected*AndroidTest` while any device that is not an emulator is attached: they install on every attached device, past the guard. Every connected Gradle command must start with `ANDROID_SERIAL=emulator-NNNN`, using your own emulator's serial, so it cannot target another device. Never run a connected task without it.
 
 The release APK is unsigned. Keep the signing key outside every checkout and sign a copy with the SDK's `apksigner`.
 
@@ -41,20 +41,20 @@ The release APK is unsigned. Keep the signing key outside every checkout and sig
 
 ## Tests
 
-The app is still a static screen. The focus gate and the benchmarks run against a harness with synthetic rows (`app-tv/src/harness/`), which is in the debug, `nonMinifiedRelease` and `benchmarkRelease` builds and never in release.
+The app is still a static screen. This is a spike on a synthetic harness with synthetic rows (`app-tv/src/harness/`), which is in the debug, `nonMinifiedRelease` and `benchmarkRelease` builds and never in release. The real app's focus gate is **NOT met**: nothing here proves real Home focus works. When the real Home exists, the focus test must move onto it.
 
 ### Focus gate
 
-`app-tv/scripts/focus-gate.sh <emulator serial>`: three runs of 500 D-pad presses, about 6 minutes, on an Android TV emulator of API 34 or later. It fails on wrong, lost or clipped focus. `-e class dev.octave.tv.FocusTest#firstRun` after the serial runs one.
+`app-tv/scripts/focus-gate.sh <emulator serial>`: three runs of at least 500 individually checked single D-pad taps, about 25 minutes, on an Android TV emulator of API 34 or later. Held keys and bursts are extra on top, not counted. It fails on wrong, lost, clipped or invisible focus, including a focus ring that is not visible in a screenshot; an immediate check after each single key fails if focus disappears outside a screen change. The script refuses any serial that is not `emulator-NNNN` and any device that does not report itself as an emulator. A run without extra arguments reports exactly `OK (3 tests)`; a filtered run is **not the gate**. `-e class dev.octave.tv.FocusTest#firstRun` after the serial runs one.
 
 The expected focus comes from `HomeOracle`, which shares nothing with the screens: change it when the intended behaviour changes, never to match what the app does.
 
 ### Baseline Profile and benchmarks
 
-The code is in `app-tv/baselineprofile/`. With only the intended device attached (these tasks install on every attached device):
+The code is in `app-tv/baselineprofile/`. With only your own emulator attached (these tasks install on every attached device):
 
-- `./gradlew :app-tv:generateReleaseBaselineProfile`: writes `app-tv/src/release/generated/baselineProfiles/`. None is committed yet.
-- `./gradlew :app-tv:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`: cold start and frame times.
+- `ANDROID_SERIAL=emulator-NNNN ./gradlew :app-tv:generateReleaseBaselineProfile`: writes `app-tv/src/release/generated/baselineProfiles/`. None is committed yet.
+- `ANDROID_SERIAL=emulator-NNNN ./gradlew :app-tv:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`: cold start and frame times.
 
 An emulator needs `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`, and its numbers prove nothing about a device.
 
