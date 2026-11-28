@@ -9,12 +9,12 @@ Platform: shared.
 ## Done when
 
 - `./gradlew check assembleDebug assembleRelease` passes locally and in `.github/workflows/android.yml`.
-- The app shows its name, focusable with the D-pad. It has no network code or permission.
+- The app shows its name on a static screen. It has no network code or permission.
 
 ## Ownership
 
-- Shared: `android/` build files, `gradle/`, every library module.
-- Android TV: `android/app-tv/`, including its build file and `.github/workflows/android.yml`. A new dependency or shared version is asked of the web session.
+- Shared (web session): `android/` build files, `gradle/`, every library module, and `.github/workflows/android.yml`, which builds the whole Android build.
+- Android TV: `android/app-tv/` only, including its build file. It asks the web session for a new dependency or shared version, and adds checks of its own in its own workflow file if it needs them.
 
 ## Choices
 
@@ -41,6 +41,7 @@ Checksums for every resolved artifact are in `android/gradle/verification-metada
 
 ## Open
 
+- Data-extraction rules and an explicit no-cleartext setting must land before the first network or credential code.
 - An app Baseline Profile needs a device; only the libraries' profiles are packaged.
 - Nothing has run on an emulator or device.
 - The launcher banner and screen are placeholders until designed.

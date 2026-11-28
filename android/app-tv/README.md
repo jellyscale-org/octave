@@ -5,6 +5,8 @@
 - JDK 17
 - Android SDK platform `android-37.1` and build tools 36.0.0, found through `ANDROID_HOME`
 
+`android.yml` builds the whole Android build and is shared (web session). Checks only this app needs go in a workflow file of its own.
+
 ## Commands
 
 Run from `android/`:
@@ -19,6 +21,8 @@ After a dependency change, refresh the checksums, review the diff, and commit it
 ./gradlew --write-verification-metadata sha256 clean check assembleDebug assembleRelease
 ```
 
+The checksums cover Linux's `aapt2` only: a macOS or Windows build needs its own added. Dependabot's Gradle pull requests may need the checksums refreshed by hand (unverified).
+
 ## Tests
 
-There are none: the app has no behaviour of its own yet. The change that adds the first behaviour adds its test and the test dependencies.
+None yet: the app is a static screen.
