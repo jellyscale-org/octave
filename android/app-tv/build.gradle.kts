@@ -41,6 +41,16 @@ android {
     packaging { resources { excludes += "DebugProbesKt.bin" } }
 }
 
+// The focus harness: in debug for the focus test, and in the two build types the benchmark module measures.
+// Never in release.
+val harnessBuildTypes = setOf("debug", "nonMinifiedRelease", "benchmarkRelease")
+
+androidComponents.onVariants { variant ->
+    if (variant.buildType !in harnessBuildTypes) return@onVariants
+    variant.sources.kotlin?.addStaticSourceDirectory("src/harness/kotlin")
+    variant.sources.manifests.addStaticManifestFile("src/harness/AndroidManifest.xml")
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
