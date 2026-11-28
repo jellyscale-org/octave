@@ -35,7 +35,7 @@
 
 **Validation:** there is no Mac on the development machine, so CI is the evidence: `gh pr checks <number>` shows every `apple-tv-…` job green. From the first test, the job also runs `xcodebuild test` on the "Apple TV 4K (3rd generation) (at 1080p)" simulator. Every pull request is reviewed in a fresh context (`change-review`, Sonnet 5.5) and shipped with `ship`. UI work, the placeholder included, loads `frontend-design`, then `impeccable`.
 
-**Models** ([AGENTS.md](../../AGENTS.md)): Opus 5.5 for sign-in, playback and the player; free models only for grunt work and simple implementation, never security code, with Sonnet 5.5 fixing what they fail.
+**Models** ([AGENTS.md](../../AGENTS.md)): Opus 5.5 for sign-in, playback and player code, and at high effort for critical decision points; Sonnet 5.5 or Opus 5.5 for other security code; the free Hy4 Flash and Beam models may write other app code, and do tests and other work that writes no app code wherever possible, with Sonnet 5.5 fixing what they fail.
 
 ### Groundwork
 
