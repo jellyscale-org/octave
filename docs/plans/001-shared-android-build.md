@@ -66,7 +66,7 @@ Dates are Google Maven's or Maven Central's `Last-Modified` for the POM; licence
 |---|---|---|---|---|
 | `com.google.zxing:core` | 3.5.4 (2025-11-11) | Maven Central | maintenance mode: changes driven by contributed patches only; no active development or roadmap | Apache-2.0 |
 
-- Compared with `io.nayuki:qrcodegen` 1.8.0 (MIT, last published 2022-04-17): chosen because ZXing is the reference implementation, published recently, and Apache-2.0 fits GPL-3.0-or-later; Nayuki is smaller but effectively unmaintained in releases. Maintenance mode is acceptable for stable QR encoding.
+- Compared with `io.nayuki:qrcodegen` 1.8.0 (MIT, last published 2022-04-17): chosen because ZXing is widely used, was published recently, and Apache-2.0 fits GPL-3.0-or-later; Nayuki is smaller but effectively unmaintained in releases. Maintenance mode is acceptable for stable QR encoding.
 - Checksums recorded via a temporary resolution (no consumer yet); the TV session will use `libs.zxing.core` when it draws the sign-in QR code.
 
 Checksums for every resolved artifact are in `android/gradle/verification-metadata.xml`, recorded on first download; signatures are not verified.
