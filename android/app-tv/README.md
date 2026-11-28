@@ -24,6 +24,15 @@ After a dependency change, refresh the checksums, review the diff, and commit it
 
 The checksums cover Linux's `aapt2` only: a macOS or Windows build needs its own added. Dependabot's Gradle pull requests may need the checksums refreshed by hand (unverified).
 
+## Release checks and installing
+
+Run from `android/`:
+
+- `app-tv/scripts/check-release-apk.sh`: checks the release APK just built; `android-tv.yml` runs it
+- `app-tv/scripts/install.sh <serial> <apk>`: the only way to install; a physical device must be a TV and the APK signed, not with a debug key, and not debuggable
+
+The release APK is unsigned. Keep the signing key outside every checkout and sign a copy with the SDK's `apksigner`.
+
 ## Tests
 
 None yet: the app is a static screen.

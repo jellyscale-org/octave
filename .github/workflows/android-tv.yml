@@ -1,0 +1,36 @@
+name: android-tv
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "shared/**", ".github/workflows/android-tv.yml"]
+  pull_request:
+    paths: ["android/**", "shared/**", ".github/workflows/android-tv.yml"]
+
+concurrency:
+  group: android-tv-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  android-tv-release-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install the compile SDK and build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"'
+      - run: ./gradlew :app-tv:assembleRelease
+      - run: app-tv/scripts/check-release-apk.sh
