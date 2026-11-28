@@ -118,6 +118,18 @@ Landing order (#410):
 **6. Session, first half** (`android/session/`). Server address and identity rules, plain HTTP only to this device or the home network after a warning, protected credential store, the one client, the media client without the credential, public pictures through it. First the manifest settings plan 001 requires (data extraction, cleartext), agreed with the TV session, and the `targetSdk` revisit. Address vectors into `shared/`. No sign-in calls yet.
 Check: `./gradlew :session:check` runs the shared address cases and redirect, 3xx and status 0 tests.
 
+Landing order (#411):
+
+- 6a: address and plain-HTTP rules (`shared/cases/`), and the client that holds no credential, for media and public pictures. No new dependency: OkHttp, MockWebServer, JUnit and Robolectric as recorded for the Player.
+- 6b: the protected credential store.
+- With 11, once the contract is published: the signed-in client, server identity, refusals.
+
+The app that takes `:session` must set `cleartextTrafficPermitted="true"` in its network security config, because Android cannot express the home network's ranges; the library holds plain HTTP to this device and the home network. Its data-extraction rules stay. The library declares `INTERNET`. The app shows the warning before it uses an address that needs one.
+
+`targetSdk` stays 36, revisited 2026-11-28: [targeting 37 blocks the home network](https://developer.android.com/privacy-and-security/local-network-permission) until the viewer grants `ACCESS_LOCAL_NETWORK`. Raising it needs that request in each app first.
+
+Unproven: address classification and the cleartext setting on a device.
+
 **7. Web player on local films.** `<video>`, with hls.js loaded only when needed; seek, audio switch, WebVTT, stall watchdog, keyboard controls, "Unknown" facts. A link guard (shared vectors) refuses any address outside the media link, so a link is never logged, stored or put in the address bar. Fixtures are made by script.
 Check: `pnpm e2e` plays, seeks and switches tracks in Chrome and Firefox; a hostile playlist is refused.
 Note: the link guard must also stop `window.open` and location navigation, which the Content-Security-Policy does not.
