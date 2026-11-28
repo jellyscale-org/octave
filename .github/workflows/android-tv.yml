@@ -32,8 +32,8 @@ jobs:
           java-version: "21"
       - name: Install the compile SDK and build tools
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"'
-      # The format lab is compiled only: packaging it takes a signing key.
-      - run: ./gradlew :app-tv:check :app-tv:baselineprofile:check :app-tv:verifyRoborazziDebug :app-tv:assembleDebug :app-tv:assembleRelease :app-tv:compileLabKotlin
+      # The format lab is built too, unsigned, so that it does not rot.
+      - run: ./gradlew :app-tv:check :app-tv:baselineprofile:check :app-tv:verifyRoborazziDebug :app-tv:assembleDebug :app-tv:assembleRelease :app-tv:assembleLab
       - run: app-tv/scripts/check-release-apk.sh
       # Compiles the focus gate and the benchmarks; they run on an emulator by hand.
       - run: ./gradlew :app-tv:assembleDebugAndroidTest :app-tv:baselineprofile:assembleBenchmarkRelease

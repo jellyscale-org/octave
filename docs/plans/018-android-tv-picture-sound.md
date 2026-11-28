@@ -10,7 +10,7 @@
 | A test screen that plays a local file and shows what the player reports | Built: the [format lab](../../android/app-tv/README.md#format-lab), a signed, non-debuggable build that is never part of a release. Not yet run on an emulator or a TV |
 | Decoder, video format, picture size, Dolby Vision profile and audio output in the app (#410) | Not reported by the player, so the lab shows "Unknown". Needed before any test that names them can pass |
 | Frame-rate switching (test 11) | New work in #410. Whether Media3 alone changes the Shield's refresh rate is unverified |
-| Signing key, kept outside every copy of the code | You have one; no build signed with it has run |
+| Signing key, kept outside every copy of the code | You pointed to an existing release key (recorded on octave#407); unverified by this build |
 | **Your word for that run** | Asked before every run; see below |
 | Network or USB debugging on the Shield | A setting change, and yours to make: no agent turns it on. Turn it off afterwards if you wish |
 

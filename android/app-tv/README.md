@@ -19,7 +19,7 @@ Run from `android/`:
 After a dependency change, refresh the checksums, review the diff, and commit it:
 
 ```sh
-./gradlew --write-verification-metadata sha256 clean check verifyRoborazziDebug assembleDebug assembleRelease compileLabKotlin assembleDebugAndroidTest assembleNonMinifiedRelease assembleBenchmarkRelease
+./gradlew --write-verification-metadata sha256 clean check verifyRoborazziDebug assembleDebug assembleRelease assembleLab assembleDebugAndroidTest assembleNonMinifiedRelease assembleBenchmarkRelease
 ```
 
 The checksums cover Linux's `aapt2` only: a macOS or Windows build needs its own added. Dependabot's Gradle pull requests may need the checksums refreshed by hand (unverified).
@@ -39,10 +39,12 @@ The release APK is unsigned. Keep the signing key outside every checkout and sig
 
 A developer tool for [the picture and sound tests](../../docs/plans/018-android-tv-picture-sound.md): the `lab` build type (`src/lab/`), installed beside the app as `cloud.jellyscale.octave.dogfood.lab`. It is not debuggable, asks for no `INTERNET` permission and is never part of release.
 
-Set `OCTAVE_SIGNING_PROPERTIES` to the absolute path of a Java properties file outside every checkout that holds `storeFile` (absolute, or relative to the file), `storePassword`, `keyAlias` and `keyPassword`. Then, from `android/`:
+To sign it, set `OCTAVE_SIGNING_PROPERTIES` to the absolute path of a Java properties file outside every checkout that holds `storeFile` (absolute, or relative to the file), `storePassword`, `keyAlias` and `keyPassword`. Then, from `android/`:
 
-- `./gradlew --no-configuration-cache :app-tv:assembleLab`: signed APK in `app-tv/build/outputs/apk/lab/`. The flag keeps the passwords out of Gradle's cache in the checkout. A missing or incomplete key stops the build; a wrong password or alias fails with Gradle's own message, which names the key file, so do not post that log.
+- `./gradlew :app-tv:assembleLab`: APK in `app-tv/build/outputs/apk/lab/`. Without the variable it is unsigned (`app-tv-lab-unsigned.apk`), which no device installs; `install.sh` refuses it on a physical TV. With the variable set, an incomplete file, or one or a key inside a checkout, stops the lab's packaging. A wrong password or alias fails with Gradle's own message, which names the key file, so do not post that log.
 - `app-tv/scripts/install.sh <serial> app-tv/build/outputs/apk/lab/app-tv-lab.apk`
+
+The launcher shows it as "Octave lab", with a LAB banner.
 
 Open the lab once, so that it creates its `test-media` folder, then copy files to `/sdcard/Android/data/cloud.jellyscale.octave.dogfood.lab/files/test-media/` and return to it. Select plays a file, then pauses and resumes it; Left and Right seek 10 s; Up hides or shows the facts; Back returns to the list.
 
