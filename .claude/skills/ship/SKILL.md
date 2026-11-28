@@ -26,6 +26,7 @@ description: Open a pull request for a finished Octave branch, wait for CI, merg
 ## Wait for CI
 
 - Run `gh pr checks <number> --watch`, and wait for every check, required or not.
+- After every push or update-branch, a platform check whose paths changed but isn't listed counts as pending.
 - Never enable auto-merge: it waits only for required checks, not for a platform's own.
 - Hand failing output to `ci-triage`.
 - Fix failures in new commits on the branch.
@@ -40,7 +41,7 @@ description: Open a pull request for a finished Octave branch, wait for CI, merg
 ## Merge
 
 - Merge when CI is green and the review round left no critical, high, or medium finding open.
-- Merge with `gh pr merge <number> --rebase --delete-branch`, unless the owner says not to.
+- Merge with `gh pr merge <number> --rebase`, unless the owner says not to.
 - Never bypass or edit the `main` ruleset to merge.
 - Ask before merging a GitHub Actions update.
 
