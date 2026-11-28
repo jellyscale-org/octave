@@ -87,7 +87,7 @@ Next time Films opens, the last quick filter is kept: no presses.
 
 - Films and Shows in pages, sorted by name or by date added, with where each first letter starts; names compared as people read them, leading articles included.
 - Each title's poster, served without a sign-in at an address that changes when the picture does.
-- The viewer's place for the place line, and whether each title is played or part-way through, a show being played when every episode it holds is.
+- The viewer's place for the place line, and whether each title is played or part-way through, a show being played when every episode it holds, specials aside, is.
 - A mark for a new episode of a followed show, not a count. Without it, a show's caption gives its seasons (B12).
 - Filters by what matters to viewers, among them unwatched, language, genre, 4K and HDR, audio description and subtitles for the deaf or hard of hearing; and saved filters as collections that keep themselves up to date.
 

@@ -11,11 +11,11 @@ On the TV, from Settings' opening focus on the first group. Every count includes
 | Turn "Play the next episode by itself" off | 3 | Down, Right, Select |
 | Change the subtitle language to French | 6 | Right, Down twice, Select, Down, Select |
 | Open the device's caption settings | 6 | Right, Down four times, Select |
-| Sign out | 5, with the confirmation | Down twice, Right, Select, Select |
+| Sign out | 6, with the confirmation | Down twice, Right, Down, Select, Select |
 
 Reaching Settings from Home takes 6: Up, Right four times to the account button (past Films, Shows and Search), Select. On a TV with two or more people the account button opens Who's watching? first, so it takes 8 ([screen 09](09-whos-watching.md)).
 
-Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): switching Picked for today off takes 6 (Down twice, Right to Home's rows, Select, then Down, Select in the editor, which opens on Recently added), and Sign out takes 6. Once Your devices joins the Account group (B10), Sign out takes one more.
+Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): switching Picked for today off takes 6 (Down twice, Right to Home's rows, Select, then Down, Select in the editor, which opens on Recently added), and Sign out takes 7. Once Your devices joins the Account group (B10), Sign out takes one more.
 
 ## Layout
 
