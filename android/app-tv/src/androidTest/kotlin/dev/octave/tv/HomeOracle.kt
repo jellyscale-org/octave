@@ -17,6 +17,29 @@ internal class HomeOracle {
     val inBar get() = area == Area.BAR
     val inDetails get() = area == Area.DETAILS
 
+    // Keys that change what a viewer expects to have focus, so checked taps mostly move focus.
+    val movingKeys: List<Int>
+        get() = when (area) {
+            Area.BAR -> buildList {
+                if (tab > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
+                if (tab < TABS - 1) add(KeyEvent.KEYCODE_DPAD_RIGHT)
+                add(KeyEvent.KEYCODE_DPAD_DOWN)
+            }
+            Area.ROWS -> buildList {
+                if (columns[row] > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
+                if (columns[row] < ROW_LENGTHS[row] - 1) add(KeyEvent.KEYCODE_DPAD_RIGHT)
+                if (row < ROW_LENGTHS.lastIndex) add(KeyEvent.KEYCODE_DPAD_DOWN)
+                add(KeyEvent.KEYCODE_DPAD_UP)
+                add(KeyEvent.KEYCODE_BACK)
+                add(KeyEvent.KEYCODE_DPAD_CENTER)
+            }
+            Area.DETAILS -> buildList {
+                if (button > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
+                if (button < BUTTONS - 1) add(KeyEvent.KEYCODE_DPAD_RIGHT)
+                add(KeyEvent.KEYCODE_BACK)
+            }
+        }
+
     val expected: String
         get() = when (area) {
             Area.BAR -> "tab $tab"

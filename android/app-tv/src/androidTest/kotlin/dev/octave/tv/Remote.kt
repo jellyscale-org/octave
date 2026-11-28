@@ -38,12 +38,12 @@ internal class Remote(private val automation: UiAutomation) {
     // Focus once it has stopped changing and moving for quietMillis. It never waits for the expected answer.
     fun settledFocus(quietMillis: Long): Focused? {
         val deadline = SystemClock.uptimeMillis() + 15_000
-        var last = focused()
+        var last = focusNow()
         var since = SystemClock.uptimeMillis()
         while (SystemClock.uptimeMillis() - since < quietMillis) {
             check(SystemClock.uptimeMillis() < deadline) { "focus never settled, last $last" }
             SystemClock.sleep(50)
-            val next = focused()
+            val next = focusNow()
             if (next == last) continue
             last = next
             since = SystemClock.uptimeMillis()
@@ -51,7 +51,8 @@ internal class Remote(private val automation: UiAutomation) {
         return last
     }
 
-    private fun focused(): Focused? {
+    // Focus as it is right after a key, before any wait for a transition.
+    fun focusNow(): Focused? {
         automation.clearCache()
         val node = automation.rootInActiveWindow?.deepestFocused() ?: return null
         val bounds = Rect().also(node::getBoundsInScreen)

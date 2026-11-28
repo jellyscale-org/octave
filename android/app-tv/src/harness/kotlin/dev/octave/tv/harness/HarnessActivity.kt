@@ -39,7 +39,10 @@ private fun Harness() {
         entryProvider = { key ->
             when (key) {
                 is Details -> NavEntry(key) { DetailsScreen(key.card) }
-                else -> NavEntry(key) { HomeEntry(onOpen = { backStack.add(Details(it)) }) }
+                // A second Select during the cross-fade must not push another detail screen.
+                else -> NavEntry(key) {
+                    HomeEntry(onOpen = { card -> if (backStack.last() == Home) backStack.add(Details(card)) })
+                }
             }
         },
     )
