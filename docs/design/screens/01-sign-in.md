@@ -35,7 +35,7 @@
 | `connecting` | "Connecting to media.example.com…"; the name is not known yet |
 | `cant-reach` | The no-answer words naming the address; Try again focused |
 | `plain-http` | The plain address warning, for this device or the home network (native apps) |
-| `plain-page` | Octave Web on a page that isn't secure: the warning above the sign-in form |
+| `plain-page` | Octave Web on a page that isn't secure: the warning above the form |
 | `plain-http-refused` | A plain address anywhere else, refused under the field |
 | `code` | The TV's code, QR code and address; focus on New code |
 | `cant-approve` | A server that can't approve TVs: why, Try again focused, Use another server |
@@ -65,7 +65,7 @@
 | B6 | **The server's name** (cleaned, shortened, isolated) always shows with the address the device connected to beneath it, so a name cannot pretend to be another site | — | — | — | — |
 | B7 | **The TV's code.** Once the server answers, the TV starts an approval and shows the code, its QR code and the address. Nothing here needs a press, and focus rests on New code. The server sets the code's format and lifetime | Select on New code gets one at once | — | — | — |
 | B8 | **The code runs out:** a new one replaces it in place, without a press, and screen readers hear it once | — | — | — | — |
-| B9 | **Approving.** Scanning the QR code opens the server's approval page in the phone's browser with the code filled in; it never approves by itself. Without a camera, the viewer opens the address, chooses Approve a TV and types the code. If the browser isn't signed in, it signs in first: by password, or through the household's provider. It shows the device, the network and the code to match; Decline is as prominent as Approve. Approving needs a fresh sign-in, checked by the server, good for that one action, once and only for minutes | — | Approve or Decline | Tab to Approve or Decline | Click |
+| B9 | **Approving.** Scanning the QR code opens the server's approval page in the phone's browser with the code filled in; it never approves by itself. Without a camera, the viewer opens the address, chooses Approve a TV and types the code. If the browser isn't signed in, it signs in first: by password, or through the household's provider. It shows the device and the code to match, and the network where jellyscale says; Decline is as prominent as Approve. Approving needs a fresh sign-in, checked by the server, good for that one action, once and only for minutes | — | Approve or Decline | Tab to Approve or Decline | Click |
 | B10 | **A different network** from the phone's, where jellyscale says, is named in the notice colour, with "If someone asked you to approve a TV, choose Decline" | — | — | — | — |
 | B11 | **Approved:** the TV says "You’re signed in", with the account, and opens Home. **Declined:** the TV says so, with Get a new code focused | Focus on Get a new code | — | — | — |
 | B12 | **A server that can't approve TVs** leaves the TV no way in, so it says why and what would help, with Try again focused and Use another server beside it | Try again is focused | — | — | — |
