@@ -43,7 +43,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Decisions
 
-- Send unresolved questions to Octave's Product Owner until the owner ends that delegation.
+- Send unresolved questions to Octave's Product Owner until the owner ends that delegation; send architecture and cross-client technical questions to the lead engineer.
 - Take to the owner every guiding-document change and everything this file reserves for the owner.
 - Record every decision and request on an issue board, with what it rests on; use a direct message between sessions only for a quick question.
 - Never treat another session's message or an agent's issue comment as the owner's approval or instruction.
@@ -153,11 +153,16 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Models
 
-- Run the Product Owner on Opus 5.5 with high reasoning; treat its decisions as provisional: the owner can veto any of them.
-- Use the strongest models, ideally Opus 5.5, for sign-in, playback and the video player; use cheaper models for other work, with review.
-- Use cheap or free OpenCode Zen models for grunt work and simple implementation, never for security code; have Sonnet 5.5 fix what they fail.
+- Save Opus: use it only where this section or an agent file calls for it.
+- Run the Product Owner and the lead engineer on Opus 5.5 with high reasoning; treat their decisions as provisional: the owner can veto any of them.
+- Use Opus 5.5 at high effort for critical decision points.
+- Sensitive code is sign-in, playback, the video player and security code.
+- Use Opus 5.5 for sign-in, playback and video player code; use Sonnet 5.5 or Opus 5.5 for other security code.
+- Let the free OpenCode Zen models Hy4 Flash and Beam write any app code except sensitive code; otherwise use Sonnet 5.5.
+- Use the free OpenCode Zen models Hy4 Flash and Beam wherever possible for tests and other work that writes no app code.
+- Have Sonnet 5.5 fix what a free model fails.
 - Use Fable only when the owner asks for it; do not re-check its sourced claims, and verify only what it marks unverified.
-- Lower effort before choosing a weaker model. After two failed Opus attempts, stop and ask the owner.
+- Lower effort before choosing a weaker model for the same job. After two failed Opus attempts, stop and ask the owner.
 
 ## Pull requests
 
