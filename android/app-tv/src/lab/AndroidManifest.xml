@@ -16,8 +16,10 @@
         <activity
             android:name="dev.octave.tv.MainActivity"
             tools:node="remove" />
+        <!-- A reconnecting remote or a display mode change must not restart the activity and drop playback. -->
         <activity
             android:name="dev.octave.tv.lab.LabActivity"
+            android:configChanges="colorMode|density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

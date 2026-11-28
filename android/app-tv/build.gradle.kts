@@ -81,14 +81,14 @@ dependencies {
 
 // The format lab (README): a developer tool with its own build type, source set and application id, never in release.
 
-/** The signing values, or a failure naming what is missing, never a value or a path. */
-fun readLabSigning(): Map<String, String> {
+/** Null when no key is named. A bad key fails, naming what is missing, never a value or a path. */
+fun readLabSigning(): Map<String, String>? {
     fun inCheckout(file: File) =
         generateSequence(file.canonicalFile.parentFile) { it.parentFile }.any { it.resolve(".git").exists() }
 
     val variable = "OCTAVE_SIGNING_PROPERTIES"
     val path = providers.environmentVariable(variable).orNull
-    require(!path.isNullOrEmpty()) { "$variable is not set" }
+    if (path.isNullOrEmpty()) return null
     val file = File(path)
     require(file.isAbsolute && file.isFile && file.canRead()) { "$variable is not the absolute path of a readable file" }
     require(!inCheckout(file)) { "$variable names a file inside a checkout" }
@@ -117,19 +117,26 @@ android {
             keyPassword = values.getValue("keyPassword")
         }
     }
-    // Not debuggable, so it installs on a physical TV.
     buildTypes.create("lab") {
+        // Only until finalizeDsl below: the lab is not debuggable, so it installs on a physical TV.
+        isDebuggable = true
         applicationIdSuffix = ".lab"
         matchingFallbacks += "release"
         signingConfig = labKey
     }
 }
 
-// Compiling needs no key; packaging does, so no unsigned lab APK is written.
+// A named but bad key stops the lab's packaging only; with none named the APK is unsigned. The tasks that hold
+// the key keep the configuration cache, which lives in the checkout, from storing its passwords.
 val labSigningProblem = labSigning.exceptionOrNull()?.message
-tasks.matching { it.name == "packageLab" }.configureEach {
+tasks.matching { it.name == "packageLab" || it.name == "signLabBundle" }.configureEach {
+    notCompatibleWithConfigurationCache("the signing passwords must not be stored")
     val problem = labSigningProblem
-    doFirst { check(problem == null) { "No lab signing key: $problem" } }
+    doFirst { check(problem == null) { "Bad lab signing key: $problem" } }
 }
+
+// The baseline profile plugin derives build types and generate tasks from every build type that is not debuggable
+// when its own finalizeDsl runs. This one runs after it, so the plugin never takes the lab for one to measure.
+androidComponents.finalizeDsl { it.buildTypes.getByName("lab").isDebuggable = false }
 
 dependencies { "labImplementation"(project(":player")) }
