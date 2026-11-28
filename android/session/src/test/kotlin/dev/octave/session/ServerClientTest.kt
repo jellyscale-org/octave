@@ -150,6 +150,14 @@ class ServerClientTest {
         }
     }
 
+    @Test
+    fun leavesAPublicServerOverHttpsFreeToResolveOutsideHome() {
+        val outside = InetAddress.getByName("203.0.113.7")
+        val address = (ServerAddress.parse("https://media.example") as ParsedAddress.Ready).address
+
+        assertEquals(listOf(outside), serverClient(address) { listOf(outside) }.dns.lookup("media.example"))
+    }
+
     private fun MockWebServer.socketAddress() = java.net.InetSocketAddress(thisDevice, port)
 
     private fun url(host: String): HttpUrl = server.url("/picture").newBuilder().host(host).build()
