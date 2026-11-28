@@ -1,0 +1,21 @@
+[versions]
+# Shared by every Android module.
+compileSdk = "37"
+compileSdkMinor = "1"
+minSdk = "24"
+targetSdk = "36"
+
+agp = "9.3.3"
+kotlin = "2.4.21"
+composeBom = "2026.11.01"
+activity = "1.13.0"
+
+[libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
