@@ -12,6 +12,7 @@ Octave's one design language, Programme, for every client. The web session owns 
 | [platforms.md](platforms.md) | What the family shares, what each client decides, and how tokens reach code |
 | [title-menu.md](title-menu.md) | What can be done with a title, on every client |
 | [web/](web/README.md) | The web client's screens, keys and addresses |
+| [tv/](tv/README.md) | The Android TV design supplement |
 | [review-criteria.md](review-criteria.md) | What a design review checks |
 
 The screens: what each is for on every client, and its layout and input on the TV and phones.

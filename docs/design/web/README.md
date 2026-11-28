@@ -30,7 +30,10 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 
 ## Keyboard
 
-- **Focus** is a pink ring, shown for the keyboard only. No content button is focused when a page opens, and sticky parts never cover what has focus.
+- **Focus** is a pink ring, shown for the keyboard only. Sticky parts never cover what has focus.
+- **When Octave loads,** no content button is focused, and the first Tab reaches the skip links. The exception is sign-in, which opens with its field focused ([account.md](account.md#signing-in-and-approving-a-tv)).
+- **Moving to a page inside Octave** puts focus on the page's heading; on a title's or a show's page, Tab then reaches the primary action first. Going back restores the focused title.
+- **Page Up and Page Down** stay the browser's own.
 - **A set of titles** (a grid, a Home row, an episode list): Tab visits only the current title and its own targets (in Continue watching its picture, then its title; on an episode its link, then More), then leaves the set. Left and Right move by one title; Up and Down to the nearest in the next row; Home and End to the first and last. Enter does what a click does.
 - **The letter index** is one Tab stop, with arrows inside. Filters, links and season tabs follow ordinary Tab order.
 - **Menus and dialogs** take focus when they open and keep it; Escape closes them, with focus back on what opened them. [The title menu](../title-menu.md) also closes on Tab.

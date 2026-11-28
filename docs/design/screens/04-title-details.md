@@ -18,7 +18,7 @@ On the TV, from the page's opening focus on Resume. Every count includes the fin
 | Remove from Continue watching | 6 | Down four times to More, Select, Select |
 | Clear your place | 10 | Down four times to More, Select, Down twice, Select, then Down, Select to confirm |
 
-Until jellyscale serves trailers, Trailer doesn't appear and everything below it is one press closer: Start over 2, Subtitles and audio 3, Mark as watched 6, Remove from Continue watching 5, Clear your place 9. The whole picture is always in view.
+Until jellyscale serves trailers, Trailer doesn't appear and everything below it is one press closer: Start over 2, Subtitles and audio 3, Mark as watched 6, Remove from Continue watching 5, Clear your place 9. Where the server can't keep your place when marking, More has no Mark as watched on a film where you have one: Clear your place takes 9, or 8 until there are trailers. The whole picture is always in view.
 
 ## Layout
 
