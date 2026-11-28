@@ -35,6 +35,10 @@ Never run Gradle's `installDebug` or `connected*AndroidTest` while any device th
 
 The release APK is unsigned. Keep the signing key outside every checkout and sign a copy with the SDK's `apksigner`.
 
+## Test media
+
+`app-tv/scripts/generate-samples.sh [output-dir]` (from `android/`) builds the picture, sound and subtitle samples and checks them with `ffprobe`. It needs Python 3, and `ffmpeg` with libx264, libx265, libsvtav1 and the experimental `dca` encoder. The default output, `app-tv/build/test-media/` (about 500 MB), is ignored by git, and Gradle's `clean` removes it. Never commit media. [The picture and sound plan](../../docs/plans/018-android-tv-picture-sound.md) says what each file is for.
+
 ## Tests
 
 None yet: the app is a static screen.
