@@ -9,6 +9,39 @@ signing*.properties
 *.log
 node_modules/
 build/
+# Android and Gradle (commit the wrapper jar and verification metadata)
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+.idea/
+*.iml
+captures/
+*.apk
+*.aab
+*.hprof
+# Xcode and Swift (commit Package.resolved)
+DerivedData/
+xcuserdata/
+.build/
+*.xcarchive/
+*.xcresult/
+*.dSYM/
+*.dSYM.zip
+*.ipa
+# Web (commit the lockfile)
+dist/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+*.tsbuildinfo
+# Keys and signing
+keystore.properties
+*.p8
+*.cer
+*.certSigningRequest
+*.mobileprovision
 *.keystore
 *.jks
 *.p12

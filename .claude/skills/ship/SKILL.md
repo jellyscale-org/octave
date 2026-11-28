@@ -25,11 +25,11 @@ description: Open a pull request for a finished Octave branch, wait for CI, merg
 
 ## Wait for CI
 
-- Enable auto-merge with `gh pr merge <number> --auto --rebase --delete-branch`, unless the owner says not to.
-- Run `gh pr checks <number> --watch`.
+- Run `gh pr checks <number> --watch`, and wait for every check, required or not.
+- Never enable auto-merge: it waits only for required checks, not for a platform's own.
 - Hand failing output to `ci-triage`.
 - Fix failures in new commits on the branch.
-- Never merge with a red or pending required check, and never skip or disable a check to merge.
+- Never merge with a red or pending check, and never skip or disable a check to merge.
 
 ## Keep the branch current
 
@@ -40,12 +40,13 @@ description: Open a pull request for a finished Octave branch, wait for CI, merg
 ## Merge
 
 - Merge when CI is green and the review round left no critical, high, or medium finding open.
-- Merge with `gh pr merge <number> --rebase --delete-branch` when auto-merge is off.
+- Merge with `gh pr merge <number> --rebase --delete-branch`, unless the owner says not to.
 - Never bypass or edit the `main` ruleset to merge.
 - Ask before merging a GitHub Actions update.
 
 ## After the merge
 
-- Run `git switch main` and `git pull --ff-only`.
-- Delete the local branch.
+- Run `git fetch origin --prune`.
+- Never switch the branch of a checkout you do not own.
+- Remove your own worktree with `git worktree remove <path>`, then delete the local branch.
 - Report the PR link and merge commit to the owner.
