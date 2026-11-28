@@ -23,7 +23,7 @@ Every component shows only the states that apply to it, always the same way:
 ## Navigation
 
 ### Top bar
-- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings, or [Who's watching?](screens/09-whos-watching.md) on a TV with two or more people signed in.
+- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings, or [Who's watching?](screens/09-whos-watching.md) on a TV with two or more people.
 - **States:** a tab at rest, focused (pink block), current (primary text with a pink bar beneath); the account button at rest and focused.
 - **Tokens:** `sys.size.nav-height`, `sys.size.avatar`, `sys.size.target-min`, `sys.color.accent.mark`. The avatar is drawn at its own size inside a target of at least `sys.size.target-min`.
 - **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`; the wordmark keeps its size.

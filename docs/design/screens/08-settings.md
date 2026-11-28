@@ -13,7 +13,7 @@ On the TV, from Settings' opening focus on the first group. Every count includes
 | Open the device's caption settings | 6 | Right, Down four times, Select |
 | Sign out | 5, with the confirmation | Down twice, Right, Select, Select |
 
-Reaching Settings from Home takes 6: Up, Right four times to the account button (past Films, Shows and Search), Select. On a TV with two or more people signed in the account button opens Who's watching? first, so it takes 8 with tiles or 11 with a list ([screen 09](09-whos-watching.md)).
+Reaching Settings from Home takes 6: Up, Right four times to the account button (past Films, Shows and Search), Select. On a TV with two or more people the account button opens Who's watching? first, so it takes 8 with tiles or 11 with a list ([screen 09](09-whos-watching.md)).
 
 Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): switching Picked for today off takes 6 (Down twice, Right to Home's rows, Select, then Down, Select in the editor, which opens on Recently added), and Sign out takes 6. Once Your devices joins the Account group (B10), Sign out takes one more.
 
@@ -49,7 +49,7 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 
 | # | What happens | TV remote | Touch | Keyboard | Pointer |
 |---|---|---|---|---|---|
-| B1 | **Opening.** The account button at the right of the top bar opens Settings, focused on the first group, its settings showing. On a TV with two or more people signed in it opens Who's watching? ([screen 09](09-whos-watching.md)), which offers Settings | Select on the account button | Tap | Enter | Click |
+| B1 | **Opening.** The account button at the right of the top bar opens Settings, focused on the first group, its settings showing. On a TV with two or more people it opens Who's watching? ([screen 09](09-whos-watching.md)), which offers Settings | Select on the account button | Tap | Enter | Click |
 | B2 | **Moving.** Up and Down move between groups, and the right pane follows at once. Right moves into the group's settings; Left returns to the groups | D-pad | Tap a group | Arrow keys; Tab moves between the panes | Click |
 | B3 | **A switch acts in place** with Select, with no confirmation, and says On or Off in words | Select | Tap | Space or Enter | Click |
 | B4 | **A setting with choices** opens them in the right pane, the current one checked and focused. Select chooses and goes back; Back changes nothing | Select; Back | A page of choices | Enter; Escape | Click |
@@ -57,7 +57,7 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 | B6 | **Play the next episode by itself** is on by default, with its brakes written under it: the countdown one press stops, and Still watching? after three episodes in a row without a press (screen 07, B13 and B14) | — | — | — | — |
 | B7 | **Play trailers by themselves** is off by default. When on, a film's page plays its trailer once, without sound, in the picture's place, never with reduced motion or on a TV with large text, as `settings.previewsHelp` says (screen 04) | — | — | — | — |
 | B8 | **The Home group** holds "Home’s rows", which opens the editor (screen 05, B12 to B14); Back returns here | Select | Tap | Enter | Click |
-| B9 | **Sign out** asks first, with Sign out focused, because on a TV signing in again needs a phone or computer. Signing out forgets the credential and the recent searches on this device and returns to sign-in. On a TV with others signed in, only this person is signed out and Who's watching? opens (screen 09) | Select, Select | Tap, Tap | Enter, Enter | Click, Click |
+| B9 | **Sign out** asks first, with Sign out focused, because on a TV signing in again needs a phone or computer. Signing out forgets the credential and the recent searches on this device and returns to sign-in. On a TV with other people on it, only this person is signed out, and screen 09 (B7) says what opens next | Select, Select | Tap, Tap | Enter, Enter | Click, Click |
 | B10 | **Your devices** lists the devices signed in to this account, this one first, and can sign any other out. Until jellyscale lists them, the Account group has no device list | Select | Tap | Enter | Click |
 | B11 | **Use another server** returns to sign-in's address step and forgets nothing until a new sign-in succeeds (screen 01). On a TV with more than one person it says first that this then signs everyone out | Select | Tap | Enter | Click |
 | B12 | **Copy details for support** copies the version, the device and the last reason codes, for whoever runs the server. Never a token, a password or an address with a credential | Select | Tap | Enter | Click |
