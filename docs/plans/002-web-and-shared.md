@@ -124,7 +124,7 @@ Landing order (#411):
 - 6b: the protected credential store.
 - With 11, once the contract is published: the signed-in client, server identity, refusals.
 
-The app that takes `:session` must set `cleartextTrafficPermitted="true"` in its network security config, because Android cannot express the home network's ranges; the library holds plain HTTP to this device and the home network. Its data-extraction rules stay. The library declares `INTERNET`. The app shows the warning before it uses an address that needs one.
+The app that takes `:session` must set `cleartextTrafficPermitted="true"` in its network security config, because Android cannot express the home network's ranges; the library holds plain HTTP to this device and the home network. Its data-extraction rules stay. The library declares `INTERNET`. The app shows the warning before it uses an address that needs one. That app makes no request except through a client from `:session` (no other HTTP client, URL connection or WebView), and hands Player only such a client.
 
 `targetSdk` stays 36, revisited 2026-11-28: [targeting 37 blocks the home network](https://developer.android.com/privacy-and-security/local-network-permission) until the viewer grants `ACCESS_LOCAL_NETWORK`. Raising it needs that request in each app first.
 
