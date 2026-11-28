@@ -102,9 +102,9 @@ The groundwork adopts **no third-party code**. It pins only tools and CI steps; 
 ## Open questions for the owner
 
 1. Is "unable", as read above, what you meant by the fallback?
-2. Is there an Apple TV (which model), and a Mac you can use?
-3. Will there be an Apple Developer Program account, and where do signing keys live?
-4. May GPL code be published through Apple's stores (#401)? Only the copyright holder can say; settle it before any upload, TestFlight included.
+2. Is there a Mac you can use? There is no Apple TV for now (#401), so device stages wait.
+3. When there is an Apple Developer Program account (none for now, #401), where do signing keys live?
+4. May GPL code be published through Apple's stores (#401)? As copyright holder, only you can say; settle it before any upload, TestFlight included.
 5. Apple's player controls or Octave's (#401)? Not needed until C1.
 6. Only if you want Apple TV sooner: a `PRODUCT.md` proposal here, and a decision on jellyscale's side.
 
