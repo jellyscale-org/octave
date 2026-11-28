@@ -116,4 +116,4 @@ That CI builds and launches a hand-written Xcode project; how Apple's player han
 
 ## Progress
 
-- [ ] G1 · [ ] G2 · [ ] G3 · [ ] G4 · [ ] C1 · [ ] C2 · [ ] C3 · [ ] C4 · [ ] C5 · [ ] C6 · [ ] C7
+- [ ] G1 · [x] G2 · [x] G3 · [ ] G4 · [ ] C1 · [ ] C2 · [ ] C3 · [ ] C4 · [ ] C5 · [ ] C6 · [ ] C7
