@@ -1,0 +1,119 @@
+# 003: Octave for Apple TV
+
+**Platform: Apple TV.** A native Swift and SwiftUI app on jellyscale's own API. iPhone and iPad are only the fallback, which is not triggered. Tracked in octave#428; rests on the [Product Owner's ruling](https://github.com/jellyscale-org/octave/issues/401#issuecomment-7246224230) (provisional; the owner can veto). Date: 2026-11-28. It approves no design, release or guiding document.
+
+## For the owner
+
+- **What can be finished now:** the groundwork. A placeholder app that shows its name, safety defaults, release checks, automated builds on a simulator, and notes on how to run them. It is not a client: nothing signs in, browses or plays.
+- **What holds the client back:** your design approval; each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
+- **No dates.** Apple TV still reaches viewers later ([PRODUCT.md](../../PRODUCT.md)), and jellyscale has promised it nothing.
+
+## Done when
+
+### Groundwork (can be completed now)
+
+- [ ] This plan is on `main` and linked from #428, and the web session has acknowledged the layout there.
+- [ ] `apple/Octave.xcodeproj`, hand-kept with no generator, holds one tvOS target (minimum tvOS 26.0, provisional), with sources, `README.md` and scripts in `apple/app-tv/` and any ignore file inside `apple/`. An iOS target can be added later; none exists.
+- [ ] CI (`.github/workflows/apple-tv.yml`, following the root [README](../../README.md) rules, macOS image and Xcode pinned) builds for simulator and device, launches the app on the simulator and keeps a screenshot, shown in the pull request.
+- [ ] The app has no third-party code, entitlements, network code or App Transport Security exception. No wordmark or icon artwork.
+- [ ] CI's unsigned Release build fails on a transport-security exception, an embedded third-party framework or debug tooling (statically linked code does not show to such a check).
+- [ ] Swift tokens and words are requested (#428) and the player question is filed (jellyscale#331). Their delivery and answer are not part of this list.
+- [ ] Reviewed with `change-review` and merged with green CI. No tests for static content; build and release checks are not tests.
+
+### The client (blocked)
+
+- [ ] On a real Apple TV, a viewer approves it from another device, browses, finds a title, resumes, and watches with their audio and subtitles, converted films included.
+- [ ] Every app behaviour has an integration test that fails without it.
+- [ ] TMDB's logo and notice show when the server says its data is in use, and a person with no photo has a placeholder (#400).
+- [ ] Every binding gate below passes, with its output.
+- [ ] A dogfood week passes with no crash.
+- [ ] It is distributed by a route the owner has approved.
+
+**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. "Who's watching?" is ruled for Android TV only (#401), so it is not in this plan unless ruled again.
+
+## Milestones
+
+**Validation:** there is no Mac on the development machine, so CI is the evidence: `gh pr checks <number>` shows every `apple-tv-…` job green. From the first test, the job also runs `xcodebuild test` on the "Apple TV 4K (3rd generation) (at 1080p)" simulator. Every pull request is reviewed in a fresh context (`change-review`, Sonnet 5.5) and shipped with `ship`. UI work, the placeholder included, loads `frontend-design`, then `impeccable`.
+
+**Models** ([AGENTS.md](../../AGENTS.md)): Opus 5.5 for sign-in, playback and the player; free models only for grunt work and simple implementation, never security code, with Sonnet 5.5 fixing what they fail.
+
+### Groundwork
+
+| # | Milestone | Validation | Model |
+|---|---|---|---|
+| G1 | Plan, layout posted and acknowledged | `gh issue view 428 --comments` shows the plan link and acknowledgement | Opus 5.5 (planner) |
+| G2 | Placeholder target, safety defaults, README | `apple-tv-…` simulator and device builds; launch screenshot | Sonnet 5.5, or free for the placeholder and README |
+| G3 | Release checks and workflow | Release check passes in CI; a planted exception, once, makes it fail | Sonnet 5.5 (security checks) |
+| G4 | Review and merge | No critical, high or medium finding open; `gh pr checks` green | Sonnet 5.5 |
+
+### Client
+
+| # | Milestone | Waits on | Validation | Model |
+|---|---|---|---|---|
+| C1 | Design supplement, focus and remote map, player-control options | Design language approved | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
+| C2 | Look and feel on sample data | C1; Swift tokens and words (after milestone 2 of [plan 002](002-web-and-shared.md)) | UI tests and screenshots; focus runs | Sonnet 5.5 |
+| C3 | Server address and sign-in by TV approval, with QR; password only in debug builds to development servers | Proof on Android TV and web; Swift Session; JS-307, then JS-311; Octave Web's approval page (#398); the plain-HTTP question below | Tests against the contract's test server; redirect and planted-secret scans | Opus 5.5 |
+| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; JS-307 | Tests against the test server | Sonnet 5.5; Opus 5.5 for the network path |
+| C5 | Playback and its reports | First, the player check in Risks; proof; Swift Player and Playback; JS-311 | Tests against the test server; report timing recorded | Opus 5.5 |
+| C6 | Converted playback, subtitles, languages, next episode | Proof; JS-312 to JS-316; jellyscale#331 answered | As C5 | Opus 5.5 for playback and player, else Sonnet 5.5 |
+| C7 | Artwork, people, TMDB credit (#400), accessibility, release, dogfood week | JS-317, JS-330, JS-331; owner's device, account, publishing permission, app id | Gates below; dogfood log | Sonnet 5.5; Opus 5.5 for playback |
+
+jellyscale gives its two stops no date (#397). Nothing is built against its earlier contract.
+
+## Who writes what
+
+- **Apple session:** `apple/app-tv/`, the Xcode project (for now), any ignore file inside `apple/`, `.github/workflows/apple-tv.yml`, Apple TV plans, decisions and design supplement, and its Dependabot entry once a Swift manifest exists. Who edits the project file is agreed again when a second target or a Swift package arrives.
+- **Web session:** `shared/`, every Swift library, package, shared build file and dependency, root files (`.gitignore` included) and the design language ([architecture](../architecture.md)). [Its plan](002-web-and-shared.md) excludes the Apple apps, so none of this is scheduled. The Apple session writes no library to get round the wait.
+
+## Gates that apply on Apple TV
+
+Binding from the first build ([AGENTS.md](../../AGENTS.md)). A simulator proves nothing about decoders, HDR, speed or memory on a device.
+
+- **Remote:** every journey works with directions, Select and Back; no wrong, lost or invisible focus in 3 runs of 500 presses, on the simulator before merge and on a device before release.
+- **Seeing and hearing:** text 24 px or more at 1080p, focus ring 3 px or more; contrast 4.5:1, and 3:1 for large text, rings and meaningful borders; every control named; a VoiceOver pass each release; reduced motion and captions honoured; at most 3 flashes a second; nothing lost at the largest standard Dynamic Type.
+- **Playback:** reports every 10 s (±2) playing and 30 s (±5) paused, never over 45 s; "Unknown" for unreported facts; HDR only when the display reports it; an unknown reason, action or field shows the general message.
+- **Safety:** every line of the Safety section of `AGENTS.md`, among them: one authenticated client, one origin, 3xx and status 0 are errors, credential only in the protected store, no token or media link in logs or screens, no third-party SDK, no debug tooling in release, signing keys outside every checkout.
+- **Crashes:** none in the dogfood week.
+- **Speed and memory:** the targets name Android reference devices and stay provisional. Whether the low-memory limit applies to Apple TV is a question for the Product Owner, due before C2.
+
+## Dependencies
+
+The groundwork adopts **no third-party code**. It pins only tools and CI steps; re-check at adoption.
+
+| What | Pin | Maintenance check (2026-11-28) |
+|---|---|---|
+| `macos-26` runner, Xcode 26.6, tvOS 26.5 simulator | Named in the workflow | [Image readme](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md), image 20261123.0526.1: Xcode 26.6 is the default and lists that simulator |
+| `actions/checkout` | v7.0.1 by commit, as `ci.yml` | GitHub API: MIT, not archived, pushed 2026-10-17 |
+| `actions/upload-artifact` (keeps the screenshot) | v7.0.2 by commit | GitHub API: MIT, not archived, v7.0.2 released 2026-10-07 |
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| Whether Apple's player can refuse redirects and keep media links out of system surfaces, as Safety requires, is unverified | Check it before the Player interface is designed. Apple's [HLS authoring specification](https://developer.apple.com/streaming/hls-authoring-specification-for-apple-devices.html) 8.18 bars redirects for media requests (ads excepted), which does not show the player refuses them. jellyscale#326 asks for none |
+| Plain HTTP to the home network needs a transport-security setting; [Apple says](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) iOS 17 blocks IP addresses by default; tvOS is unverified | Settle with Session, not now |
+| Converted streams or subtitles may not suit Apple's player; the same specification (1.5) requires fragmented MP4 for HEVC | Asked in jellyscale#331 |
+| CI may not accept a hand-written project | After two real attempts, back to the Product Owner |
+| jellyscale has not decided on Apple TV | No effect on groundwork; watch its board |
+| The client waits indefinitely | Report groundwork as groundwork, never as the client |
+
+**The iPhone and iPad fallback** triggers only if the owner or a platform rule rules Apple TV out; CI cannot build or run the tvOS target after two real attempts and iOS could; or iPhone and iPad reach a stage Apple TV cannot. Record the trigger on #428 before switching; until then, no iOS target. A barrier shared by both never counts.
+
+## Open questions for the owner
+
+1. Is "unable", as read above, what you meant by the fallback?
+2. Is there an Apple TV (which model), and a Mac you can use?
+3. Will there be an Apple Developer Program account, and where do signing keys live?
+4. May GPL code be published through Apple's stores (#401)? Only the copyright holder can say; settle it before any upload, TestFlight included.
+5. Apple's player controls or Octave's (#401)? Not needed until C1.
+6. Only if you want Apple TV sooner: a `PRODUCT.md` proposal here, and a decision on jellyscale's side.
+
+Still yours as they come: design approval, any guiding-document change, the permanent app id, and your word for each device run.
+
+## Unverified
+
+That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape.
+
+## Progress
+
+- [ ] G1 · [ ] G2 · [ ] G3 · [ ] G4 · [ ] C1 · [ ] C2 · [ ] C3 · [ ] C4 · [ ] C5 · [ ] C6 · [ ] C7
