@@ -26,7 +26,7 @@ Beyond this plan until asked for: what jellyscale plans after its first stage (p
 
 ## Where jellyscale stands (`origin/main` at `2479637`)
 
-Nothing of the new server is built (`docs/status.md`). `internal/contract/openapi.yaml` is still the earlier contract. Order is `tasks/order.txt`.
+Nothing of the new server is built (`docs/status.md` in the jellyscale repository). `internal/contract/openapi.yaml` is still the earlier contract. Order is `tasks/order.txt` in the jellyscale repository.
 
 | Point | Tasks | What it gives Octave |
 |---|---|---|
@@ -45,13 +45,13 @@ Milestones 1, 2 and 4 start now, side by side, and so does the design fix in 3. 
 
 | # | Milestone | Waits on | Issues |
 |---|---|---|---|
-| 1 | Android dependencies | nothing (in progress) | #408 |
+| 1 | Android dependencies | nothing (done, #416) | #408 |
 | 2 | Design files become code | nothing | #409.4 |
 | 3 | Design approved and merged | fixes, then **owner** | #409.1, .2, .5 |
 | 4 | Web shell and gates | nothing | |
 | 5 | Android Player library | 1 | #410 |
 | 6 | Android Session, first half | 1 | #411 |
-| 7 | Web player on local films | 4 | |
+| 7 | Web player on local films | 4, 6 | |
 | 8 | Web components and screens on sample data | 2, 3 (screens part), 4 | |
 | 9 | Contract pinned and models generated | JS-301 published | #412 |
 | 10 | Browsing: web and Catalog library | 8, 9; library JS-307; web on the real server and Continue watching JS-311 | #413 |
@@ -98,7 +98,7 @@ Check: `./gradlew check assembleDebug assembleRelease` in `android/`, and CI.
 **2. Design files become code.** Colour, spacing and message text are ordinary design files (#401), so `shared/tokens/`, `shared/words/` and `shared/brand/` from `design/language-clean` merge without waiting for 3. Add the fonts (the branch has none; Noto, OFL, check at adoption). One generator in `shared/tools/` writes CSS for the web and Kotlin and `strings.xml` into `android/design/`; it refuses a colour pair below its contrast threshold. Copy `server-name-vectors.json` and add wording cases (time left, episode labels). Reason keys are marked working names until 9. The wordmark goes on the owner's approval list; nothing published shows it before then. No Swift output until the Apple app's first code.
 Check: `node shared/tools/generate.mjs --check` in CI fails on a hand edit; both outputs compile.
 
-**3. Design approved.** Fix the open findings in `checks/critic-large-text.md` on `design/language`: 115% text loses content (H1), a long note can't be read (H2), M1–M7 and the lows. Apply the Product Owner's rulings on #401 (approval-only TV sign-in, QR, no new-episode count, no sort by year, no chapters on the film page, people, room for the TV controls of #409.2). Add the web's plain-HTTP warning. `platforms.md` names a TV UI library; remove it (#409.5). The TV session drafts its large layouts. Then the owner gets a short approval list with pictures, and the documents merge in their own pull request. It may go in two parts, the language and then the first-release screens, each with its own critic pass, approval and pull request; neither goes to the owner before the TV large-text fixes.
+**3. Design approved.** Fix the open findings in `docs/proposals/design-language/checks/critic-large-text.md` (branch `design/language`, unmerged): 115% text loses content (H1), a long note can't be read (H2), M1–M7 and the lows. Apply the Product Owner's rulings on #401 (approval-only TV sign-in, QR, no new-episode count, no sort by year, no chapters on the film page, people, room for the TV controls of #409.2). Add the web's plain-HTTP warning. `platforms.md` names a TV UI library; remove it (#409.5). The TV session drafts its large layouts. Then the owner gets a short approval list with pictures, and the documents merge in their own pull request. It may go in two parts, the language and then the first-release screens, each with its own critic pass, approval and pull request; neither goes to the owner before the TV large-text fixes.
 Check: a fresh critic reports no critical or high finding; the owner approves; the pull request merges.
 
 **4. Web shell and gates.** `web/` (React, React Aria Components, Vite, TypeScript), `.github/workflows/web.yml`, an npm Dependabot entry, `web/README.md`. Single-page app, relative asset addresses so one build serves `/` or a prefix, hashed assets, no service worker. Lint forbids HTML injection, storage APIs and any network call outside the one client (same origin, `redirect: "error"`). Content-Security-Policy starting `default-src 'none'` with `'self'` sources, `frame-ancestors 'none'`, Trusted Types; prove it in the browser (the earlier spike's findings on hls.js's worker and React Aria's inline styles are unverified on today's versions). Size check: 200 kB of scripts and styles for signed-out and Home, player code separate. Lab Core Web Vitals and axe runs in installed Chrome. A release build holds no debug page.
@@ -208,4 +208,4 @@ Provisional; the owner can veto.
 
 ## Progress
 
-- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
+- [x] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
