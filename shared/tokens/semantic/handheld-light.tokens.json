@@ -1,0 +1,117 @@
+{
+  "sys": {
+    "color": {
+      "$type": "color",
+      "$description": "Colour roles for phones, tablets and the web when the device is set to light.",
+      "ground": {
+        "$value": "{ref.color.paper}"
+      },
+      "surface": {
+        "raised": {
+          "$value": "{ref.color.paper}"
+        },
+        "control": {
+          "$value": "{ref.color.ink.100}"
+        },
+        "highlight": {
+          "$value": "{ref.color.pink.50}"
+        },
+        "placeholder": {
+          "$value": "{ref.color.ink.50}"
+        }
+      },
+      "line": {
+        "subtle": {
+          "$value": "{ref.color.ink.100}"
+        },
+        "strong": {
+          "$value": "{ref.color.ink.500}"
+        }
+      },
+      "text": {
+        "primary": {
+          "$value": "{ref.color.ink.900}"
+        },
+        "secondary": {
+          "$value": "{ref.color.ink.600}"
+        },
+        "tertiary": {
+          "$value": "{ref.color.ink.550}"
+        },
+        "disabled": {
+          "$value": "{ref.color.ink.450}"
+        },
+        "accent": {
+          "$value": "{ref.color.pink.600}"
+        },
+        "on-accent": {
+          "$value": "{ref.color.ink.900}"
+        },
+        "on-focus": {
+          "$value": "{ref.color.paper}"
+        }
+      },
+      "accent": {
+        "fill": {
+          "$value": "{ref.color.pink.400}"
+        },
+        "mark": {
+          "$value": "{ref.color.pink.600}"
+        }
+      },
+      "focus": {
+        "fill": {
+          "$value": "{ref.color.pink.600}"
+        },
+        "ring": {
+          "$value": "{ref.color.pink.600}"
+        }
+      },
+      "place": {
+        "fill": {
+          "$value": "{ref.color.pink.600}"
+        },
+        "track": {
+          "$value": "{ref.color.ink.100}"
+        }
+      },
+      "state": {
+        "notice": {
+          "$value": "{ref.color.amber.700}"
+        },
+        "positive": {
+          "$value": "{ref.color.green.700}"
+        },
+        "danger": {
+          "$value": "{ref.color.red.700}"
+        }
+      },
+      "scrim": {
+        "$value": "{ref.color.veil.scrim-light}"
+      },
+      "player": {
+        "$description": "The player is dark on every device, in light mode too.",
+        "band": {
+          "$value": "{ref.color.veil.band}"
+        },
+        "text": {
+          "primary": {
+            "$value": "{ref.color.paper}"
+          },
+          "secondary": {
+            "$value": "{ref.color.ink.200}"
+          }
+        },
+        "track": {
+          "$value": "{ref.color.ink.600}"
+        },
+        "buffered": {
+          "$value": "{ref.color.ink.300}"
+        },
+        "fill": {
+          "$value": "{ref.color.pink.400}"
+        }
+      }
+    }
+  }
+}

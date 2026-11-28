@@ -1,0 +1,73 @@
+{
+  "ref": {
+    "font": {
+      "family": {
+        "$type": "fontFamily",
+        "$description": "Noto covers every script, so a title in its original language keeps the same voice. Each app bundles the Latin, Greek and Cyrillic subsets and falls back to the system's Noto for other scripts.",
+        "display": {
+          "$value": [
+            "Noto Serif Display",
+            "Noto Serif",
+            "serif"
+          ],
+          "$description": "Titles and numerals, 24 px and larger only."
+        },
+        "text-serif": {
+          "$value": [
+            "Noto Serif",
+            "serif"
+          ],
+          "$description": "Reading text: a title's note on phones, tablets and the web."
+        },
+        "sans": {
+          "$value": [
+            "Noto Sans",
+            "sans-serif"
+          ],
+          "$description": "Everything the interface says."
+        }
+      },
+      "weight": {
+        "$type": "fontWeight",
+        "$description": "Two weights keep each app to four font files: display serif bold, reading serif regular, sans regular and sans bold.",
+        "regular": {
+          "$value": 400
+        },
+        "bold": {
+          "$value": 700
+        }
+      },
+      "scale": {
+        "$type": "number",
+        "ratio": {
+          "$value": 1.25,
+          "$description": "A major third. Three steps nearly double a size (1.25 cubed is 1.95)."
+        }
+      },
+      "line-height": {
+        "$type": "number",
+        "display": {
+          "$value": 1.02
+        },
+        "title": {
+          "$value": 1.06
+        },
+        "heading": {
+          "$value": 1.12
+        },
+        "ui": {
+          "$value": 1.25
+        },
+        "meta": {
+          "$value": 1.35
+        },
+        "body": {
+          "$value": 1.5
+        },
+        "note": {
+          "$value": 1.55
+        }
+      }
+    }
+  }
+}
