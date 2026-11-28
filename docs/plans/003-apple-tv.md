@@ -16,7 +16,7 @@
 - [ ] `apple/Octave.xcodeproj`, hand-kept with no generator, holds one tvOS target (minimum tvOS 26.0, provisional), with sources, `README.md` and scripts in `apple/app-tv/` and any ignore file inside `apple/`. An iOS target can be added later; none exists.
 - [ ] CI (`.github/workflows/apple-tv.yml`, following the root [README](../../README.md) rules, macOS image and Xcode pinned) builds for simulator and device, launches the app on the simulator and keeps a screenshot, shown in the pull request.
 - [ ] The app has no third-party code, entitlements, network code or App Transport Security exception. No wordmark or icon artwork.
-- [ ] CI's unsigned Release build fails on a transport-security exception, an embedded third-party framework or debug tooling (statically linked code does not show to such a check).
+- [ ] CI's unsigned Release build fails on a transport-security exception, an embedded third-party framework or debug tooling, as far as a Debug build's dylibs and debug or test libraries show it (statically linked code and compile conditions do not show to such a check).
 - [ ] Swift tokens and words are requested (#428) and the player question is filed (jellyscale#331). Their delivery and answer are not part of this list.
 - [ ] Reviewed with `change-review` and merged with green CI. No tests for static content; build and release checks are not tests.
 
@@ -82,7 +82,7 @@ The groundwork adopts **no third-party code**. It pins only tools and CI steps; 
 
 | What | Pin | Maintenance check (2026-11-28) |
 |---|---|---|
-| `macos-26` runner, Xcode 26.6, tvOS 26.5 simulator | Named in the workflow | [Image readme](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md), image 20261123.0526.1: Xcode 26.6 is the default and lists that simulator |
+| `macos-26` runner, Xcode 26.6, tvOS 26.5 simulator | Xcode and the runner label named in the workflow, the simulator runtime in the launch script; the label's image can change | [Image readme](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md), image 20261123.0526.1: Xcode 26.6 is the default and lists that simulator |
 | `actions/checkout` | v7.0.1 by commit, as `ci.yml` | GitHub API: MIT, not archived, pushed 2026-10-17 |
 | `actions/upload-artifact` (keeps the screenshot) | v7.0.2 by commit | GitHub API: MIT, not archived, v7.0.2 released 2026-10-07 |
 

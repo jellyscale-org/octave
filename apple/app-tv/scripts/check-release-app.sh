@@ -25,7 +25,8 @@ check_transport_security() {
   fi
 }
 
-# No third-party code yet. A Debug build also fails here: it carries debug and preview dylibs.
+# No third-party code yet. A Debug build fails here too: it carries debug and preview dylibs.
+# Sees embedded code by its name or folder only.
 check_embedded_code() {
   local embedded
   embedded="$(grep -E '\.(framework|dylib|xcframework|bundle|appex|xctest)$|/(Frameworks|PlugIns)/.' "$scratch/files" || true)"
@@ -35,6 +36,7 @@ check_embedded_code() {
 # Statically linked code does not show here.
 check_linked_libraries() {
   local foreign test_support
+  grep -qF '/usr/lib/libSystem.B.dylib' "$scratch/linked" || fail "could not read the linked libraries"
   foreign="$(awk '/^\t/ { print $1 }' "$scratch/linked" | grep -vE '^(/System/Library/|/usr/lib/)' || true)"
   [[ -z $foreign ]] || fail "linked outside the system: $foreign"
   test_support="$(grep -E 'XCTest|Testing|libViewDebuggerSupport|PreviewsInjection' "$scratch/linked" || true)"

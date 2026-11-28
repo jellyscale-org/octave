@@ -23,7 +23,7 @@ xcodebuild build -project Octave.xcodeproj -scheme OctaveTV -configuration Relea
 app-tv/scripts/launch-on-simulator.sh build/Build/Products/Release-appletvsimulator/OctaveTV.app build/apple-tv-launch.png
 ```
 
-- `check-release-app.sh` fails on an App Transport Security exception, embedded code (a Debug build has some), or a linked library from outside the system. It cannot see statically linked code.
+- `check-release-app.sh` fails on an App Transport Security exception, embedded code (a Debug build has some), or a linked library from outside the system. It knows embedded code by its name or folder only, cannot see statically linked code, and does not read the Release compile conditions.
 - `launch-on-simulator.sh` creates its own simulator, launches the app, checks it is still running after 10 s, saves a screenshot and deletes the simulator.
 
 ## Tests
