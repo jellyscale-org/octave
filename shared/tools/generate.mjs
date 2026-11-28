@@ -13,6 +13,8 @@ const contrastConfigs = [
   { label: "tablet dark", formFactor: "tablet", appearance: "dark" },
   { label: "tablet light", formFactor: "tablet", appearance: "light" },
   { label: "tv dark", formFactor: "tv", appearance: "dark" },
+  { label: "desktop dark", formFactor: "desktop", appearance: "dark" },
+  { label: "desktop light", formFactor: "desktop", appearance: "light" },
 ];
 
 export function buildOutputs() {
