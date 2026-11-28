@@ -18,3 +18,4 @@ rootProject.name = "octave"
 include(":app-tv")
 include(":app-tv:baselineprofile")
 include(":player")
+include(":session")
