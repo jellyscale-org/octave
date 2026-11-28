@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Looper
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.Authenticator
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -44,9 +45,10 @@ class PlaybackTest {
     private val seen = mutableListOf<PlayerState>()
     private lateinit var player: VideoPlayer
 
-    // A careless app client: it follows redirects and holds a cookie.
+    // A careless app client: it follows redirects, answers challenges and holds a cookie.
     private val client = OkHttpClient.Builder()
         .followRedirects(true)
+        .authenticator(Authenticator { _, response -> response.request.newBuilder().header("Authorization", "Bearer x").build() })
         .cookieJar(object : CookieJar {
             override fun loadForRequest(url: HttpUrl) = listOf(Cookie.Builder().name("session").value("x").domain(url.host).build())
 
@@ -113,6 +115,37 @@ class PlaybackTest {
         assertEquals(PlayerFailure.SOURCE, player.state.failure)
         assertEquals(1, server.requestCount)
         assertEquals(0, elsewhere.requestCount)
+    }
+
+    @Test
+    fun answersNoAuthenticationChallenge() {
+        server.enqueue(MockResponse.Builder().code(401).addHeader("WWW-Authenticate", "Bearer").build())
+
+        player.load(Media(link("/film.wav")))
+        waitUntil { player.state.phase == PlayerPhase.FAILED }
+
+        assertEquals(PlayerFailure.SOURCE, player.state.failure)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun aNewLoadDropsTheLastEndOrFailureAtOnce() {
+        server.enqueue(file(wav(seconds = 1)))
+        server.enqueue(file(wav(seconds = 1)))
+        player.load(Media(link("/film.wav")))
+        waitUntil { player.state.phase == PlayerPhase.ENDED }
+
+        player.load(Media("rtmp://example.invalid/film"))
+        assertEquals(PlayerPhase.FAILED, player.state.phase)
+
+        player.load(Media(link("/film.wav")))
+        assertEquals(PlayerPhase.BUFFERING, player.state.phase)
+        assertNull(player.state.failure)
+        assertEquals(player.state, seen.last())
+
+        waitUntil { player.state.phase == PlayerPhase.ENDED }
+        player.load(Media(link("/film.wav")))
+        assertEquals(PlayerPhase.BUFFERING, player.state.phase)
     }
 
     @Test
