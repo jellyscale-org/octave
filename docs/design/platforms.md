@@ -21,15 +21,15 @@ Only size, density and input:
 
 ## Each platform
 
-- **Android TV:** Jetpack Compose with Compose for TV (`androidx.tv.material3`). The safe area is 5%: 96 by 54 px of the 1080p canvas, which is 48 by 27 dp ([foundations.md](foundations.md) §4).
+- **Android TV:** Jetpack Compose. The safe area is 5%: 96 by 54 px of the 1080p canvas, which is 48 by 27 dp ([foundations.md](foundations.md) §4).
 - **Android phones and tablets:** Jetpack Compose. Touch targets are at least 48 dp.
 - **The web, Octave Web:** served by the jellyscale server itself.
 - **iPhone and iPad:** SwiftUI. Touch targets are at least 44 pt, and the largest standard Dynamic Type size loses nothing.
-- **Apple TV:** SwiftUI. The safe area is 80 by 60 points ([foundations.md](foundations.md) §4).
+- **Apple TV:** SwiftUI. The safe area is 80 by 60 points ([foundations.md](foundations.md) §4). Whether it uses Apple's own player is open; [the player](screens/07-player.md) doesn't decide it.
 
 ## The device's settings
 
-Each client reads these from the device and never offers a copy of them:
+Each client reads these from the device and offers no copy of them, but for the TV's subtitle size and style:
 
 | Setting | What Octave does |
 |---|---|
@@ -37,7 +37,7 @@ Each client reads these from the device and never offers a copy of them:
 | More contrast | The `contrast-more` mode: every text role uses the primary text colour, and subtle lines become strong |
 | Less motion | The `motion-reduced` mode ([motion.md](motion.md)) |
 | Text size | Every text role scales with it, to 200% and the largest standard Dynamic Type size; layouts wrap rather than cut. The TV changes layouts from 130% ([foundations.md](foundations.md#larger-text-on-the-tv)) |
-| Captions | Subtitles look the way the device's caption settings say. "How subtitles look" opens those settings |
+| Captions | Subtitles look the way the device's caption settings say. "How subtitles look" opens those settings. On the TV a viewer can also set their own size and style in [the player](screens/07-player.md) |
 
 ## Tokens reach code only by generation
 

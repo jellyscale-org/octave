@@ -22,7 +22,7 @@ Once jellyscale keeps a viewer's rows, with the four default rows:
 
 - **TV: the plate, then the rows.**
   - The plate shows the focused title: its title (`title`), what it is (`lead`), the place line and time left for Continue watching, the reason it is there for a pick, the note, and its picture at `sys.size.plate-width`. It has no buttons; Select acts on the card.
-  - Under it, one row with its heading, count and note ("Changes each morning"), and the next row peeking in below. Captions take up to two lines, as on Films and Search. Rows sit `sys.space.m` apart, so the next row shows its heading where the heading fits inside the safe area (below Continue watching), and otherwise only its pictures, about 40 px of them (below a poster row). Its captions never show.
+  - Under it, one row with its heading, count and note ("Changes each morning"), and the next row peeking in below. Captions take up to two lines, as on Films and Search (three above the default text size, where the plate also takes its words' height). Rows sit `sys.space.m` apart, so the next row shows its heading where the heading fits inside the safe area (below Continue watching), and otherwise only its pictures, about 40 px of them (below a poster row). Its captions never show.
   - A card the screen's right edge cuts shows its picture only, so no caption is ever cut; when focus reaches it, the row scrolls and its caption shows.
   - Below the last row, Change Home doesn't peek; it is one press down.
   - Continue watching uses wide cards (`sys.size.wide-card-width`) with the place line; the other rows use row posters (`sys.size.row-poster-width`).
@@ -44,11 +44,11 @@ Once jellyscale keeps a viewer's rows, with the four default rows:
 | `other-picks` | The row's last card, Show other picks |
 | `rated` | Highly rated, not watched yet: each card gives its score, and the plate says where it came from |
 | `rows` | Phone and web, scrolled past Continue watching |
-| `a-editor` | The editor, one press down from its opening focus |
-| `a-move` | A row lifted and moved |
-| `a-broken` | A filter that can't show, and why |
-| `c-row-menu` | Holding Select on a card: the menu open on its first item, the title's action, then the row's |
-| `home-b` | A title with a poster but no 16:9 picture: the poster whole on the plate and the wide cards |
+| `tv-editor` | The editor, one press down from its opening focus |
+| `tv-moving` | A row lifted and moved |
+| `tv-cant-show` | A filter that can't show, and why |
+| `card-menu` | Holding Select on a card: the menu open on its first item, the title's action, then the row's |
+| `poster-only` | A title with a poster but no 16:9 picture: the poster whole on the plate and the wide cards |
 | Large text | One card per view, its words beside its picture (B17) |
 | `editor` | The editor on a phone, and in Settings on the web |
 | `save-dialog` | Saving a filter as a Home row on the web |
@@ -79,7 +79,7 @@ Once jellyscale keeps a viewer's rows, with the four default rows:
 | B14 | **A filter that can't show** names something the server no longer has, such as a removed genre. It stays in the list, can't be switched on, and says why and where to fix it. A filter that finds nothing today just stays hidden on Home | Focusable; Select does nothing | The switch is disabled | The same | The same |
 | B15 | **Making a row.** Filters become rows where filtering is easiest: on the web, in the save dialog (name, quick filter or Home row, and the row's order, including fresh each morning); on a phone, from Films' filter sheet; on the TV, from the filter sheet, named from what is ticked (screen 02 B16) | — | — | — | — |
 | B16 | **A viewer's rows follow them** to every device, kept by jellyscale. Until it keeps them, there is no Change Home, no editor and no row actions in the card menu, and Home is the same for everyone. Nothing reorders by itself | — | — | — | — |
-| B17 | **Large text on the TV** ([large text](../foundations.md#larger-text-on-the-tv)). The plate and the row become one: each card is the plate for its title, one per view, its picture beside its whole title, facts and reason, and its note under them; the next card's picture peeks in the margin, and the row's heading gives the focused card's place ("2 of 5"). Left and Right still move one title and Up and Down one row, so every count holds. Focus is the ring on the picture and the pink block behind the title. The next row's heading and pictures peek where they fit. A note too long for the screen says "Hold Select for the full description.", and the card menu holds it under its actions. The editor's map gives way, and its list scrolls by whole rows | The D-pad, as above | — | — | — |
+| B17 | **Large text on the TV** ([large text](../foundations.md#larger-text-on-the-tv)). The large preview gives way, and the plate and the row become one: each card is the plate for its title, one per view, its picture beside its whole title, facts and reason, and its note under them; the next card's picture peeks in the margin, and the row's heading gives the focused card's place ("2 of 5"). Left and Right still move one title and Up and Down one row, so every count holds. Focus is the ring on the picture and the pink block behind the title. The next row's heading and pictures peek where they fit. A note too long for the screen says "Hold Select for the full description.", and the card menu holds it under its actions. The editor's map gives way, and its list scrolls by whole rows | The D-pad, as above | — | — | — |
 
 ## Words
 
@@ -90,7 +90,7 @@ Once jellyscale keeps a viewer's rows, with the four default rows:
 | Actions | `action.resume`, `action.showOtherPicks`, `action.changeHome`, `action.seeAll`, `action.markWatched`, `action.removeFromContinue`, `action.moveRowUp`, `action.moveRowDown`, `action.hideRow`, `action.changeHomeMore` |
 | The editor | `heading.homeRows`, `heading.homePreview`, `heading.notOnHome`, `home.rowsOnHome`, `home.builtIn`, `home.yourFilter`, `home.alwaysFirst`, `home.freshEachMorning`, `home.newestFirst`, `home.byTitle`, `home.whenScores`, `home.full`, `home.movingRow`, `home.cantShow`, `action.move`, `action.moveUp`, `action.moveDown`, `state.on`, `state.off` |
 | Messages | `empty.continueTitle`, `empty.continueBody`, `error.loadContinue`, `toast.markedWatched`, `toast.removedFromContinue` |
-| Reasons | `server-failure`, `no-answer` ([reasons.en.json](../../../shared/words/reasons.en.json)) |
+| Reasons | `server-failure`, `no-answer` ([reasons.en.json](../../../shared/words/reasons.en.json)): working names until jellyscale's new contract publishes its own |
 
 ## What jellyscale must give
 

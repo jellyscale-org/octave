@@ -21,10 +21,10 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 - **TV: the words make room for the picture.**
   - **The picture** is 1216 by 684 px, two-thirds of the width, at the top right inside the safe area: whole, never cropped, and never covered.
   - **The words column**, 464 px at the left, holds the title (`title`), one meta line (year, running time and genre, and the rating when the server has one), the place line with the time left, and the actions as one column: Resume from 1:02:15 (or Play), Trailer, Start over, Subtitles and audio, More.
-  - **Under the picture:** the note, at most three lines, and the facts beside it: Audio, Subtitles, and the original title when it differs.
+  - **Under the picture:** the note, at most three lines (four above the default text size), and the facts beside it: Audio, Subtitles, and the original title when it differs.
 - **A long title** wraps in the column. Past three lines at `title` size it is set at `subheading` size instead, so the actions stay in view; it is never cut on this page.
 - **A film with a poster but no 16:9 picture** shows its poster whole in the picture space, never cropped, centred on the placeholder tone ([foundations.md](../foundations.md) §6). Home's plate and wide cards do the same.
-- **The space below** holds the people in the film once jellyscale serves them: each name with its role and photo, and a placeholder for a person without a photo ([components.md](../components.md), Person). The page lists no chapters; wherever chapters show, an unnamed one reads "Chapter 4" (`format.chapterUntitled`). The page never stretches to fill the space.
+- **Below the note** are the people in the film once jellyscale serves them: each name with its role and photo, and a placeholder for a person without a photo ([components.md](../components.md), Person). They are shown, not opened: there is no person page, and a show's page has none. The page shows no chapters; the player jumps between them (screen 07, B19). The page never stretches to fill the space.
 - **Phone:** the picture first, the whole width and uncropped; then the title and meta, the place line, Resume as a full-width pink button with the time left inside it, then Trailer, Start over, Subtitles and audio and More; then the note and the facts.
 - **Web:** the picture at the top right, whole; the actions in a column beside it; the note and the facts under it.
 - **More is a square icon button** named "More". Every other button has a visible label.
@@ -33,9 +33,9 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 
 | State | Shows |
 |---|---|
-| `d-room` | A film with a place: Resume from 1:02:15 focused, 1 h 12 min left |
-| `d-preview` | Previews turned on: the trailer playing muted in the picture's place |
-| `d-long` | An 84-character title, set smaller so the actions stay in view |
+| `with-place` | A film with a place: Resume from 1:02:15 focused, 1 h 12 min left |
+| `preview` | Previews turned on: the trailer playing muted in the picture's place |
+| `long-title` | An 84-character title, set smaller so the actions stay in view |
 | `room` | The same layout on a phone and on the web |
 | `more-menu` | Mark as watched; Remove from Continue watching (pattern: Sheet) |
 | `not-started` | Play, and no Start over |
@@ -55,10 +55,10 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 | B3 | **The place line** shows how far the viewer got, in pink, with the time left. It is a progress bar to assistive technology ("Nine Winters North, 1 h 12 min left") | — | — | — | — |
 | B4 | **The actions are one column on the TV.** Up and Down move along it; Right from it does nothing, because the picture isn't focusable; Down past More reaches the note when it is cut. Focus is a pink fill and nothing scales. Start over appears only when there is a place | D-pad | — | Tab and Shift+Tab | — |
 | B5 | **Trailer** plays the trailer full screen in the ordinary player (screen 07), with sound and the device's captions. It appears only when the server has one beside the film. Back returns here | Select | Tap | Enter | Click |
-| B6 | **Previews are off** unless the viewer turns on "Play trailers by themselves" (screen 08). Then, after focus rests on the page for 3 s, the trailer plays once, without sound, in the picture's place, with a thin line showing how far it has played. Play/Pause stops it; Trailer plays it with sound. Never with reduced motion, and it stops before the film starts. Until jellyscale serves trailers there is nothing to preview, and the setting doesn't show | Play/Pause stops it | — | Space stops it | — |
+| B6 | **Previews are off** unless the viewer turns on "Play trailers by themselves" (screen 08). Then, after focus rests on the page for 3 s, the trailer plays once, without sound, in the picture's place, with a thin line showing how far it has played. Play/Pause stops it; Trailer plays it with sound. Never with reduced motion or on a TV with large text, which the setting says, and it stops before the film starts. Until jellyscale serves trailers there is nothing to preview, and the setting doesn't show | Play/Pause stops it | — | Space stops it | — |
 | B7 | **More** holds what is done less often: Mark as watched (or not watched), and Remove from Continue watching while the film has a place. Removing keeps the place and says "Removed from Continue watching. Your place is kept.", with Undo on touch and the web ([components.md](../components.md), Toast) | Select opens a side sheet; Back closes it | A bottom sheet | A menu; Escape closes it | A menu |
 | B8 | **The whole title shows here,** however long, set smaller past three lines (see Layout): this page is about one film. Lists and cards are where titles are cut | — | — | — | — |
-| B9 | **A long note** stops at three lines and ends with an underlined More. The note then becomes focusable, and its focus is a pink block. Selecting it opens the whole note in a side sheet (TV) or expands it in place (phone, web). A note that fits is not focusable | Down from More; Select opens it | Tap More | Enter on More | Click More |
+| B9 | **A long note** stops at three lines (four above the default text size on the TV) and ends with an underlined More. The note then becomes focusable, and its focus is a pink block. Selecting it opens the whole note in a side sheet (TV) or expands it in place (phone, web). A note that fits is not focusable | Down from More; Select opens it | Tap More | Enter on More | Click More |
 | B10 | **Loading.** The title shows at once from the card. After `duration.patience`, placeholders appear for the meta, actions, note and picture. The place line waits for the answer, so it never jumps | — | — | — | — |
 | B11 | **Refusals as a screen.** not-found and server-failure replace the page with the reason's words ([reasons.en.json](../../../shared/words/reasons.en.json)), next to the film's plate carried from the card. not-found offers Back and removes the film from lists on this device until they refresh. server-failure offers Try again. The button has focus | Back or Try again focused | The button | Focus on the button | — |
 | B12 | **No artwork.** A film with no picture at all gets a wide type card in the picture's place: its title in the display serif on the placeholder tone, its initial large behind it | — | — | — | — |
@@ -70,14 +70,14 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 | Group | Keys |
 |---|---|
 | Actions | `action.resume`, `action.play`, `action.trailer`, `action.startOver`, `action.subtitlesAndAudio`, `action.more`, `action.markWatched`, `action.markNotWatched`, `action.removeFromContinue`, `action.undo`, `action.back`, `action.tryAgain` |
-| Facts | `heading.audio`, `heading.subtitles`, `details.originalTitle`, `details.languagesSummary`, `state.watched`, `format.hoursMinutesLeft`, `format.minutesLeft`, `format.duration`, `heading.chapters`, `format.chapterUntitled` |
+| Facts | `heading.audio`, `heading.subtitles`, `details.originalTitle`, `details.languagesSummary`, `state.watched`, `format.hoursMinutesLeft`, `format.minutesLeft`, `format.duration` |
 | Previews | `settings.previews`, `settings.previewsHelp` |
 | Messages | `toast.markedWatched`, `toast.removedFromContinue` |
-| Reasons | `not-found` (kind film), `server-failure`, `forbidden` ([reasons.en.json](../../../shared/words/reasons.en.json)) |
+| Reasons | `not-found` (kind film), `server-failure`, `forbidden` ([reasons.en.json](../../../shared/words/reasons.en.json)): working names until jellyscale's new contract publishes its own |
 
 ## What jellyscale must give
 
-- A title's versions with every audio and subtitle track and its marks, and each version's chapters with their start times and names.
+- A title's versions with every audio and subtitle track and its marks.
 - A title's name and year, and a poster served without a sign-in.
 - Its other facts (original and other titles, synopsis, genres and rating), its artwork (poster, backdrop, logo), and the people in it with their roles and photos, the app being told when a person has none.
 - The viewer's place, played mark, and taking a title off Continue watching while keeping the place; the viewer's languages and remembered picks.
@@ -91,10 +91,11 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 - The facts are a description list: "Audio, English 5.1, original".
 - The primary action's name includes the time: "Resume from 1 hour 2 minutes 15 seconds".
 - At 200% text on phones and the web, the actions stay one column and the note wraps under the picture; nothing is cut.
-- On the TV at [large text](../foundations.md#larger-text-on-the-tv): the picture gives way, poster or 16:9, and previews don't play.
+- On the TV at [large text](../foundations.md#larger-text-on-the-tv): the picture gives way, poster or 16:9, and previews don't play; Trailer stays when there is one.
   - The title takes the width, at subheading size past 45 characters, with the meta and place line under it.
   - The actions keep their column at the left; the note and facts take the picture's place at the right.
   - When they don't fit there, Right from the actions, or Down past More, focuses them, and Up and Down scroll; the note is never cut, so B9's More doesn't apply.
+  - People, once served, follow the facts and are read with them.
 
   The press counts hold.
 - A preview never plays with reduced motion. Octave can't check someone else's trailer for flashing, so previews start off.
