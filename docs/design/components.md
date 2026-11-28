@@ -23,7 +23,7 @@ Every component shows only the states that apply to it, always the same way:
 ## Navigation
 
 ### Top bar
-- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings, or [Who's watching?](screens/09-whos-watching.md) on a TV with two or more people. With Ask who's watching off, it shows the watching person's name beside the initial.
+- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings, or [Who's watching?](screens/09-whos-watching.md) on a TV with two or more people signed in.
 - **States:** a tab at rest, focused (pink block), current (primary text with a pink bar beneath); the account button at rest and focused.
 - **Tokens:** `sys.size.nav-height`, `sys.size.avatar`, `sys.size.target-min`, `sys.color.accent.mark`. The avatar is drawn at its own size inside a target of at least `sys.size.target-min`.
 - **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`; the wordmark keeps its size.
@@ -88,6 +88,7 @@ Every component shows only the states that apply to it, always the same way:
 - **Tokens:** `comp.card.*`, `sys.focus.*`.
 
 ### Person plate (TV)
+- **Pending the owner's choice** between these tiles and a list of List rows ([Who's watching?](screens/09-whos-watching.md)).
 - **Parts:** a square on the placeholder tone with the person's initial in the display serif, their name beneath in `subheading`. "Add a person" is the same square, outlined, with a plus sign.
 - **States:** rest, focused (as a card), watching now (a pink bar and "Watching now"), sign-in ended ("Sign in again" under the name), long name (two lines; whole at large text), peeking (no words).
 - **Used on:** [Who's watching?](screens/09-whos-watching.md).

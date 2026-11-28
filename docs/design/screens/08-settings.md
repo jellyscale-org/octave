@@ -13,7 +13,7 @@ On the TV, from Settings' opening focus on the first group. Every count includes
 | Open the device's caption settings | 6 | Right, Down four times, Select |
 | Sign out | 5, with the confirmation | Down twice, Right, Select, Select |
 
-Reaching Settings from Home takes 6: Up, Right four times to the account button (past Films, Shows and Search), Select. On a TV with two or more people the account button opens Who's watching? first, so it takes 8 ([screen 09](09-whos-watching.md)).
+Reaching Settings from Home takes 6: Up, Right four times to the account button (past Films, Shows and Search), Select. On a TV with two or more people signed in the account button opens Who's watching? first, so it takes 8 with tiles or 11 with a list ([screen 09](09-whos-watching.md)).
 
 Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): switching Picked for today off takes 6 (Down twice, Right to Home's rows, Select, then Down, Select in the editor, which opens on Recently added), and Sign out takes 6. Once Your devices joins the Account group (B10), Sign out takes one more.
 
@@ -24,7 +24,7 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
   - **Subtitles and audio:** Audio ("The film’s own language"), Subtitles ("When the audio isn’t in my language"), Subtitle language, "Show only my languages in menus", and "How subtitles look", which opens the device's own caption settings.
   - **Playback:** "Play the next episode by itself" (on), "Skip back and forward by" (10 seconds), "Play trailers by themselves" (off; shown only once jellyscale serves trailers).
   - **Home:** "Home’s rows" with how many are on Home ("5 of 10"), which opens the editor of screen 05 as its own page. The group appears once jellyscale keeps a viewer's rows (screen 05, B16).
-  - **Account:** "Signed in to Fernhill as Owl" with the address, Add a person (TV only), Ask who's watching (TV, with two or more people; on), Your devices (once jellyscale lists them), Sign out, Use another server.
+  - **Account:** "Signed in to Fernhill as Owl" with the address, Add a person (TV only), Your devices (once jellyscale lists them), Sign out, Use another server.
   - **About Octave:** Version, Licences, Credits, Copy details for support. Credits shows The Movie Database's logo and its notice, "This product uses the TMDB API but is not endorsed or certified by TMDB.", whenever the server says its data is in use, as TMDB's terms require ([API FAQ](https://developer.themoviedb.org/docs/faq)). The logo is TMDB's own file, never redrawn.
 - **A setting with choices** opens them in the right pane; the group's settings move to the left with the chosen one marked, so the viewer sees where they are.
 - **Phone:** two levels, the platform's grouped list: the groups, then a group's page.
@@ -49,7 +49,7 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 
 | # | What happens | TV remote | Touch | Keyboard | Pointer |
 |---|---|---|---|---|---|
-| B1 | **Opening.** The account button at the right of the top bar opens Settings, focused on the first group, its settings showing. On a TV with two or more people it opens Who's watching? ([screen 09](09-whos-watching.md)), whose Settings button does | Select on the account button | Tap | Enter | Click |
+| B1 | **Opening.** The account button at the right of the top bar opens Settings, focused on the first group, its settings showing. On a TV with two or more people signed in it opens Who's watching? ([screen 09](09-whos-watching.md)), which offers Settings | Select on the account button | Tap | Enter | Click |
 | B2 | **Moving.** Up and Down move between groups, and the right pane follows at once. Right moves into the group's settings; Left returns to the groups | D-pad | Tap a group | Arrow keys; Tab moves between the panes | Click |
 | B3 | **A switch acts in place** with Select, with no confirmation, and says On or Off in words | Select | Tap | Space or Enter | Click |
 | B4 | **A setting with choices** opens them in the right pane, the current one checked and focused. Select chooses and goes back; Back changes nothing | Select; Back | A page of choices | Enter; Escape | Click |
@@ -72,7 +72,7 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 | Subtitles and audio | `settings.subtitlesAndAudioHelp`, `settings.audio`, `settings.subtitles`, `settings.subtitleLanguage`, `settings.onlyMyLanguages`, `settings.captionLook`, `settings.captionLookValue` |
 | Playback | `settings.playbackHelp`, `settings.autoplay`, `settings.autoplayHelp`, `settings.skipStep`, `settings.previews`, `settings.previewsHelp`, `format.waitSeconds`, `state.on`, `state.off` |
 | Home | `settings.homeHelp`, and screen 05's editor |
-| Account | `account.signedInTo`, `account.signedInUnnamed`, `account.signOutTitle`, `account.signOutTitleUnnamed`, `account.signOutTvBody`, `devices.thisDevice`, `devices.lastUsed`, `action.signOut`, `action.signOutDevice`, `action.changeServer`, `action.cancel`, `who.addPerson`, `settings.askWhosWatching`, `account.otherServerTvBody` |
+| Account | `account.signedInTo`, `account.signedInUnnamed`, `account.signOutTitle`, `account.signOutTitleUnnamed`, `account.signOutTvBody`, `devices.thisDevice`, `devices.lastUsed`, `action.signOut`, `action.signOutDevice`, `action.changeServer`, `action.cancel`, `who.addPerson`, `account.otherServerTvBody` |
 | About Octave | `settings.version`, `settings.licences`, `settings.credits`, `credits.tmdbNotice`, `action.copyDetails` |
 
 ## What jellyscale must give
