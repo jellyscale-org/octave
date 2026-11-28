@@ -1,6 +1,6 @@
-/* System colours, stated so contrast can be checked, until the design tokens arrive. */
 :root {
   color-scheme: light dark;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--sys-color-ground);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-body-font-family);
 }
