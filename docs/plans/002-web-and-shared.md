@@ -107,6 +107,14 @@ Check: `pnpm check`, `pnpm e2e`, `pnpm budgets` in `web/`; a test page under the
 **5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests.
 Check: `./gradlew :player:check`; instrumented tests on our own emulator play generated films; a redirect and a canary link in the log both fail. Hardware runs are the TV session's, each with the owner's word.
 
+Landing order (#410):
+
+- 5a: original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
+- 5b: audio and subtitle choices, subtitle style, speed, chapter positions.
+- 5c: capabilities, HDR and Dolby Vision, surround, frame rate, "Unknown" facts.
+- 5d: HLS, held to its link, with the vector files in `shared/`.
+- Emulator tests with generated films, before milestone 5 is ticked.
+
 **6. Session, first half** (`android/session/`). Server address and identity rules, plain HTTP only to this device or the home network after a warning, protected credential store, the one client, the media client without the credential, public pictures through it. First the manifest settings plan 001 requires (data extraction, cleartext), agreed with the TV session, and the `targetSdk` revisit. Address vectors into `shared/`. No sign-in calls yet.
 Check: `./gradlew :session:check` runs the shared address cases and redirect, 3xx and status 0 tests.
 
@@ -171,7 +179,17 @@ Checked 2026-11-28 against the npm registry and GitHub API (none archived; all p
 | style-dictionary | 5.8.0 (11-03) | Apache-2.0 | only if it handles the design's resolver file (unverified); else a small script |
 | pnpm | 12.23.0 (11-22) | MIT | with Node 24 |
 
-**Check at adoption** (not checked today): Media3, OkHttp (its repository now resolves to `lysine-dev/okhttp`; confirm why), MockWebServer, kotlinx serialization and coroutines, the Kotlin contract generator, a picture loader, a QR library (TV), the Noto fonts, any new CI action, styled or image subtitle renderers.
+Player library, checked 2026-11-28 (versions and licences from Google Maven and Maven Central POMs; repository state from the GitHub API):
+
+| Dependency | Version (published) | Maintenance | Licence |
+|---|---|---|---|
+| Media3 (`exoplayer`, `datasource-okhttp`) | 1.11.1 (2026-09-11); 1.12 is a release candidate | `androidx/media` pushed 2026-11-27 | Apache-2.0 |
+| OkHttp | 5.5.1 (2026-10-22) | `lysine-dev/okhttp` pushed 2026-11-28; it [moved from `square/` to the Commonhaus Foundation](https://jakewharton.com/the-lysine-contingency) with the same maintainers | Apache-2.0; its public suffix list is [MPL-2.0](https://publicsuffix.org/list/public_suffix_list.dat) |
+| MockWebServer (`mockwebserver3`), tests only | 5.5.1 (2026-10-22) | same repository | Apache-2.0 |
+
+Media3 also brings Guava (Apache-2.0, `google/guava` pushed 2026-11-28) and `exifinterface` (Apache-2.0). Its manifest adds `ACCESS_NETWORK_STATE` and `WAKE_LOCK` to an app.
+
+**Check at adoption** (not checked today): kotlinx serialization and coroutines, the Kotlin contract generator, a picture loader, a QR library (TV), the Noto fonts, any new CI action, styled or image subtitle renderers.
 
 Toolkit: React with React Aria Components and Vite, by Product Owner ruling on #401, resting on the architecture proposal (`stack.md` §5, unmerged). No board comment records the owner approving it: #389's numbered answers do not name it.
 
