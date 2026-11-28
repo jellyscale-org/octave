@@ -45,7 +45,7 @@ After them, on a Home row, come the row's name and its actions ([Home](screens/0
 
 ## On the web
 
-- **Press and hold** works in every browser the web supports: Octave times the hold itself where the browser sends no event for it, and moving or scrolling cancels it. The browser's own preview of a held link is turned off on posters.
+- **Press and hold** must work in every browser the web supports: Octave times the hold itself where the browser sends no event for it, and moving or scrolling cancels it. The browser's own preview of a held link is turned off on posters.
 - **Open in new tab** opens the title's page. Middle-click and Ctrl-click stay the browser's own, and Shift+right-click is left to the browser.
 
 ## Clear your place

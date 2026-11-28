@@ -5,6 +5,7 @@
 Behaviour, states, words and server needs: [screen 01](../screens/01-sign-in.md).
 
 - **One narrow column** at every width. There is no address step and no code screen.
+- **Sign-in opens with its field focused:** Name, or Password where the name is already filled in. This is the one page that focuses a control as it opens.
 - Password managers, autofill and paste work.
 - **Approve and Decline** are the same kind of button, the same size, side by side.
 

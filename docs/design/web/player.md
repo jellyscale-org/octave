@@ -8,7 +8,8 @@ What it does, its words and server needs: [screen 07](../screens/07-player.md), 
 - **Moving the pointer shows the band.** It hides after 5 s, never while paused, while a menu is open, or while the pointer or keyboard focus is on it.
 - **A click on the picture** plays or pauses; a double click enters or leaves full screen. On touch, a tap shows or hides the band.
 - **The timeline:** pointing at it shows the time and the chapter in a solid box, with a preview frame once jellyscale gives one. A click jumps; dragging scrubs.
-- **Menus open beside their button.**
+- **Menus open beside their button.** Subtitles and audio opens on the subtitle in use (screen 07, B6). **A switch of subtitles or audio never pauses or restarts the picture.**
+- **Subtitles look the way the device's caption settings say** (screen 07, B21).
 - **Picture in picture** shows only where the browser has it.
 - **Icons alone**, each named with a tooltip: the transport, Back, Mute, picture in picture and full screen ([foundations.md](../foundations.md) §7).
 - **A narrow or zoomed window** keeps every control and the timeline preview; the four labelled buttons keep their words on more lines. The volume slider leaves only without hover; Mute stays.
@@ -34,7 +35,7 @@ Single-character keys obey the [shortcuts setting](account.md#settings).
 | Shift+N | Next episode |
 | S | Skip intro, where a chapter is named so |
 | ? | The list of shortcuts |
-| Escape | Close a menu, then leave full screen |
+| Escape | Stop the countdown, close a menu, or hide the band; then leave full screen |
 
 ## Words
 

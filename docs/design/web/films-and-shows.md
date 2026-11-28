@@ -16,6 +16,7 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 
 ## Behaviours
 
+- **Typing a letter jumps to it only while the letter index has focus.** It is a single-character key, so the [shortcuts setting](README.md#keyboard) turns it off.
 - **Save as…** keeps what is ticked and the sort as a quick filter or, once jellyscale keeps a viewer's rows, a Home row (screen 05, B15).
 - Saved filters and filtering appear as screen 02 says, once the server can serve them.
 

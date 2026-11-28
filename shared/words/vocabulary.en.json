@@ -24,6 +24,7 @@
     "action.undo": "Undo",
     "action.subtitlesAndAudio": "Subtitles and audio",
     "action.trailer": "Trailer",
+    "action.stopPreview": "Stop preview",
     "action.nextEpisode": "Next episode",
     "action.quality": "Quality",
     "action.qualityWithValue": "Quality: {quality}",
@@ -334,7 +335,7 @@
     "shortcut.subtitles": "Subtitles on or off",
     "shortcut.skipIntro": "Skip intro, where a chapter says so",
     "shortcut.list": "This list",
-    "shortcut.escape": "Close, then leave full screen",
+    "shortcut.escape": "Stop the countdown, close a menu, or hide the band; then leave full screen",
 
     "tracks.off": "Off",
     "tracks.originalLanguage": "{language}, original",

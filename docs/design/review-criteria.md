@@ -42,11 +42,11 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **C1.** All text reaches 4.5:1 against what is behind it, large text included. The one exception: the words of an inactive control (an index letter with no titles, a disabled button) reach 3:1, so the dimming itself says "not now".
 - **C2.** Focus rings, the place line, and borders that carry meaning reach 3:1.
 - **C3.** No text sits on a picture. Words sit on solid ground; the player's words sit only on its solid bands.
-- **C4.** Pink means only "here and now": focus, your place, the selected thing, a running countdown, and the primary action on touch screens.
+- **C4.** Pink means only "here and now": focus, your place, the selected thing, a running countdown, and the primary action on touch screens and the web.
 - **C5.** A state colour (notice, positive, danger) always comes with words.
 
 ### A. Accessibility, every client
-- **A1.** Every control has a name. Only the icons [foundations.md](foundations.md) §7 lists may be alone, each named, with a tooltip on the desktop.
+- **A1.** Every control has a name. Only the icons [foundations.md](foundations.md) §7 lists may be alone, each named, with a tooltip on the web.
 - **A2.** Touch targets are at least 48 dp on Android and 44 pt on Apple; web targets at least 24 by 24 px (WCAG 2.5.8).
 - **A3.** Every web journey works with the keyboard alone, and anything dragged can also be done without dragging (WCAG 2.5.7).
 - **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv): no word or function lost (no word cut, clamped, hidden, overlapping, covered or missing), focus always on something wholly inside the safe area, and only the pictures and previews it names giving way. A new or changed TV screen is drawn at 115%, 130% and 200%.

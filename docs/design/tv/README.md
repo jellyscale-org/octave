@@ -38,14 +38,14 @@
 
 ## Version picker
 
-- **V1.** Only with more than one version: "Version: 1080p" after Subtitles and audio on a [film's page](../screens/04-title-details.md), and in the [episode menu](../screens/03-seasons-and-episodes.md) after Start over, else after Play.
+- **V1.** Only with more than one version: "Version: 1080p" after Subtitles and audio on a [film's page](../screens/04-title-details.md), and in the [episode menu](../screens/03-seasons-and-episodes.md) after Start over, else after Resume or Play, so before Clear your place.
 - **V2.** It opens a side sheet, a list of choices (pattern: [Sheet](../components.md#sheet-and-scrim)), on the version in use. Each shows picture size, HDR, running time and audio languages, and nothing the server did not report.
-- **V3.** Select chooses and closes, focus on Resume or Play (from the episode menu, on the menu's first item). Back closes, focus on Version.
+- **V3.** Select chooses and closes, focus on Resume or Play (from the episode menu, on the menu's Resume or Play). Back closes, focus on Version.
 - **V4.** Resume, Play and Start over use it. Resume keeps the place; a place past a shorter version's end starts at the beginning.
 
 Film page with a place, no trailer: open the sheet 4 (Down three times, Select); play the next version 7 (then Down, Select, Select). With the button shown, Mark as watched takes one press more than screen 04 counts.
 
-In the episode menu too, Mark as watched takes one press more than screen 03 counts: 8, or 7 holding Select on the row.
+In the episode menu Version follows Start over, so Mark as watched keeps screen 03's count.
 
 ## Who's watching?
 

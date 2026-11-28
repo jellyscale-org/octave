@@ -8,7 +8,7 @@ What they are for, their states, words and server needs: [a film's details](../s
 - **Actions in a line:** Resume from the place (or Play), Trailer once served, Start over, Mark as watched, and More with Remove from Continue watching and Clear your place, each where it applies.
 - **Audio and Subtitles** are two menus on the page, in place of the Subtitles and audio overlay and its facts line.
 - **The note is never cut.** The facts and people follow.
-- **A trailer preview,** where the viewer has turned previews on, never starts from hover; Space stops it.
+- **A trailer preview,** where the viewer has turned previews on, never starts from hover. While it plays, a visible **Stop preview** button beside the picture, never on it, stops it for pointer and touch (WCAG 2.2.2); Space stops it too.
 
 ## A show
 
@@ -28,3 +28,7 @@ What they are for, their states, words and server needs: [a film's details](../s
 | Play a show's next episode | 1 | 4 |
 | Play an episode of another season | 2 | — |
 | Mark an episode watched | 2: More, Mark | the menu key, arrows, Enter |
+
+## Words
+
+`action.stopPreview`.

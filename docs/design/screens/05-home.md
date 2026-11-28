@@ -19,6 +19,8 @@ Once jellyscale keeps a viewer's rows, with the four default rows:
 - Open Change Home: 5 (Down four times to the end, Select).
 - In the editor, from its opening focus on Recently added (B12): switch Picked for today off, 2 (Down, Select); put a saved filter on Home, 5; move a row up past another, 6. From Settings' opening focus, switching a row off takes 6 (screen 08).
 - Holding Select on a card (B6), the hold counting as one press. On the film in Continue watching, from Home's opening focus: remove it, 2 (hold, Select); mark it watched, 3; open its page, 4. On a title not on Continue watching: mark it watched, 2. Hide Picked for today, from Home's opening focus, 9 (Down twice, hold, Down five times, Select).
+  - Where the server can't keep your place when marking, Mark as watched is absent on a part-watched title: on the film in Continue watching, remove it, 2, and open its page, 3.
+  - Without a title's page there is no Details: hiding Picked for today takes 8. Clear your place comes after every other title action, so it moves only the row's actions, on a title where you have a place.
 
 ## Layout
 

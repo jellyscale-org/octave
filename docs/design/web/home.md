@@ -6,6 +6,7 @@ What it is for, its rows, states and editor: [screen 05](../screens/05-home.md).
 
 - **The lead:** Continue watching's first title, large: its picture whole beside its words, **Resume** as the primary button and a **Details** link. It does not follow focus or the pointer. A short, narrow window makes the picture smaller so that Resume stays on the first screen.
 - **Rows** stack beneath it, each scrolling sideways. Continue watching uses wide cards; the others use row posters.
+- **Show other picks,** once jellyscale serves Picked for today, sits in that row's heading. Focus then moves to the first of the new picks (screen 05, B7).
 
 ## Showing that a row scrolls
 
@@ -45,4 +46,4 @@ With reduced motion, rows jump.
 
 ## Words
 
-`action.resume`, `action.details`, `action.seeAll`, `action.scrollBack`, `action.scrollForward`, `filter.titleCount`.
+`action.resume`, `action.details`, `action.seeAll`, `action.showOtherPicks`, `action.scrollBack`, `action.scrollForward`, `filter.titleCount`.

@@ -23,7 +23,7 @@ Not approved, among the rest: the chapter list, when the surround warning shows 
 
 | Open | Why |
 |---|---|
-| "See all" on Home | In the TV plan's first release; the shared design has it on the desktop only |
+| "See all" on Home | In the TV plan's first release; the shared design has it on the web only |
 | Licences on the TV | No page is drawn |
 | Copy details for support | A TV has nowhere to paste, so what it does is undecided |
 | Skip step | Settings offers one; screen 07, its counts, icons and names say 10 seconds |
