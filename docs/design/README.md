@@ -22,7 +22,7 @@ The screens:
 6. [Search](screens/06-search.md)
 7. [The player](screens/07-player.md)
 8. [Settings](screens/08-settings.md)
-9. [Who's watching?](screens/09-whos-watching.md)
+9. [Who's watching?](screens/09-whos-watching.md) (its layout pending the owner's choice)
 
 Shared data, which every client generates its own code from:
 - `shared/tokens/`: design tokens, and the colour pairs whose contrast must hold;
