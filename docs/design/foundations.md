@@ -66,16 +66,22 @@ In every colour mode:
 
 ### Larger text on the TV
 
-The TV scales every role with the device's text size: Android TV passes it to apps from Android 12 and asks that layouts [rearrange to fit](https://developer.android.com/training/tv/accessibility). **From 130% the TV uses its large-text layouts,** designed for up to 200%, with Android's nonlinear sizes and the sizes in `sys.large-text.*`. Below 130% it uses the ordinary layouts.
+The TV scales every role with the device's text size: Android TV passes it to apps from Android 12 and asks that layouts [rearrange to fit](https://developer.android.com/training/tv/accessibility). Its settings offer up to 130%. **From 130% the TV uses its large-text layouts,** designed for up to 200%, with Android's nonlinear sizes and the sizes in `sys.large-text.*`. Below 130% it uses the ordinary layouts.
 
-Nothing is lost:
+Above the default size, the ordinary layouts give a little, and nothing they show at the default size is lost:
+- **Card and plate captions take up to three lines.**
+- **Home's plate takes the height its words need,** and the rows start under it. Where the focused row's captions would then pass the safe area, pictures give way before words: the row's pictures shrink to three quarters, then the plate's picture narrows, then the row's pictures shrink further.
+- **A film's note takes up to four lines,** and the letter index spreads over its whole height.
+- **A long list scrolls by whole items,** keeping what has focus whole.
+
+**At large text no word or function is lost; only pictures and previews give way:** Home's large preview, a film page's picture and previews (Trailer stays), and a show page's preview and, where the words need their room, its episode pictures.
 - **No line limit and no ellipsis,** and nothing under another thing or outside the safe area. The server-name rule still shortens a long server name; the address always shows in full.
 - **Pictures give way before words.** A picture that stays sits beside its words, never above a clamped caption.
-- **Fewer to a view:** Home shows one card, its words beside its picture; Films and Shows two across; search results one per row.
+- **Fewer to a view:** Home shows one card, its words beside its picture; Films and Shows two across; search results one per row. Browsing costs more presses there, and each screen says which counts change.
 - **Lists show whole items only,** with a chevron where more follow, and scroll so what has focus is whole. A row of cards cut at the foot of a list shows its pictures and no words.
-- **Words with nothing to press after them take focus as a block,** with the pink ring; Up and Down scroll it by whole lines.
+- **Words with nothing to press after them take focus as a block,** with the pink ring; Up and Down scroll it by whole lines or items, with a chevron where more follow.
 - **A note shows whole on the focused card or row, or not there at all.** One too long is replaced by "Hold Select for the full description." (`details.holdForDescription`) and read whole in that item's menu, which at large text carries the note under its actions.
-- **Where buttons or quick filters wrap, Left and Right still move through them in order,** so every press count holds.
+- **Where buttons or quick filters wrap,** Left and Right still move through them in order, so the counted tasks keep their presses. Up and Down move between the lines, to the nearest one above or below; Up from the first line and Down from the last leave the group, as from a single line.
 - **The wordmark keeps its size;** it is a logo, not text.
 
 Each screen's rules say what it does at large text.

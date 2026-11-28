@@ -84,7 +84,7 @@ On the TV, with Season 2 open at the viewer's place, episode 4, from the page's 
 | States | `state.watched`, `state.inProgress`, `state.youStoppedHere`, `toast.markedWatched`, `toast.markedNotWatched` |
 | Formats | `format.season`, `format.specials`, `format.seasonEpisode`, `format.episodeUntitled`, `format.newWithDuration`, `format.duration`, `format.episodeCount`, `format.seasonCount` |
 | Messages | `heading.seasons`, `empty.seasonTitle`, `empty.seasonBody`, `error.loadEpisodes`, `details.holdForDescription` |
-| Reasons | `server-failure` and `not-found` (kind show or episode), from [reasons.en.json](../../../shared/words/reasons.en.json) |
+| Reasons | `server-failure` and `not-found` (kind show or episode), from [reasons.en.json](../../../shared/words/reasons.en.json): working names until jellyscale's new contract publishes its own |
 
 ## What jellyscale must give
 
@@ -107,7 +107,7 @@ An episode without a title, note or picture of its own reads "Episode 4" in its 
 - The place line is a progress bar with its value.
 - The episode menu and sheets keep focus inside until closed; nothing behind the scrim can take focus.
 - At 200% text, rows grow taller and the meta line wraps; nothing is cut.
-- On the TV at [large text](../foundations.md#larger-text-on-the-tv): the preview gives way and the seasons and rows take the width; every title is whole.
+- On the TV at [large text](../foundations.md#larger-text-on-the-tv): the preview gives way and the seasons and rows take the width; every title is whole. Episode pictures may give way where the words need their room.
   - The focused row's note, number and running time follow it; on the action, the episode it plays is the open row, or, when it is in another season, is named under the action.
   - While focus is on the seasons or a message, the show's note follows them.
   - Once focus is in the list, the title and action scroll away and the seasons stay above it.

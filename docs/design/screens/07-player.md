@@ -1,6 +1,6 @@
 # 07 The player
 
-**What it is for.** Watching, with every control close at hand. The player follows Android TV's playback rules; Programme changes only its look: words on a solid band, never on the picture, and the viewer's place in pink. It is always dark, on every device.
+**What it is for.** Watching, with every control close at hand. The player follows Android TV's playback rules; Programme changes only its look: words on a solid band, never on the picture, and the viewer's place in pink. It is always dark, on every device. Whether Apple TV uses Apple's own player is open; this screen doesn't decide it.
 
 ## Commonest tasks, and the limits
 
@@ -32,6 +32,7 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 - **How it plays** is a side sheet from the right: the facts in words, then Quality.
 - **Phone:** the picture turns to landscape with the phone; one tap shows the controls. The same controls in the same order; menus are bottom sheets.
 - **Web:** the same band, 48 px from the edges, with a tooltip on every control that names its key.
+- **Room for what follows.** The band and its sheets leave room for a version picker, playback speed, a sleep timer, chapters, Skip intro and Skip credits, subtitle size and style, and a settings sheet inside the player. The TV's design draws them, within the press limits above.
 
 ## States
 
@@ -57,7 +58,7 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 | B2 | **Select pauses** and shows the band with focus on Play; Select again plays | Select | Tap the picture, then Pause | Space or K | Click the picture |
 | B3 | **Left and Right skip 10 seconds** back and forward, playing or paused, and keep that state. Holding moves faster. The band shows the timeline while skipping | Left, Right; hold | Double-tap a side | Left and Right, J and L | — |
 | B4 | **Down shows the band with focus on Subtitles and audio; Up shows it on the timeline.** Neither pauses (Android TV) | Down, Up | — | — | — |
-| B5 | **Moving in the band.** Left and Right move along the transport and the buttons; Up reaches the timeline; on the timeline, Left and Right seek and Select plays from there, with the old place marked until then | D-pad | Taps | Tab and the arrow keys | Click |
+| B5 | **Moving in the band.** Left and Right move along the transport and the buttons; Up reaches the timeline (from the buttons' first line, where large text wraps them); on the timeline, Left and Right seek and Select plays from there, with the old place marked until then | D-pad | Taps | Tab and the arrow keys | Click |
 | B6 | **Subtitles and audio** opens on the subtitle in use. Down and Up move; Select applies the choice and closes; Right reaches Audio; Back closes unchanged. Either way focus returns to the button that opened it. A switch never pauses or restarts the picture | Select on the button | A bottom sheet | Enter; Escape closes | Click |
 | B7 | **Only the viewer's languages** show in the lists when "Show only my languages in menus" is on (Settings); a last row, "3 more in other languages", shows the rest | — | — | — | — |
 | B8 | **Quality** opens How it plays with focus on its Quality list. Automatic follows the connection; a chosen quality stays until the viewer chooses Automatic again | Select | Tap | Enter | Click |
@@ -71,6 +72,10 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 | B16 | **Back with nothing on screen** stops playback and returns to the title's page, focused on Resume at the new place. Octave doesn't ask first | Back | System Back | Escape leaves full screen; the browser's Back leaves | — |
 | B17 | **Telling the server.** Octave reports the place every 10 s (±2) while playing and every 30 s (±5) while paused, with no gap over 45 s while the app is in front | — | — | — | — |
 | B18 | **When it can't play,** the reason's words replace the picture on the dark ground, with the reason's action focused ([reasons.en.json](../../../shared/words/reasons.en.json)). An unknown reason, action or field gets the general words; the screen never goes blank | The action is focused | The action | Focus on the action | — |
+| B19 | **Chapters.** Where the film has them, the player jumps from chapter to chapter, an unnamed one reading "Chapter 4" (`format.chapterUntitled`) | Drawn with the TV's design | — | — | — |
+| B20 | **Skip intro and Skip credits** show only where a chapter is named so | Select | Tap | Enter | Click |
+| B21 | **Subtitle size and style, on the TV.** The player offers them. By default they are "Same as the TV" (its caption settings); a person's own choice applies to them on that TV. Subtitles that are pictures, or that carry their own styling, may not change. Phones and the web follow the device's caption settings | Drawn with the TV's design | — | — | — |
+| B22 | **Speed and surround.** Changing the speed works while a sound system plays Dolby Atmos or DTS; the speed choices then warn "At other speeds your sound system loses Dolby Atmos and DTS." (`player.speedSurroundWarning`), and normal speed brings them back | Drawn with the TV's design | — | — | — |
 
 ## Words
 
@@ -79,14 +84,15 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 | The band | `action.subtitlesAndAudio`, `action.nextEpisode`, `action.quality`, `action.qualityWithValue`, `action.howItPlays`, `player.remaining`, `player.resumedAt`, `player.holdToScrub`, `player.toggleSubtitlesKey`, `state.buffering`, `state.seeking`, `state.switchingTrack` |
 | Subtitles and audio | `heading.subtitlesAndAudio`, `heading.subtitles`, `heading.audio`, `player.tracksHintTv`, `player.captionSettings`, `tracks.off`, `tracks.originalLanguage`, `tracks.forDeaf`, `tracks.forced`, `tracks.audioDescription`, `tracks.channels`, `tracks.hiddenCount`, `action.showAllTracks`, `action.showFewerTracks` |
 | How it plays | `heading.howItPlays`, `heading.quality`, `info.picture`, `info.frameRate`, `info.connection`, `info.hdr`, `info.unknown`, `info.asItIs`, `info.steady`, `player.playingAsItIs`, `player.convertedFor`, `quality.automatic`, `quality.original` |
+| Chapters, skipping, subtitles and speed | `heading.chapters`, `player.chapter`, `format.chapterUntitled`, `action.skipIntro`, `action.skipCredits`, `player.subtitleSizeAndStyle`, `player.sameAsTv`, `player.speedSurroundWarning` |
 | The next episode | `player.nextUp`, `player.nextIn`, `action.playNow`, `action.watchCredits`, `player.stillWatchingTitle`, `player.stillWatchingBody`, `action.playEpisode`, `action.backToShow` |
-| Reasons | Every playback reason in [reasons.en.json](../../../shared/words/reasons.en.json), and the general words for an unknown one |
+| Reasons | Every playback reason in [reasons.en.json](../../../shared/words/reasons.en.json) (working names until jellyscale's new contract publishes its own), and the general words for an unknown one |
 
 ## What jellyscale must give
 
 - Starting a film a device plays as it is, converting what it can't, every text and image subtitle, and the viewer's languages choosing how every film starts, with a pick remembered.
 - Each track's language and marks: default, forced, for the deaf or hard of hearing, audio description, commentary.
-- Each version's chapters with start times and names, an unnamed one saying so.
+- Each version's chapters with start times and names, an unnamed one saying so, for B19 and B20.
 - Every link, media and subtitles included, on the server's own address and answered without a redirect.
 - One place per person and title, where another device starts within seconds, reported as often as B17 says.
 - The next episode for a show, ready before Play.
@@ -98,8 +104,8 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 
 - Every control has a name; the transport's icons are named "Back 10 seconds", "Pause", "Forward 10 seconds", with tooltips on the web.
 - The timeline is a slider whose value is read as time ("12 minutes 45 seconds of 51 minutes").
-- Subtitles follow the device's caption settings; "How subtitles look" in Settings opens them.
+- Subtitles follow the device's caption settings, which "How subtitles look" in Settings opens, unless a viewer chose their own size and style on the TV (B21).
 - The countdown is announced when it starts and when it ends, never every second; with reduced motion it still counts.
 - Nothing flashes more than three times a second in anything Octave draws.
 - On phones and the web at 200% text, the band's buttons wrap onto a second line; the timeline keeps the full width.
-- On the TV at [large text](../foundations.md#larger-text-on-the-tv): the band grows upward and its buttons take two lines, Left and Right moving through them in order, so the press limits hold. Subtitles and audio takes the safe area, its two lists scrolling; How it plays opens the same way, its facts beside Quality. Subtitles follow the device's caption settings, not the text size.
+- On the TV at [large text](../foundations.md#larger-text-on-the-tv): the band grows upward and its buttons take two lines, Left and Right moving through them in order and Up and Down between the lines, so the press limits hold. Subtitles and audio takes the safe area, its two lists scrolling; How it plays opens the same way, its facts beside Quality. Subtitles follow their own settings, not the text size.

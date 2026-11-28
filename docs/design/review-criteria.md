@@ -5,14 +5,14 @@ What a design review checks. A reviewer in a fresh session uses it before design
 ## What to read
 
 - the screen's spec in [screens/](screens/) and the [component inventory](components.md);
-- its mockups and pictures, and anything that shows behaviour over time.
+- the mockups and pictures that come with the change, and anything that shows behaviour over time.
 
 The reviewer reports and never edits the work. The designer never reviews their own work.
 
 ## How to review
 
-1. **Run the checks first** (contrast, words, layout gates) and quote their summaries.
-2. **Look at every state at its true size** (the TV at 1920 by 1080) and take screenshots before judging. For Home, press through it: at 5 and 20 titles, at 200% text, on the web with the keyboard alone, and faster than `sys.motion.duration.dwell`.
+1. **Run the checks the change comes with** (contrast, words, layout) and quote their summaries. Where it brings none, check contrast against `shared/tokens/contrast-pairs.json` and words against `shared/words/`.
+2. **Look at every state at its true size** (the TV at 1920 by 1080) and take screenshots before judging. Where a prototype or build shows behaviour, press through it: with few and many titles, at 200% text, on the web with the keyboard alone, and faster than `sys.motion.duration.dwell`.
 3. **Judge each criterion pass or fail,** with evidence: the file, the state, or a screenshot.
 4. **Give each failure a severity:**
    - **critical:** breaks a binding gate or a recorded decision;
@@ -49,7 +49,7 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **A1.** Every control has a name. Only the player's transport, Back, More and the desktop's row arrows may be icons alone ([foundations.md](foundations.md) §7), each named, with a tooltip on the desktop.
 - **A2.** Touch targets are at least 48 dp on Android and 44 pt on Apple; web targets at least 24 by 24 px (WCAG 2.5.8).
 - **A3.** Every web journey works with the keyboard alone, and anything dragged can also be done without dragging (WCAG 2.5.7).
-- **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv), losing nothing: no word cut, clamped, hidden, overlapping, covered or missing, and focus always on something wholly inside the safe area. Every TV screen is drawn at 200%.
+- **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv): no word or function lost (no word cut, clamped, hidden, overlapping, covered or missing), focus always on something wholly inside the safe area, and only the pictures and previews it names giving way. A new or changed TV screen is drawn at 115%, 130% and 200%.
 - **A5.** The spec says what changes with reduced motion, and subtitles follow the device's caption settings.
 - **A6.** Nothing flashes more than three times a second. Nothing that moves or makes sound starts by itself unless the viewer turned it on, and then a press stops it.
 
@@ -88,8 +88,8 @@ The reviewer reports and never edits the work. The designer never reviews their 
 
 ## The drift check, on a screen's pull request
 
-Once a native screen exists, the reviewer compares it with its approved mockup:
-- **N1.** Put the approved mockup and the native screenshot side by side, in the same state and form factor.
+Once a native screen exists, the reviewer compares it with the pictures approved for it, kept on its issue:
+- **N1.** Put the approved picture and the native screenshot side by side, in the same state and form factor.
 - **N2.** List every difference.
 - **N3.** Mark each one that changes what the viewer sees or does; only those go to the owner.
 - **N4.** Check that every colour, size and duration comes from generated token code, never typed by hand.

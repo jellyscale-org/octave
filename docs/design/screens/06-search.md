@@ -8,7 +8,7 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
 
 | Task | Presses | How |
 |---|---|---|
-| Find a title in a few hundred titles | About 13 | Letters until it shows, then Right to it, Select |
+| Find a title in a few hundred titles | About 13, modelled | Letters until it shows, then Right to it, Select |
 | Repeat a recent search | 7 to 9 | Right past the letters to the list, Down to it, Select |
 | Show only what you haven't watched, from the first result | 3 | Up, Right, Select |
 | Reach Search from Home | 5 | Up, Right three times, Select |
@@ -60,7 +60,7 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
 | Labels | `nav.search`, `heading.recentSearches`, `search.fieldLabel`, `search.prompt`, `search.keysHint`, `search.recentHint`, `search.filterStays`, `search.suggestions`, `search.allResults` |
 | Keys and filters | `action.space`, `action.delete`, `action.voice`, `filter.all`, `filter.notWatched`, `filter.titleCount` |
 | Messages | `search.nothingFound`, `search.nothingFoundBody`, `action.tryAgain` |
-| Reasons | `server-failure`, `no-answer` ([reasons.en.json](../../../shared/words/reasons.en.json)) |
+| Reasons | `server-failure`, `no-answer` ([reasons.en.json](../../../shared/words/reasons.en.json)): working names until jellyscale's new contract publishes its own |
 
 ## What jellyscale must give
 

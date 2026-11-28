@@ -23,14 +23,14 @@ Every component shows only the states that apply to it, always the same way:
 ## Navigation
 
 ### Top bar
-- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings.
+- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings, or [Who's watching?](screens/09-whos-watching.md) on a TV with two or more people. With Ask who's watching off, it shows the watching person's name beside the initial.
 - **States:** a tab at rest, focused (pink block), current (primary text with a pink bar beneath); the account button at rest and focused.
 - **Tokens:** `sys.size.nav-height`, `sys.size.avatar`, `sys.size.target-min`, `sys.color.accent.mark`. The avatar is drawn at its own size inside a target of at least `sys.size.target-min`.
 - **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`; the wordmark keeps its size.
 - **Used on:** Home, Films and Shows, Search and Settings, on the TV and the web. The TV reaches it with Up from the first row; Back from a top-level screen focuses it first.
 
 ### Bottom bar
-- **Phones only.** Home, Films, Shows and Search, each an icon (home, film, show, search) over its name, above the system's home indicator.
+- **Phones only, and tentative** until the phone app is planned. Home, Films, Shows and Search, each an icon (home, film, show, search) over its name, above the system's home indicator.
 - **Parts:** the ground (`sys.color.ground`) with a subtle line above (`sys.color.line.subtle`); four equal targets at least `sys.size.target-min` tall, each name bold at the `meta` size (`sys.type.meta`).
 - **States:** the current tab in primary text with a pink bar above it (`sys.color.accent.mark`), the others in secondary text; pressed (the focus fill).
 - **Used on:** Home, Films, Shows and Search. A title's or a show's page has Back instead. Settings opens from the account button on Home.
@@ -65,8 +65,7 @@ Every component shows only the states that apply to it, always the same way:
 ### Quick filter
 - **Parts:** a short label; a check when selected.
 - **States:** rest, focused, selected, focused and selected.
-- **Rules:** one row of at most six: All, Not watched yet, and up to four the viewer saved, then Filters. Selecting one applies it at once. Saved filters and Filters appear once jellyscale filters; until then Not watched yet filters on the device, once the lists say what the viewer has watched (screens 02 and 06).
-- **Android TV:** Compose for TV's `FilterChip`.
+- **Rules:** one row of at most six: All, Not watched yet, and up to four the viewer saved, then Filters. Selecting one applies it at once. Saved filters and Filters appear once jellyscale filters; until then Not watched yet filters on the device, once the lists say what the viewer has watched (screens 02 and 06). Where large text wraps the row, Up and Down move between its lines ([large text](foundations.md#larger-text-on-the-tv)).
 - **Used on:** Films and Shows, and Search's results.
 
 ### Switch
@@ -82,11 +81,16 @@ Every component shows only the states that apply to it, always the same way:
   - poster (2:3, `sys.size.poster-width`) in grids;
   - row poster (`sys.size.row-poster-width`) in Home's rows;
   - wide card (16:9, `sys.size.wide-card-width`) in Continue watching.
-- **Parts:** the picture, whole; then a caption beneath it: the title in `card-title` (at most two lines) and one line of meta. A wide card adds the place line under its picture.
+- **Parts:** the picture, whole; then a caption beneath it: the title in `card-title` (at most two lines; three above the default text size on the TV) and one line of meta. A wide card adds the place line under its picture.
 - **States:** rest, focused (pink ring and pink caption block), pressed, loading (the placeholder tone), a wide card with only a poster (the poster whole on the placeholder tone), missing artwork (a type card), watched, in progress (the place line), new ("New" in words), long title (two lines and an ellipsis; the whole title in its accessible name).
 - **Rules:** nothing is drawn on the picture: no text, badge or scrim. A cut title or meta line is cut at its end, even an English one in a right-to-left interface ([voice.md](voice.md), Other untrusted words).
 - **Large card (TV, large text):** the picture beside its words, nothing clamped: one per view on Home (`sys.large-text.plate-width`), two across in grids and one per row in search (`sys.large-text.card-poster-width` or smaller). Focus is the ring on the picture and the pink block behind the title. A title with no picture shows only its initial in a small slot, its title being beside it.
 - **Tokens:** `comp.card.*`, `sys.focus.*`.
+
+### Person plate (TV)
+- **Parts:** a square on the placeholder tone with the person's initial in the display serif, their name beneath in `subheading`. "Add a person" is the same square, outlined, with a plus sign.
+- **States:** rest, focused (as a card), watching now (a pink bar and "Watching now"), sign-in ended ("Sign in again" under the name), long name (two lines; whole at large text), peeking (no words).
+- **Used on:** [Who's watching?](screens/09-whos-watching.md).
 
 ### Type card
 - **What it is:** the designed state for a title with no picture at all; a 16:9 slot with only a poster shows the poster whole instead ([foundations.md](foundations.md) §6). The title in the display serif on the placeholder tone, with its initial large behind it, in the slot's own shape.
@@ -96,8 +100,8 @@ Every component shows only the states that apply to it, always the same way:
 ### Person
 - **Parts:** a person's photo kept beside the files, with the name and role beneath it.
 - **No photo:** jellyscale says when a person has none. The photo's space then shows the person's initials in the display serif on the placeholder tone, like a type card, and the accessible name says "no photo" (`a11y.personNoPhoto`).
-- **States:** rest, focused (a pink ring on the photo and a pink caption, as a card), no photo, long name (two lines).
-- **Used on:** a film's page and a show's page, in the space below the note.
+- **States:** shown, no photo, long name (two lines). People are shown, never opened: there is no person page.
+- **Used on:** a film's page, below the note, and not a show's page.
 
 ### Plate
 - **Parts:** a 16:9 picture at `sys.size.plate-width`, whole, with the focused title's words beside or above it.
@@ -108,6 +112,7 @@ Every component shows only the states that apply to it, always the same way:
   - a pending change is cancelled whenever focus moves again, so the plate always ends on what has focus;
   - for an action card or Change Home, it shows the action's words and leaves the picture space in the placeholder tone, with no icon;
   - a row's error stays in its row; the plate keeps what it showed;
+  - above the default text size it takes the height its words need;
   - at large text on the TV it gives way: on Home its words join the focused card, on a show's page they follow the focused row, on a film's page they take its place.
 - **Used on:** Home, a show's page (its preview), a film's page (larger there: two-thirds of the width).
 
@@ -164,6 +169,7 @@ One component with several layouts:
 
 ### Reading block
 - **TV, large text:** words with nothing to press after them, focused as one block with the pink ring; Up and Down scroll it by whole lines or items, with a chevron where more follow.
+- **In a menu,** a note that doesn't fit below the actions shows the whole lines that do; while it is read the actions scroll away, and Up from its start brings them back.
 - **Used on:** a film's note and facts, the sign-in steps, a note in a card's menu.
 
 ### Toast
@@ -216,8 +222,8 @@ One component with several layouts:
 - **Rules:** a value the player did not report says "Unknown"; HDR appears only when the display reports it.
 
 ### Code
-- **Parts:** the sign-in code in the display serif, a QR code of the same code beside it, and the address to type it at.
-- **Rules:** the code never wraps; a new one replaces it when it runs out.
+- **Parts:** the sign-in code in the display serif, a QR code beside it, and the address to type it at.
+- **Rules:** the code never wraps; a new one replaces it when it runs out. The QR code opens the server's approval page in the phone's browser with the code filled in, and never approves by itself.
 
 ### Credit
 - **What it is:** The Movie Database's logo, its own file and never redrawn, with its notice: "This product uses the TMDB API but is not endorsed or certified by TMDB." (`credits.tmdbNotice`).
