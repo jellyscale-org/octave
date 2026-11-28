@@ -9,6 +9,7 @@ signing*.properties
 *.log
 node_modules/
 build/
+!**/src/**/build/
 # Android and Gradle (commit the wrapper jar and verification metadata)
 .gradle/
 .kotlin/
@@ -16,7 +17,7 @@ build/
 .externalNativeBuild/
 .idea/
 *.iml
-captures/
+/android/**/captures/
 *.apk
 *.aab
 *.hprof
@@ -30,8 +31,9 @@ xcuserdata/
 *.dSYM.zip
 *.ipa
 # Web (commit the lockfile)
-dist/
-coverage/
+/dist/
+/web/dist/
+/web/coverage/
 test-results/
 playwright-report/
 blob-report/
@@ -42,6 +44,10 @@ keystore.properties
 *.cer
 *.certSigningRequest
 *.mobileprovision
+*.provisionprofile
+*.key
+*.pfx
+*.pepk
 *.keystore
 *.jks
 *.p12
