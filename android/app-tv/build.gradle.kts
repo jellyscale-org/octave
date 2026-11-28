@@ -30,6 +30,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // Coroutines' debugger hook; no debug tooling ships.
+    packaging { resources { excludes += "DebugProbesKt.bin" } }
 }
 
 dependencies {
