@@ -9,3 +9,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      gradle:
+        patterns: ["*"]
