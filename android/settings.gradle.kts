@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "octave"
 include(":app-tv")
+include(":app-tv:baselineprofile")
