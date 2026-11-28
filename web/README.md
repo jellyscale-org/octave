@@ -57,5 +57,5 @@ Versions, dates and licences are from the npm registry; repository state is from
 | `actions/setup-node`, CI only | v7.1.0 (2026-10-08) | 2026-11-19 | MIT |
 
 - TypeScript stays on 6.0: typescript-eslint 8.74.0 requires `typescript <6.1.0`.
-- Of these, only react, react-dom and react-aria-components can ship; the shell imports the first two. Licences of the packages they depend on have not been checked.
+- Of these, only react, react-dom and react-aria-components can ship; the shell imports the first two. All 16 production packages are MIT, Apache-2.0 or 0BSD (`pnpm licenses list --prod`); licences of development tools' own dependencies have not been checked.
 - Not added: react-router (no route), hls.js (the player adds it), Vitest and Testing Library (nothing to unit test).

@@ -112,9 +112,11 @@ Check: `./gradlew :session:check` runs the shared address cases and redirect, 3x
 
 **7. Web player on local films.** `<video>`, with hls.js loaded only when needed; seek, audio switch, WebVTT, stall watchdog, keyboard controls, "Unknown" facts. A link guard (shared vectors) refuses any address outside the media link, so a link is never logged, stored or put in the address bar. Fixtures are made by script.
 Check: `pnpm e2e` plays, seeks and switches tracks in Chrome and Firefox; a hostile playlist is refused.
+Note: the link guard must also stop `window.open` and location navigation, which the Content-Security-Policy does not.
 
 **8. Components and screens on sample data.** From the approved design: Home, Films and Shows, film and show pages, search, player controls, settings, sign-in, approve a TV. Screens take small display types we own, filled from sample data in a dev build; the contract is mapped onto them in 10–12.
 Check: keyboard-only journeys, axe with no serious or critical finding, 200% zoom, reduced motion, light and dark; design review of screenshots.
+Note: before any component that announces, solve React Aria's `innerHTML` assignment, which Trusted Types refuses; never with a default policy.
 
 **9. Contract.** Pin jellyscale's `openapi.yaml` and examples in `shared/contract/` by its commit, with an update script; generate TypeScript and Kotlin (`android/contract/`), checked in. Tolerance cases: unknown field, reason and action. Re-key the reason words and fail CI on a reason without words. Repeat on each `from:jellyscale` notice.
 Check: every example answer decodes on both platforms; the stale check fails on a hand edit.
@@ -130,6 +132,8 @@ Check: shared cases pass on both; on the test server, play, pause past the timeo
 
 **13. First release.** About and licence notices, source offer, release workflow, digest rebuild, measured gates, a screen-reader pass. Agree with jellyscale how it serves the build (filed as soon as both boards are searched, while JS-317 can still take it; comment on #318 where it already covers a point): unknown paths return the app, the policy headers, cache rules so an upgrade never strands an open page, and the approval link's code kept out of its logs. Answer #398 and #318.
 Check: two builds from the tag give one digest; jellyscale's test server image serves it at `/` and signs in, approves, browses and plays in Chromium.
+Note: ask jellyscale to send `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` with the build.
+Note: before any web check is required on `main`, add a gate job that always reports.
 
 **14. Complete.** Conversion notices and "how it plays", quality as offered, every subtitle kind the contract delivers, languages and remembered picks, autoplay with countdown and "Still watching?", Settings, chapters; then synopses, artwork, people and the TMDB logo and notice. New releases as jellyscale's features land; Kotlin libraries extended to match.
 Check: "Done when" above, each line with its output.
@@ -208,4 +212,4 @@ Provisional; the owner can veto.
 
 ## Progress
 
-- [x] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
+- [x] 1 · [ ] 2 · [ ] 3 · [x] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
