@@ -7,6 +7,8 @@
 - **Approval needs** jellyscale's TV approval, and Octave Web served by every install.
 - **Order:** Octave Web's sign-in and its page for approving a TV ship before the Android TV app.
 
+**The web** has its own layout and controls: [Signing in on the web](../web/account.md). This file's layout and input are the TV's and phones'.
+
 ## Commonest tasks
 
 | Task | Presses or taps | How |
@@ -19,7 +21,7 @@
 
 ## Layout
 
-- **TV and desktop: two panes.** The question, or the server's name and address, on the left; the fields and buttons, or the code, on the right (Android TV's [actions layout](https://developer.android.com/design/ui/tv/guides/styles/layouts)). The wordmark is at the top left inside the safe area.
+- **TV: two panes.** The question, or the server's name and address, on the left; the fields and buttons, or the code, on the right (Android TV's [actions layout](https://developer.android.com/design/ui/tv/guides/styles/layouts)). The wordmark is at the top left inside the safe area.
 - **The TV's code screen:**
   - left: "Sign in to Fernhill", the address beneath, three numbered steps (scan, check the code, Approve), a line for a phone or computer without a camera, then New code (focused) and Use another server (quiet);
   - right: the code in the display serif, a QR code of it, and "The code works for a few minutes. When it runs out, a new one appears by itself."
@@ -55,29 +57,29 @@
 
 ## Behaviours
 
-| # | What happens | TV remote | Touch | Keyboard | Pointer |
-|---|---|---|---|---|---|
-| B1 | The TV opens on the address step with focus on the field; Octave Web opens on Sign in | Focus on the field | — | The field has focus | — |
-| B2 | Typing an address. The field asks for the keyboard's address layout, and Google's phone keyboard can type into it. It is a one-time step on each TV. Octave doesn't look for servers on the home network, and the TV never serves a web page of its own | Select opens the system keyboard; Back closes it | Tapping opens the keyboard; its action key reads Continue | Typing; Enter is Continue | Clicking places the caret |
-| B3 | Continue asks the server at that address for its name and contract. Until it answers, the line says "Connecting to {address}…" and Continue says "Connecting…" | — | — | — | — |
-| B4 | No answer: the no-answer words name the typed address. Try again takes focus; Octave tries again every 15 seconds; "Change the address" returns to B1 | Try again is focused | Try again is the primary | Focus on Try again | — |
-| B5 | **Plain `http://` addresses on a native app** are used only for this device or the home network, and only after a warning. Octave decides from the address the name resolves to, before sending anything. **This device or the home network** means loopback, private (RFC 1918, RFC 4193) or link-local; for those the warning shows, Cancel is primary and focused, and Continue anyway carries on. The TV's warning speaks of its sign-in, never of a password (`signIn.plainHttpBodyTv`). **Any other plain address** is refused under the field with `signIn.plainHttpRefused`, and the field keeps focus. **Octave Web** has no address to refuse: when the browser reports no secure context, its sign-in and approval pages show the warning above the form | Back is Cancel | A tap outside the sheet is Cancel | Escape is Cancel | Clicking the scrim is Cancel |
-| B6 | **The server's name** (cleaned, shortened, isolated) always shows with the address the device connected to beneath it, so a name cannot pretend to be another site | — | — | — | — |
-| B7 | **The TV's code.** Once the server answers, the TV starts an approval and shows the code, its QR code and the address. Nothing here needs a press, and focus rests on New code. The server sets the code's format and lifetime | Select on New code gets one at once | — | — | — |
-| B8 | **The code runs out:** a new one replaces it in place, without a press, and screen readers hear it once | — | — | — | — |
-| B9 | **Approving.** Scanning the QR code opens the server's approval page in the phone's browser with the code filled in; it never approves by itself. Without a camera, the viewer opens the address, chooses Approve a TV and types the code. If the browser isn't signed in, it signs in first: by password, or through the household's provider. It shows the device and the code to match, and the network where jellyscale says; Decline is as prominent as Approve. Approving needs a fresh sign-in, checked by the server, good for that one action, once and only for minutes | — | Approve or Decline | Tab to Approve or Decline | Click |
-| B10 | **A different network** from the phone's, where jellyscale says, is named in the notice colour, with "If someone asked you to approve a TV, choose Decline" | — | — | — | — |
-| B11 | **Approved:** the TV says "You’re signed in", with the account, and opens Home. **Declined:** the TV says so, with Get a new code focused | Focus on Get a new code | — | — | — |
-| B12 | **A server that can't approve TVs** leaves the TV no way in, so it says why and what would help, with Try again focused and Use another server beside it | Try again is focused | — | — | — |
-| B13 | **Typing the code on a computer:** "Code on the TV", letters only, the dash optional; Continue shows the same approval as a phone | — | — | Typing; Enter | — |
-| B14 | **Phones and the web sign in with a password.** Focus moves to Password when Name is filled; Name's keyboard action is Next, Password's is Go | — | The keyboard's action keys | Tab and Shift+Tab; Enter submits | — |
-| B15 | While signing in, the button says "Signing in…" and nothing can be sent twice | — | — | — | — |
-| B16 | credentials-not-accepted: the name stays, the password is cleared and focused, and the words appear under it. They never say which of the two was wrong | — | The password is cleared; the keyboard stays | Focus on Password | — |
-| B17 | too-many-tries: the words say how long, Sign in is disabled and says when it returns, and nothing is sent until then | — | Sign in is disabled | Tab skips Sign in | — |
-| B18 | account-off: the words name whoever runs the server; OK takes focus and closes them | — | — | Focus on OK | — |
-| B19 | The server-name rule ([voice.md](../voice.md)): at most 32 characters cut at a word with an ellipsis; a right-to-left name in an isolate; a missing name, or the default `jellyscale`, gives "Sign in" with the address beneath | — | — | — | — |
-| B20 | "Use another server" returns to the address step and forgets nothing until a new sign-in succeeds. On a TV with more than one person, it first says that this will then sign everyone out (`account.otherServerTvBody`) | A quiet button | A button | A button | A link-styled button |
-| B21 | Back on the first step leaves the app; on later steps it goes back a step | Back | System Back | Escape does nothing on the page | — |
+| # | What happens | TV remote | Touch |
+|---|---|---|---|
+| B1 | The TV opens on the address step with focus on the field; Octave Web opens on Sign in | Focus on the field | — |
+| B2 | Typing an address. The field asks for the keyboard's address layout, and Google's phone keyboard can type into it. It is a one-time step on each TV. Octave doesn't look for servers on the home network, and the TV never serves a web page of its own | Select opens the system keyboard; Back closes it | Tapping opens the keyboard; its action key reads Continue |
+| B3 | Continue asks the server at that address for its name and contract. Until it answers, the line says "Connecting to {address}…" and Continue says "Connecting…" | — | — |
+| B4 | No answer: the no-answer words name the typed address. Try again takes focus; Octave tries again every 15 seconds; "Change the address" returns to B1 | Try again is focused | Try again is the primary |
+| B5 | **Plain `http://` addresses on a native app** are used only for this device or the home network, and only after a warning. Octave decides from the address the name resolves to, before sending anything. **This device or the home network** means loopback, private (RFC 1918, RFC 4193) or link-local; for those the warning shows, Cancel is primary and focused, and Continue anyway carries on. The TV's warning speaks of its sign-in, never of a password (`signIn.plainHttpBodyTv`). **Any other plain address** is refused under the field with `signIn.plainHttpRefused`, and the field keeps focus. **Octave Web** has no address to refuse: when the browser reports no secure context, its sign-in and approval pages show the warning above the form | Back is Cancel | A tap outside the sheet is Cancel |
+| B6 | **The server's name** (cleaned, shortened, isolated) always shows with the address the device connected to beneath it, so a name cannot pretend to be another site | — | — |
+| B7 | **The TV's code.** Once the server answers, the TV starts an approval and shows the code, its QR code and the address. Nothing here needs a press, and focus rests on New code. The server sets the code's format and lifetime | Select on New code gets one at once | — |
+| B8 | **The code runs out:** a new one replaces it in place, without a press, and screen readers hear it once | — | — |
+| B9 | **Approving.** Scanning the QR code opens the server's approval page in the phone's browser with the code filled in; it never approves by itself. Without a camera, the viewer opens the address, chooses Approve a TV and types the code. If the browser isn't signed in, it signs in first: by password, or through the household's provider. It shows the device and the code to match, and the network where jellyscale says; Decline is as prominent as Approve. Approving needs a fresh sign-in, checked by the server, good for that one action, once and only for minutes | — | Approve or Decline |
+| B10 | **A different network** from the phone's, where jellyscale says, is named in the notice colour, with "If someone asked you to approve a TV, choose Decline" | — | — |
+| B11 | **Approved:** the TV says "You’re signed in", with the account, and opens Home. **Declined:** the TV says so, with Get a new code focused | Focus on Get a new code | — |
+| B12 | **A server that can't approve TVs** leaves the TV no way in, so it says why and what would help, with Try again focused and Use another server beside it | Try again is focused | — |
+| B13 | **Typing the code on a computer:** "Code on the TV", letters only, the dash optional; Continue shows the same approval as a phone | — | — |
+| B14 | **Phones and the web sign in with a password.** Focus moves to Password when Name is filled; Name's keyboard action is Next, Password's is Go | — | The keyboard's action keys |
+| B15 | While signing in, the button says "Signing in…" and nothing can be sent twice | — | — |
+| B16 | credentials-not-accepted: the name stays, the password is cleared and focused, and the words appear under it. They never say which of the two was wrong | — | The password is cleared; the keyboard stays |
+| B17 | too-many-tries: the words say how long, Sign in is disabled and says when it returns, and nothing is sent until then | — | Sign in is disabled |
+| B18 | account-off: the words name whoever runs the server; OK takes focus and closes them | — | — |
+| B19 | The server-name rule ([voice.md](../voice.md)): at most 32 characters cut at a word with an ellipsis; a right-to-left name in an isolate; a missing name, or the default `jellyscale`, gives "Sign in" with the address beneath | — | — |
+| B20 | "Use another server" returns to the address step and forgets nothing until a new sign-in succeeds. On a TV with more than one person, it first says that this will then sign everyone out (`account.otherServerTvBody`) | A quiet button | A button |
+| B21 | Back on the first step leaves the app; on later steps it goes back a step | Back | System Back |
 
 ## Words
 

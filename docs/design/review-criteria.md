@@ -26,7 +26,7 @@ The reviewer reports and never edits the work. The designer never reviews their 
 
 ### R. Research and navigation
 - **R1.** The spec names the 3 to 5 commonest viewer tasks on the screen.
-- **R2.** It gives the presses each of those tasks takes, from the screen's opening focus with the final Select included. Recount at least two of them. The same task costs the same in every spec that counts it. Where the server may lack a feature, it gives the count without it too.
+- **R2.** It gives the presses each of those tasks takes, from the screen's opening focus with the final Select included; for the web, clicks, taps and keys. Recount at least two of them. The same task costs the same in every spec that counts it. Where the server may lack a feature, it gives the count without it too.
 - **R3.** Every claim about a platform or the server has a source, or says "unverified".
 - **R4.** Behaviour follows the platform's convention: convention for how things work, Programme for how they look.
 
@@ -46,12 +46,20 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **C5.** A state colour (notice, positive, danger) always comes with words.
 
 ### A. Accessibility, every client
-- **A1.** Every control has a name. Only the player's transport, Back, More and the desktop's row arrows may be icons alone ([foundations.md](foundations.md) §7), each named, with a tooltip on the desktop.
+- **A1.** Every control has a name. Only the icons [foundations.md](foundations.md) §7 lists may be alone, each named, with a tooltip on the desktop.
 - **A2.** Touch targets are at least 48 dp on Android and 44 pt on Apple; web targets at least 24 by 24 px (WCAG 2.5.8).
 - **A3.** Every web journey works with the keyboard alone, and anything dragged can also be done without dragging (WCAG 2.5.7).
 - **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv): no word or function lost (no word cut, clamped, hidden, overlapping, covered or missing), focus always on something wholly inside the safe area, and only the pictures and previews it names giving way. A new or changed TV screen is drawn at 115%, 130% and 200%.
 - **A5.** The spec says what changes with reduced motion, and subtitles follow the device's caption settings, unless a viewer chose their own on the TV.
 - **A6.** Nothing flashes more than three times a second. Nothing that moves or makes sound starts by itself unless the viewer turned it on, and then a press stops it.
+- **A7.** No poster or card carries a button. Every title action in the [title menu](title-menu.md) is also on the title's page. The press that opens or closes a menu does nothing else.
+
+### O. Octave Web
+- **O1.** Nothing is found, shown or done only by hover.
+- **O2.** Every view has an address, and Back, refresh and opening in a new tab work ([web](web/README.md#addresses-and-back)).
+- **O3.** At 200% zoom and 320 px wide no function is lost and the page doesn't scroll sideways.
+- **O4.** A sideways row shows there is more without hover, and works by mouse, trackpad, keyboard and touch ([Home on the web](web/home.md)).
+- **O5.** Single-character shortcuts can be turned off.
 
 ### F. Focus over time
 - **F1.** Anything that follows focus after a delay (the plate, a season's list, a preview) ends on what has focus, however fast the presses come: a pending change is cancelled when focus moves. Check it by pressing faster than the dwell where it runs; otherwise check that the spec says so.
