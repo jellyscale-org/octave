@@ -1,6 +1,6 @@
 ---
 name: change-review
-description: Review an Octave diff in a fresh context against its spec, plan and rules. Use for every change before the owner gate; never on a change you implemented.
+description: Review an Octave diff in a fresh context against its spec, plan and rules. Use for every change before it ships; never on a change you implemented.
 ---
 
 # Change review
@@ -10,7 +10,7 @@ description: Review an Octave diff in a fresh context against its spec, plan and
 - Run in a fresh context.
 - Never review a change you implemented.
 - Run one review round; small findings are fixed in the same pull request.
-- Use `guardian` (Opus) when the diff touches tokens, credentials, the network client, sign-in, links, redaction or `SECURITY.md`.
+- Use `guardian` (Opus) when the diff touches tokens, credentials, the network client, sign-in, links, redaction, playback, the video player or `SECURITY.md`.
 - Use `reviewer` (Sonnet) otherwise.
 - Read the spec, the plan or issue first.
 - Get the diff with `git diff <base>...HEAD`.

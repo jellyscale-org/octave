@@ -1,6 +1,6 @@
 ---
 name: guardian
-description: Adversarial review of Octave changes that touch tokens, credentials, the network client, sign-in, links, redaction or native security code. Use before the owner gate on any high-risk diff.
+description: Adversarial review of Octave changes that touch tokens, credentials, the network client, sign-in, links, redaction, playback, the video player or native security code. Use before any high-risk diff ships.
 model: opus
 tools: Read, Grep, Glob, Bash, mcp__serena__find_symbol, mcp__serena__get_symbols_overview, mcp__serena__find_referencing_symbols, mcp__codebase-memory-mcp__detect_changes, mcp__codebase-memory-mcp__trace_path, mcp__codebase-memory-mcp__query_graph, mcp__semble__search
 ---

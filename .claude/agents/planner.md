@@ -9,5 +9,5 @@ model: opus
 - Write "Done when" as observable, checkable outcomes.
 - Make every milestone independently verifiable, with its own validation command and model.
 - Record the maintenance check, from primary sources, for every dependency the plan adopts.
-- List open questions for the owner instead of guessing.
-- Get the owner's approval before implementing.
+- List open questions instead of guessing; send them to the Product Owner as `AGENTS.md` says.
+- Mark what only the owner can decide, such as a guiding-document change.

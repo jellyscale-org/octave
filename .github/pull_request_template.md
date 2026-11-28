@@ -1,3 +1,7 @@
+## Platform
+
+<!-- Android TV, Android phone, web, iPhone and iPad, Apple TV, or shared. -->
+
 ## Summary
 
 <!-- What changed and why, two to four bullets. If this changes a security rule, start with one plain sentence: what got looser, or "Nothing got looser." -->
@@ -9,6 +13,14 @@
 ## Plan or issue
 
 <!-- Link the plan or issue. -->
+
+## Security
+
+<!-- Security implications; "none" if there are none. -->
+
+## Screenshots
+
+<!-- Required for visible UI changes; otherwise "none". -->
 
 ## Testing
 
