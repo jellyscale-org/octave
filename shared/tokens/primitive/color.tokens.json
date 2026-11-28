@@ -1,0 +1,401 @@
+{
+  "ref": {
+    "color": {
+      "$type": "color",
+      "$description": "Octave's two inks and paper, plus the three state colours. Every value is OKLCH with an sRGB hex fallback.",
+      "ink": {
+        "1000": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.135,
+              0.045,
+              273
+            ],
+            "hex": "#04061a"
+          }
+        },
+        "950": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.165,
+              0.055,
+              273
+            ],
+            "hex": "#070b26"
+          }
+        },
+        "900": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.205,
+              0.066,
+              273
+            ],
+            "hex": "#0e1335"
+          }
+        },
+        "850": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.245,
+              0.071,
+              273
+            ],
+            "hex": "#161c42"
+          }
+        },
+        "800": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.285,
+              0.074,
+              273
+            ],
+            "hex": "#1f264e"
+          }
+        },
+        "750": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.32,
+              0.075,
+              273
+            ],
+            "hex": "#272f59"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.36,
+              0.075,
+              273
+            ],
+            "hex": "#303964"
+          }
+        },
+        "600": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.45,
+              0.07,
+              273
+            ],
+            "hex": "#48527c"
+          }
+        },
+        "550": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.5,
+              0.066,
+              273
+            ],
+            "hex": "#576189"
+          }
+        },
+        "500": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.555,
+              0.06,
+              273
+            ],
+            "hex": "#677197"
+          }
+        },
+        "450": {
+          "$description": "Inactive text: 3:1 on controls in dark and light (docs/design/review-criteria.md, C1).",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.6,
+              0.055,
+              273
+            ],
+            "hex": "#757ea2"
+          }
+        },
+        "400": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.655,
+              0.05,
+              273
+            ],
+            "hex": "#868fb0"
+          }
+        },
+        "350": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.7,
+              0.046,
+              273
+            ],
+            "hex": "#959dbc"
+          }
+        },
+        "300": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.76,
+              0.04,
+              273
+            ],
+            "hex": "#a8b0cb"
+          }
+        },
+        "200": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.855,
+              0.03,
+              273
+            ],
+            "hex": "#c9cfe4"
+          }
+        },
+        "100": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.925,
+              0.018,
+              273
+            ],
+            "hex": "#e2e6f3"
+          }
+        },
+        "50": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.965,
+              0.009,
+              273
+            ],
+            "hex": "#f1f3fa"
+          }
+        },
+        "$description": "Indigo ink, from 1000 (deepest) to 50 (palest)."
+      },
+      "paper": {
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.995,
+            0.001,
+            273
+          ],
+          "hex": "#fdfdfe"
+        }
+      },
+      "pink": {
+        "50": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.955,
+              0.023,
+              356
+            ],
+            "hex": "#feeaf0"
+          }
+        },
+        "100": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.91,
+              0.05,
+              356
+            ],
+            "hex": "#fed4e2"
+          }
+        },
+        "300": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.82,
+              0.112,
+              356
+            ],
+            "hex": "#fea5c6"
+          }
+        },
+        "400": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.745,
+              0.17,
+              356
+            ],
+            "hex": "#fd79b0"
+          }
+        },
+        "500": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.64,
+              0.19,
+              357
+            ],
+            "hex": "#e04e8e"
+          }
+        },
+        "600": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.52,
+              0.19,
+              358
+            ],
+            "hex": "#b62268"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.455,
+              0.17,
+              358
+            ],
+            "hex": "#991756"
+          }
+        },
+        "$description": "The second ink. 400 marks focus and your place on dark grounds; 600 does it on paper."
+      },
+      "amber": {
+        "300": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.85,
+              0.13,
+              78
+            ],
+            "hex": "#fcc364"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.52,
+              0.11,
+              70
+            ],
+            "hex": "#915c08"
+          }
+        }
+      },
+      "green": {
+        "300": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.83,
+              0.12,
+              155
+            ],
+            "hex": "#84dfa5"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.5,
+              0.11,
+              155
+            ],
+            "hex": "#1e7546"
+          }
+        }
+      },
+      "red": {
+        "300": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.76,
+              0.14,
+              27
+            ],
+            "hex": "#fe8c80"
+          }
+        },
+        "700": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.53,
+              0.17,
+              27
+            ],
+            "hex": "#ba3630"
+          }
+        }
+      },
+      "veil": {
+        "$description": "Ink with transparency, for what sits between a sheet and the page, and for the player's bands over video.",
+        "scrim-dark": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.135,
+              0.045,
+              273
+            ],
+            "hex": "#04061a",
+            "alpha": 0.72
+          }
+        },
+        "scrim-light": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.135,
+              0.045,
+              273
+            ],
+            "hex": "#04061a",
+            "alpha": 0.48
+          }
+        },
+        "band": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.205,
+              0.066,
+              273
+            ],
+            "hex": "#0e1335",
+            "alpha": 0.94
+          }
+        }
+      }
+    }
+  }
+}

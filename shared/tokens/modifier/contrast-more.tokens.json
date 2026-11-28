@@ -1,0 +1,21 @@
+{
+  "sys": {
+    "color": {
+      "$type": "color",
+      "$description": "When the device asks for more contrast: every text role uses the primary text colour, and lines use the strong line.",
+      "text": {
+        "secondary": {
+          "$value": "{sys.color.text.primary}"
+        },
+        "tertiary": {
+          "$value": "{sys.color.text.primary}"
+        }
+      },
+      "line": {
+        "subtle": {
+          "$value": "{sys.color.line.strong}"
+        }
+      }
+    }
+  }
+}
