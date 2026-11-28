@@ -12,13 +12,13 @@
 
 ### Groundwork (can be completed now)
 
-- [ ] This plan is on `main` and linked from #428, and the web session has acknowledged the layout there.
-- [ ] `apple/Octave.xcodeproj`, hand-kept with no generator, holds one tvOS target (minimum tvOS 26.0, provisional), with sources, `README.md` and scripts in `apple/app-tv/` and any ignore file inside `apple/`. An iOS target can be added later; none exists.
-- [ ] CI (`.github/workflows/apple-tv.yml`, following the root [README](../../README.md) rules, macOS image and Xcode pinned) builds for simulator and device, launches the app on the simulator and keeps a screenshot, shown in the pull request.
-- [ ] The app has no third-party code, entitlements, network code or App Transport Security exception. No wordmark or icon artwork.
-- [ ] CI's unsigned Release build fails on a transport-security exception, an embedded third-party framework or debug tooling, as far as a Debug build's dylibs and debug or test libraries show it (statically linked code and compile conditions do not show to such a check).
-- [ ] Swift tokens and words are requested (#428) and the player question is filed (jellyscale#331). Their delivery and answer are not part of this list.
-- [ ] Reviewed with `change-review` and merged with green CI. No tests for static content; build and release checks are not tests.
+- [x] This plan is on `main` and linked from #428, and the web session has acknowledged the layout there.
+- [x] `apple/Octave.xcodeproj`, hand-kept with no generator, holds one tvOS target (minimum tvOS 26.0, provisional), with sources, `README.md` and scripts in `apple/app-tv/` and any ignore file inside `apple/`. An iOS target can be added later; none exists.
+- [x] CI (`.github/workflows/apple-tv.yml`, following the root [README](../../README.md) rules, macOS image and Xcode pinned) builds for simulator and device, launches the app on the simulator and keeps a screenshot, shown in the pull request.
+- [x] The app has no third-party code, entitlements, network code or App Transport Security exception. No wordmark or icon artwork.
+- [x] CI's unsigned Release build fails on a transport-security exception, an embedded third-party framework or debug tooling, as far as a Debug build's dylibs and debug or test libraries show it (statically linked code and compile conditions do not show to such a check).
+- [x] Swift tokens and words are requested (#428) and the player question is filed (jellyscale#331). Their delivery and answer are not part of this list.
+- [x] Reviewed with `change-review` and merged with green CI. No tests for static content; build and release checks are not tests.
 
 ### The client (blocked)
 
@@ -62,7 +62,7 @@ jellyscale gives its two stops no date (#397). Nothing is built against its earl
 
 ## Who writes what
 
-- **Apple session:** `apple/app-tv/`, the Xcode project (for now), any ignore file inside `apple/`, `.github/workflows/apple-tv.yml`, Apple TV plans, decisions and design supplement, and its Dependabot entry once a Swift manifest exists. Who edits the project file is agreed again when a second target or a Swift package arrives.
+- **Apple session:** `apple/app-tv/`, the Apple TV app target and its scheme in the Xcode project, any ignore file inside `apple/`, `.github/workflows/apple-tv.yml`, Apple TV plans, decisions and design supplement, and its Dependabot entry once a Swift manifest exists. Project-level build settings stay empty; who edits the project file is agreed again before a second target, a Swift package or any project-level setting is added (#428).
 - **Web session:** `shared/`, every Swift library, package, shared build file and dependency, root files (`.gitignore` included) and the design language ([architecture](../architecture.md)). [Its plan](002-web-and-shared.md) excludes the Apple apps, so none of this is scheduled. The Apple session writes no library to get round the wait.
 
 ## Gates that apply on Apple TV
@@ -116,4 +116,4 @@ That CI builds and launches a hand-written Xcode project; how Apple's player han
 
 ## Progress
 
-- [ ] G1 · [x] G2 · [x] G3 · [ ] G4 · [ ] C1 · [ ] C2 · [ ] C3 · [ ] C4 · [ ] C5 · [ ] C6 · [ ] C7
+- [x] G1 · [x] G2 · [x] G3 · [x] G4 · [ ] C1 · [ ] C2 · [ ] C3 · [ ] C4 · [ ] C5 · [ ] C6 · [ ] C7
