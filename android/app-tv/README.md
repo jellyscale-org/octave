@@ -31,6 +31,8 @@ Run from `android/`:
 - `app-tv/scripts/check-release-apk.sh`: checks the release APK just built; `android-tv.yml` runs it
 - `app-tv/scripts/install.sh <serial> <apk>`: the only way to install; a physical device must be a TV and the APK signed, not with a debug key, and not debuggable
 
+Never run Gradle's `installDebug` or `connected*AndroidTest` while any device that is not an emulator is attached: they install on every attached device, past the guard.
+
 The release APK is unsigned. Keep the signing key outside every checkout and sign a copy with the SDK's `apksigner`.
 
 ## Tests
