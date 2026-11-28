@@ -2,6 +2,37 @@
 
 Octave is the client for jellyscale, built as native apps. Every agent in every session follows these rules.
 
+## CODE PRINCIPLES (MANDATORY)
+
+**Every client MUST follow these.**
+
+### Code
+
+- **KEEP IT SIMPLE.**
+- **Write code a human can read and follow intuitively.**
+- **NEVER nest ternaries.**
+- **Keep the main path outside branches.**
+- **Handle edge cases in branches that return early.**
+- **Prefer small utility functions.**
+- **Prefer a functional style where possible.**
+- **Prefer small files; split any file that grows past about 400 lines along domain lines.**
+- **Avoid hasty abstraction (AHA).**
+- **Prefer duplication over the wrong abstraction.**
+- Keep cognitive complexity low; prefer explicit over clever.
+- Keep control flow flat; return early instead of nesting.
+- Never use single-character names.
+
+### Tests
+
+- **Write tests. Not too many. Mostly integration.**
+- **Test how the application works for a viewer.**
+- **Test application code ONLY.**
+- **NEVER test static assets, documentation, prose or templates.**
+- Cover every behaviour change with a test.
+- Never skip, weaken or delete a test to pass a check.
+- Never stub a function to make a build pass.
+- Use fixtures; never commit copyrighted media.
+
 ## Start here
 
 - Read `PRODUCT.md` before changing scope or what a viewer sees; build nothing it excludes.
@@ -55,19 +86,6 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Write each request in general wording, with its evidence and what is unproven.
 - Search both boards before filing a request.
 - Have every open `from:jellyscale` issue that affects your platform planned.
-
-## Tests
-
-- Add a focused test with every behaviour change; test what the app does for a viewer, never documentation, prose or templates.
-- Never skip, weaken or delete a test to pass a check.
-- Never stub a function to make a build pass.
-- Use fixtures; never commit copyrighted media.
-
-## Code style
-
-- Write legible code with low cognitive complexity and flat control flow: prefer simple, explicit code over clever abstractions; return early instead of nesting.
-- No nested ternaries; no single-character names.
-- Split files that grow past about 400 lines along domain lines.
 
 ## Safety
 
