@@ -4,7 +4,7 @@ How things change on screen, on every client. The durations and easings are toke
 
 ## The rule
 
-Only scrolling that keeps focus in view moves anything across the screen. Everything else changes in place:
+Only scrolling moves anything across the screen: to keep focus in view, or because the viewer asked, as with a row's arrows on the web. Everything else changes in place:
 - **fills change** when focus moves (`sys.motion.duration.focus`);
 - **plates and season lists crossfade** once focus has rested (`duration.dwell`, then `duration.crossfade`);
 - **sheets, dialogs and the player's band fade in and out** (`duration.enter`, `duration.exit`).

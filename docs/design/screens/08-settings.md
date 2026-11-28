@@ -2,6 +2,8 @@
 
 **What it is for.** The few choices a viewer makes once: the languages every title starts with, how playback behaves, Home's rows, and their account. Defaults are the design: most people never change a setting.
 
+**The web** has its own layout and controls: [Settings on the web](../web/account.md). This file's layout and input are the TV's and phones'.
+
 ## Commonest tasks
 
 On the TV, from Settings' opening focus on the first group. Every count includes the final Select.
@@ -28,7 +30,6 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
   - **About Octave:** Version, Licences, Credits, Copy details for support. Credits shows The Movie Database's logo and its notice, "This product uses the TMDB API but is not endorsed or certified by TMDB.", whenever the server says its data is in use, as TMDB's terms require ([API FAQ](https://developer.themoviedb.org/docs/faq)). The logo is TMDB's own file, never redrawn.
 - **A setting with choices** opens them in the right pane; the group's settings move to the left with the chosen one marked, so the viewer sees where they are.
 - **Phone:** two levels, the platform's grouped list: the groups, then a group's page.
-- **Web:** both panes side by side, the groups as a list on the left.
 
 ## States
 
@@ -38,7 +39,6 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 | `setting` | Focus in the group; what the setting does, under the list |
 | `choices` | A setting's choices in the right pane |
 | `groups`, `playback` | The groups, then a group's page, on a phone |
-| `panes` | Both panes on the web |
 | The Home group | Home's rows |
 | Sign out | "Sign out of Fernhill?" with Sign out focused and Cancel; on a TV, that signing in again needs a phone or computer (pattern: Sheet, centred) |
 | Your devices | Each device with its kind and when it was last used, and Sign out this device (pattern: List row) |
@@ -47,22 +47,22 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 
 ## Behaviours
 
-| # | What happens | TV remote | Touch | Keyboard | Pointer |
-|---|---|---|---|---|---|
-| B1 | **Opening.** The account button at the right of the top bar opens Settings, focused on the first group, its settings showing. On a TV with two or more people it opens Who's watching? ([screen 09](09-whos-watching.md)), which offers Settings | Select on the account button | Tap | Enter | Click |
-| B2 | **Moving.** Up and Down move between groups, and the right pane follows at once. Right moves into the group's settings; Left returns to the groups | D-pad | Tap a group | Arrow keys; Tab moves between the panes | Click |
-| B3 | **A switch acts in place** with Select, with no confirmation, and says On or Off in words | Select | Tap | Space or Enter | Click |
-| B4 | **A setting with choices** opens them in the right pane, the current one checked and focused. Select chooses and goes back; Back changes nothing | Select; Back | A page of choices | Enter; Escape | Click |
-| B5 | **How subtitles look** opens the device's own caption settings; Octave keeps no copy of them, but for the TV's own subtitle size and style in the player (screen 07, B21). Where a platform can't open them, it says where they are | Select | Tap | Enter | Click |
-| B6 | **Play the next episode by itself** is on by default, with its brakes written under it: the countdown one press stops, and Still watching? after three episodes in a row without a press (screen 07, B13 and B14) | — | — | — | — |
-| B7 | **Play trailers by themselves** is off by default. When on, a film's page plays its trailer once, without sound, in the picture's place, never with reduced motion or on a TV with large text, as `settings.previewsHelp` says (screen 04) | — | — | — | — |
-| B8 | **The Home group** holds "Home’s rows", which opens the editor (screen 05, B12 to B14); Back returns here | Select | Tap | Enter | Click |
-| B9 | **Sign out** asks first, with Sign out focused, because on a TV signing in again needs a phone or computer. Signing out forgets the credential and the recent searches on this device and returns to sign-in. On a TV with other people on it, only this person is signed out, and screen 09 (B7) says what opens next | Select, Select | Tap, Tap | Enter, Enter | Click, Click |
-| B10 | **Your devices** lists the devices signed in to this account, this one first, and can sign any other out. Until jellyscale lists them, the Account group has no device list | Select | Tap | Enter | Click |
-| B11 | **Use another server** returns to sign-in's address step and forgets nothing until a new sign-in succeeds (screen 01). On a TV with more than one person it says first that this then signs everyone out | Select | Tap | Enter | Click |
-| B12 | **Copy details for support** copies the version, the device and the last reason codes, for whoever runs the server. Never a token, a password or an address with a credential | Select | Tap | Enter | Click |
-| B13 | **Where settings live.** Subtitles and audio follow the viewer to every device. "Play the next episode by itself" is kept on this device until jellyscale keeps it for the viewer. Home's rows follow the viewer once jellyscale keeps them. The skip step and trailers are kept on this device. On a TV with several people, autoplay is each person's (screen 09) | — | — | — | — |
-| B14 | **Back steps out a part at a time:** from choices to the group's settings, unchanged; then to the groups; then to the top bar | Back | System Back | Escape | — |
+| # | What happens | TV remote | Touch |
+|---|---|---|---|
+| B1 | **Opening.** The account button at the right of the top bar opens Settings, focused on the first group, its settings showing. On a TV with two or more people it opens Who's watching? ([screen 09](09-whos-watching.md)), which offers Settings | Select on the account button | Tap |
+| B2 | **Moving.** Up and Down move between groups, and the right pane follows at once. Right moves into the group's settings; Left returns to the groups | D-pad | Tap a group |
+| B3 | **A switch acts in place** with Select, with no confirmation, and says On or Off in words | Select | Tap |
+| B4 | **A setting with choices** opens them in the right pane, the current one checked and focused. Select chooses and goes back; Back changes nothing | Select; Back | A page of choices |
+| B5 | **How subtitles look** opens the device's own caption settings; Octave keeps no copy of them, but for the TV's own subtitle size and style in the player (screen 07, B21). Where a platform can't open them, it says where they are | Select | Tap |
+| B6 | **Play the next episode by itself** is on by default, with its brakes written under it: the countdown one press stops, and Still watching? after three episodes in a row without a press (screen 07, B13 and B14) | — | — |
+| B7 | **Play trailers by themselves** is off by default. When on, a film's page plays its trailer once, without sound, in the picture's place, never with reduced motion or on a TV with large text, as `settings.previewsHelp` says (screen 04) | — | — |
+| B8 | **The Home group** holds "Home’s rows", which opens the editor (screen 05, B12 to B14); Back returns here | Select | Tap |
+| B9 | **Sign out** asks first, with Sign out focused, because on a TV signing in again needs a phone or computer. Signing out forgets the credential and the recent searches on this device and returns to sign-in. On a TV with other people on it, only this person is signed out, and screen 09 (B7) says what opens next | Select, Select | Tap, Tap |
+| B10 | **Your devices** lists the devices signed in to this account, this one first, and can sign any other out. Until jellyscale lists them, the Account group has no device list | Select | Tap |
+| B11 | **Use another server** returns to sign-in's address step and forgets nothing until a new sign-in succeeds (screen 01). On a TV with more than one person it says first that this then signs everyone out | Select | Tap |
+| B12 | **Copy details for support** copies the version, the device and the last reason codes, for whoever runs the server. Never a token, a password or an address with a credential | Select | Tap |
+| B13 | **Where settings live.** Subtitles and audio follow the viewer to every device. "Play the next episode by itself" is kept on this device until jellyscale keeps it for the viewer. Home's rows follow the viewer once jellyscale keeps them. The skip step and trailers are kept on this device. On a TV with several people, autoplay is each person's (screen 09) | — | — |
+| B14 | **Back steps out a part at a time:** from choices to the group's settings, unchanged; then to the groups; then to the top bar | Back | System Back |
 
 ## Words
 

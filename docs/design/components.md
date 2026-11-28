@@ -27,7 +27,7 @@ Every component shows only the states that apply to it, always the same way:
 - **States:** a tab at rest, focused (pink block), current (primary text with a pink bar beneath); the account button at rest and focused.
 - **Tokens:** `sys.size.nav-height`, `sys.size.avatar`, `sys.size.target-min`, `sys.color.accent.mark`. The avatar is drawn at its own size inside a target of at least `sys.size.target-min`.
 - **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`; the wordmark keeps its size.
-- **Used on:** Home, Films and Shows, Search and Settings, on the TV and the web. The TV reaches it with Up from the first row; Back from a top-level screen focuses it first.
+- **Used on:** Home, Films and Shows, Search and Settings on the TV, which reaches it with Up from the first row; Back from a top-level screen focuses it first. The web has its own [header](web/README.md#every-page).
 
 ### Bottom bar
 - **Phones only, and tentative** until the phone app is planned. Home, Films, Shows and Search, each an icon (home, film, show, search) over its name, above the system's home indicator.
@@ -58,7 +58,7 @@ Every component shows only the states that apply to it, always the same way:
 - **Used on:** every screen.
 
 ### Icon button
-- **Allowed only for:** the player's transport, Back, More and the desktop's row arrows ([foundations.md](foundations.md) §7). Each has an accessible name, and a tooltip on the desktop.
+- **Allowed only for:** the player's transport, Back and More, and on the web also the row arrows and the player's Mute, picture in picture and full screen ([foundations.md](foundations.md) §7). Each has an accessible name, and a tooltip on the web.
 - **States:** rest, focused, pressed, disabled.
 - **Size:** at least `sys.size.target-min` on every form factor.
 
@@ -81,6 +81,7 @@ Every component shows only the states that apply to it, always the same way:
   - poster (2:3, `sys.size.poster-width`) in grids;
   - row poster (`sys.size.row-poster-width`) in Home's rows;
   - wide card (16:9, `sys.size.wide-card-width`) in Continue watching.
+- **No buttons:** selecting a card does one thing, and the rest is in the [title menu](title-menu.md).
 - **Parts:** the picture, whole; then a caption beneath it: the title in `card-title` (at most two lines; three above the default text size on the TV) and one line of meta. A wide card adds the place line under its picture.
 - **States:** rest, focused (pink ring and pink caption block), pressed, loading (the placeholder tone), a wide card with only a poster (the poster whole on the placeholder tone), missing artwork (a type card), watched, in progress (the place line), new ("New" in words), long title (two lines and an ellipsis; the whole title in its accessible name).
 - **Rules:** nothing is drawn on the picture: no text, badge or scrim. A cut title or meta line is cut at its end, even an English one in a right-to-left interface ([voice.md](voice.md), Other untrusted words).
@@ -128,7 +129,7 @@ Every component shows only the states that apply to it, always the same way:
 - **Used on:** Home.
 
 ### Grid
-- **Parts:** posters in columns (six on the TV, two on phones, four on tablets, as many 176 px columns as fit on the desktop), with the letter index at the trailing edge.
+- **Parts:** posters in columns (six on the TV, two on phones, four on tablets, as many `sys.size.poster-width` columns as fit on the web), with the letter index at the trailing edge.
 - **States:** first view, deep in the grid, loading, empty, error, crowded (thousands of titles, long titles, other scripts, type cards).
 - **Rules:** scrolls a whole row at a time; the row that peeks in below shows no captions.
 - **Used on:** Films and Shows.
@@ -139,7 +140,7 @@ One component with several layouts:
 - **Track row:** a track's name and a pink check on the one in use.
 - **Filter row:** a filter's name and a tick box.
 - **Editor row:** the row's number in the display serif, its name and kind ("Built in. Fresh each morning"), Move, and a switch.
-- **Episode row:** the episode's number as a numeral, a 16:9 still (TV and desktop), the title, one meta line and a More button.
+- **Episode row:** the episode's number as a numeral, a 16:9 still (TV and web), the title, one meta line and a More button.
 
 **States:** rest, focused (pink block), current (the viewer's place), selected (check or tick), disabled (a filter that can't show: focusable, says why), lifted (being moved: Up and Down move it, Select puts it down, Back puts it back), loading, long text.
 
@@ -148,6 +149,10 @@ One component with several layouts:
 **Large text on the TV:** names and values wrap, values moving under their names; a list draws whole rows only, with a chevron where more follow.
 
 **Tokens:** `comp.row.*`, `sys.size.row-height`, `sys.size.thumb-width`, `sys.size.target-min`.
+
+## The title menu
+
+[title-menu.md](title-menu.md): what can be done with a title, on every client, and the Clear your place confirmation.
 
 ## Layers
 
@@ -165,7 +170,7 @@ One component with several layouts:
   - Back, Escape, or a tap on the scrim closes it unchanged, with focus back on what opened it; after an action, the screen's spec says where focus goes;
   - fades in and out with `duration.enter` and `duration.exit`.
 - **Large text on the TV:** a side sheet takes `sys.large-text.sheet-width`, half the screen; centred overlays take the safe area. A menu of a card or row carries that item's note under its actions.
-- **Used on:** sort, filters, episode and film menus, the player's menus, the plain-address warning, Still watching?
+- **Used on:** sort, filters, the [title menu](title-menu.md), More, the player's menus, the plain-address warning, Still watching?
 
 ### Reading block
 - **TV, large text:** words with nothing to press after them, focused as one block with the pink ring; Up and Down scroll it by whole lines or items, with a chevron where more follow.
@@ -173,10 +178,10 @@ One component with several layouts:
 - **Used on:** a film's note and facts, the sign-in steps, a note in a card's menu.
 
 ### Toast
-- **Parts:** one sentence and, on touch and the web, Undo; a pink bar at its leading edge.
+- **Parts:** one sentence and, on touch and the web, Undo where the server can restore what changed; a pink bar at its leading edge.
 - **States:** shown for `duration.linger`, Undo focused (keyboard), gone.
 - **Rules:** a toast never takes focus. On the TV it carries no Undo, because nothing could reach it without stealing focus; the same menu, opened again, offers the opposite action. Screen readers announce it once.
-- **Used on:** Mark as watched, Remove from Continue watching.
+- **Used on:** Mark as watched, Remove from Continue watching, Clear your place (no Undo).
 
 ## Progress and time
 
@@ -230,7 +235,7 @@ One component with several layouts:
 - **Rules:** shown in Settings > About Octave > Credits whenever the server says The Movie Database's data is in use, as TMDB's terms require.
 
 ### Tooltip
-- **Desktop only.** Names an icon-only control and its key ("Subtitles and audio. C turns subtitles on or off"). Never the only place a fact appears.
+- **The web, with a pointer or keyboard.** Names an icon-only control and its key ("Subtitles and audio. C turns subtitles on or off"). Never the only place a fact appears.
 
 ### Wordmark
 - **Drawn outlines** ([wordmark.svg](../../shared/brand/wordmark.svg)), never a font. At the top left inside the safe area.

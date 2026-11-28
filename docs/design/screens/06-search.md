@@ -2,6 +2,8 @@
 
 **What it is for.** Finding a title the viewer has in mind, with as few presses as a remote allows. Until jellyscale searches, Octave matches titles on the device (B12); the screen is the same either way.
 
+**The web** has its own layout and controls: [Search on the web](../web/search.md). This file's layout and input are the TV's and phones'.
+
 ## Commonest tasks
 
 On the TV, from Search's opening focus on the letter "a". Every count includes the final Select.
@@ -22,7 +24,6 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
   - Before the first letter, the results' place holds Recent searches.
 - **Keys that would find nothing more lose their fill.** They keep their letter in the readable text colour, can still be typed, and focus never skips them, so the grid never changes shape. A line under the grid says so: "Keys without a fill find nothing more."
 - **Phone:** the field at the top with the phone's own keyboard; the quick filters, then the results as a grid.
-- **Web:** the field at the top of the Search page. As it is typed into, it suggests titles in a list under it (WAI-ARIA's combobox pattern), ending with "All 4 results"; the full results sit beside it, with the same quick filters.
 
 ## States
 
@@ -38,20 +39,20 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
 
 ## Behaviours
 
-| # | What happens | TV remote | Touch | Keyboard | Pointer |
-|---|---|---|---|---|---|
-| B1 | Search opens with focus on "a", or on the field elsewhere. Before the first letter, the viewer's recent searches show | Focus on "a" | The field, with the keyboard up | The field has focus | — |
-| B2 | **Typing.** Each letter narrows the results at once. Space and Delete edit; Voice opens the platform's own voice input | Select on a key | The keyboard | Typing | — |
-| B3 | **Keys without a fill** would find nothing more. They stay typeable and focusable; nothing moves focus by itself | — | — | — | — |
-| B4 | **Results come best first:** titles that start with what was typed, then titles with a word that does, then by title. Once jellyscale searches, it gives the order, titles that start with what was typed first, and why each matched | — | — | — | — |
-| B5 | **Reaching the results.** Right from the grid's last column reaches the first result; Up from the first row of results reaches the quick filters; Left from the first column of results returns to the letters | D-pad | Scroll | Tab, then the arrow keys | — |
-| B6 | **Not watched yet** is the same quick filter as Films and Shows. It applies at once and stays on for the next search | Select | Tap | Enter | Click |
-| B7 | **Select on a result** opens the title's page (screens 03 and 04). Back returns here with the letters, results and focus kept | Select | Tap | Enter | Click |
-| B8 | **Recent searches** belong to the signed-in viewer on this device and are cleared at sign-out. Choosing one runs it again | Right from the letters, then Select | Tap | Arrow keys in the list | Click |
-| B9 | **Back steps out a part at a time:** from the results to the letters (the key last used); from the letters to the top bar; then out of Octave, as on Home. What was typed stays while Octave is open | Back | System Back | Escape clears the field; the browser's Back leaves | — |
-| B10 | **The web's suggestions** follow the combobox pattern: Down enters the list, Enter opens the title, Escape closes the list, and the field keeps focus while typing | — | — | Arrow keys, Enter, Escape | Click a suggestion |
-| B11 | **Nothing found** keeps focus on the letters and says what to try. An error keeps what was typed and offers Try again | Focus stays | — | — | — |
-| B12 | **Until jellyscale searches,** Octave fetches the Films and Shows lists when Search opens and matches titles on the device, by their letters only: no people, other titles or misspellings. Not watched yet filters the same lists; it appears only once they say what the viewer has watched. A collection whose lists would break a memory limit, measured with 50,000 titles on a low-memory TV, has no Search until jellyscale searches | — | — | — | — |
+| # | What happens | TV remote | Touch |
+|---|---|---|---|
+| B1 | Search opens with focus on "a", or on the field elsewhere. Before the first letter, the viewer's recent searches show | Focus on "a" | The field, with the keyboard up |
+| B2 | **Typing.** Each letter narrows the results at once. Space and Delete edit; Voice opens the platform's own voice input | Select on a key | The keyboard |
+| B3 | **Keys without a fill** would find nothing more. They stay typeable and focusable; nothing moves focus by itself | — | — |
+| B4 | **Results come best first:** titles that start with what was typed, then titles with a word that does, then by title. Once jellyscale searches, it gives the order, titles that start with what was typed first, and why each matched | — | — |
+| B5 | **Reaching the results.** Right from the grid's last column reaches the first result; Up from the first row of results reaches the quick filters; Left from the first column of results returns to the letters | D-pad | Scroll |
+| B6 | **Not watched yet** is the same quick filter as Films and Shows. It applies at once and stays on for the next search | Select | Tap |
+| B7 | **Select on a result** opens the title's page (screens 03 and 04). Back returns here with the letters, results and focus kept. Holding Select, or pressing and holding, opens its [title menu](../title-menu.md) | Select | Tap |
+| B8 | **Recent searches** belong to the signed-in viewer on this device and are cleared at sign-out. Choosing one runs it again | Right from the letters, then Select | Tap |
+| B9 | **Back steps out a part at a time:** from the results to the letters (the key last used); from the letters to the top bar; then out of Octave, as on Home. What was typed stays while Octave is open | Back | System Back |
+| B10 | **Suggestions under the field** are the web's ([Search on the web](../web/search.md)) | — | — |
+| B11 | **Nothing found** keeps focus on the letters and says what to try. An error keeps what was typed and offers Try again | Focus stays | — |
+| B12 | **Until jellyscale searches,** Octave fetches the Films and Shows lists when Search opens and matches titles on the device, by their letters only: no people, other titles or misspellings. Not watched yet filters the same lists; it appears only once they say what the viewer has watched. A collection whose lists would break a memory limit, measured with 50,000 titles on a low-memory TV, has no Search until jellyscale searches | — | — |
 
 ## Words
 

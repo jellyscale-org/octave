@@ -26,6 +26,9 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Resume, Play, Start over | Continue, Watch, Restart |
 | Mark as watched / Mark as not watched | Played, Seen |
 | Remove from Continue watching | Hide, Delete |
+| Clear your place | Clear saved progress, Reset, Delete progress, Forget |
+| Details | Info, More info |
+| Open in new tab | Open link, New window |
 | Subtitles and audio; Audio; Subtitles | Languages, Tracks, Streams, CC |
 | Not watched yet | Unwatched, Unplayed, New to you |
 | Picked for today | For you, Recommended, Suggestions |
@@ -35,6 +38,8 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Sign in, Sign out | Log in, Login, Log out |
 | whoever runs {server} | the admin, the operator, the owner |
 | the server (only when the server's name cannot be used) | the backend, jellyscale |
+
+**Your place** is how far you got in a title. Removing it from Continue watching keeps your place; Clear your place forgets it.
 
 ## Formats
 

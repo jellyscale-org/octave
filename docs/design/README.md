@@ -9,10 +9,12 @@ Octave's one design language, Programme, for every client. The web session owns 
 | [foundations.md](foundations.md) | Tokens, colour, type, large text, space, shape, artwork, icons |
 | [motion.md](motion.md) | What moves, and when |
 | [components.md](components.md) | Every component and its states |
-| [platforms.md](platforms.md) | What stays the same, what adapts, and how tokens reach code |
+| [platforms.md](platforms.md) | What the family shares, what each client decides, and how tokens reach code |
+| [title-menu.md](title-menu.md) | What can be done with a title, on every client |
+| [web/](web/README.md) | The web client's screens, keys and addresses |
 | [review-criteria.md](review-criteria.md) | What a design review checks |
 
-The screens:
+The screens: what each is for on every client, and its layout and input on the TV and phones.
 
 1. [Signing in](screens/01-sign-in.md)
 2. [Films and Shows](screens/02-films-and-shows.md)

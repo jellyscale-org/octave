@@ -1,31 +1,49 @@
-# Platforms
+# One family, different apps
 
-How each client turns the language into its own app: what stays the same, what adapts, and how tokens reach code.
+You can tell that Octave on a TV, in a browser and on a phone are related. They are not the same app: each client's layout and controls are designed for its device.
 
-## What never changes
+## What the family shares
 
-Principle 5 ([principles.md](principles.md)): names, the order of actions, icons, reason sentences and states are the same on every client. A button called Resume on the TV is Resume on a phone, in the same place in its row, with the same words when it can't work.
+### Identity
 
-## What adapts
+| Shared | Where it is set |
+|---|---|
+| The wordmark and the icons | [foundations.md](foundations.md) §7, `shared/brand/` |
+| Indigo ink, paper and one pink, which means "here and now"; state colours with words | [foundations.md](foundations.md) §2, `shared/tokens/` |
+| Noto Serif Display for titles and numerals, Noto Sans for the interface, Noto Serif for a note read up close | [foundations.md](foundations.md) §3 |
+| Square corners, no shadows, nothing printed on artwork, words on solid ground, type cards | [principles.md](principles.md) |
+| A pink line for the viewer's place; a dark player with its words on a solid band | [principles.md](principles.md) |
+| One name for each thing, the voice, formats, reason sentences and the server-name rules | [voice.md](voice.md), `shared/words/` |
+| Nothing plays, moves or reorders unless the viewer asked | [principles.md](principles.md), [motion.md](motion.md) |
 
-Only size, density and input:
+### Promises
 
-| | TV | Phone | Tablet | Web |
-|---|---|---|---|---|
-| Input | Remote: D-pad, Select, Back, and media keys where the remote has them | Touch, and the system Back | Touch, and a keyboard if attached | Keyboard and pointer, or touch |
-| Focus | Always shown: a pink block or ring | Not shown while touching | Shown with a keyboard | Shown for the keyboard (`:focus-visible`), never on click |
-| Appearance | Always dark | The device's light or dark setting | The same | The same |
-| Sheets | A side sheet from the right; the subtitles and audio overlay centred | A bottom sheet | A side sheet or a dialog | A dialog or a menu |
-| Back | The remote's Back steps out one part at a time, then leaves the screen | System Back | System Back | The browser's Back; Escape closes a sheet |
-| Home's plate | Follows focus | Becomes the lead: Continue watching's first title, large, with Resume | The same as phones | The lead stays put; keyboard focus moves through the cards |
+- **A thing keeps its name, icon and meaning** on every client, even where it moves.
+- **One press, tap or click resumes** what you were watching, and every screen has one obvious next step.
+- **Selecting a title does one thing:** in Continue watching it resumes; anywhere else it opens the title's page. Episode rows play.
+- **Posters and cards carry no buttons.** Everything else about a title is in [the title menu](title-menu.md), and every one of those actions is also on the title's page.
+- The accessibility, safety and untrusted-text rules hold everywhere.
 
-## Each platform
+## What each client decides
+
+Each client designs these from its own device's conventions: navigation and where it sits, screen layout, density and type scale, how focus, hover and pressed look, opening focus, the order and place of actions on a page, menus and sheets, what shows at once and what is a step away, shortcuts, addresses and history, and which features suit the device.
+
+- **A pattern made for one device stays there** unless another client's own design takes it. The pink focus block, the plate that follows focus, two TV panes, the letter keyboard and side sheets are the TV's.
+- **The primary action stays the most prominent one** on its screen.
+
+| Client | Designed in |
+|---|---|
+| Android TV | [screens/](screens/): the TV parts. A pink block or ring always shows focus; Back steps out one part at a time |
+| The web, Octave Web, served by the jellyscale server itself | [web/](web/README.md) |
+| Android phones and tablets, iPhone and iPad | The phone and touch parts of [screens/](screens/), until each app's own design. A tablet's keyboard and pointer are designed with its app |
+| Apple TV | Its own design, not yet written. Whether it uses Apple's own player is open; [the player](screens/07-player.md) doesn't decide it |
+
+## Each platform's build
 
 - **Android TV:** Jetpack Compose. The safe area is 5%: 96 by 54 px of the 1080p canvas, which is 48 by 27 dp ([foundations.md](foundations.md) §4).
 - **Android phones and tablets:** Jetpack Compose. Touch targets are at least 48 dp.
-- **The web, Octave Web:** served by the jellyscale server itself.
 - **iPhone and iPad:** SwiftUI. Touch targets are at least 44 pt, and the largest standard Dynamic Type size loses nothing.
-- **Apple TV:** SwiftUI. The safe area is 80 by 60 points ([foundations.md](foundations.md) §4). Whether it uses Apple's own player is open; [the player](screens/07-player.md) doesn't decide it.
+- **Apple TV:** SwiftUI. The safe area is 80 by 60 points ([foundations.md](foundations.md) §4).
 
 ## The device's settings
 

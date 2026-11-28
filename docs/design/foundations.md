@@ -38,7 +38,7 @@ In every colour mode:
 ## 2. Colour
 
 - **Two inks and paper.** Indigo ink is the ground of the TV and of dark mode; paper is the ground of light mode. Pink is the second ink.
-- **Pink means "here and now".** Focus, your place in a film, the selected tab or track, a running countdown, and on touch screens the primary action. Nothing decorative is pink, and quiet buttons are underlined text in the text colour.
+- **Pink means "here and now".** Focus, your place in a film, the selected tab or track, a running countdown, and on touch screens and the web the primary action. Nothing decorative is pink, and quiet buttons are underlined text in the text colour.
 - **The same role, a different shade per ground.** On ink, focus and place use pink 400 with ink text on it. On paper they use pink 600 with paper text on it.
 - **States always come with words and a symbol:** notice (amber), positive (green), danger (red). Colour is never the only sign.
 - **The player is dark on every device.** Its bands are ink at 94% opacity.
@@ -93,7 +93,7 @@ Each screen's rules say what it does at large text.
   - Insets are 96 px at the sides and 54 px at top and bottom, Android TV's [5% margin](https://developer.android.com/design/ui/tv/guides/styles/layouts) (48 dp and 27 dp).
   - Apple TV: 80 and 60 points.
   - Pictures may bleed to the screen's edge, and a focused row's fill may reach into the margin; text and controls may not.
-- **Columns.** The TV's poster grid has six columns (`sys.layout.columns`); phones use two, tablets four, and desktops as many as fit.
+- **Columns.** The TV's poster grid has six columns (`sys.layout.columns`); phones use two, tablets four, and the web as many as fit.
 - **Measure.** Reading text never runs past 70 characters a line.
 
 ## 5. Shape and depth
@@ -125,8 +125,8 @@ Each screen's rules say what it does at large text.
 
 ## 7. Icons
 
-- **The set** is in `shared/brand/icons/`, drawn on a 24-unit grid with a 2-unit stroke and square ends to match the type: play, pause, rewind 10, forward 10, back, next, down, check, more, subtitles and audio, quality, retry, search, account, alert, show password, home, film and show.
-- **Words beside them.** Icons always appear with a word, except the player's transport, Back, More (⋯) and the desktop's row arrows. Each of these has an accessible name, and on the desktop a tooltip.
+- **The set** is in `shared/brand/icons/`, drawn on a 24-unit grid with a 2-unit stroke and square ends to match the type: play, pause, rewind 10, forward 10, back, next, down, check, more, subtitles and audio, quality, retry, search, account, alert, show password, home, film and show. The web player's volume, mute, picture in picture and full screen icons join the set with its spec.
+- **Words beside them.** Icons always appear with a word, except the player's transport, Back and More (⋯), and on the web the row arrows and the player's Mute, picture in picture and full screen. Each of these has an accessible name, and on the web a tooltip.
 - **One source.** Each platform generates its assets from these files.
 - **The wordmark** is drawn outlines (`shared/brand/wordmark.svg`), not a font.
 
