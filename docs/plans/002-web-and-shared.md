@@ -110,7 +110,7 @@ Check: `./gradlew :player:check`; instrumented tests on our own emulator play ge
 Landing order (#410):
 
 - 5a: original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
-- 5b: audio and subtitle choices, subtitle style, speed, chapter positions.
+- 5b: audio and subtitle choices, subtitle style, speed, chapter positions. Also report audio-focus suppression: while another app holds the focus for a moment, the state still says it plays.
 - 5c: capabilities, HDR and Dolby Vision, surround, frame rate, "Unknown" facts.
 - 5d: HLS, held to its link, with the vector files in `shared/`.
 - Emulator tests with generated films, before milestone 5 is ticked.

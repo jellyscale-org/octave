@@ -8,12 +8,12 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 
-/** A redirect is final: the server is not asked again. Other load errors keep Media3's retries. */
+/** A redirect or a refused link is final: the server is not asked again. Other load errors keep Media3's retries. */
 @OptIn(UnstableApi::class)
-internal object NoRedirectRetry : DefaultLoadErrorHandlingPolicy() {
+internal object FinalRefusals : DefaultLoadErrorHandlingPolicy() {
     override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
         val status = (loadErrorInfo.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
-        if (status != null && status in 300..399) return C.TIME_UNSET
+        if (status != null && (status in 300..399 || status == 401 || status == 403)) return C.TIME_UNSET
         return super.getRetryDelayMsFor(loadErrorInfo)
     }
 }

@@ -19,12 +19,14 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import okhttp3.Authenticator
 import okhttp3.CookieJar
 import okhttp3.OkHttpClient
 
 /**
- * The Media3 player. Media is read with [client], which must add no credential; whatever it allows,
- * no redirect is followed, no cookie is sent and nothing is cached.
+ * The Media3 player. Media is read with [client]; whatever it allows, no redirect is followed, no
+ * authentication challenge is answered, no cookie is sent and nothing is cached. Its interceptors are
+ * kept, as they may hold the app's address rules, so they must add no credential.
  */
 fun VideoPlayer(context: Context, client: OkHttpClient): VideoPlayer = Media3VideoPlayer(context.applicationContext, client)
 
@@ -36,6 +38,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private val mediaClient = client.newBuilder()
         .followRedirects(false)
         .followSslRedirects(false)
+        .authenticator(Authenticator.NONE)
+        .proxyAuthenticator(Authenticator.NONE)
         .cookieJar(CookieJar.NO_COOKIES)
         .cache(null)
         .build()
@@ -90,11 +94,13 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
         }
         // Progressive only: one file, which cannot name further addresses.
         val source = ProgressiveMediaSource.Factory(dataSources)
-            .setLoadErrorHandlingPolicy(NoRedirectRetry)
+            .setLoadErrorHandlingPolicy(FinalRefusals)
             .createMediaSource(MediaItem.fromUri(link))
         player.setMediaSource(source, media.startPositionMs)
         player.playWhenReady = true
         player.prepare()
+        // Media3 reports later; the previous media's end or failure must not linger until then.
+        publish()
     }
 
     override fun play() {
