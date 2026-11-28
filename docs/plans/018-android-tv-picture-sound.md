@@ -10,17 +10,25 @@
 | A test screen that plays a local file and shows what the player reports | Not built. A real TV takes only a signed, non-debuggable build, and #410 is not known to play local files (unverified): both to settle with the web session. It never ships in a release |
 | Frame-rate switching (test 11) | New work in #410. Whether Media3 alone changes the Shield's refresh rate is unverified |
 | Signing key, kept outside every copy of the code | Your decision |
-| **Your yes for each run** | Asked every time; one yes covers one sitting. One agent uses the Shield at a time |
+| **Your word for that run** | Asked before every run; see below |
+| Network or USB debugging on the Shield | A setting change, and yours to make: no agent turns it on. Turn it off afterwards if you wish |
 
-Write down once: Shield model and software version, TV, receiver, how they are cabled, and the Shield's picture, surround and frame-rate settings. Change a setting only with your agreement, and put it back.
+## Using the Shield
+
+- A **run** is one agent, one app build and the tests named when asking, in one unbroken use of the Shield. It ends when those tests finish or stop, or the agent stops using the Shield. Another build, test, retry or setting change needs your word again. One agent uses the Shield at a time.
+- Install only with `app-tv/scripts/install.sh <serial> <apk>`, which takes a signed, non-debuggable APK for a physical TV. While the Shield is attached, never run Gradle's `installDebug` or any `connected*AndroidTest`: they install on every attached device.
+- Copy only the files the run needs, into one folder of the test app: `adb -s <serial> push <file> /sdcard/Android/data/cloud.jellyscale.octave.dogfood/files/test-media/`. That adb may write there, and that the test screen reads it, is unverified; if not, stop and agree another way.
+- When the run ends, also after a failure or a stop, remove them: `adb -s <serial> shell rm -r /sdcard/Android/data/cloud.jellyscale.octave.dogfood/files/test-media`. Then confirm with `adb -s <serial> shell ls /sdcard/Android/data/cloud.jellyscale.octave.dogfood/files` that the folder is gone. If it cannot be removed, tell you.
+
+Write down once: Shield model and software version, TV, receiver, how they are cabled, and the Shield's picture, surround and frame-rate settings. For tests 2 to 6 include its dynamic-range and content-matching settings: an output fixed to HDR or Dolby Vision keeps SDR in HDR, and one fixed to SDR hides HDR (exact setting names and behaviour unverified). Change a setting only with your agreement, and put it back.
 
 ## What counts
 
-A test **passes** only when all three agree:
+A test **passes** only when you and the app agree, and adb does not contradict them:
 
-1. **You:** what the TV and receiver show and sound like. Their info panels are the final word.
-2. **App:** what the player reports. Anything not reported reads "Unknown"; HDR is named only when the display reports it.
-3. **adb:** what Android reports, read while the film plays.
+1. **You:** what the TV and receiver show and sound like. Their info panels are the final word on what reaches them.
+2. **App:** what the player reports. Anything not reported reads "Unknown"; HDR is named only when the display reports it. Picture size comes from the player's decoder or video format. The TV's readout gives only the output mode: the Shield can upscale, so "4K" there does not prove 4K playback.
+3. **adb:** read while the file plays. It counts only for the facts under "adb checks", and only where its output actually reports the fact. Where it is silent, record "not reported": that neither passes nor fails. Where it contradicts you or the app, the test **fails**.
 
 It **fails** on a black screen, wrong colours, missing or wrong sound, or the app claiming more than the TV or receiver shows. It is **not proven** if the file or equipment is missing. If your TV or receiver cannot do a format, it passes only with a correct fallback that the app names truthfully; the format stays not proven.
 
@@ -28,13 +36,15 @@ It **fails** on a black screen, wrong colours, missing or wrong sound, or the ap
 
 Nobody has run these on this Shield, so which lines carry each fact is unverified. The first run finds them. The output can name other apps and devices: post only the matching lines, with no serial number or address.
 
-| Command (`adb -s <serial> shell …`) | Look for |
-|---|---|
-| `dumpsys display` | Active mode: size and refresh rate; the HDR types the display offers |
-| `dumpsys SurfaceFlinger` | The video's or display's colour space (BT.2020 with PQ or HLG) |
-| `dumpsys media.audio_flinger` | The active output: a compressed format (AC3, E-AC3, DTS, TrueHD) or PCM, and its channel count |
+| Command (`adb -s <serial> shell …`) | May report (all unverified) | Tests |
+|---|---|---|
+| `dumpsys display` | Active output mode: size and refresh rate; the HDR types the display offers (not what is playing) | 2 to 6, 11 |
+| `dumpsys SurfaceFlinger` | The video's or display's colour space (BT.2020 with PQ or HLG); not expected to prove Dolby Vision | 2 to 6 |
+| `dumpsys media.audio_flinger` | The active output: a compressed format (AC3, E-AC3, DTS, DTS-HD, TrueHD) or PCM, and its channel count; not Atmos | 7 to 10, 13 |
 
-In the app, read the video decoder, the video format and Dolby Vision profile, and the audio output format (passthrough or decoded). The decoder and audio output come from the player's own events, not from the file's labels.
+adb is no evidence for tests 1 and 12, or for the decoder, profile or picture size in any test.
+
+In the app, read the video decoder, the video format, picture size and Dolby Vision profile, and the audio output format (passthrough or decoded). The decoder and audio output come from the player's own events, not from the file's labels.
 
 ## Tests
 
@@ -43,18 +53,20 @@ Generated files come from `android/app-tv/scripts/generate-samples.sh`. In the s
 | # | Plays | You must see or hear | App and adb | Pass |
 |---|---|---|---|---|
 | 1 | `h264-1080p-23.976.mp4`, `hevc-1080p-sdr.mkv`, `av1-1080p-10bit.mkv` | Smooth moving pattern, steady tone | Decoder name; SDR | H.264 and HEVC play. AV1 plays smoothly, or says it cannot (a hardware AV1 decoder on the Shield is unverified) |
-| 2 | `hevc-2160p-hdr10.mkv`, then H.264 | TV shows HDR and 4K, then returns to SDR. The bars only prove the signal: judge picture quality on a film of yours | HDR10; BT.2020 PQ | TV, app and adb say HDR10, then SDR |
+| 2 | `hevc-2160p-hdr10.mkv`, then H.264 | TV shows HDR, then returns to SDR if the Shield's dynamic-range setting follows the content. A 4K readout is the output mode only. The bars only prove the signal: judge picture quality on a film of yours | HDR10, 3840x2160 from the decoder or video format; BT.2020 PQ | TV and app say HDR10 and the app says 3840x2160; then SDR. With a fixed output setting the switch is not proven |
 | 3 | Dolby Vision profile 5 | TV shows Dolby Vision; no purple or green cast | Profile 5; Dolby Vision decoder | Badge and correct colours. Without Dolby Vision on the TV, a clear refusal: never wrong colours |
-| 4 | Dolby Vision profile 8.1 | Dolby Vision, or HDR10 if your TV lacks it | Profile 8; the range actually shown | All three name the same range |
+| 4 | Dolby Vision profile 8.1 | Dolby Vision, or HDR10 if your TV lacks it | Profile 8; the range actually shown | You and the app name the same range, and adb does not contradict it |
 | 5 | Dolby Vision profile 8.4 | Dolby Vision, or HLG | As test 4 | As test 4 |
 | 6 | **Your** profile 7 film | Dolby Vision, or its HDR10 layer; correct colours | As test 4 | As test 4. Whether the Shield plays profile 7 is unverified |
 | 7 | `ac3-5.1.mkv` | Receiver shows Dolby Digital 5.1; each speaker in order | AC-3 passthrough; AC-3 output | Format and all six positions right |
 | 8 | `dts-core-5.1.mkv` | Receiver shows DTS 5.1; each speaker in order | DTS passthrough; DTS output | As test 7 |
-| 9 | DTS-HD MA 5.1 and 7.1 | Receiver shows DTS-HD Master Audio, not plain DTS | DTS-HD passthrough | The receiver names Master Audio |
+| 9 | DTS-HD MA 5.1, then 7.1 | Receiver shows DTS-HD Master Audio, not plain DTS, with an input layout of 5.1, then 7.1 | DTS-HD passthrough; each file's channel count | For each file the receiver names Master Audio **and** its matching layout. A layout the receiver cannot show or play is not proven |
 | 10 | Dolby Digital Plus with Atmos; then **your** TrueHD Atmos film | Receiver shows Atmos with the right carrier (Dolby Digital Plus or TrueHD) | E-AC-3 JOC, then TrueHD passthrough. Atmos reads "Unknown" if the player cannot tell | The receiver shows Atmos for each |
-| 11 | The six `h264-1080p-<rate>.mp4` files: 23.976, 24, 25, 29.97, 50, 59.94 | TV's panel shows the matching rate (it may round); the pattern moves without a regular hitch; the old rate returns on leaving | Frame rate; `dumpsys display` tells 23.976 from 24 | Each rate the display offers is matched and restored; a missing one is recorded. With matching off in settings, nothing switches |
-| 12 | `shape-wide-1920x804.mkv`, `shape-anamorphic-1440x1080.mkv` | The white square is square. Wide film has bars above and below; the other fills the screen | Size and pixel shape | Nothing stretched or cropped |
-| 13 | Tests 7 and 8 with passthrough off or unsupported (agreed setting change) | Sound still plays; receiver shows PCM | PCM output | No silence, and the app does not claim passthrough |
+| 11 | The six `h264-1080p-<rate>.mp4` files: 23.976, 24, 25, 29.97, 50, 59.94 | TV's panel shows a matching rate (see below; it may round); the pattern moves without a regular hitch; the old rate returns on leaving | Frame rate; `dumpsys display`, if it reports enough decimals | Each rate the display offers is matched and restored; a missing one is recorded. With matching off in settings, nothing switches |
+| 12 | `shape-wide-1920x804.mkv`, `shape-anamorphic-1440x1080.mkv` | The white square is square, and the white border at the picture's edge shows on all four sides. The wide file has bars above and below; the other fills the screen | Size and pixel shape | Square, with the whole border visible. A missing side means cropping, by the app or the TV's overscan: find which before passing |
+| 13 | Tests 7 and 8 with passthrough off or unsupported (agreed setting change) | Receiver shows PCM. All six tones are heard, each from its own speaker, or from the downmix position written down before playing | PCM output. That the player or Shield can decode DTS to PCM is unverified | All six tones heard where expected, for each file, and the app does not claim passthrough. A missing tone, the subwoofer's too, fails |
+
+A **matching** refresh rate equals the file's frame rate, or a whole multiple of it, within 0.01 Hz: 23.976 matches 23.976 or 47.952 Hz, not 24; 25 matches 25 or 50 Hz. Rates are the exact ones (23.976 is 24000/1001, 29.97 is 30000/1001, 59.94 is 60000/1001). If neither the TV nor adb shows enough decimals to tell a pair such as 23.976 and 24 apart, that match is not proven.
 
 `subtitles.mkv` (SRT, ASS, VobSub) and `subtitles.en.srt` are for stage D, not these tests.
 
@@ -71,4 +83,4 @@ Download at test time, outside the code, for testing only. Never commit or share
 
 ## Results
 
-For each run, add to octave#407: date, app commit, test number, what you saw and heard, the app's report, the matching adb lines, and pass, fail or not proven. A format that fails goes to a server conversion with its reason, never a black screen.
+For each run, add to octave#407: date, app commit, test number, what you saw and heard, the app's report, the matching adb lines, and pass, fail or not proven. The board is public: leave out the titles and file names of your own films, in the adb lines too. A format that fails goes to a server conversion with its reason, never a black screen.

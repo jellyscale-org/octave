@@ -36,7 +36,8 @@ def rle_line(width):
     return bytes((nibbles[at] << 4) | nibbles[at + 1] for at in range(0, len(nibbles), 2))
 
 
-def spu(start_delay_cs, stop_delay_cs):
+def spu(start_delay, stop_delay):
+    # Delays count units of 1024/90000 s.
     field = rle_line(BOX_W) * (BOX_H // 2)
     top_offset = 4
     bottom_offset = top_offset + len(field)
@@ -45,11 +46,12 @@ def spu(start_delay_cs, stop_delay_cs):
     x2, y2 = BOX_X + BOX_W - 1, BOX_Y + BOX_H - 1
     coords = struct.pack(">BBBBBB", BOX_X >> 4, ((BOX_X & 15) << 4) | (x2 >> 8), x2 & 255,
                          BOX_Y >> 4, ((BOX_Y & 15) << 4) | (y2 >> 8), y2 & 255)
-    first = b"\x01" + b"\x03\x01\x00" + b"\x04\x0f\xf0" + b"\x05" + coords
+    # \x03 maps pixel color 1 to palette entry 1 (white); \x04 makes it opaque and color 0 transparent.
+    first = b"\x01" + b"\x03\x00\x10" + b"\x04\x0f\xf0" + b"\x05" + coords
     first += b"\x06" + struct.pack(">HH", top_offset, bottom_offset) + b"\xff"
     second_offset = dcsq_offset + 4 + len(first)
-    first = struct.pack(">HH", start_delay_cs, second_offset) + first
-    second = struct.pack(">HH", stop_delay_cs, second_offset) + b"\x02\xff"
+    first = struct.pack(">HH", start_delay, second_offset) + first
+    second = struct.pack(">HH", stop_delay, second_offset) + b"\x02\xff"
     body = data + first + second
     return struct.pack(">HH", 4 + len(body), dcsq_offset) + body
 
@@ -86,7 +88,7 @@ def main(base):
         minutes, rest = divmod(rest, 60000)
         seconds, millis = divmod(rest, 1000)
         idx.append(f"timestamp: {hours:02d}:{minutes:02d}:{seconds:02d}:{millis:03d}, filepos: {pos:09x}")
-        sub += ps_packet(spu(0, int((stop - start) * 100)), int(start * 90000))
+        sub += ps_packet(spu(0, int((stop - start) * 90000 / 1024)), int(start * 90000))
     with open(base + ".sub", "wb") as handle:
         handle.write(bytes(sub))
     with open(base + ".idx", "w", encoding="ascii") as handle:

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Builds the generated test media for picture, sound and subtitle checks, from ffmpeg's own sources only.
-# Rebuilds everything on each run. Usage: generate-samples.sh [output-dir]
-# The default output, app-tv/build/test-media, is ignored by git. Never commit the media.
+# Rebuilds everything on each run into app-tv/build/test-media, which git ignores. Never commit the media.
+# The old samples are replaced only after the new ones pass their checks. Usage: generate-samples.sh
 set -euo pipefail
 export SVT_LOG=1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-out_dir="${1:-$script_dir/../build/test-media}"
-mkdir -p "$out_dir"
-out_dir="$(cd "$out_dir" && pwd)"
-work_dir="$(mktemp -d "$out_dir/work.XXXXXX")"
+build_dir="$(cd "$script_dir/.." && pwd)/build"
+out_dir="$build_dir/test-media"
+mkdir -p "$build_dir"
+work_dir="$(mktemp -d "$build_dir/test-media.XXXXXX")"
 trap 'rm -rf "$work_dir"' EXIT
+staging_dir="$work_dir/samples"
+mkdir "$staging_dir"
 
 # Long enough to read the TV's and the receiver's info panels.
 seconds=60
@@ -22,12 +24,17 @@ fail() {
   exit 1
 }
 
+(($# == 0)) || {
+  echo "usage: generate-samples.sh" >&2
+  exit 2
+}
+
 # Arguments: output file name, then ffmpeg arguments.
 build() {
   local name="$1"
   shift
   echo "making $name"
-  ffmpeg -hide_banner -loglevel error -y -nostdin "$@" "$out_dir/$name"
+  ffmpeg -hide_banner -loglevel error -y -nostdin "$@" "$staging_dir/$name"
 }
 
 # The test pattern moves, so judder and dropped frames show. Arguments: size, frame rate, length.
@@ -73,8 +80,9 @@ build hevc-2160p-hdr10.mkv \
 
 # ---- Picture shape ----------------------------------------------------------
 
-# Each has a white square in the middle that must look square on the TV.
-square="drawbox=x=(iw-400)/2:y=(ih-400)/2:w=400:h=400:color=white:t=8"
+# Each has a white square in the middle that must look square on the TV, and a white border on the picture's
+# edges that must show on all four sides.
+square="drawbox=x=(iw-400)/2:y=(ih-400)/2:w=400:h=400:color=white:t=8,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=8"
 build shape-wide-1920x804.mkv \
   -f lavfi -i "$(pattern 1920x804 24000/1001)" -f lavfi -i "$tone" -vf "$square" "${h264[@]}" "${aac[@]}"
 # Stored 1440x1080 with 4:3 pixels, shown 16:9.
@@ -134,13 +142,13 @@ build subtitles.mkv \
   -metadata:s:s:2 language=eng -metadata:s:s:2 title=VobSub \
   -t $subtitle_seconds
 
-cp "$work_dir/plain.srt" "$out_dir/subtitles.en.srt"
+cp "$work_dir/plain.srt" "$staging_dir/subtitles.en.srt"
 
 # ---- Verify -----------------------------------------------------------------
 
 # Arguments: file name, stream selector, ffprobe entries. Prints the values, comma separated.
 probe() {
-  ffprobe -v error -select_streams "$2" -show_entries "$3" -of csv=p=0 "$out_dir/$1" | paste -sd, -
+  ffprobe -v error -select_streams "$2" -show_entries "$3" -of csv=p=0 "$staging_dir/$1" | paste -sd, -
 }
 
 expect() {
@@ -158,6 +166,7 @@ done
 expect hevc-1080p-sdr.mkv v:0 stream=codec_name,profile hevc,Main
 expect av1-1080p-10bit.mkv v:0 stream=codec_name,pix_fmt av1,yuv420p10le
 expect hevc-2160p-hdr10.mkv v:0 stream=profile "Main 10"
+expect hevc-2160p-hdr10.mkv v:0 stream=width,height 3840,2160
 expect hevc-2160p-hdr10.mkv v:0 stream=color_transfer smpte2084
 expect hevc-2160p-hdr10.mkv v:0 stream=color_primaries bt2020
 expect shape-wide-1920x804.mkv v:0 stream=width,height 1920,804
@@ -165,10 +174,17 @@ expect shape-anamorphic-1440x1080.mkv v:0 stream=width,height,sample_aspect_rati
 expect ac3-5.1.mkv a:0 stream=codec_name,channels ac3,6
 expect dts-core-5.1.mkv a:0 stream=codec_name,profile,channels dts,DTS,6
 expect subtitles.mkv s stream=codec_name subrip,ass,dvd_subtitle
+# How long the two picture cues stay up, in ms: 3 s and 4 s, rounded down to the format's time unit.
+cue_ends="$(ffprobe -v error -select_streams s:2 -show_frames -of compact "$staging_dir/subtitles.mkv" |
+  grep -o 'end_display_time=[0-9]*' | cut -d= -f2 | paste -sd, -)"
+[[ $cue_ends == 2992,3993 ]] || fail "VobSub cues last '$cue_ends' ms, not 2992,3993"
 
-hdr_frame="$(ffprobe -v error -select_streams v:0 -read_intervals '%+#1' -show_frames "$out_dir/hevc-2160p-hdr10.mkv")"
+hdr_frame="$(ffprobe -v error -select_streams v:0 -read_intervals '%+#1' -show_frames "$staging_dir/hevc-2160p-hdr10.mkv")"
 [[ $hdr_frame == *"Mastering display metadata"* ]] || fail "HDR10 has no mastering display metadata"
 [[ $hdr_frame == *"Content light level metadata"* ]] || fail "HDR10 has no content light level"
+
+rm -rf "$out_dir"
+mv "$staging_dir" "$out_dir"
 
 echo
 for file in "$out_dir"/*.{mp4,mkv}; do
