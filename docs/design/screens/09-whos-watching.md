@@ -1,6 +1,6 @@
 # 09 Who's watching?
 
-**What it is for.** More than one person watching on one TV, each with their own account, place and history on the same server. Android TV only. This page is the one source for the screen's look and words; the TV's design supplement covers its keys and focus, and where they differ, the supplement's apply.
+**What it is for.** More than one person watching on one TV, each with their own account, place and history on the same server. Android TV only. This page is the one source for the screen's look and words; the TV's design supplement covers its keys and focus, and where the two differ, the supplement's keys and focus apply.
 
 ## The viewer's situations
 
@@ -58,7 +58,7 @@ With one person signed in there is no screen to pass, and Settings is 6 presses 
 
 | # | What happens | TV remote |
 |---|---|---|
-| B1 | **Starting.** With one person signed in, Octave opens their Home. With two or more, it asks each time Octave opens: Who's watching, focused on the person who watched last. A person whose sign-in has ended doesn't count | — |
+| B1 | **Starting.** With one person signed in, Octave opens their Home. With two or more, it asks each time Octave opens, unless Ask who's watching is off (B13): Who's watching, focused on the person who watched last. A person whose sign-in has ended doesn't count | — |
 | B2 | **The account button.** With two or more people on the TV, ended sign-ins included, it opens Who's watching, focused on the person watching, marked. With one, it opens Settings, which offers Add a person | Select |
 | B3 | **Choosing a person** opens their Home. Choosing the person already watching returns to where the viewer was | Select |
 | B4 | **Moving.** Left and Right move along the row and stop at its ends; it scrolls to keep focus whole. Down reaches Settings, when it shows; Up returns to the plate it came from | D-pad |

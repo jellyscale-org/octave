@@ -50,7 +50,7 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **A2.** Touch targets are at least 48 dp on Android and 44 pt on Apple; web targets at least 24 by 24 px (WCAG 2.5.8).
 - **A3.** Every web journey works with the keyboard alone, and anything dragged can also be done without dragging (WCAG 2.5.7).
 - **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv): no word or function lost (no word cut, clamped, hidden, overlapping, covered or missing), focus always on something wholly inside the safe area, and only the pictures and previews it names giving way. A new or changed TV screen is drawn at 115%, 130% and 200%.
-- **A5.** The spec says what changes with reduced motion, and subtitles follow the device's caption settings.
+- **A5.** The spec says what changes with reduced motion, and subtitles follow the device's caption settings, unless a viewer chose their own on the TV.
 - **A6.** Nothing flashes more than three times a second. Nothing that moves or makes sound starts by itself unless the viewer turned it on, and then a press stops it.
 
 ### F. Focus over time
