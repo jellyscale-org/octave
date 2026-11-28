@@ -134,7 +134,8 @@ class FocusTest {
         when (step) {
             is Step.Tap -> tapChecked(step.key)
             is Step.Hold -> remote.hold(step.key, step.presses)
-            is Step.Burst -> step.keys.forEach(::tapChecked)
+            // Nothing is read between a burst's keys, which would slow them down: focus is checked after the burst.
+            is Step.Burst -> step.keys.forEach(remote::tap)
         }
     }
 
@@ -203,7 +204,7 @@ class FocusTest {
             bounds.centerX() to bounds.top + inset,
             bounds.centerX() to bounds.bottom - inset,
         )
-        return points.any { (x, y) -> screenshot.getPixel(x, y) and RING_RGB == RING_RGB }
+        return points.all { (x, y) -> screenshot.getPixel(x, y) and RING_RGB == RING_RGB }
     }
 
     private fun sizeInDp(label: String): Pair<Int, Int> {
