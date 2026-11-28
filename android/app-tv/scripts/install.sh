@@ -35,7 +35,7 @@ fi
 features="$(on_device pm list features)" || refuse "the device cannot be read"
 has_line "$features" 'feature:android.software.leanback' || refuse "the device is neither a TV nor an emulator"
 
-tools="$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+tools="$ANDROID_HOME/build-tools/36.0.0"
 badging="$("$tools/aapt2" dump badging "$apk")" || refuse "the APK cannot be read"
 if has_line "$badging" 'application-debuggable'; then
   refuse "a debuggable APK goes on an emulator only"

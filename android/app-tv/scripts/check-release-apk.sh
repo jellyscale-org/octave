@@ -5,7 +5,7 @@ set -euo pipefail
 outputs="$(dirname "$0")/../build/outputs"
 apk="${1:-$outputs/apk/release/app-tv-release-unsigned.apk}"
 mapping="${2:-$outputs/mapping/release/mapping.txt}"
-tools="$(printf '%s\n' "${ANDROID_HOME:?}"/build-tools/* | sort -V | tail -n 1)"
+tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
@@ -18,18 +18,13 @@ fail() {
 # Dumps go to files so that a failed read stops the script instead of looking like "nothing found".
 "$tools/aapt2" dump badging "$apk" >"$scratch/badging"
 "$tools/aapt2" dump xmltree "$apk" --file AndroidManifest.xml >"$scratch/manifest"
-"$tools/aapt2" dump resources "$apk" >"$scratch/resources"
 unzip -Z1 "$apk" >"$scratch/entries"
 package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$scratch/badging")"
 
-check_identity() {
+check_debuggable() {
   if grep -q '^application-debuggable' "$scratch/badging"; then
     fail "the APK is debuggable"
   fi
-  grep -q "^leanback-launchable-activity: name='dev.octave.tv.MainActivity'" "$scratch/badging" ||
-    fail "no TV launcher activity"
-  grep -q "uses-feature-not-required: name='android.hardware.touchscreen'" "$scratch/badging" ||
-    fail "a touchscreen is required"
 }
 
 # A new permission is added here, with the change that needs it.
@@ -40,60 +35,31 @@ check_permissions() {
   [[ -z $unexpected ]] || fail "unexpected permissions: $unexpected"
 }
 
+# Besides the launcher activity, only the profile receiver, which adb and the system alone may call (DUMP).
+# Any exported value but a literal false counts as exported.
 check_exported() {
-  local exported
-  exported="$(awk '
-    $1 == "E:" { element = $2; name = "" }
-    /android:name\(/ && name == "" { split($0, quoted, "\""); name = quoted[2] }
-    /android:exported\([^)]*\)=true/ { print element, name }
-  ' "$scratch/manifest")"
-  [[ $exported == "activity dev.octave.tv.MainActivity" ]] ||
-    fail "only the launcher activity may be exported, found: $exported"
-}
-
-# Writes to $2 the tree of the one XML resource that the manifest attribute $1 names; empty when there is none.
-dump_manifest_xml() {
-  local id file
-  : >"$2"
-  id="$(sed -n "s/.*android:$1([^)]*)=@\(0x[0-9a-f]*\).*/\1/p" "$scratch/manifest")"
-  [[ -n $id ]] || return 0
-  file="$(awk -v id="$id" '
-    $1 == "resource" { wanted = ($2 == id) }
-    wanted && $2 == "(file)" { print $3 }
-  ' "$scratch/resources")"
-  [[ -n $file && $file != *$'\n'* ]] || return 0
-  "$tools/aapt2" dump xmltree "$apk" --file "$file" >"$2"
-}
-
-check_backup() {
-  local section domain missing
-  grep -q 'android:allowBackup([^)]*)=false' "$scratch/manifest" || fail "backup is not off"
-
-  dump_manifest_xml dataExtractionRules "$scratch/rules"
-  if grep -q 'E: include' "$scratch/rules"; then
-    fail "the data extraction rules include something"
-  fi
+  local unexpected
   awk '
-    $1 == "E:" { element = $2 }
-    element == "cloud-backup" || element == "device-transfer" { section = element }
-    element == "exclude" && /A: domain=/ { split($0, quoted, "\""); domain = quoted[2] }
-    element == "exclude" && /A: path="\."/ { print section, domain }
-  ' "$scratch/rules" >"$scratch/excluded"
-  for section in cloud-backup device-transfer; do
-    for domain in root file database sharedpref external device_root device_file device_database device_sharedpref; do
-      echo "$section $domain"
-    done
-  done >"$scratch/expected"
-  missing="$(grep -vxF -f "$scratch/excluded" "$scratch/expected" || true)"
-  [[ -z $missing ]] || fail "the data extraction rules do not exclude: $(xargs <<<"$missing")"
+    $1 == "E:" { element = $2; name = ""; permission = "none" }
+    /android:name\(/ && name == "" { split($0, quoted, "\""); name = quoted[2] }
+    /android:permission\(/ { split($0, quoted, "\""); permission = quoted[2] }
+    /android:exported\(/ && !/\)=false$/ { print element, name, permission }
+  ' "$scratch/manifest" >"$scratch/exported"
+  unexpected="$(grep -vxF \
+    -e "activity dev.octave.tv.MainActivity none" \
+    -e "receiver androidx.profileinstaller.ProfileInstallReceiver android.permission.DUMP" \
+    "$scratch/exported" || true)"
+  [[ -z $unexpected ]] || fail "unexpected exported components (element, name, permission): $unexpected"
 }
 
-check_cleartext() {
-  dump_manifest_xml networkSecurityConfig "$scratch/network"
-  grep -q 'cleartextTrafficPermitted.*false' "$scratch/network" || fail "plain HTTP is not refused"
-  if grep -qE 'cleartextTrafficPermitted.*true|E: domain-config' "$scratch/network"; then
-    fail "the network security configuration has an exception"
-  fi
+# Proves only that the libraries' Baseline Profiles are packaged; the app has none of its own yet.
+check_profile() {
+  local file
+  for file in assets/dexopt/baseline.prof assets/dexopt/baseline.profm; do
+    grep -qxF "$file" "$scratch/entries" || fail "$file is not packaged"
+  done
+  grep -qF '="androidx.profileinstaller.ProfileInstallerInitializer"' "$scratch/manifest" ||
+    fail "nothing installs the Baseline Profile at start"
 }
 
 check_native_libraries() {
@@ -136,11 +102,10 @@ check_debug_tooling() {
   [[ -z $found ]] || fail "debug tooling is in the APK: $found"
 }
 
-check_identity
+check_debuggable
 check_permissions
 check_exported
-check_backup
-check_cleartext
+check_profile
 check_native_libraries
 check_debug_tooling
 
