@@ -1,0 +1,60 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { checkColorPairs } from "./contrast.mjs";
+import { renderCss } from "./emit-css.mjs";
+import { renderKotlin } from "./emit-kotlin.mjs";
+import { readPairs, resolveFor, root } from "./token-source.mjs";
+
+const contrastConfigs = [
+  { label: "phone dark", formFactor: "phone", appearance: "dark" },
+  { label: "phone light", formFactor: "phone", appearance: "light" },
+  { label: "tablet dark", formFactor: "tablet", appearance: "dark" },
+  { label: "tablet light", formFactor: "tablet", appearance: "light" },
+  { label: "tv dark", formFactor: "tv", appearance: "dark" },
+];
+
+export function buildOutputs() {
+  return [{ path: "web/src/tokens.css", content: renderCss() }, ...renderKotlin()];
+}
+
+export function findStale(outputs, read) {
+  return outputs.filter(({ path, content }) => read(join(root, path)) !== content).map(({ path }) => path);
+}
+
+function checkPairs() {
+  const configs = contrastConfigs.map((config) => ({
+    label: config.label,
+    formFactor: config.formFactor,
+    tokens: resolveFor({ ...config, contrast: "standard", motion: "full" }),
+  }));
+  const failures = checkColorPairs(readPairs(), configs);
+  if (failures.length === 0) return true;
+  for (const failure of failures) console.error(`contrast: ${failure}`);
+  return false;
+}
+
+function main() {
+  if (!checkPairs()) process.exit(1);
+  const outputs = buildOutputs();
+  if (process.argv.includes("--check")) {
+    const stale = findStale(outputs, (path) => readFileSync(path, "utf8"));
+    if (stale.length === 0) {
+      console.log(`generate --check: ${outputs.length} generated files are current`);
+      return;
+    }
+    for (const path of stale) console.error(`stale generated file: ${path}`);
+    process.exit(1);
+  }
+  for (const { path, content } of outputs) {
+    const absolute = join(root, path);
+    mkdirSync(dirname(absolute), { recursive: true });
+    writeFileSync(absolute, content);
+    console.log(`generated ${path}`);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
