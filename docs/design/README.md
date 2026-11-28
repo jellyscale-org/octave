@@ -1,0 +1,29 @@
+# Design language
+
+Octave's one design language, Programme, for every client. The web session owns it and `shared/` ([architecture](../architecture.md)); each platform may add a design supplement.
+
+| Document | Holds |
+|---|---|
+| [principles.md](principles.md) | What every screen must achieve, and what makes it Programme |
+| [voice.md](voice.md) | Words, names, formats, and how the server is named |
+| [foundations.md](foundations.md) | Tokens, colour, type, large text, space, shape, artwork, icons |
+| [motion.md](motion.md) | What moves, and when |
+| [components.md](components.md) | Every component and its states |
+| [platforms.md](platforms.md) | What stays the same, what adapts, and how tokens reach code |
+| [review-criteria.md](review-criteria.md) | What a design review checks |
+
+The screens:
+
+1. [Signing in](screens/01-sign-in.md)
+2. [Films and Shows](screens/02-films-and-shows.md)
+3. [Seasons and episodes](screens/03-seasons-and-episodes.md)
+4. [A film's details](screens/04-title-details.md)
+5. [Home](screens/05-home.md)
+6. [Search](screens/06-search.md)
+7. [The player](screens/07-player.md)
+8. [Settings](screens/08-settings.md)
+
+Shared data, which every client generates its own code from:
+- `shared/tokens/`: design tokens, and the colour pairs whose contrast must hold;
+- `shared/words/`: the vocabulary, the reason words and the server-name test cases;
+- `shared/brand/`: the wordmark and the icons.
