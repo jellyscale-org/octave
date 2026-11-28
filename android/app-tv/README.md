@@ -19,7 +19,7 @@ Run from `android/`:
 After a dependency change, refresh the checksums, review the diff, and commit it:
 
 ```sh
-./gradlew --write-verification-metadata sha256 clean check verifyRoborazziDebug assembleDebug assembleRelease assembleDebugAndroidTest assembleNonMinifiedRelease assembleBenchmarkRelease
+./gradlew --write-verification-metadata sha256 clean check verifyRoborazziDebug assembleDebug assembleRelease compileLabKotlin assembleDebugAndroidTest assembleNonMinifiedRelease assembleBenchmarkRelease
 ```
 
 The checksums cover Linux's `aapt2` only: a macOS or Windows build needs its own added. Dependabot's Gradle pull requests may need the checksums refreshed by hand (unverified).
@@ -34,6 +34,17 @@ Run from `android/`:
 Never run Gradle's `installDebug` or `connected*AndroidTest` while any device that is not an emulator is attached: they install on every attached device, past the guard. Every connected Gradle command must start with `ANDROID_SERIAL=emulator-NNNN`, using your own emulator's serial, so it cannot target another device. Never run a connected task without it.
 
 The release APK is unsigned. Keep the signing key outside every checkout and sign a copy with the SDK's `apksigner`.
+
+## Format lab
+
+A developer tool for [the picture and sound tests](../../docs/plans/018-android-tv-picture-sound.md): the `lab` build type (`src/lab/`), installed beside the app as `cloud.jellyscale.octave.dogfood.lab`. It is not debuggable, asks for no `INTERNET` permission and is never part of release.
+
+Set `OCTAVE_SIGNING_PROPERTIES` to the absolute path of a Java properties file outside every checkout that holds `storeFile` (absolute, or relative to the file), `storePassword`, `keyAlias` and `keyPassword`. Then, from `android/`:
+
+- `./gradlew --no-configuration-cache :app-tv:assembleLab`: signed APK in `app-tv/build/outputs/apk/lab/`. The flag keeps the passwords out of Gradle's cache in the checkout. A missing or incomplete key stops the build; a wrong password or alias fails with Gradle's own message, which names the key file, so do not post that log.
+- `app-tv/scripts/install.sh <serial> app-tv/build/outputs/apk/lab/app-tv-lab.apk`
+
+Open the lab once, so that it creates its `test-media` folder, then copy files to `/sdcard/Android/data/cloud.jellyscale.octave.dogfood.lab/files/test-media/` and return to it. Select plays a file, then pauses and resumes it; Left and Right seek 10 s; Up hides or shows the facts; Back returns to the list.
 
 ## Test media
 

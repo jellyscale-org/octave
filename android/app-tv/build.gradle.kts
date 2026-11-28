@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -76,3 +78,58 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }
+
+// The format lab (README): a developer tool with its own build type, source set and application id, never in release.
+
+/** The signing values, or a failure naming what is missing, never a value or a path. */
+fun readLabSigning(): Map<String, String> {
+    fun inCheckout(file: File) =
+        generateSequence(file.canonicalFile.parentFile) { it.parentFile }.any { it.resolve(".git").exists() }
+
+    val variable = "OCTAVE_SIGNING_PROPERTIES"
+    val path = providers.environmentVariable(variable).orNull
+    require(!path.isNullOrEmpty()) { "$variable is not set" }
+    val file = File(path)
+    require(file.isAbsolute && file.isFile && file.canRead()) { "$variable is not the absolute path of a readable file" }
+    require(!inCheckout(file)) { "$variable names a file inside a checkout" }
+
+    val properties = Properties().apply { file.inputStream().use(::load) }
+    val values = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .associateWith { properties.getProperty(it)?.trim().orEmpty() }
+    val missing = values.filterValues { it.isEmpty() }.keys
+    require(missing.isEmpty()) { "the properties file has no ${missing.joinToString()}" }
+
+    // Relative to the properties file, unless absolute.
+    val store = file.resolveSibling(values.getValue("storeFile"))
+    require(store.isFile && store.canRead()) { "storeFile does not exist or cannot be read" }
+    require(!inCheckout(store)) { "storeFile is inside a checkout" }
+    return values + ("storeFile" to store.path)
+}
+
+val labSigning = runCatching { readLabSigning() }
+
+android {
+    val labKey = labSigning.getOrNull()?.let { values ->
+        signingConfigs.create("lab") {
+            storeFile = File(values.getValue("storeFile"))
+            storePassword = values.getValue("storePassword")
+            keyAlias = values.getValue("keyAlias")
+            keyPassword = values.getValue("keyPassword")
+        }
+    }
+    // Not debuggable, so it installs on a physical TV.
+    buildTypes.create("lab") {
+        applicationIdSuffix = ".lab"
+        matchingFallbacks += "release"
+        signingConfig = labKey
+    }
+}
+
+// Compiling needs no key; packaging does, so no unsigned lab APK is written.
+val labSigningProblem = labSigning.exceptionOrNull()?.message
+tasks.matching { it.name == "packageLab" }.configureEach {
+    val problem = labSigningProblem
+    doFirst { check(problem == null) { "No lab signing key: $problem" } }
+}
+
+dependencies { "labImplementation"(project(":player")) }

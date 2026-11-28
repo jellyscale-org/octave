@@ -6,10 +6,11 @@
 
 | Needed | State |
 |---|---|
-| Player library (octave#410) | **Every test needs it.** Playing a file in another app would test the TV and receiver, not Octave |
-| A test screen that plays a local file and shows what the player reports | Not built. A real TV takes only a signed, non-debuggable build, and #410 is not known to play local files (unverified): both to settle with the web session. It never ships in a release |
+| Player library (octave#410) | **Every test needs it.** Playing a file in another app would test the TV and receiver, not Octave. Its first slice plays one original file; tracks, HDR, surround handling and frame rate are not built |
+| A test screen that plays a local file and shows what the player reports | Built: the [format lab](../../android/app-tv/README.md#format-lab), a signed, non-debuggable build that is never part of a release. Not yet run on an emulator or a TV |
+| Decoder, video format, picture size, Dolby Vision profile and audio output in the app (#410) | Not reported by the player, so the lab shows "Unknown". Needed before any test that names them can pass |
 | Frame-rate switching (test 11) | New work in #410. Whether Media3 alone changes the Shield's refresh rate is unverified |
-| Signing key, kept outside every copy of the code | Your decision |
+| Signing key, kept outside every copy of the code | You have one; no build signed with it has run |
 | **Your word for that run** | Asked before every run; see below |
 | Network or USB debugging on the Shield | A setting change, and yours to make: no agent turns it on. Turn it off afterwards if you wish |
 
@@ -17,8 +18,8 @@
 
 - A **run** is one agent, one app build and the tests named when asking, in one unbroken use of the Shield. It ends when those tests finish or stop, or the agent stops using the Shield. Another build, test, retry or setting change needs your word again. One agent uses the Shield at a time.
 - Install only with `app-tv/scripts/install.sh <serial> <apk>`, which takes a signed, non-debuggable APK for a physical TV. While the Shield is attached, never run Gradle's `installDebug` or any `connected*AndroidTest`: they install on every attached device.
-- Copy only the files the run needs, into one folder of the test app: `adb -s <serial> push <file> /sdcard/Android/data/cloud.jellyscale.octave.dogfood/files/test-media/`. That adb may write there, and that the test screen reads it, is unverified; if not, stop and agree another way.
-- When the run ends, also after a failure or a stop, remove them: `adb -s <serial> shell rm -r /sdcard/Android/data/cloud.jellyscale.octave.dogfood/files/test-media`. Then confirm with `adb -s <serial> shell ls /sdcard/Android/data/cloud.jellyscale.octave.dogfood/files` that the folder is gone. If it cannot be removed, tell you.
+- Open the lab once, then copy only the files the run needs into its folder: `adb -s <serial> push <file> /sdcard/Android/data/cloud.jellyscale.octave.dogfood.lab/files/test-media/`. That adb may write there, and that the lab reads it, is unverified; if not, stop and agree another way.
+- When the run ends, also after a failure or a stop, remove them: `adb -s <serial> shell rm -r /sdcard/Android/data/cloud.jellyscale.octave.dogfood.lab/files/test-media`. Then confirm with `adb -s <serial> shell ls /sdcard/Android/data/cloud.jellyscale.octave.dogfood.lab/files` that the folder is gone. If it cannot be removed, tell you.
 
 Write down once: Shield model and software version, TV, receiver, how they are cabled, and the Shield's picture, surround and frame-rate settings. For tests 2 to 6 include its dynamic-range and content-matching settings: an output fixed to HDR or Dolby Vision keeps SDR in HDR, and one fixed to SDR hides HDR (exact setting names and behaviour unverified). Change a setting only with your agreement, and put it back.
 
@@ -45,6 +46,17 @@ Nobody has run these on this Shield, so which lines carry each fact is unverifie
 adb is no evidence for tests 1 and 12, or for the decoder, profile or picture size in any test.
 
 In the app, read the video decoder, the video format, picture size and Dolby Vision profile, and the audio output format (passthrough or decoded). The decoder and audio output come from the player's own events, not from the file's labels.
+
+## What today's player allows
+
+The lab reports the player's phase and failure, whether it plays, the first frame, position, duration and picture aspect ratio. Up hides these facts, so the picture's edges can be seen.
+
+| Tests | With today's player |
+|---|---|
+| 12 | Can run in full except the app's picture size and pixel shape: it gives only the aspect ratio, so the test cannot pass yet |
+| 1 to 10 | What you see and hear, adb, and the lab's phase and failure can be recorded. None can pass: the facts their "App and adb" column names read "Unknown" |
+| 11 | What the TV does can be recorded. Frame-rate matching is not built, so it cannot pass |
+| 13 | As tests 1 to 10; the player has no setting of its own to turn passthrough off |
 
 ## Tests
 
