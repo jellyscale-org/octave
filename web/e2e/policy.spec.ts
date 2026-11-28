@@ -58,6 +58,26 @@ test("a string cannot become markup", async ({ page }) => {
   expect(outcome).toBe("refused");
 });
 
+// A default policy would let every string through the check above.
+test("no script can create a policy that lets strings through", async ({ page }) => {
+  await page.goto(probeAddress);
+
+  const outcome = await page.evaluate(() => {
+    // TypeScript's DOM types leave out Trusted Types.
+    const { trustedTypes } = window as unknown as {
+      trustedTypes: { createPolicy(name: string, rules: { createHTML(text: string): string }): void };
+    };
+    try {
+      trustedTypes.createPolicy("default", { createHTML: (text) => text });
+      return "created";
+    } catch {
+      return "refused";
+    }
+  });
+
+  expect(outcome).toBe("refused");
+});
+
 test("another page cannot frame the app", async ({ page }) => {
   // A real second server: Chrome blocks a faked parent from framing this machine whatever the policy says.
   const framer = createServer((_request, response) => {
