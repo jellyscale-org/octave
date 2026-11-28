@@ -34,3 +34,5 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"'
       - run: ./gradlew :app-tv:assembleRelease
       - run: app-tv/scripts/check-release-apk.sh
+      # Compiles the focus gate and the benchmarks; they run on an emulator by hand.
+      - run: ./gradlew :app-tv:assembleDebugAndroidTest :app-tv:baselineprofile:assembleBenchmarkRelease
