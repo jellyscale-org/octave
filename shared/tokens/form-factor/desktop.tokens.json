@@ -262,7 +262,7 @@
       },
       "poster-width": {
         "$value": {
-          "value": 176,
+          "value": 132,
           "unit": "px"
         }
       },
