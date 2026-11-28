@@ -1,0 +1,70 @@
+package dev.octave.tv
+
+import android.app.UiAutomation
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo
+
+private const val REPEAT_MILLIS = 50L
+
+internal data class Focused(val label: String?, val bounds: Rect, val visible: Boolean)
+
+// Real key events through the system, and focus as the system reports it: nothing reaches inside the app.
+internal class Remote(private val automation: UiAutomation) {
+    fun tap(key: Int) = hold(key, presses = 1)
+
+    // A held key: one down, then repeats at a remote's pace. Each one is a press.
+    fun hold(key: Int, presses: Int) {
+        val downTime = SystemClock.uptimeMillis()
+        repeat(presses) { count ->
+            if (count > 0) SystemClock.sleep(REPEAT_MILLIS)
+            // Not waiting here stops a slow frame making the system add repeats of its own.
+            send(key, KeyEvent.ACTION_DOWN, downTime, count, wait = false)
+        }
+        send(key, KeyEvent.ACTION_UP, downTime, 0, wait = true)
+    }
+
+    private fun send(key: Int, action: Int, downTime: Long, count: Int, wait: Boolean) {
+        val event = KeyEvent(
+            downTime, SystemClock.uptimeMillis(), action, key, count, 0,
+            KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_DPAD,
+        )
+        check(automation.injectInputEvent(event, wait)) { "the key event was refused" }
+    }
+
+    // Focus once it has stopped changing and moving for quietMillis. It never waits for the expected answer.
+    fun settledFocus(quietMillis: Long): Focused? {
+        val deadline = SystemClock.uptimeMillis() + 15_000
+        var last = focused()
+        var since = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() - since < quietMillis) {
+            check(SystemClock.uptimeMillis() < deadline) { "focus never settled, last $last" }
+            SystemClock.sleep(50)
+            val next = focused()
+            if (next == last) continue
+            last = next
+            since = SystemClock.uptimeMillis()
+        }
+        return last
+    }
+
+    private fun focused(): Focused? {
+        automation.clearCache()
+        val node = automation.rootInActiveWindow?.deepestFocused() ?: return null
+        val bounds = Rect().also(node::getBoundsInScreen)
+        return Focused(node.name()?.toString(), bounds, node.isVisibleToUser)
+    }
+
+    // Compose reports the name of a control with children on a child node of its own.
+    private fun AccessibilityNodeInfo.name(): CharSequence? =
+        contentDescription ?: (0 until childCount).firstNotNullOfOrNull { getChild(it)?.contentDescription }
+
+    private fun AccessibilityNodeInfo.deepestFocused(): AccessibilityNodeInfo? {
+        val below = (0 until childCount).firstNotNullOfOrNull { getChild(it)?.deepestFocused() }
+        if (below != null) return below
+        return takeIf { isFocused }
+    }
+}
