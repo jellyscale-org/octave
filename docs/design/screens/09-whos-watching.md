@@ -2,8 +2,6 @@
 
 **What it is for.** More than one person watching on one TV, each with their own account, place and history on the same server. Android TV only. This page is the one source for the screen's look and words; the TV's design supplement covers its keys and focus, and where the two differ, the supplement's keys and focus apply.
 
-**The layout is pending the owner's choice:** **A**, tiles in a row (recommended), or **B**, a list. Neither is decided. Everything below holds for both unless it says otherwise.
-
 **Depends on jellyscale** letting one TV hold several sign-ins; jellyscale hasn't said yet whether it can.
 
 ## The viewer's situations
@@ -20,25 +18,24 @@
 
 Counted on a TV with three people signed in, the first watching last. Every count includes the final Select.
 
-| Task | A, tiles | B, list | How |
-|---|---|---|---|
-| Start as the person who watched last | 1 | 1 | Select |
-| Start as the next person | 2 | 2 | Right (A) or Down (B), Select |
-| Switch to the next person from Home | 8 | 8 | Up, Right four times to the account button, Select, Right or Down, Select |
-| Add a person, from start | 4 | 4 | Three times to Add a person, Select; then approve on their phone |
-| Sign the next person out, from start | 5 | 5 | Right or Down, hold Select, Select, Right, Select |
-| Open Settings from Home | 8 | 11 | Up, Right four times, Select, then Down, Select (A) or Down four times, Select (B) |
+| Task | Presses | How |
+|---|---|---|
+| Start as the person who watched last | 1 | Select |
+| Start as the next person | 2 | Right, Select |
+| Switch to the next person from Home | 8 | Up, Right four times to the account button, Select, Right, Select |
+| Add a person, from start | 4 | Right three times to Add a person, Select; then approve on their phone |
+| Sign the next person out, from start | 5 | Right, hold Select, Select, Right, Select |
+| Open Settings from Home | 8 | Up, Right four times, Select, Down, Select |
 
-In B each further person adds a press to Settings; A's count doesn't change. With one person on the TV there is no screen to pass, and Settings is 6 presses away (screen 08).
+More people don't add presses to reach Settings. With one person on the TV there is no screen to pass, and Settings is 6 presses away (screen 08).
 
 ## Layout
 
 - The wordmark at the top left, and the question as the page's heading.
-- **A, tiles:** one row of square tiles, each a person's initial in the display serif with their name beneath (two lines at most), in the order they were added, then "Add a person". Five tiles fit; more scroll, and a tile the screen's edge cuts shows its plain plate, with no initial or words.
-- **B, a list:** one row per person in the same order, a small plate with the initial beside the name at the tiles' size, then "Add a person". Five rows fit; more scroll by whole rows, with a chevron.
-- A person whose sign-in has ended has "Sign in again" under their name (A) or beside it (B).
+- One row of square tiles, each a person's initial in the display serif with their name beneath (two lines at most), in the order they were added, then "Add a person". Five tiles fit; more scroll, and a tile the screen's edge cuts shows its plain plate, with no initial or words.
+- A person whose sign-in has ended has "Sign in again" under their name.
 - Under the people, "Hold Select on a name to sign that person out."
-- From the account button, the person watching has a pink bar and "Watching now", and Settings is offered: a button below the hint (A), the last row (B).
+- From the account button, the person watching has a pink bar and "Watching now", and Settings is offered as a button below the hint.
 - Names are cleaned and isolated like any untrusted name, and align with the interface ([voice.md](../voice.md)); a name in another script uses its Noto face; a word too long for its line is hyphenated.
 
 ## States
@@ -67,7 +64,7 @@ In B each further person adds a press to Settings; A's count doesn't change. Wit
 | B1 | **Starting.** Octave counts the people on the TV, a person whose sign-in has ended included. With one, it never asks: their Home opens, or their code screen if their sign-in ended (B9). With two or more, it asks each time Octave opens, however many sign-ins are live, focused on whoever watched last, ended or not, so their Select reaches their own code screen, never another person's Home | — |
 | B2 | **The account button.** With two or more people on the TV it opens Who's watching, focused on the person watching, marked; no small menu comes between. With one, it opens Settings, which offers Add a person | Select |
 | B3 | **Choosing a person** opens their Home. Choosing the person already watching returns to where the viewer was | Select |
-| B4 | **Moving.** A: Left and Right move along the row and stop at its ends; it scrolls to keep focus whole; Down reaches Settings, when it shows, and Up returns. B: Up and Down move along the list and stop at its ends; it scrolls by whole rows, Settings last | D-pad |
+| B4 | **Moving.** Left and Right move along the row and stop at its ends; it scrolls to keep focus whole; Down reaches Settings, when it shows, and Up returns | D-pad |
 | B5 | **Add a person** opens screen 01's code screen for one more account: its own heading, "Anyone at this TV can then watch as them", and Cancel in place of Use another server. Once approved, their Home opens. An approval by someone the TV holds whose sign-in had ended renews it and opens their Home. An approval by someone already signed in adds no second sign-in: the TV discards it, ends it on the server and says they're already on this TV. Cancel or Back returns, focus on Add a person | Select |
 | B6 | **Holding Select on a name** opens a side sheet with "Sign out {name}" | Hold Select; Back closes it |
 | B7 | **Signing out** asks first, with Cancel focused. It forgets that person's sign-in, recent searches and choices on this TV, and leaves the others as they are; focus moves to whoever took their place. If they were watching, Back no longer returns to their screens. From Settings it is the same, then what B1 does for the people left; with nobody left, sign-in (screen 01) | Select; Back is Cancel, focus back on that person |
@@ -100,4 +97,4 @@ Each person's sign-in is kept separately in the TV's protected store.
 
 - The people are a list named by the question. Each is read by name, the one watching as "watching now"; the initial is decoration.
 - Signing out is also offered as a named action on each person, so a screen reader needn't hold Select.
-- On the TV at [large text](../foundations.md#larger-text-on-the-tv): A shows four tiles a view, wider and lower (pictures give way before words), every name whole, a long word hyphenated; B's rows grow and the list scrolls by whole rows. The code screen follows screen 01's large layout.
+- On the TV at [large text](../foundations.md#larger-text-on-the-tv): four tiles a view, wider and lower (pictures give way before words), every name whole, a long word hyphenated. The code screen follows screen 01's large layout.

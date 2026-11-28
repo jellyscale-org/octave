@@ -88,7 +88,6 @@ Every component shows only the states that apply to it, always the same way:
 - **Tokens:** `comp.card.*`, `sys.focus.*`.
 
 ### Person plate (TV)
-- **Pending the owner's choice** between these tiles and a list of List rows ([Who's watching?](screens/09-whos-watching.md)).
 - **Parts:** a square on the placeholder tone with the person's initial in the display serif, their name beneath in `subheading`. "Add a person" is the same square, outlined, with a plus sign.
 - **States:** rest, focused (as a card), watching now (a pink bar and "Watching now"), sign-in ended ("Sign in again" under the name), long name (two lines; whole at large text), peeking (no words).
 - **Used on:** [Who's watching?](screens/09-whos-watching.md).
