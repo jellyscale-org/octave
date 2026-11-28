@@ -60,6 +60,15 @@ Dates are Google Maven's or Maven Central's `Last-Modified` for the POM; licence
 - Robolectric needs [Java 21 for API 36](https://robolectric.org/compatibility_table/), so CI runs on 21.
 - `:app-tv:baselineprofile` is included with only its build file, so that its dependencies have checksums; the TV session writes its code.
 
+### QR code encoder (Android TV sign-in, #421), checked 2026-11-28
+
+| Dependency | Version (published) | Source of the version | Maintenance | Licence |
+|---|---|---|---|---|
+| `com.google.zxing:core` | 3.5.4 (2025-11-11) | Maven Central | maintenance mode: changes driven by contributed patches only; no active development or roadmap | Apache-2.0 |
+
+- Compared with `io.nayuki:qrcodegen` 1.8.0 (MIT, last published 2022-04-17): chosen because ZXing is the reference implementation, published recently, and Apache-2.0 fits GPL-3.0-or-later; Nayuki is smaller but effectively unmaintained in releases. Maintenance mode is acceptable for stable QR encoding.
+- Checksums recorded via a temporary resolution (no consumer yet); the TV session will use `libs.zxing.core` when it draws the sign-in QR code.
+
 Checksums for every resolved artifact are in `android/gradle/verification-metadata.xml`, recorded on first download; signatures are not verified.
 
 ## Open
