@@ -4,11 +4,11 @@ Platform: shared.
 
 ## Goal
 
-`android/` builds, with one module, `app-tv`, so Android TV work can start. Other modules arrive with their first code.
+`android/` builds, with `app-tv` and `:app-tv:baselineprofile`, so Android TV work can start. Other modules arrive with their first code.
 
 ## Done when
 
-- `./gradlew check assembleDebug assembleRelease` passes locally and in `.github/workflows/android.yml`.
+- `./gradlew check assembleDebug assembleRelease verifyRoborazziDebug` passes locally and in `.github/workflows/android.yml`.
 - The app shows its name on a static screen. It has no network code or permission.
 
 ## Ownership
@@ -45,7 +45,8 @@ Dates are Google Maven's or Maven Central's `Last-Modified` for the POM; licence
 |---|---|---|---|
 | Navigation 3 (`runtime`, `ui`) | 1.2.2 (2026-11-19) | `androidx/androidx` pushed 2026-11-27 | Apache-2.0 |
 | Lifecycle (`runtime-compose`, `viewmodel-compose`, `viewmodel-navigation3`) | 2.11.1 (2026-11-19) | same repository | Apache-2.0 |
-| DataStore Preferences | 1.3.0 (2026-10-21) | same repository | Apache-2.0; its repackaged protobuf carries its own licence file |
+| DataStore Preferences | 1.3.0 (2026-10-21) | same repository | Apache-2.0, except `datastore-preferences-external-protobuf` 1.3.0, which is BSD-3-Clause (POM); its licence text is in the APK, without a copyright line |
+| Okio, brought in by DataStore | 3.17.0 | `lysine-dev/okio` (was `square/okio`) pushed 2026-11-28, not archived | Apache-2.0 |
 | `profileinstaller` | 1.4.1 (2024-10-02) | same repository; latest stable | Apache-2.0 |
 | Macrobenchmark and the Baseline Profile Gradle plugin | 1.5.0 (2026-09-09) | same repository | Apache-2.0 |
 | Compose UI test (`junit4`, `manifest`) | from the Compose BOM (1.13.0) | same repository | Apache-2.0 |
