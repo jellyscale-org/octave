@@ -82,13 +82,13 @@ class HomeNavigationTest {
     fun choosingATabKeepsFocusThereAndChoosingHomeOpensItAfresh() {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_RIGHT)
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.assertFocused("Films")
+        compose.assertFocused("Search")
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.assertFocused("Films")
+        compose.assertFocused("Search")
 
-        compose.press(KEYCODE_DPAD_LEFT)
+        repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
         compose.press(KEYCODE_DPAD_CENTER)
         compose.assertFocused("Saltmarsh Radio")
     }

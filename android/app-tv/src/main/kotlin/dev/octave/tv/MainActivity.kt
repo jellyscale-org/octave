@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,6 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import dev.octave.tv.grid.Collection
+import dev.octave.tv.grid.GridScreen
+import dev.octave.tv.grid.GridState
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
 import dev.octave.tv.ui.theme.OctaveColors
@@ -41,10 +45,19 @@ class MainActivity : ComponentActivity() {
 private fun AppShell() {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var home by rememberSaveable(stateSaver = HomeState.Saver) { mutableStateOf(HomeState()) }
+    val films = rememberSaveable(saver = GridState.saver(Collection.Films)) { GridState(Collection.Films) }
+    val shows = rememberSaveable(saver = GridState.saver(Collection.Shows)) { GridState(Collection.Shows) }
     val topBar = remember { TopBarState() }
 
+    fun gridOn(shown: Tab): GridState? = when (shown) {
+        Tab.Films -> films
+        Tab.Shows -> shows
+        Tab.Home, Tab.Search -> null
+    }
+
+    // Home scrolls back to its top; a grid stays on the card the viewer left.
     BackToTopBar(topBar) {
-        home.showRow(0)
+        if (tab == Tab.Home) home.showRow(0)
         topBar.focus(tab)
     }
 
@@ -59,17 +72,29 @@ private fun AppShell() {
             state = topBar,
             current = tab,
             onSelect = { selected ->
+                val alreadyShown = selected == tab
                 tab = selected
                 // Choosing Home opens it afresh, on its opening focus.
                 if (selected == Tab.Home) home = HomeState()
+                // A grid already on screen does not open again, so its card is asked for here.
+                if (alreadyShown) gridOn(selected)?.focusPlace()
             },
-            onDown = { if (tab == Tab.Home) home.focusFirstRow() },
+            onDown = {
+                if (tab == Tab.Home) home.focusFirstRow()
+                gridOn(tab)?.focusPlace()
+            },
         )
-        if (tab != Tab.Home) {
+        if (tab == Tab.Home) {
+            HomeScreen(home)
+            return@Column
+        }
+        val grid = gridOn(tab)
+        if (grid == null) {
             PlaceholderScreen(stringResource(tab.label))
             return@Column
         }
-        HomeScreen(home)
+        // Nothing drawn for one grid is carried over to the other.
+        key(grid) { GridScreen(grid) }
     }
 }
 

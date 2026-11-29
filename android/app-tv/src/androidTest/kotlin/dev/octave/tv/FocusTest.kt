@@ -122,10 +122,12 @@ class FocusTest {
         add(Step.Tap(KEYCODE_DPAD_UP))
         add(Step.Hold(KEYCODE_DPAD_RIGHT, HomeOracle.BAR_SIZE + 1))
         addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN))
-        // Films has nothing to press; then Home again, which opens it afresh.
-        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
-        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT))
-        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
+        // Films, then Shows, each walked to its short last row; then Home again, which opens it afresh.
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+        addAll(gridWalk(FILM_TITLES.size))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+        addAll(gridWalk(SHOW_TITLES.size))
+        addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
         // Home chosen again while its rows are scrolled.
         HomeOracle.ROW_SIZES.asReversed().forEach { size ->
             add(Step.Hold(KEYCODE_DPAD_RIGHT, size))
@@ -149,6 +151,16 @@ class FocusTest {
         add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT)))
     }
 
+    // From the grid's first card: along its first row, down past the end from the last column, along the last
+    // row, up a row, then Back and Down to the same card, and Back to the top bar.
+    private fun gridWalk(titles: Int): List<Step> = buildList {
+        add(Step.Hold(KEYCODE_DPAD_RIGHT, 7))
+        repeat(titles / 6 + 1) { add(Step.Tap(KEYCODE_DPAD_DOWN)) }
+        add(Step.Tap(KEYCODE_DPAD_RIGHT))
+        add(Step.Hold(KEYCODE_DPAD_LEFT, 6))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
+    }
+
     private fun taps(vararg keys: Int): List<Step> = keys.map { Step.Tap(it) }
 
     private fun randomStep(random: Random, oracle: HomeOracle): Step {
@@ -165,7 +177,7 @@ class FocusTest {
 
     // Back on the top bar leaves Octave, so it only follows a Down that leaves the bar first.
     private fun randomBarStep(random: Random, oracle: HomeOracle): Step {
-        if (oracle.onHome && random.nextInt(100) < 15) {
+        if (oracle.hasContent && random.nextInt(100) < 15) {
             return Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK))
         }
         return Step.Tap(oracle.movingKeys.random(random))

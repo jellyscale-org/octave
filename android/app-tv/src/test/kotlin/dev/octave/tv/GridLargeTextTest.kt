@@ -1,0 +1,116 @@
+package dev.octave.tv
+
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_LEFT
+import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+// Films and Shows from 130% text, written from the large-text rules of
+// docs/design/screens/02-films-and-shows.md.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = TV_1080P)
+class GridLargeTextTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun open() = compose.openWithRemote(compose.activityRule.scenario)
+
+    // At large text: two cards across, each with its whole title and meta beside its poster.
+    @Test
+    @Config(fontScale = 1.3f)
+    fun largeTextShowsTwoCardsAcross() = assertTwoAcross()
+
+    @Test
+    @Config(fontScale = 2f)
+    fun largestTextShowsTwoCardsAcross() = assertTwoAcross()
+
+    private fun assertTwoAcross() {
+        compose.openFilms()
+        compose.assertRingAroundFocus(LARGE_PICTURE_WIDTH)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("The Anchorite’s Garden")
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("The Anchorite’s Garden")
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Blossom Freight")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("Ashfall Ledger")
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargeTextTheHeadingScrollsAwayAndUpBringsItBack() {
+        compose.openFilms()
+        compose.onNode(hasText("39 films")).assertIsDisplayed()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.onNode(hasText("39 films")).assertDoesNotExist()
+        compose.press(KEYCODE_DPAD_UP)
+
+        compose.assertFocused("Amber Crossing")
+        compose.onNode(hasText("39 films")).assertIsDisplayed()
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("Films")
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargeTextEveryCardIsWholeWithItsWords() {
+        compose.openFilms()
+
+        // Twenty rows of two, the last holding one card.
+        repeat(20) { row ->
+            assertLargeCardIsWhole("row ${row + 1}, left")
+            compose.press(KEYCODE_DPAD_RIGHT)
+            assertLargeCardIsWhole("row ${row + 1}, right")
+            compose.press(KEYCODE_DPAD_DOWN)
+            compose.press(KEYCODE_DPAD_LEFT)
+        }
+        compose.assertFocused(LAST_FILM)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargeTextDownFromARightCardReachesALoneLastCard() {
+        compose.openShows()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        repeat(12) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.assertFocused("A Year on Skerry Street")
+        val width = compose.focusedBounds().width
+
+        compose.press(KEYCODE_DPAD_DOWN)
+
+        compose.assertFocused("Zinc Roof Diaries")
+        // Still half the row.
+        assertEquals(width, compose.focusedBounds().width, 1f)
+    }
+
+    private fun assertLargeCardIsWhole(where: String) {
+        val bounds = compose.focusedBounds()
+        assertTrue("$where is $bounds", bounds.top >= 0 && bounds.bottom <= SAFE_FOOT)
+        val screen = compose.screen()
+        screen.assertWords(compose.focusedArea("card-title"))
+        screen.assertWords(compose.focusedArea("card-facts"))
+    }
+
+    private companion object {
+        const val SAFE_FOOT = 1080 - 54
+        const val LARGE_PICTURE_WIDTH = 200
+        const val LAST_FILM = "潮見坂の郵便番号"
+    }
+}

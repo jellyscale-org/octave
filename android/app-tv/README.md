@@ -55,15 +55,15 @@ While a file plays, the lab shows what the `:player` library reports, updated as
 
 ## Tests
 
-Home shows invented content from `sample/SampleHomeData.kt`. `./gradlew check` runs its remote-control tests on a simulated 1080p TV (Robolectric), which read the drawn pixels where words and focus must be seen.
+Home, Films and Shows show invented content from `sample/`. `./gradlew check` runs their remote-control tests on a simulated 1080p TV (Robolectric), which read the drawn pixels where words and focus must be seen.
 
 ### Focus gate
 
-`app-tv/scripts/focus-gate.sh <emulator serial>`: three runs of at least 500 individually checked single D-pad taps on the real Home (`MainActivity`), about 25 minutes, on a 1920 by 1080, 320 dpi Android TV emulator of API 34 or later, at the default text size. Held keys and bursts are extra on top, not counted. It fails on wrong, lost, clipped or invisible focus, including a card outside the safe area, a screenshot in which any of the picture ring's four edges is not pink, or a focused card without its pink caption and words; a tab or the account button must fill pink. An immediate check after each single tap, other than Select and Back, fails if focus disappears. Burst keys are sent back to back with nothing read between them, and are checked after the burst. The script refuses any serial that is not `emulator-NNNN` and any device that does not report itself as an emulator. A run without extra arguments reports exactly `OK (3 tests)`; a filtered run is **not the gate**. `-e class dev.octave.tv.FocusTest#firstRun` after the serial runs one.
+`app-tv/scripts/focus-gate.sh <emulator serial>`: three runs of at least 500 individually checked single D-pad taps on the real app (`MainActivity`): Home, Films and Shows, about 25 minutes, on a 1920 by 1080, 320 dpi Android TV emulator of API 34 or later, at the default text size. Held keys and bursts are extra on top, not counted. It fails on wrong, lost, clipped or invisible focus, including a card outside the safe area, a screenshot in which any of the picture ring's four edges is not pink, or a focused card without its pink caption and words; a tab or the account button must fill pink. An immediate check after each single tap, other than Select and Back, fails if focus disappears. Burst keys are sent back to back with nothing read between them, and are checked after the burst. The script refuses any serial that is not `emulator-NNNN` and any device that does not report itself as an emulator. A run without extra arguments reports exactly `OK (3 tests)`; a filtered run is **not the gate**. `-e class dev.octave.tv.FocusTest#firstRun` after the serial runs one.
 
 Back on the top bar leaves Octave, so the gate never sends it; the Robolectric tests cover leaving.
 
-The expected focus comes from `HomeOracle`, which holds its own copy of the titles, tabs and sizes and shares nothing with the app: change it when the intended behaviour or the sample content changes, never to match what the app does.
+The expected focus comes from `HomeOracle` and `GridOracle`, which hold their own copies of the titles, tabs and sizes and share nothing with the app: change them when the intended behaviour or the sample content changes, never to match what the app does.
 
 The gate has run on an emulator only, so the binding gate is **NOT met**: it also needs real devices before release.
 
