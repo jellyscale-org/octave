@@ -65,7 +65,7 @@ Counts are presses in Octave; scanning and opening the scanned link aren't count
 | `approve-not-let-in`, `approve-account-off` | The viewer is no longer let in, or the account is off: "Nothing was approved." above the words of `not-let-in` or `account-off`, Sign in |
 | `approve-provider-down` | Nothing was approved, because the sign-in service isn't answering; Try again |
 | `code-ran-out` | The code ran out while the viewer was away: nothing was approved; scan or type the new one; Continue opens `type-code` |
-| `type-code` | On a computer: type the code |
+| `type-code` | On a phone or computer: type the code |
 
 ## Behaviours
 
@@ -83,7 +83,7 @@ Counts are presses in Octave; scanning and opening the scanned link aren't count
 | B10 | **A different network** from the phone's, where jellyscale says, is named in the notice colour, and the warning takes that colour too. The same network, or no word on it, never drops the warning | — | — |
 | B11 | **Approved:** the TV says "You’re signed in", with the account, and opens Home; the phone shows `done`. **Declined:** the TV says so, with Get a new code focused; the phone shows `declined-phone`. On the phone, Done opens Home | Focus on Get a new code | Done |
 | B12 | **A server that can't approve TVs** leaves the TV no way in, so it says why and what would help, with Try again focused and Use another server beside it | Try again is focused | — |
-| B13 | **Typing the code on a computer:** "Code on the TV", letters only, the dash optional; Continue shows the same approval as a phone | — | — |
+| B13 | **Typing the code:** "Code on the TV", letters only, the dash optional; Continue shows the same approval as a phone | — | — |
 | B14 | **Proof before approving.** Approve from the web goes to the sign-in page for the viewer to prove who they are. The TV is approved only when the server accepts that proof: made for this approval, good for that one TV, once, and only for minutes; a session left open at the sign-in service is not enough. Back in Octave the TV is approved without a second Approve. Anything else approves nothing. The viewer's own proof, when they are no longer let in or their account is off: `approve-not-let-in` or `approve-account-off`, and Sign in then follows B17. The sign-in service not answering: `approve-provider-down`, shown only when Octave learns it before leaving or on coming back; otherwise the browser shows its own error page (B16). The code run out: `code-ran-out`. Anything else, including another person's proof whatever their access: `not-approved`. Try again, on `not-approved` and `approve-provider-down`, returns to the approval question, never straight to the sign-in page, or to `code-ran-out` if the code has run out | — | Approve, Try again |
 | B15 | **Sign in** goes to the sign-in page, on a phone in the browser, and comes back signed in, on the web to the page the viewer was after. While Octave leaves or finishes, the button says "Signing in…" and nothing can be sent twice. Octave never goes to the sign-in page by itself; only a press does | — | Sign in |
 | B16 | **Coming back with no answer** from the sign-in service (Back, the page closed) leaves Sign in ready, with no message. **An answer that is neither success nor a case in B17 or B18,** a reported cancel included, shows `sign-in-failed`. Where the browser shows its own error page because the sign-in page never loaded, Octave can say nothing there; Back returns to a working Sign in | — | System Back |
