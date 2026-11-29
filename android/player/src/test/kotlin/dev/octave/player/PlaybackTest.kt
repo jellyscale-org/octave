@@ -1,7 +1,6 @@
 package dev.octave.player
 
 import android.net.Uri
-import android.os.Looper
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Authenticator
@@ -22,16 +21,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.time.Duration
 
 private const val SECRET = "canary-5f3a9c"
-private const val WAV_PCM = 1
-private const val WAV_A_LAW = 6
 
 // Sound only: Robolectric has no video decoder, and raw PCM needs none.
 @RunWith(RobolectricTestRunner::class)
@@ -200,27 +193,5 @@ class PlaybackTest {
 
     private fun file(bytes: ByteArray) = MockResponse.Builder().body(Buffer().write(bytes)).build()
 
-    // The player reports on the main looper, whose clock moves only when the test moves it.
-    private fun waitUntil(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
-        while (!condition()) {
-            assertTrue("timed out in ${player.state}", System.nanoTime() < deadline)
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
-            Thread.sleep(1)
-        }
-    }
-
-    // Silence, 8 kHz mono: 16-bit for PCM, 8-bit for A-law.
-    private fun wav(seconds: Int, format: Int = WAV_PCM): ByteArray {
-        val rate = 8_000
-        val frameBytes = if (format == WAV_PCM) 2 else 1
-        val dataBytes = seconds * rate * frameBytes
-        return ByteBuffer.allocate(44 + dataBytes).order(ByteOrder.LITTLE_ENDIAN)
-            .put("RIFF".toByteArray()).putInt(36 + dataBytes).put("WAVE".toByteArray())
-            .put("fmt ".toByteArray()).putInt(16)
-            .putShort(format.toShort()).putShort(1).putInt(rate).putInt(rate * frameBytes)
-            .putShort(frameBytes.toShort()).putShort((8 * frameBytes).toShort())
-            .put("data".toByteArray()).putInt(dataBytes)
-            .array()
-    }
+    private fun waitUntil(condition: () -> Boolean) = waitUntil(player, condition)
 }
