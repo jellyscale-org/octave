@@ -64,8 +64,9 @@ class TopBarState {
     }
 }
 
+// `onDown` answers whether focus may leave downwards.
 @Composable
-fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: () -> Unit) {
+fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: () -> Boolean) {
     val large = isLargeText()
     val height = if (large) Tokens.sysLargeTextNavHeight else Tokens.sysSizeNavHeight
     val avatar = (if (large) Tokens.sysLargeTextAvatar else Tokens.sysSizeAvatar).tvDp
@@ -78,7 +79,9 @@ fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: ()
             .focusProperties {
                 // Coming up lands on the current tab, not on whatever is nearest.
                 onEnter = { state.focus(current) }
-                onExit = { if (requestedFocusDirection == FocusDirection.Down) onDown() }
+                onExit = {
+                    if (requestedFocusDirection == FocusDirection.Down && !onDown()) cancelFocusChange()
+                }
             }
             .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),

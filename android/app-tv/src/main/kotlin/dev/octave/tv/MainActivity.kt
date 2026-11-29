@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.tvDp
+import java.util.concurrent.atomic.AtomicReference
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 class MainActivity : ComponentActivity() {
@@ -55,6 +57,28 @@ private fun AppShell() {
         Tab.Home, Tab.Search -> null
     }
 
+    // What tells one tab's screen from another's, and a Home opened afresh from the one before.
+    fun screenOn(shown: Tab): Any {
+        if (shown == Tab.Home) return home
+        return gridOn(shown) ?: shown
+    }
+
+    // The screen last composed. Presses can arrive after a tab is chosen and before its screen replaces this.
+    val composed = remember { AtomicReference<Any>() }
+    val screen = screenOn(tab)
+    SideEffect { composed.set(screen) }
+
+    fun isComposed(shown: Tab) = composed.get() === screenOn(shown)
+
+    // Down from the top bar, to the screen's own place. It waits for the chosen screen: moving before then
+    // would enter the one before, and change its place.
+    fun goDown(): Boolean {
+        if (!isComposed(tab)) return false
+        if (tab == Tab.Home) home.focusFirstRow()
+        gridOn(tab)?.focusPlace()
+        return true
+    }
+
     // Home scrolls back to its top; a grid stays on the card the viewer left.
     BackToTopBar(topBar) {
         if (tab == Tab.Home) home.showRow(0)
@@ -72,17 +96,13 @@ private fun AppShell() {
             state = topBar,
             current = tab,
             onSelect = { selected ->
-                val alreadyShown = selected == tab
                 tab = selected
                 // Choosing Home opens it afresh, on its opening focus.
                 if (selected == Tab.Home) home = HomeState()
-                // A grid already on screen does not open again, so its card is asked for here.
-                if (alreadyShown) gridOn(selected)?.focusPlace()
+                // A grid still composed does not open again, so its card is asked for here.
+                if (isComposed(selected)) gridOn(selected)?.focusPlace()
             },
-            onDown = {
-                if (tab == Tab.Home) home.focusFirstRow()
-                gridOn(tab)?.focusPlace()
-            },
+            onDown = ::goDown,
         )
         if (tab == Tab.Home) {
             HomeScreen(home)
