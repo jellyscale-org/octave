@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 import dev.octave.tv.sharedWords
+import dev.octave.tv.showsWhole
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
@@ -46,13 +46,6 @@ private class SafeAreaScroll(private val inset: Float) : BringIntoViewSpec {
         val pastEnd = offset + size - (containerSize - inset)
         return pastEnd.coerceIn(0f, pastStart)
     }
-}
-
-// Whether the item lies wholly inside the safe area, where its words are never cut.
-private fun LazyListState.showsWhole(index: Int): Boolean {
-    val info = layoutInfo
-    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
-    return item.offset >= 0 && item.offset + item.size <= info.viewportEndOffset - info.afterContentPadding
 }
 
 @OptIn(ExperimentalFoundationApi::class)

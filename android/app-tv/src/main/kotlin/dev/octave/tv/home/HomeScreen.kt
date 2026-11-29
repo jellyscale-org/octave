@@ -1,7 +1,6 @@
 package dev.octave.tv.home
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,15 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import dev.octave.tv.NoChasing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
-
-// The column never scrolls to chase focus: it scrolls a whole row at a time, to the focused one.
-@OptIn(ExperimentalFoundationApi::class)
-private object NoChasing : BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
-}
 
 // Down from the top bar goes to the first row even before the scroll back to it has been drawn, so that row
 // is never let go.
@@ -73,6 +67,7 @@ internal fun HomeScreen(home: HomeState) {
         if (!large) {
             Plate(home.focused)
         }
+        // The column scrolls a whole row at a time, to the focused one.
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
             LazyColumn(
                 state = home.list,

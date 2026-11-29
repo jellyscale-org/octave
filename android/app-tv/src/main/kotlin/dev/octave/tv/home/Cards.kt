@@ -76,28 +76,34 @@ internal fun HomeCard(
             showTitle = { showWords() && !smallPicture },
         )
         card.progress?.let { PlaceLine(it.watched, pictureWidth, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
-        val textColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
-        val metaColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textSecondary
-        Column(
-            Modifier
-                .padding(top = ringReach)
-                .graphicsLayer { alpha = if (showWords()) 1f else 0f }
-                .drawBehind {
-                    if (!focused) return@drawBehind
-                    val reach = ringReach.toPx()
-                    drawRect(
-                        OctaveColors.captionFillFocus,
-                        topLeft = Offset(-reach, 0f),
-                        size = Size(size.width + 2 * reach, size.height),
-                    )
-                }
-                .fillMaxWidth()
-                .clearAndSetSemantics { testTag = "card-caption" }
-                .padding(vertical = Tokens.sysSpaceXs.tvDp),
-        ) {
-            OctaveText(card.title, OctaveType.cardTitle, color = textColor, maxLines = captionLines())
-            OctaveText(metaLine(card), OctaveType.meta, color = metaColor, maxLines = 1)
-        }
+        CardCaption(card.title, metaLine(card), focused, showWords)
+    }
+}
+
+// A picture's caption: the title and one line of meta, on a pink block while the card has focus.
+@Composable
+internal fun CardCaption(title: String, meta: String, focused: Boolean, showWords: () -> Boolean) {
+    val textColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
+    val metaColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textSecondary
+    Column(
+        Modifier
+            .padding(top = ringReach)
+            .graphicsLayer { alpha = if (showWords()) 1f else 0f }
+            .drawBehind {
+                if (!focused) return@drawBehind
+                val reach = ringReach.toPx()
+                drawRect(
+                    OctaveColors.captionFillFocus,
+                    topLeft = Offset(-reach, 0f),
+                    size = Size(size.width + 2 * reach, size.height),
+                )
+            }
+            .fillMaxWidth()
+            .clearAndSetSemantics { testTag = "card-caption" }
+            .padding(vertical = Tokens.sysSpaceXs.tvDp),
+    ) {
+        OctaveText(title, OctaveType.cardTitle, color = textColor, maxLines = captionLines())
+        OctaveText(meta, OctaveType.meta, color = metaColor, maxLines = 1)
     }
 }
 
