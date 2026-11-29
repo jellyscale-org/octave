@@ -23,7 +23,7 @@
 ### The client (blocked)
 
 - [ ] On a real Apple TV, a viewer signs it in by approving it from another device (it never asks for a name or password), browses, finds a title, resumes, and watches with their audio and subtitles, converted films included.
-- [ ] Not let in, identity provider unreachable, account turned off and sign-in failed each show plain words. A signed-in TV stays signed in while the provider is down (#435).
+- [ ] Every sign-in state that [the sign-in screen](../design/screens/01-sign-in.md) gives a TV shows its words. The identity provider not answering is never shown as being signed out, and signs nobody out.
 - [ ] Every app behaviour has an integration test that fails without it.
 - [ ] TMDB's logo and notice show when the server says its data is in use, and a person with no photo has a placeholder (#400).
 - [ ] Every binding gate below passes, with its output.
@@ -53,9 +53,9 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options | Design language, on `main` (#433). Before drawing sign-in or Settings: the design changes #435 names (the sign-in screen, password wording on other screens, the shared words, the plain-HTTP warning, and how soon a removal at the provider acts). Before menus: the quick-menu design text (#401, not yet merged) | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options | Nothing: the design language (#433), the [title menu](../design/title-menu.md) (#442) and the identity-provider sign-in design (#446) are on `main`. Not started | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
 | C2 | Look and feel on sample data | C1; Swift tokens and words (after milestone 2 of [plan 002](002-web-and-shared.md)) | UI tests and screenshots; focus runs | Sonnet 5.5 |
-| C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); the sign-in design changes (#435); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
+| C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); C1 for the [sign-in screen](../design/screens/01-sign-in.md); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
 | C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Sonnet 5.5; Opus 5.5 for the network path |
 | C5 | Playback and its reports | First, the player check in Risks; proof; Swift Player and Playback; JS-311 | Tests against the test server; report timing recorded | Opus 5.5 |
 | C6 | Converted playback, subtitles, languages, next episode | Proof; JS-312 to JS-316; jellyscale#331 answered | As C5 | Opus 5.5 for playback and player, else Sonnet 5.5 |
