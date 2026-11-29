@@ -20,6 +20,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.ui.theme.OctaveColors
@@ -34,6 +37,10 @@ internal fun pictureWidth(wide: Boolean): Dp =
 
 internal fun pictureHeight(width: Dp, wide: Boolean): Dp = if (wide) width * 9 / 16 else width * 3 / 2
 
+// Card and plate titles take a third line above the default text size.
+@Composable
+internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 else 2
+
 // How far the ring reaches past a picture. The pink caption block is as wide as the ring.
 private val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
@@ -42,21 +49,32 @@ private val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).t
 internal fun HomeCard(
     card: SampleCard,
     wide: Boolean,
+    smallPicture: Boolean,
     showWords: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     val width = pictureWidth(wide)
-    val captionLines = if (LocalDensity.current.fontScale > 1f) 3 else 2
+    val pictureWidth = if (smallPicture) width * 3 / 4 else width
+    val name = spokenName(card)
+    // shortcut: the ring and fill change at once; fade them over duration.focus with the design's motion pass.
     Column(
         modifier
             .width(width)
             .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = name }
             // shortcut: Select does nothing until playback and a title's page exist.
             .clickable(interactionSource = null, indication = null) {},
     ) {
-        TypeCard(card.title, width, pictureHeight(width, wide), Modifier.focusRing(focused), showWords)
-        card.progress?.let { PlaceLine(it.watched, width, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
+        TypeCard(
+            card.title,
+            pictureWidth,
+            pictureHeight(pictureWidth, wide),
+            Modifier.focusRing(focused),
+            // A shrunk picture is too narrow for words: it keeps its initial, with the title in the caption.
+            showTitle = { showWords() && !smallPicture },
+        )
+        card.progress?.let { PlaceLine(it.watched, pictureWidth, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
         val textColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
         val metaColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textSecondary
         Column(
@@ -73,9 +91,10 @@ internal fun HomeCard(
                     )
                 }
                 .fillMaxWidth()
+                .clearAndSetSemantics {}
                 .padding(vertical = Tokens.sysSpaceXs.tvDp),
         ) {
-            OctaveText(card.title, OctaveType.cardTitle, color = textColor, maxLines = captionLines)
+            OctaveText(card.title, OctaveType.cardTitle, color = textColor, maxLines = captionLines())
             OctaveText(metaLine(card), OctaveType.meta, color = metaColor, maxLines = 1)
         }
     }
@@ -91,9 +110,14 @@ internal fun LargeHomeCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val width = Tokens.sysLargeTextPlateWidth.tvDp
+    val name = spokenName(card)
+    // shortcut: the note always shows whole. "Hold Select for the full description." replaces one too long for
+    // the screen once the card menu that holds it exists.
     Row(
         modifier
             .onFocusChanged { focused = it.isFocused }
+            // The note too, which only this layout puts on the card.
+            .semantics { contentDescription = "$name. ${card.note}" }
             .clickable(interactionSource = null, indication = null) {},
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
     ) {
@@ -104,7 +128,8 @@ internal fun LargeHomeCard(
         Column(
             Modifier
                 .weight(1f)
-                .graphicsLayer { alpha = if (showWords()) 1f else 0f },
+                .graphicsLayer { alpha = if (showWords()) 1f else 0f }
+                .clearAndSetSemantics {},
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
         ) {
             val titleColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary

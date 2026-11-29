@@ -59,9 +59,12 @@ internal class Remote(private val automation: UiAutomation) {
         return Focused(node.name()?.toString(), bounds, node.isVisibleToUser)
     }
 
-    // Compose reports the name of a control with children on a child node of its own.
-    private fun AccessibilityNodeInfo.name(): CharSequence? =
-        contentDescription ?: (0 until childCount).firstNotNullOfOrNull { getChild(it)?.contentDescription }
+    // What a screen reader would say: the description, else the words. Compose reports the name of a control
+    // with children on a child node of its own.
+    private fun AccessibilityNodeInfo.name(): CharSequence? = spoken()
+        ?: (0 until childCount).firstNotNullOfOrNull { getChild(it)?.spoken() }
+
+    private fun AccessibilityNodeInfo.spoken(): CharSequence? = contentDescription ?: text
 
     private fun AccessibilityNodeInfo.deepestFocused(): AccessibilityNodeInfo? {
         val below = (0 until childCount).firstNotNullOfOrNull { getChild(it)?.deepestFocused() }

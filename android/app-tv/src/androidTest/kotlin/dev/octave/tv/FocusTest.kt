@@ -25,11 +25,24 @@ import kotlin.random.Random
 private const val PRESSES = 500
 private const val MOVE_QUIET_MILLIS = 300L
 
-// Opening and closing a title cross-fades for 700 ms.
+// Select and Back can change the whole screen, so they get longer.
 private const val SCREEN_QUIET_MILLIS = 1_000L
 
-// The test holds its own copy of the ring colour, as it does of the expected focus.
-private const val RING_RGB = 0xFFFFFF
+// The test holds its own copy of the design's values, as it does of the expected focus: pink and ink, and the
+// TV's safe area and sizes in dp. Screenshots may be a shade off.
+private const val PINK_RGB = 0xFD79B0
+private const val INK_RGB = 0x0E1335
+private const val SHADE = 4
+private const val SAFE_SIDE = 48
+private const val SAFE_FOOT = 540 - 27
+private const val RING_MIDDLE = 3
+private const val CAPTION_LEAST = 30
+private const val CAPTION_INK_LEAST = 60
+
+// Android reports a small control at its 48 dp touch target, centred on what is drawn.
+private const val TOUCH_TARGET = 48
+private const val TAB_HEIGHT = 32
+private const val AVATAR = 28
 
 private val DIRECTIONS = listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT)
 
@@ -68,7 +81,7 @@ class FocusTest {
         val history = ArrayDeque<String>()
         var taps = 0
 
-        openHarness()
+        openOctave()
         check(oracle, MOVE_QUIET_MILLIS) { "seed $seed, at start" }
 
         while (taps < PRESSES) {
@@ -77,7 +90,7 @@ class FocusTest {
             history.addLast(describe(step))
             if (history.size > 12) history.removeFirst()
 
-            perform(step)
+            perform(step) { "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}" }
             step.keys.forEach(oracle::press)
             check(oracle, quietAfter(step)) {
                 "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}"
@@ -87,52 +100,80 @@ class FocusTest {
         Log.i("FocusTest", "seed $seed: $taps checked single taps, no wrong, lost or clipped focus")
     }
 
-    private fun openHarness() {
+    private fun openOctave() {
         val context = instrumentation.targetContext
         val intent = Intent()
-            .setClassName(context.packageName, "dev.octave.tv.harness.HarnessActivity")
+            .setClassName(context.packageName, "dev.octave.tv.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         instrumentation.setInTouchMode(false)
         instrumentation.startActivitySync(intent)
     }
 
-    // Every run first visits each row to its end, the top bar, a title and the risky key pairs, then goes at random.
+    // Every run first visits each row to its end, the whole top bar, every tab and the risky key pairs, then
+    // goes at random.
     private fun tour(): List<Step> = buildList {
-        HomeOracle.ROW_LENGTHS.forEach { length ->
-            add(Step.Hold(KEYCODE_DPAD_RIGHT, length + 1))
+        HomeOracle.ROW_SIZES.forEach { size ->
+            add(Step.Hold(KEYCODE_DPAD_RIGHT, size + 1))
             add(Step.Tap(KEYCODE_DPAD_LEFT))
             add(Step.Tap(KEYCODE_DPAD_DOWN))
         }
-        add(Step.Tap(KEYCODE_DPAD_CENTER))
-        add(Step.Tap(KEYCODE_DPAD_RIGHT))
-        add(Step.Tap(KEYCODE_BACK))
-        add(Step.Hold(KEYCODE_DPAD_UP, HomeOracle.ROW_LENGTHS.size))
-        add(Step.Tap(KEYCODE_DPAD_RIGHT))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
+        // The top bar to its end, the account button, and back into the rows.
+        add(Step.Tap(KEYCODE_DPAD_UP))
+        add(Step.Hold(KEYCODE_DPAD_RIGHT, HomeOracle.BAR_SIZE + 1))
+        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN))
+        // Films has nothing to press; then Home again, which opens it afresh.
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT))
+        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
+        // Home chosen again while its rows are scrolled.
+        HomeOracle.ROW_SIZES.asReversed().forEach { size ->
+            add(Step.Hold(KEYCODE_DPAD_RIGHT, size))
+            add(Step.Tap(KEYCODE_DPAD_UP))
+        }
         add(Step.Tap(KEYCODE_DPAD_DOWN))
+        add(Step.Hold(KEYCODE_DPAD_RIGHT, HomeOracle.ROW_SIZES.first()))
+        addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
+        // Pairs with nothing between their keys. Each starts where its note says.
         add(Step.Burst(List(5) { KEYCODE_DPAD_DOWN }))
-        add(Step.Tap(KEYCODE_BACK))
+        add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_DOWN)))
+        add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK)))
+        // From the top bar.
+        add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK)))
         add(Step.Tap(KEYCODE_DPAD_DOWN))
         add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER)))
-        add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_DOWN)))
         add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT)))
         add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_DOWN)))
+        add(Step.Burst(List(4) { KEYCODE_DPAD_UP }))
+        // From the top bar: choosing Home and moving on at once.
+        add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT)))
     }
 
+    private fun taps(vararg keys: Int): List<Step> = keys.map { Step.Tap(it) }
+
     private fun randomStep(random: Random, oracle: HomeOracle): Step {
-        // Back from the top bar leaves the app, so stay with keys that move focus inside it.
-        if (oracle.inBar) return Step.Tap(oracle.movingKeys.random(random))
+        if (oracle.inBar) return randomBarStep(random, oracle)
         val roll = random.nextInt(100)
-        if (roll < 68) return Step.Tap(oracle.movingKeys.random(random))
-        if (roll < 78) return Step.Hold(DIRECTIONS.random(random), random.nextInt(3, 10))
-        if (roll < 88) return Step.Burst(List(random.nextInt(3, 7)) { DIRECTIONS.random(random) })
-        if (roll < 92) return Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
-        if (roll < 96) return Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT))
+        if (roll < 66) return Step.Tap(oracle.movingKeys.random(random))
+        if (roll < 76) return Step.Hold(DIRECTIONS.random(random), random.nextInt(3, 10))
+        if (roll < 86) return Step.Burst(List(random.nextInt(3, 7)) { DIRECTIONS.random(random) })
+        if (roll < 88) return Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
+        if (roll < 92) return Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT))
+        if (roll < 96) return Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK))
         return Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_DOWN))
     }
 
-    private fun perform(step: Step) {
+    // Back on the top bar leaves Octave, so it only follows a Down that leaves the bar first.
+    private fun randomBarStep(random: Random, oracle: HomeOracle): Step {
+        if (oracle.onHome && random.nextInt(100) < 15) {
+            return Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK))
+        }
+        return Step.Tap(oracle.movingKeys.random(random))
+    }
+
+    private fun perform(step: Step, context: () -> String) {
         when (step) {
-            is Step.Tap -> tapChecked(step.key)
+            is Step.Tap -> tapChecked(step.key, context)
             is Step.Hold -> remote.hold(step.key, step.presses)
             // Nothing is read between a burst's keys, which would slow them down: focus is checked after the burst.
             is Step.Burst -> step.keys.forEach(remote::tap)
@@ -140,10 +181,10 @@ class FocusTest {
     }
 
     // Sample focus immediately after any single key that is not a screen change.
-    private fun tapChecked(key: Int) {
+    private fun tapChecked(key: Int, context: () -> String) {
         remote.tap(key)
         if (key == KEYCODE_DPAD_CENTER || key == KEYCODE_BACK) return
-        if (remote.focusNow() == null) fail("LOST focus right after ${keyCodeToString(key)}")
+        if (remote.focusNow() == null) fail("LOST focus right after ${keyCodeToString(key)}\n${context()}")
     }
 
     private fun quietAfter(step: Step): Long {
@@ -180,36 +221,95 @@ class FocusTest {
         throw AssertionError("NO SCREENSHOT")
     }
 
-    private fun problemWith(focused: Focused?, expected: String, screenshot: Bitmap): String? {
-        if (focused?.label == null) return "LOST focus"
-        if (focused.label != expected) return "WRONG focus"
+    private fun problemWith(focused: Focused?, expected: Expected, screenshot: Bitmap): String? {
+        val label = focused?.label?.toString() ?: return "LOST focus"
+        if (!isNamed(label, expected)) return "WRONG focus"
         if (!focused.visible) return "INVISIBLE focus"
-        // The reported bounds are cut to what is on screen, so anything smaller than its full size is clipped.
-        val (width, height) = sizeInDp(expected)
-        val density = instrumentation.targetContext.resources.displayMetrics.density
-        val wholeWidth = abs(focused.bounds.width() - width * density) <= 1
-        val wholeHeight = abs(focused.bounds.height() - height * density) <= 1
-        if (!wholeWidth || !wholeHeight) return "CLIPPED focus"
-        if (!ringIsVisible(screenshot, focused.bounds)) return "NO VISIBLE FOCUS RING"
+        return when (expected) {
+            is Expected.Card -> problemWithCard(focused.bounds, expected, screenshot)
+            is Expected.Tab -> problemWithTab(focused.bounds, screenshot)
+            Expected.Account -> problemWithAccount(focused.bounds, screenshot)
+        }
+    }
+
+    private fun isNamed(label: String, expected: Expected): Boolean {
+        if (expected is Expected.Card) return label.startsWith("${expected.name}, ")
+        return label == expected.name
+    }
+
+    // The reported bounds are cut to what is on screen, so anything smaller than its full size is clipped.
+    private fun problemWithCard(bounds: Rect, card: Expected.Card, screenshot: Bitmap): String? {
+        if (!isAbout(bounds.width(), card.width)) return "CLIPPED focus"
+        if (bounds.height() < px(card.pictureHeight + CAPTION_LEAST)) return "CLIPPED focus"
+        val safe = bounds.left >= px(SAFE_SIDE) && bounds.right <= screenshot.width - px(SAFE_SIDE)
+        if (!safe || bounds.bottom > px(SAFE_FOOT)) return "OUTSIDE THE SAFE AREA"
+        if (!ringIsVisible(screenshot, bounds, card)) return "NO VISIBLE FOCUS RING"
+        return problemWithCaption(bounds, screenshot)
+    }
+
+    // All four edges of the ring, which is drawn outside the picture.
+    private fun ringIsVisible(screenshot: Bitmap, bounds: Rect, card: Expected.Card): Boolean {
+        val out = px(RING_MIDDLE)
+        val foot = bounds.top + px(card.pictureHeight)
+        val middle = (bounds.top + foot) / 2
+        val points = listOf(
+            bounds.left - out to middle,
+            bounds.right + out to middle,
+            bounds.centerX() to bounds.top - out,
+            bounds.centerX() to foot + out,
+        )
+        return points.all { (x, y) -> isShade(screenshot.getPixel(x, y), PINK_RGB) }
+    }
+
+    // The pink block behind the caption reaches the card's foot, and has words on it.
+    private fun problemWithCaption(bounds: Rect, screenshot: Bitmap): String? {
+        val inset = px(2)
+        val foot = bounds.bottom - inset
+        if (!isShade(screenshot.getPixel(bounds.left - inset, foot), PINK_RGB)) return "NO CAPTION BLOCK"
+        val lines = bounds.bottom - px(CAPTION_LEAST - 4) until foot
+        val ink = lines.sumOf { y ->
+            (bounds.left until bounds.right).count { x -> isShade(screenshot.getPixel(x, y), INK_RGB) }
+        }
+        if (ink < CAPTION_INK_LEAST) return "NO CAPTION WORDS"
         return null
     }
 
-    // Compose draws the 4 dp ring inside the bounds; sample the middle of each edge, away from the white label.
-    private fun ringIsVisible(screenshot: Bitmap, bounds: Rect): Boolean {
-        val density = instrumentation.targetContext.resources.displayMetrics.density
-        val inset = (2 * density).roundToInt()
-        val points = listOf(
-            bounds.left + inset to bounds.centerY(),
-            bounds.right - inset to bounds.centerY(),
-            bounds.centerX() to bounds.top + inset,
-            bounds.centerX() to bounds.bottom - inset,
-        )
-        return points.all { (x, y) -> screenshot.getPixel(x, y) and RING_RGB == RING_RGB }
+    // A focused tab is a pink block.
+    private fun problemWithTab(bounds: Rect, screenshot: Bitmap): String? {
+        if (!isAbout(bounds.height(), TOUCH_TARGET)) return "CLIPPED focus"
+        val above = px((TOUCH_TARGET - TAB_HEIGHT) / 2 + 2)
+        if (!isFilled(screenshot, bounds, px(2), above)) return "NO VISIBLE FOCUS FILL"
+        return null
     }
 
-    private fun sizeInDp(label: String): Pair<Int, Int> {
-        if (label.startsWith("tab")) return 120 to 48
-        if (label.contains("button")) return 160 to 48
-        return 160 to 90
+    // The avatar fills pink inside its larger target.
+    private fun problemWithAccount(bounds: Rect, screenshot: Bitmap): String? {
+        val whole = isAbout(bounds.width(), TOUCH_TARGET) && isAbout(bounds.height(), TOUCH_TARGET)
+        if (!whole) return "CLIPPED focus"
+        val inset = px((TOUCH_TARGET - AVATAR) / 2 + 2)
+        if (!isFilled(screenshot, bounds, inset, inset)) return "NO VISIBLE FOCUS FILL"
+        return null
+    }
+
+    // The middle of each edge, away from the words.
+    private fun isFilled(screenshot: Bitmap, bounds: Rect, aside: Int, above: Int): Boolean {
+        val points = listOf(
+            bounds.left + aside to bounds.centerY(),
+            bounds.right - aside to bounds.centerY(),
+            bounds.centerX() to bounds.top + above,
+            bounds.centerX() to bounds.bottom - above,
+        )
+        return points.all { (x, y) -> isShade(screenshot.getPixel(x, y), PINK_RGB) }
+    }
+
+    private fun isShade(pixel: Int, wanted: Int): Boolean = listOf(16, 8, 0).all { shift ->
+        abs((pixel shr shift and 0xFF) - (wanted shr shift and 0xFF)) <= SHADE
+    }
+
+    private fun isAbout(pixels: Int, dp: Int) = abs(pixels - px(dp)) <= 1
+
+    private fun px(dp: Int): Int {
+        val density = instrumentation.targetContext.resources.displayMetrics.density
+        return (dp * density).roundToInt()
     }
 }

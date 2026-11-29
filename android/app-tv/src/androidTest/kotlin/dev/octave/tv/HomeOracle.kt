@@ -2,81 +2,111 @@ package dev.octave.tv
 
 import android.view.KeyEvent
 
-// What a viewer expects to have focus. Written from the intended behaviour, sharing nothing with the screens.
-internal class HomeOracle {
-    private enum class Area { BAR, ROWS, DETAILS }
+// What a viewer expects to have focus on Home. Written from the intended behaviour (screen 05 and the TV
+// supplement's top bar rules) with its own copy of the names and sizes: it shares nothing with the app.
+internal sealed interface Expected {
+    val name: String
 
-    private var area = Area.ROWS
+    // A card is read as its title and then its facts. Its sizes are in dp.
+    data class Card(override val name: String, val width: Int, val pictureHeight: Int) : Expected
+
+    data class Tab(override val name: String) : Expected
+
+    data object Account : Expected {
+        override val name = "Account"
+    }
+}
+
+private class Row(val width: Int, val pictureHeight: Int, val titles: List<String>)
+
+private val ROWS = listOf(
+    // Continue watching: wide cards.
+    Row(
+        176, 99,
+        listOf(
+            "Saltmarsh Radio",
+            "Harbour of Small Lights",
+            "Marrow Point",
+            "Under the Pylons",
+            "Nine Winters North",
+        ),
+    ),
+    // Recently added: row posters.
+    Row(
+        108, 162,
+        listOf(
+            "Velvet Interval",
+            "Low Orbit Café",
+            "Neon Allotment",
+            "Blossom Freight",
+            "The Tideline Choir",
+            "Amber Crossing",
+            "Moth and Meridian",
+            "Rust Valley Lullaby",
+        ),
+    ),
+)
+
+// The top bar from left to right. The account button follows the tabs.
+private val TABS = listOf("Home", "Films", "Shows", "Search")
+private const val HOME = 0
+private val ACCOUNT = TABS.size
+
+internal class HomeOracle {
+    private var inRows = true
     private var row = 0
-    private var tab = 0
-    private var button = 0
+    private var barStop = HOME
+    private var currentTab = HOME
 
     // Every row keeps its own place.
-    private val columns = IntArray(ROW_LENGTHS.size)
+    private val columns = IntArray(ROWS.size)
 
-    val inBar get() = area == Area.BAR
-    val inDetails get() = area == Area.DETAILS
+    val inBar get() = !inRows
+    val onHome get() = currentTab == HOME
 
-    // Keys that change what a viewer expects to have focus, so checked taps mostly move focus.
+    // Keys that move focus or change the screen, so checked taps mostly do something.
     val movingKeys: List<Int>
-        get() = when (area) {
-            Area.BAR -> buildList {
-                if (tab > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
-                if (tab < TABS - 1) add(KeyEvent.KEYCODE_DPAD_RIGHT)
-                add(KeyEvent.KEYCODE_DPAD_DOWN)
-            }
-            Area.ROWS -> buildList {
-                if (columns[row] > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
-                if (columns[row] < ROW_LENGTHS[row] - 1) add(KeyEvent.KEYCODE_DPAD_RIGHT)
-                if (row < ROW_LENGTHS.lastIndex) add(KeyEvent.KEYCODE_DPAD_DOWN)
-                add(KeyEvent.KEYCODE_DPAD_UP)
-                add(KeyEvent.KEYCODE_BACK)
-                add(KeyEvent.KEYCODE_DPAD_CENTER)
-            }
-            Area.DETAILS -> buildList {
-                if (button > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
-                if (button < BUTTONS - 1) add(KeyEvent.KEYCODE_DPAD_RIGHT)
-                add(KeyEvent.KEYCODE_BACK)
-            }
-        }
+        get() = if (inRows) rowKeys() else barKeys()
 
-    val expected: String
-        get() = when (area) {
-            Area.BAR -> "tab $tab"
-            Area.ROWS -> card()
-            Area.DETAILS -> "${card()} button $button"
-        }
-
-    private fun card() = "row $row card ${columns[row]}"
-
-    fun press(key: Int) = when (area) {
-        Area.BAR -> pressInBar(key)
-        Area.ROWS -> pressInRows(key)
-        Area.DETAILS -> pressInDetails(key)
+    private fun rowKeys() = buildList {
+        if (columns[row] > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
+        if (columns[row] < ROWS[row].titles.lastIndex) add(KeyEvent.KEYCODE_DPAD_RIGHT)
+        if (row < ROWS.lastIndex) add(KeyEvent.KEYCODE_DPAD_DOWN)
+        add(KeyEvent.KEYCODE_DPAD_UP)
+        add(KeyEvent.KEYCODE_BACK)
+        // Select does nothing on a card yet: focus must stay.
+        add(KeyEvent.KEYCODE_DPAD_CENTER)
     }
 
-    private fun pressInBar(key: Int) {
-        when (key) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> tab = (tab - 1).coerceAtLeast(0)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> tab = (tab + 1).coerceAtMost(TABS - 1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> {
-                area = Area.ROWS
-                row = 0
+    private fun barKeys() = buildList {
+        if (barStop > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
+        if (barStop < ACCOUNT) add(KeyEvent.KEYCODE_DPAD_RIGHT)
+        if (onHome) add(KeyEvent.KEYCODE_DPAD_DOWN)
+        add(KeyEvent.KEYCODE_DPAD_CENTER)
+    }
+
+    val expected: Expected
+        get() {
+            if (inRows) {
+                return Expected.Card(ROWS[row].titles[columns[row]], ROWS[row].width, ROWS[row].pictureHeight)
             }
+            if (barStop == ACCOUNT) return Expected.Account
+            return Expected.Tab(TABS[barStop])
         }
+
+    fun press(key: Int) {
+        if (inRows) return pressInRows(key)
+        pressInBar(key)
     }
 
     private fun pressInRows(key: Int) {
         when (key) {
             KeyEvent.KEYCODE_DPAD_LEFT -> columns[row] = (columns[row] - 1).coerceAtLeast(0)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> columns[row] = (columns[row] + 1).coerceAtMost(ROW_LENGTHS[row] - 1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> row = (row + 1).coerceAtMost(ROW_LENGTHS.lastIndex)
+            KeyEvent.KEYCODE_DPAD_RIGHT ->
+                columns[row] = (columns[row] + 1).coerceAtMost(ROWS[row].titles.lastIndex)
+            KeyEvent.KEYCODE_DPAD_DOWN -> row = (row + 1).coerceAtMost(ROWS.lastIndex)
             KeyEvent.KEYCODE_DPAD_UP -> up()
             KeyEvent.KEYCODE_BACK -> enterBar()
-            KeyEvent.KEYCODE_DPAD_CENTER -> {
-                area = Area.DETAILS
-                button = 0
-            }
         }
     }
 
@@ -86,21 +116,41 @@ internal class HomeOracle {
     }
 
     private fun enterBar() {
-        area = Area.BAR
-        tab = 0
+        inRows = false
+        barStop = currentTab
     }
 
-    private fun pressInDetails(key: Int) {
+    private fun pressInBar(key: Int) {
         when (key) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> button = (button - 1).coerceAtLeast(0)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> button = (button + 1).coerceAtMost(BUTTONS - 1)
-            KeyEvent.KEYCODE_BACK -> area = Area.ROWS
+            KeyEvent.KEYCODE_DPAD_LEFT -> barStop = (barStop - 1).coerceAtLeast(0)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> barStop = (barStop + 1).coerceAtMost(ACCOUNT)
+            KeyEvent.KEYCODE_DPAD_DOWN -> down()
+            KeyEvent.KEYCODE_DPAD_CENTER -> select()
+            // It would leave Octave, which ends the run: the gate never sends it.
+            KeyEvent.KEYCODE_BACK -> error("the gate pressed Back on the top bar")
         }
     }
 
+    // Down from the top bar enters the first row. Other tabs have nothing to press.
+    private fun down() {
+        if (!onHome) return
+        inRows = true
+        row = 0
+    }
+
+    private fun select() {
+        if (barStop == ACCOUNT) return
+        currentTab = barStop
+        if (currentTab != HOME) return
+        // Choosing Home opens it afresh.
+        columns.fill(0)
+        row = 0
+        inRows = true
+    }
+
     companion object {
-        val ROW_LENGTHS = listOf(12, 1, 8, 3, 20, 5, 2, 9)
-        private const val TABS = 5
-        private const val BUTTONS = 3
+        // Presses that reach past the end of any row or of the top bar.
+        val ROW_SIZES = ROWS.map { it.titles.size }
+        val BAR_SIZE = TABS.size + 1
     }
 }

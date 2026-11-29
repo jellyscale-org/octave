@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -65,8 +64,8 @@ internal fun Plate(focused: SampleCard) {
 private fun PlateContent(card: SampleCard) {
     val width = Tokens.sysSizePlateWidth.tvDp
     val height = width * 9 / 16
-    // Above the default text size the plate takes the height its words need, and gives them a third line.
-    val lines = if (LocalDensity.current.fontScale > 1f) 3 else 2
+    // The plate takes the height its words need.
+    val lines = captionLines()
     Row(
         Modifier
             .fillMaxWidth()

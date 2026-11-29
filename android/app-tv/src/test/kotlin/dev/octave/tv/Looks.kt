@@ -1,0 +1,94 @@
+package dev.octave.tv
+
+import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onRoot
+import dev.octave.tv.ui.theme.OctaveColors
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import kotlin.math.roundToInt
+
+// What a viewer sees, read from the drawn pixels: words that are there but not drawn do not count.
+
+private const val RING_MIDDLE = 6
+private const val CAPTION_REACH = 4
+
+// Far fewer pixels than the shortest line of words has in its exact colour.
+private const val WORD_PIXELS = 100
+
+// A control by its name: a tab by its words, a card by the start of what a screen reader says.
+internal fun control(name: String): SemanticsMatcher =
+    (hasText(name) or hasContentDescription("$name, no picture", substring = true)) and hasClickAction()
+
+internal fun AndroidComposeTestRule<*, MainActivity>.card(name: String): SemanticsNodeInteraction =
+    onNode(control(name))
+
+internal fun AndroidComposeTestRule<*, MainActivity>.assertFocused(name: String) {
+    card(name).assertIsFocused()
+}
+
+internal fun AndroidComposeTestRule<*, MainActivity>.focusedBounds(): Rect =
+    onNode(isFocused()).fetchSemanticsNode().boundsInRoot
+
+internal fun AndroidComposeTestRule<*, MainActivity>.screen(): Bitmap {
+    waitForIdle()
+    return onRoot().captureToImage().asAndroidBitmap()
+}
+
+internal fun Bitmap.count(area: Rect, color: Color): Int {
+    val wanted = color.toArgb()
+    val columns = area.left.roundToInt().coerceAtLeast(0) until area.right.roundToInt().coerceAtMost(width)
+    val lines = area.top.roundToInt().coerceAtLeast(0) until area.bottom.roundToInt().coerceAtMost(height)
+    return lines.sumOf { y -> columns.count { x -> getPixel(x, y) == wanted } }
+}
+
+internal fun Bitmap.assertWords(area: Rect, color: Color) {
+    val found = count(area, color)
+    assertTrue("no words drawn in $area: $found pixels", found > WORD_PIXELS)
+}
+
+internal fun Bitmap.assertNoWords(area: Rect) {
+    val found = count(area, OctaveColors.textPrimary) + count(area, OctaveColors.textSecondary)
+    assertEquals("words drawn in $area", 0, found)
+}
+
+// The ring is drawn outside the focused card's picture, which starts at the card's top left corner:
+// 6 px out is the middle of the ring on the top and both sides. A large card is wider than its picture.
+internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictureWidth: Int? = null) {
+    val card = focusedBounds()
+    val screen = screen()
+    val right = pictureWidth?.let { card.left + it } ?: card.right
+    val edges = listOf(
+        card.left + 40 to card.top - RING_MIDDLE,
+        card.left - RING_MIDDLE to card.top + 40,
+        right + RING_MIDDLE to card.top + 40,
+    )
+    edges.forEach { (x, y) ->
+        assertEquals("ring at $x, $y", OctaveColors.focusRing.toArgb(), screen.getPixel(x.toInt(), y.toInt()))
+    }
+}
+
+// The pink block under the focused card's picture, reaching the card's foot, with its words drawn in ink.
+internal fun AndroidComposeTestRule<*, MainActivity>.assertFocusedCaption() {
+    val card = focusedBounds()
+    val screen = screen()
+    val pink = OctaveColors.captionFillFocus.toArgb()
+    val edge = (card.left - CAPTION_REACH).toInt()
+    val foot = card.bottom.toInt() - CAPTION_REACH
+    assertEquals("no caption block under focus", pink, screen.getPixel(edge, foot))
+    var top = foot
+    while (screen.getPixel(edge, top - 1) == pink) top--
+    screen.assertWords(Rect(card.left, top.toFloat(), card.right, card.bottom), OctaveColors.captionTextFocus)
+}

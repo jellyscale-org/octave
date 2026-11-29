@@ -4,33 +4,69 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import dev.octave.tv.sample.SampleHomeData
 import dev.octave.tv.sample.SampleRow
 
 // One row's place, kept above the LazyColumn: a lazy list forgets the items it is not showing.
-internal class RowState(val row: SampleRow) {
-    var place by mutableIntStateOf(0)
-    val scroll = LazyListState()
+internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, scrolledBy: Int = 0) {
+    var place by mutableIntStateOf(place)
+    val scroll = LazyListState(scrolled, scrolledBy)
     val placeCard = FocusRequester()
+
+    // Set once the row's captions would pass the safe area: its pictures give way before its words.
+    var smallPictures by mutableStateOf(false)
+
+    // The row's drawn height in pixels, heading and captions included.
+    var height by mutableIntStateOf(0)
 }
 
 // A new one is Home as it opens.
-internal class HomeState {
-    val rows = SampleHomeData.rows.map(::RowState)
-    val list = LazyListState()
-
+internal class HomeState(
+    val rows: List<RowState> = SampleHomeData.rows.map { RowState(it) },
+    topRow: Int = 0,
+) {
     // The row that sits under the plate.
-    var topRow by mutableIntStateOf(0)
+    var topRow by mutableIntStateOf(topRow)
+    val list = LazyListState(topRow)
 
-    // The row focus last had, where Down from the top bar returns.
-    var lastRow by mutableIntStateOf(0)
+    var focused by mutableStateOf(rows[topRow].row.cards[rows[topRow].place])
 
-    var focused by mutableStateOf(rows.first().row.cards.first())
+    // A row above is wholly out of view, so the list jumps to it as focus moves: scrolling there over several
+    // frames would leave nothing on screen with focus. The row below already peeks, and is scrolled to smoothly.
+    fun showRow(index: Int) {
+        if (index < topRow) list.requestScrollToItem(index)
+        topRow = index
+    }
 
-    // shortcut: assumes the last row is still composed; with more than two rows, scroll to it first.
-    fun focusLast() {
-        rows[lastRow].placeCard.requestFocus()
+    // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate.
+    fun focusTopRow() {
+        rows[topRow].placeCard.requestFocus()
+    }
+
+    // Down from the top bar: the first row, at the card it last had.
+    fun focusFirstRow() {
+        rows.first().placeCard.requestFocus()
+    }
+
+    companion object {
+        // The row under the plate, then each row's place and scroll.
+        val Saver: Saver<HomeState, Any> = listSaver(
+            save = { home ->
+                listOf(home.topRow) + home.rows.flatMap {
+                    listOf(it.place, it.scroll.firstVisibleItemIndex, it.scroll.firstVisibleItemScrollOffset)
+                }
+            },
+            restore = { saved ->
+                val places = saved.drop(1).chunked(3)
+                val rows = SampleHomeData.rows.zip(places) { row, (place, scrolled, scrolledBy) ->
+                    RowState(row, place, scrolled, scrolledBy)
+                }
+                HomeState(rows, topRow = saved.first())
+            },
+        )
     }
 }
