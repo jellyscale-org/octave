@@ -4,7 +4,7 @@
       "$type": "color",
       "$description": "Colour roles on the TV. The TV is always dark; this set overrides any appearance input.",
       "ground": {
-        "$value": "{ref.color.ink.900}"
+        "$value": "{ref.color.neutral.900}"
       },
       "surface": {
         "raised": {

@@ -68,6 +68,7 @@ object OctaveTokensTabletDark {
   const val refColorInk850 = "#161c42"
   const val refColorInk900 = "#0e1335"
   const val refColorInk950 = "#070b26"
+  const val refColorNeutral900 = "#101010"
   const val refColorPaper = "#fdfdfe"
   const val refColorPink100 = "#fed4e2"
   const val refColorPink300 = "#fea5c6"

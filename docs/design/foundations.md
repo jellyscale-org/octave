@@ -14,7 +14,7 @@ Colour, type, space, shape, artwork, icons and motion for every Octave client. E
 
 | Layer | Files | Holds | Who may read it |
 |---|---|---|---|
-| Reference, `ref.*` | `primitive/*.tokens.json` | Raw values with no meaning: the ink, paper, pink and state ramps; faces and weights; the space steps; durations and easings | System tokens only |
+| Reference, `ref.*` | `primitive/*.tokens.json` | Raw values with no meaning: the ink, paper, pink and state ramps and the TV's near-black; faces and weights; the space steps; durations and easings | System tokens only |
 | System, `sys.*` | `semantic/*.tokens.json`, `form-factor/*.tokens.json`, `component/motion.tokens.json` | Roles: colours by purpose, type roles, spacing, sizes, focus geometry, motion roles | Components and screens |
 | Component, `comp.*` | `component/components.tokens.json` and overrides in a form factor's file | The few decisions a role cannot carry, such as what a TV button looks like at rest | That component |
 
@@ -37,9 +37,9 @@ In every colour mode:
 
 ## 2. Colour
 
-- **Two inks and paper.** Indigo ink is the ground of the TV and of dark mode; paper is the ground of light mode. Pink is the second ink.
+- **Two inks and paper.** Indigo ink is the ground of dark mode; paper is the ground of light mode. The TV's ground is a near-black with no tint. Pink is the second ink.
 - **Pink means "here and now".** Focus, your place in a film, the selected tab or track, a running countdown, and on touch screens and the web the primary action. Nothing decorative is pink, and quiet buttons are underlined text in the text colour.
-- **The same role, a different shade per ground.** On ink, focus and place use pink 400 with ink text on it. On paper they use pink 600 with paper text on it.
+- **The same role, a different shade per ground.** On ink and the TV's near-black, focus and place use pink 400, with ink text on a pink fill. On paper they use pink 600 with paper text on it.
 - **States always come with words and a symbol:** notice (amber), positive (green), danger (red). Colour is never the only sign.
 - **The player is dark on every device.** Its bands are ink at 94% opacity.
 - **More contrast.** With the device's increase-contrast setting, every text role uses the primary text colour and subtle lines become strong.

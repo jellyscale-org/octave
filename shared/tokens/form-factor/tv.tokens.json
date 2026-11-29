@@ -408,6 +408,16 @@
     }
   },
   "comp": {
+    "card": {
+      "$type": "color",
+      "$description": "On a TV only the picture's ring marks a focused card: its caption sits on the ground and keeps its colours.",
+      "caption-fill-focus": {
+        "$value": "{sys.color.ground}"
+      },
+      "caption-text-focus": {
+        "$value": "{sys.color.text.primary}"
+      }
+    },
     "button": {
       "$type": "color",
       "$description": "On a TV a light fill means focus, so a button at rest is quiet even when it is the primary action.",

@@ -24,13 +24,13 @@ Octave reads like a well-made cinema programme: confident type, pictures set bes
    - In the player, words sit on solid bands that appear only on request.
    - So every text colour sits on a known colour.
 3. **Two inks and paper.**
-   - Indigo ink and paper carry everything.
+   - Indigo ink and paper carry everything, except that the TV's ground is near-black.
    - Pink means "here and now": focus, your place in a film, the selected thing, a running countdown, and on touch screens and the web the primary action. Nothing else is pink; a quiet button is underlined text, like a link in print.
    - State colours (notice, positive, danger) always come with words.
 4. **Printed matter.** Corners are square and there are no shadows. Layers separate by tone and by the scrim behind a sheet.
 5. **Numbers are type.** Episode numbers, countdowns and the A to Z letters are set large in the display serif.
 6. **No artwork is still beautiful.** A title without pictures gets a type card: its title in the display serif on the placeholder tone. It is a designed state, never a broken image.
-7. **Focus is pink and plain to see.** On the TV, rows, tabs and buttons fill with pink and pictures get a pink ring; nothing scales or slides when focus moves. Each other client shapes its own.
+7. **Focus is pink and plain to see.** On the TV, rows, tabs and buttons fill with pink and pictures get a pink ring, their words unchanged; nothing scales or slides when focus moves. Each other client shapes its own.
 8. **The player is always dark,** on every device and in light mode too.
 9. **Untrusted words stay in their place.** Titles, notes and the server's name come from the server: shown as plain text, kept apart from Octave's sentences, never interpreted ([voice.md](voice.md)).
 10. **Convention for how things work, Programme for how they look.**

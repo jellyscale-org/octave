@@ -2,7 +2,7 @@
   "ref": {
     "color": {
       "$type": "color",
-      "$description": "Octave's two inks and paper, plus the three state colours. Every value is OKLCH with an sRGB hex fallback.",
+      "$description": "Octave's two inks and paper, the TV's near-black, plus the three state colours. Every value is OKLCH with an sRGB hex fallback.",
       "ink": {
         "1000": {
           "$value": {
@@ -193,6 +193,20 @@
           }
         },
         "$description": "Indigo ink, from 1000 (deepest) to 50 (palest)."
+      },
+      "neutral": {
+        "900": {
+          "$description": "The TV's ground: near-black with no tint.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.173,
+              0,
+              0
+            ],
+            "hex": "#101010"
+          }
+        }
       },
       "paper": {
         "$value": {

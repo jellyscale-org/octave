@@ -63,7 +63,7 @@
     {"kind": "focus-change", "foreground": "sys.color.focus.fill", "background": "sys.color.surface.highlight", "where": "The current episode's row gains focus"},
     {"kind": "focus-change", "foreground": "comp.button.secondary.fill-focus", "background": "comp.button.secondary.fill-rest", "where": "A secondary button gains focus"},
     {"kind": "focus-change", "foreground": "comp.button.primary.fill-focus", "background": "comp.button.primary.fill-rest", "formFactors": ["tv"], "where": "The primary button gains focus on the TV (elsewhere a ring marks it)"},
-    {"kind": "focus-change", "foreground": "comp.card.caption-fill-focus", "background": "sys.color.ground", "where": "A card's caption gains focus"},
+    {"kind": "focus-change", "foreground": "comp.card.caption-fill-focus", "background": "sys.color.ground", "formFactors": ["phone", "tablet", "desktop"], "where": "A card's caption gains focus (on the TV only the ring marks it)"},
     {"kind": "info", "foreground": "sys.color.accent.fill", "background": "sys.color.ground", "where": "The primary button's edge (its label identifies it, so this is not required)"},
     {"kind": "info", "foreground": "sys.color.surface.highlight", "background": "sys.color.ground", "where": "The current row's wash (its words also say it is current)"},
     {"kind": "inactive-text", "foreground": "comp.button.disabled.text", "background": "comp.button.disabled.fill", "where": "A disabled button (inactive text, 3:1; docs/design/review-criteria.md, C1)"},
