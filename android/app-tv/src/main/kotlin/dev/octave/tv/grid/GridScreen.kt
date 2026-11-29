@@ -19,11 +19,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -34,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.octave.tv.NoChasing
-import dev.octave.tv.keepOnScreen
 import dev.octave.tv.sample.SampleTitle
 import dev.octave.tv.sharedWords
 import dev.octave.tv.showsWhole
@@ -62,15 +66,15 @@ internal fun GridScreen(grid: GridState) {
         return row + headingItems
     }
 
-    // Counts moves between rows: the list scrolls after each, wherever the last drawn frame left it.
-    var rowMoves by remember(grid, columns) { mutableIntStateOf(0) }
     val list = remember(grid, columns) { LazyListState(topItem(grid.place / columns)) }
+    val scope = rememberCoroutineScope()
+    val scroller = remember(list) { RowScroller(list, scope, ::topItem) }
     val label = stringResource(grid.collection.heading)
 
     LaunchedEffect(grid) { grid.focusPlace() }
-    LaunchedEffect(list, rowMoves) {
+    LaunchedEffect(scroller, scroller.moves) {
         val focusedRow = grid.place / columns
-        list.animateScrollToItem(topItem(focusedRow))
+        scroller.follow(focusedRow, this)
         // A first row too tall to fit under the heading takes the heading's place.
         if (large && focusedRow == 0 && !list.showsWhole(headingItems)) {
             list.animateScrollToItem(headingItems)
@@ -86,6 +90,10 @@ internal fun GridScreen(grid: GridState) {
                 state = list,
                 modifier = Modifier
                     .weight(1f)
+                    .onPreviewKeyEvent {
+                        if (it.isVerticalPress()) scroller.catchUp()
+                        false
+                    }
                     .semantics {
                         contentDescription = label
                         collectionInfo = CollectionInfo(rows.size, columns)
@@ -107,13 +115,7 @@ internal fun GridScreen(grid: GridState) {
                         columns = columns,
                         showWords = { whole },
                         // Told before the grid's place moves to this row.
-                        onFocusRow = {
-                            if (rowIndex != grid.place / columns) {
-                                val rowAtTop = (list.firstVisibleItemIndex - headingItems).coerceAtLeast(0)
-                                list.keepOnScreen(rowIndex, topItem(rowIndex), rowAtTop)
-                                rowMoves++
-                            }
-                        },
+                        onFocusRow = { scroller.move(from = grid.place / columns, to = rowIndex) },
                     )
                 }
                 // Room for the last row to scroll up to where every focused row sits.
@@ -122,6 +124,9 @@ internal fun GridScreen(grid: GridState) {
         }
     }
 }
+
+private fun KeyEvent.isVerticalPress(): Boolean =
+    type == KeyEventType.KeyDown && (key == Key.DirectionUp || key == Key.DirectionDown)
 
 @Composable
 private fun GridHeading(collection: Collection) {
