@@ -1,0 +1,133 @@
+/* The wrapper keeps the card's own layout; only its menu is a layer of its own. */
+.menu-anchor {
+  display: contents;
+}
+
+.main > .menu-anchor {
+  display: block;
+  margin-inline: var(--page-inset);
+}
+
+.menu {
+  position: fixed;
+  inset-block-start: var(--menu-y, 0);
+  inset-inline-start: var(--menu-x, 0);
+  z-index: 20;
+  min-inline-size: 220px;
+  max-inline-size: min(320px, calc(100vw - 16px));
+  padding: var(--sys-space-xs);
+  background: var(--comp-sheet-fill);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  box-shadow: 0 4px 16px var(--sys-color-scrim);
+}
+
+.menu__list {
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  max-block-size: 60vh;
+  overflow: auto;
+  list-style: none;
+}
+
+.menu__item {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--sys-size-control);
+  padding: var(--sys-space-s) var(--sys-space-m);
+  color: var(--sys-color-text-primary);
+  background: transparent;
+  border: var(--ref-space-0);
+  font: inherit;
+  line-height: var(--sys-type-label-line-height);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu__item:focus-visible,
+.menu__item:hover {
+  background: var(--sys-color-focus-fill);
+  color: var(--sys-color-text-on-focus);
+  outline-color: var(--sys-color-text-primary);
+}
+
+.seasons--many {
+  position: relative;
+}
+
+.menu--seasons {
+  position: absolute;
+  inset-block-start: calc(100% + var(--sys-space-xs));
+  inset-inline-start: var(--ref-space-0);
+}
+
+.sheet-scrim {
+  position: fixed;
+  z-index: 30;
+  inset: var(--ref-space-0);
+  display: grid;
+  place-items: center;
+  padding: var(--sys-space-m);
+  background: var(--comp-sheet-scrim);
+}
+
+.sheet {
+  inline-size: min(100%, 440px);
+  padding: var(--sys-space-l);
+  background: var(--comp-sheet-fill);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  box-shadow: 0 4px 16px var(--sys-color-scrim);
+}
+
+.sheet__title {
+  font-family: var(--sys-type-heading-font-family);
+  font-size: var(--sys-type-heading-font-size);
+  line-height: var(--sys-type-heading-line-height);
+  margin-block-end: var(--sys-space-m);
+}
+
+.sheet__body {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-m);
+  margin-block-start: var(--sys-space-l);
+}
+
+.toast {
+  position: fixed;
+  z-index: 40;
+  inset-block-end: var(--sys-space-l);
+  inset-inline-start: var(--sys-space-l);
+  max-inline-size: calc(100vw - var(--sys-space-2xl));
+  margin: var(--ref-space-0);
+  padding: var(--sys-space-m);
+  background: var(--comp-toast-fill);
+  color: var(--comp-toast-text);
+  border-inline-start: var(--sys-size-progress) solid var(--sys-color-accent-mark);
+  box-shadow: 0 4px 16px var(--sys-color-scrim);
+}
+
+@media (max-width: 700px) {
+  .menu {
+    inset-inline: var(--ref-space-0);
+    inset-block-end: var(--ref-space-0);
+    inset-block-start: auto;
+    max-inline-size: none;
+    border-inline: var(--ref-space-0);
+    border-block-end: var(--ref-space-0);
+  }
+
+  .menu--seasons {
+    position: absolute;
+    inset-block-start: calc(100% + var(--sys-space-xs));
+    inset-block-end: auto;
+    border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  }
+}

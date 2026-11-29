@@ -5,6 +5,8 @@ import "./tokens.css";
 import "./fonts.css";
 import "./app.css";
 import "./home.css";
+import "./title.css";
+import "./menu.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html has no #root element");

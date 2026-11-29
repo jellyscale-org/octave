@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router";
+import { ViewerProvider } from "./data/viewer.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Placeholder } from "./pages/Placeholder.tsx";
@@ -12,6 +13,7 @@ function Screens() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/title/:titleId" element={<TitlePage />} />
+        <Route path="/title/:titleId/season/:seasonId" element={<TitlePage />} />
         <Route path="/watch/:titleId" element={<Placeholder heading="heading.playback" body="settings.playbackHelp" />} />
         <Route path="/films" element={<Placeholder heading="heading.films" />} />
         <Route path="/shows" element={<Placeholder heading="heading.shows" />} />
@@ -26,7 +28,9 @@ function Screens() {
 export function App() {
   return (
     <HashRouter>
-      <Screens />
+      <ViewerProvider>
+        <Screens />
+      </ViewerProvider>
     </HashRouter>
   );
 }

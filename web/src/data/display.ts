@@ -12,6 +12,29 @@ export interface Place {
   episode?: number;
 }
 
+export interface Person {
+  name: string;
+  role: string;
+  hasPhoto?: boolean;
+  seed: number;
+}
+
+export interface Episode {
+  number: number;
+  name?: string;
+  note?: string;
+  minutes: number;
+  seed: number;
+  place?: Place;
+  watched?: boolean;
+  isNew?: boolean;
+}
+
+export interface Season {
+  number?: number;
+  episodes: readonly Episode[];
+}
+
 export interface DisplayTitle {
   id: string;
   name: string;
@@ -21,6 +44,14 @@ export interface DisplayTitle {
   seed: number;
   note?: string;
   place?: Place;
+  originalTitle?: string;
+  audio?: string;
+  subtitles?: string;
+  audioTracks?: readonly string[];
+  subtitleTracks?: readonly string[];
+  people?: readonly Person[];
+  watched?: boolean;
+  seasons?: readonly Season[];
 }
 
 export interface HomeRow {
@@ -37,21 +68,79 @@ export function timeLeft(place: Place): string {
   return words["format.hoursMinutesLeft"]({ hours, minutes });
 }
 
+export function durationWord(minutes: number): string {
+  return words["format.duration"]({ hours: Math.floor(minutes / 60), minutes: String(minutes % 60) });
+}
+
 export function titleMeta(title: DisplayTitle): string {
   const place = title.place;
   if (place?.season !== undefined && place.episode !== undefined) {
     return words["format.episodeShort"]({ season: place.season, episode: place.episode });
   }
-  if (title.kind === "film") {
-    const hours = Math.floor(title.minutes / 60);
-    const minutes = String(title.minutes % 60);
-    return words["format.duration"]({ hours, minutes });
-  }
-  return words["format.seasonCount"]({ count: 1 });
+  if (title.kind === "film") return durationWord(title.minutes);
+  return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }
 
 export function cardName(title: DisplayTitle): string {
   const meta = titleMeta(title);
   if (!title.place) return `${title.name} ${meta}`;
   return `${title.name} ${meta}, ${timeLeft(title.place)}`;
+}
+
+export function seasonName(season: Season): string {
+  if (season.number === undefined) return words["format.specials"]();
+  return words["format.season"]({ season: season.number });
+}
+
+export function seasonPath(title: DisplayTitle, season: Season): string {
+  if (season.number === undefined) return `/title/${title.id}/season/specials`;
+  return `/title/${title.id}/season/${season.number}`;
+}
+
+export function findSeason(title: DisplayTitle, seasonId: string | undefined): Season {
+  const seasons = title.seasons ?? [];
+  const fallback = title.place?.season;
+  const wanted = seasonId ?? (fallback === undefined ? undefined : String(fallback));
+  if (wanted === "specials") return seasons.find((season) => season.number === undefined) ?? seasons[0] ?? { episodes: [] };
+  const number = Number(wanted);
+  return seasons.find((season) => season.number === number) ?? seasons[0] ?? { episodes: [] };
+}
+
+export function episodeName(episode: Episode): string {
+  return episode.name ?? words["format.episodeUntitled"]({ episode: episode.number });
+}
+
+export function episodeLabel(season: Season, episode: Episode): string {
+  if (season.number === undefined) return words["format.episodeUntitled"]({ episode: episode.number });
+  return words["format.seasonEpisode"]({ season: season.number, episode: episode.number });
+}
+
+export function episodeMeta(episode: Episode): string {
+  if (episode.watched) return words["state.watched"]();
+  if (episode.place) return words["state.youStoppedHere"]({ timeLeft: timeLeft(episode.place) });
+  if (episode.isNew) return words["format.newWithDuration"]({ duration: durationWord(episode.minutes) });
+  return durationWord(episode.minutes);
+}
+
+export function episodeKey(title: DisplayTitle, season: Season, episode: Episode): string {
+  return `${title.id}@${season.number ?? "specials"}.${episode.number}`;
+}
+
+export function nextEpisode(title: DisplayTitle): { season: Season; episode: Episode } | undefined {
+  for (const season of title.seasons ?? []) {
+    const current = season.episodes.find((episode) => episode.place);
+    if (current) return { season, episode: current };
+  }
+  const [first] = title.seasons ?? [];
+  const [firstEpisode] = first?.episodes ?? [];
+  if (!first || !firstEpisode) return undefined;
+  return { season: first, episode: firstEpisode };
+}
+
+export function placeEpisode(title: DisplayTitle): { season: Season; episode: Episode } | undefined {
+  const place = title.place;
+  if (place?.season === undefined || place.episode === undefined) return undefined;
+  const season = title.seasons?.find((item) => item.number === place.season);
+  const episode = season?.episodes.find((item) => item.number === place.episode);
+  return season && episode ? { season, episode } : undefined;
 }
