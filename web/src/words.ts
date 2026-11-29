@@ -408,7 +408,6 @@ export const words = {
   "reason.server.account-off.title": ({ serverName, serverNamed }: { serverName: string | number; serverNamed: string | number }) => `${select(serverNamed, { "yes": () => `This account can’t sign in to ${serverName} right now.`, "other": () => `This account can’t sign in right now.` })}`,
   "reason.server.account-off.body": ({ serverName, serverNamed }: { serverName: string | number; serverNamed: string | number }) => `${select(serverNamed, { "yes": () => `Ask whoever runs ${serverName}.`, "other": () => `Ask whoever runs the server.` })}`,
   "reason.octave.unknown-reason.title": ({ serverName, serverNamed }: { serverName: string | number; serverNamed: string | number }) => `${select(serverNamed, { "yes": () => `${serverName} couldn’t do that.`, "other": () => `The server couldn’t do that.` })}`,
-  "reason.octave.unknown-reason.body": () => `The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, ask-operator adds its sentence, anything else shows OK.`,
   "reason.octave.no-answer.title": ({ address, serverName, serverNamed }: { address: string | number; serverName: string | number; serverNamed: string | number }) => `${select(serverNamed, { "yes": () => `Can’t reach ${serverName}.`, "address": () => `Can’t reach ${address}.`, "other": () => `Can’t reach the server.` })}`,
   "reason.octave.no-answer.body": () => `Check that this device is online. Octave keeps trying.`,
   "reason.octave.offline.title": () => `You’re offline.`,

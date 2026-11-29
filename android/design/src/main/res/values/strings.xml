@@ -390,7 +390,6 @@
   <string name="reason_server_account_off_title">{serverNamed, select, yes {This account can’t sign in to {serverName} right now.} other {This account can’t sign in right now.}}</string>
   <string name="reason_server_account_off_body">{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}</string>
   <string name="reason_octave_unknown_reason_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
-  <string name="reason_octave_unknown_reason_body">The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, ask-operator adds its sentence, anything else shows OK.</string>
   <string name="reason_octave_no_answer_title">{serverNamed, select, yes {Can’t reach {serverName}.} address {Can’t reach {address}.} other {Can’t reach the server.}}</string>
   <string name="reason_octave_no_answer_body">Check that this device is online. Octave keeps trying.</string>
   <string name="reason_octave_offline_title">You’re offline.</string>
