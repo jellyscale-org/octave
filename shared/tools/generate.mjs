@@ -5,7 +5,10 @@ import { fileURLToPath } from "node:url";
 import { checkColorPairs } from "./contrast.mjs";
 import { renderCss } from "./emit-css.mjs";
 import { renderKotlin } from "./emit-kotlin.mjs";
+import { renderAndroidStrings } from "./emit-words-android.mjs";
+import { renderWebWords } from "./emit-words-web.mjs";
 import { readPairs, resolveFor, root } from "./token-source.mjs";
+import { wordEntries } from "./word-source.mjs";
 
 const contrastConfigs = [
   { label: "phone dark", formFactor: "phone", appearance: "dark" },
@@ -18,7 +21,13 @@ const contrastConfigs = [
 ];
 
 export function buildOutputs() {
-  return [{ path: "web/src/tokens.css", content: renderCss() }, ...renderKotlin()];
+  const words = wordEntries();
+  return [
+    { path: "web/src/tokens.css", content: renderCss() },
+    ...renderKotlin(),
+    { path: "web/src/words.ts", content: renderWebWords(words) },
+    { path: "android/design/src/main/res/values/strings.xml", content: renderAndroidStrings(words) },
+  ];
 }
 
 export function findStale(outputs, read) {
