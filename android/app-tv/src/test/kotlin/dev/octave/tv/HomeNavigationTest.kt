@@ -271,17 +271,20 @@ class HomeNavigationTest {
 
     @Test
     @Config(fontScale = 1.29f)
-    fun everyFocusedCardStaysInTheSafeAreaJustBelowLargeText() = assertEveryCardStaysInTheSafeArea()
+    fun everyFocusedCardStaysInTheSafeAreaJustBelowLargeText() =
+        // Here the posters give way to their captions.
+        assertEveryCardStaysInTheSafeArea(posterWidth = SHRUNK_POSTER_WIDTH)
 
-    private fun assertEveryCardStaysInTheSafeArea() {
-        listOf(5, 8).forEach { cards ->
+    // A picture narrower than its card is named, for the ring goes round the picture.
+    private fun assertEveryCardStaysInTheSafeArea(posterWidth: Int? = null) {
+        listOf(5 to null, 8 to posterWidth).forEach { (cards, pictureWidth) ->
             repeat(cards) { index ->
                 if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
                 compose.mainClock.advanceTimeBy(1_000)
                 compose.waitForIdle()
                 val foot = compose.focusedBounds().bottom
                 assertTrue("card ${index + 1} of $cards ends at $foot", foot <= SAFE_FOOT)
-                compose.assertFocusedCaption()
+                compose.assertFocusedCaption(pictureWidth)
             }
             compose.press(KEYCODE_DPAD_DOWN)
         }
@@ -336,6 +339,7 @@ class HomeNavigationTest {
 
     private companion object {
         const val LARGE_PICTURE_WIDTH = 448
+        const val SHRUNK_POSTER_WIDTH = 162
         const val SAFE_FOOT = 1080 - 54
         const val SCREEN_WIDTH = 1920f
         const val CAPTION_FOOT = 72

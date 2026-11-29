@@ -90,7 +90,8 @@ internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictu
 internal fun AndroidComposeTestRule<*, MainActivity>.focusedArea(tag: String): Rect =
     onNode(hasTestTag(tag) and hasAnyAncestor(isFocused()), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
-// The focused card draws its words in its caption, beside or under its picture, never on the picture itself.
-internal fun AndroidComposeTestRule<*, MainActivity>.assertFocusedCaption() {
+// The ring marks the focused card, which draws its words in its caption, under its picture, never on the picture.
+internal fun AndroidComposeTestRule<*, MainActivity>.assertFocusedCaption(pictureWidth: Int? = null) {
+    assertRingAroundFocus(pictureWidth)
     screen().assertWords(focusedArea("card-caption"))
 }

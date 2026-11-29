@@ -45,7 +45,6 @@ class GridNavigationTest {
         compose.openFilms()
 
         compose.assertFocused("Amber Crossing")
-        compose.assertRingAroundFocus()
         compose.assertFocusedCaption()
         compose.onNode(hasText("39 films")).assertIsDisplayed()
     }
@@ -166,7 +165,6 @@ class GridNavigationTest {
 
         repeat(7) {
             assertTrue(compose.focusedBounds().bottom <= SAFE_FOOT)
-            compose.assertRingAroundFocus()
             compose.assertFocusedCaption()
             compose.press(KEYCODE_DPAD_DOWN)
         }
@@ -317,7 +315,6 @@ class GridNavigationTest {
         val bounds = compose.focusedBounds()
         assertEquals("$where: top", top, bounds.top, 1f)
         assertTrue("$where ends at ${bounds.bottom}", bounds.bottom <= SAFE_FOOT)
-        compose.assertRingAroundFocus()
         compose.assertFocusedCaption()
     }
 
