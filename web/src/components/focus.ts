@@ -45,6 +45,11 @@ function saveView(pageKey: string) {
   window.history.replaceState({ ...state, view: captureView() }, "");
 }
 
+// The card a restored view had focus on, so a list can mount it before focus goes back.
+export function savedFocusKey(): string | undefined {
+  return entryState()?.view?.focusKey;
+}
+
 function restoreView(view: SavedView) {
   for (const row of scrollingRows()) {
     row.scrollTo({ left: view.rowOffsets[row.dataset.scrollKey ?? ""] ?? 0, behavior: "instant" });
@@ -59,15 +64,17 @@ function restoreView(view: SavedView) {
 export function useFocusOnNavigate() {
   const heading = useRef<HTMLHeadingElement>(null);
   const navigationType = useNavigationType();
-  const { key } = useLocation();
+  const { key, state } = useLocation();
+  const sameView = Boolean((state as { sameView?: boolean } | null)?.sameView);
 
   useLayoutEffect(() => {
-    if (navigationType === "PUSH") {
+    if (navigationType === "PUSH" && !sameView) {
       window.scrollTo({ top: 0, behavior: "instant" });
       heading.current?.focus({ preventScroll: true });
     }
     const saved = entryState()?.view;
-    if (navigationType === "POP" && saved) restoreView(saved);
+    // After this commit: a long list reaches its full height in its own layout effect.
+    if (navigationType === "POP" && saved) queueMicrotask(() => restoreView(saved));
 
     // Capture: a click is saved before its link adds an entry, and a row's scrollend does not bubble.
     const save = () => saveView(key);
@@ -75,7 +82,7 @@ export function useFocusOnNavigate() {
     return () => {
       for (const name of saveEvents) window.removeEventListener(name, save, true);
     };
-  }, [key, navigationType]);
+  }, [key, navigationType, sameView]);
 
   return heading;
 }

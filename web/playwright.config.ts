@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
-import { appAddress, prefixedAddress, probeAddress } from "./e2e/servers.ts";
+import { appAddress, prefixedAddress, probeAddress, releaseAddress } from "./e2e/servers.ts";
 
 // The scripts build first; these only serve what was built, under the policy.
 const servers = [
   { command: "pnpm preview --bypass-lock --port 4173", url: appAddress },
   { command: "pnpm preview --bypass-lock --port 4174 --base /some/prefix/", url: prefixedAddress },
+  { command: "pnpm preview --bypass-lock --port 4176 --outDir dist-release", url: releaseAddress },
   { command: "pnpm preview --bypass-lock --config e2e/probe/vite.config.ts --port 4175", url: probeAddress },
 ];
 

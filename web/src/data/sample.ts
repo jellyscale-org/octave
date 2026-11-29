@@ -234,6 +234,21 @@ export const browseTitles: readonly DisplayTitle[] = browseDrafts.map((draft, in
   return title;
 });
 
+// The design's crowded collection: `?crowd=12400` before the # adds that many invented films.
+export function crowdTitles(): readonly DisplayTitle[] {
+  const size = Number(new URLSearchParams(window.location.search).get("crowd") ?? 0);
+  return Array.from({ length: size }, (_, index) => ({
+    id: `crowd-${index}`,
+    name: `${String.fromCharCode(65 + (index % 26))} Crowded Film ${index}`,
+    kind: "film",
+    year: 1950 + (index % 70),
+    minutes: 90,
+    seed: index % 6,
+    added: -index,
+    watched: index % 2 === 0,
+  }));
+}
+
 // This pretend server declares what it can do. A real server must say so too before these actions show.
 export const sampleCapabilities = {
   placeActions: true,

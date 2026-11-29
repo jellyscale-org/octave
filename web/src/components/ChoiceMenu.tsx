@@ -45,7 +45,8 @@ export function ChoiceMenu({ name, button, choices, onPick, className }: ChoiceM
   useEffect(() => {
     if (!open) return;
     const enabled = () => Array.from(menu.current?.querySelectorAll<HTMLElement>("[role='menuitemradio']:not([aria-disabled='true'])") ?? []);
-    enabled()[0]?.focus();
+    const items = enabled();
+    (items.find((item) => item.getAttribute("aria-checked") === "true") ?? items[0])?.focus();
     function guard(event: Event) {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -71,9 +72,12 @@ export function ChoiceMenu({ name, button, choices, onPick, className }: ChoiceM
     else if (event.key === "ArrowUp") focusAt(index - 1);
     else if (event.key === "Home") focusAt(0);
     else if (event.key === "End") focusAt(items.length - 1);
-    else if (event.key === "Escape" || event.key === "Tab") {
+    else if (event.key === "Escape") {
       event.preventDefault();
       close();
+    } else if (event.key === "Tab") {
+      // A menu keeps focus until it is closed; only the title menu closes on Tab.
+      event.preventDefault();
     }
   }
 

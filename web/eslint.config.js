@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 import { boundaryRules } from "./eslint.boundary.js";
 
 export default defineConfig(
-  globalIgnores(["dist", "dist-probe", "test-results", "playwright-report"]),
+  globalIgnores(["dist", "dist-probe", "dist-release", "test-results", "playwright-report"]),
   // No eslint-disable comments: an exception to a rule is made here, where review sees it.
   { linterOptions: { noInlineConfig: true } },
   js.configs.recommended,

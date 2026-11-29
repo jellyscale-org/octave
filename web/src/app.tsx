@@ -16,8 +16,8 @@ function Screens() {
         <Route path="/title/:titleId" element={<TitlePage />} />
         <Route path="/title/:titleId/season/:seasonId" element={<TitlePage />} />
         <Route path="/watch/:titleId" element={<Placeholder heading="heading.playback" body="settings.playbackHelp" />} />
-        <Route path="/films" element={<Browse kind="films" />} />
-        <Route path="/shows" element={<Browse kind="shows" />} />
+        <Route path="/films" element={<Browse key="films" kind="films" />} />
+        <Route path="/shows" element={<Browse key="shows" kind="shows" />} />
         <Route path="/search" element={<Placeholder heading="nav.search" body="search.prompt" />} />
         <Route path="/settings" element={<Placeholder heading="heading.settings" />} />
         <Route path="*" element={<Navigate to="/" replace />} />

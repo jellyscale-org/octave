@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { letters } from "../data/browse.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -23,6 +23,19 @@ export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+
+  const list = useRef<HTMLElement>(null);
+
+  // Where the letters don't all fit, the index scrolls itself to the current one, never the page.
+  useEffect(() => {
+    const index = list.current;
+    const letter = index?.querySelector<HTMLElement>("[aria-current]");
+    if (!index || !letter) return;
+    const top = letter.offsetTop;
+    const bottom = top + letter.offsetHeight;
+    if (top < index.scrollTop) index.scrollTop = top;
+    if (bottom > index.scrollTop + index.clientHeight) index.scrollTop = bottom - index.clientHeight;
+  }, [current]);
 
   function step(pressed: string, focusCard: boolean) {
     const letter = pressed.toUpperCase();
@@ -60,7 +73,7 @@ export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
   }
 
   return (
-    <nav className="letter-index" aria-label={words["action.jumpToLetter"]()} tabIndex={0} onKeyDown={onKeyDown}>
+    <nav className="letter-index" ref={list} aria-label={words["action.jumpToLetter"]()} tabIndex={0} onKeyDown={onKeyDown}>
       <ol className="letter-index__list">
         {letters.map((letter) => (
           <li key={letter} aria-hidden={!available.includes(letter)}>
