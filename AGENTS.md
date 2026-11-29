@@ -111,6 +111,11 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 ## Design
 
 - Design a new or changed screen before its spec.
+- Before changing an approved design on anyone's feedback, have a separate agent research platform guidance, usability research and comparable apps.
+- Give the researcher the question without a suggested answer.
+- Require evidence for and against, with sources, their strength and what only testing can answer.
+- Never change an approved design on one session's or one agent's opinion alone.
+- Fix a bug, a broken binding gate or a mismatch with the approved design without this research.
 - Load Anthropic's `frontend-design` skill first for every design, UI spec, implementation and review; use `impeccable` second.
 - Check TV layout, focus and remote behaviour against current Android TV guidance.
 
