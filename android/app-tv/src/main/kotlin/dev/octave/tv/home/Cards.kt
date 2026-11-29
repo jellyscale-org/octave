@@ -41,13 +41,15 @@ internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 el
 // How far the ring reaches past a picture. The caption starts below it.
 private val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
-// A card in a row: the picture, then its caption. `showWords` is false where the words would be cut.
+// A card in a row: the picture, then its caption. A caption may show where the screen's edge cuts it; words on
+// the picture, shown by `showPictureWords`, are never cut.
 @Composable
 internal fun HomeCard(
     card: SampleCard,
     wide: Boolean,
     smallPicture: Boolean,
-    showWords: () -> Boolean,
+    showCaption: () -> Boolean,
+    showPictureWords: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -69,10 +71,10 @@ internal fun HomeCard(
             pictureHeight(pictureWidth, wide),
             Modifier.focusRing(focused),
             // A shrunk picture is too narrow for words: it keeps its initial, with the title in the caption.
-            showTitle = { showWords() && !smallPicture },
+            showTitle = { showPictureWords() && !smallPicture },
         )
         card.progress?.let { PlaceLine(it.watched, pictureWidth, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
-        CardCaption(card.title, metaLine(card), showWords)
+        CardCaption(card.title, metaLine(card), showCaption)
     }
 }
 

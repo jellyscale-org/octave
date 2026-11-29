@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -46,6 +47,13 @@ private class SafeAreaScroll(private val inset: Float) : BringIntoViewSpec {
         val pastEnd = offset + size - (containerSize - inset)
         return pastEnd.coerceIn(0f, pastStart)
     }
+}
+
+// Whether the screen's far edge (the right, or the left right to left) cuts an item that starts in the safe area.
+private fun LazyListState.cutByFarEdge(index: Int): Boolean {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+    return item.offset >= 0 && item.offset + item.size > info.viewportEndOffset
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -102,7 +110,10 @@ internal fun LazyItemScope.HomeRow(
                 itemsIndexed(cards) { index, card ->
                     // Keyed by the row's state: choosing Home again brings a new one to the same item.
                     val whole by remember(state) { derivedStateOf { state.scroll.showsWhole(index) } }
+                    val cut by remember(state) { derivedStateOf { state.scroll.cutByFarEdge(index) } }
                     val showWords = { captioned() && whole }
+                    // Below large text, the far edge may cut a caption in the row under the plate.
+                    val showCaption = { captioned() && (whole || cut) }
                     var cardModifier = Modifier.onFocusChanged {
                         if (!it.isFocused) return@onFocusChanged
                         state.place = index
@@ -112,7 +123,7 @@ internal fun LazyItemScope.HomeRow(
                     if (large) {
                         LargeHomeCard(card, state.row.wide, showWords, cardModifier.fillParentMaxWidth())
                     } else {
-                        HomeCard(card, state.row.wide, state.smallPictures, showWords, cardModifier)
+                        HomeCard(card, state.row.wide, state.smallPictures, showCaption, showWords, cardModifier)
                     }
                 }
             }
