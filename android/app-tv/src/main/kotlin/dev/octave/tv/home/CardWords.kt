@@ -23,8 +23,8 @@ internal fun leadLine(card: SampleCard): String = when (val kind = card.kind) {
     is SampleKind.Episode ->
         sharedWords(
             SharedR.string.format_season_episode,
-            "season" to kind.episode.season,
-            "episode" to kind.episode.number,
+            "season" to kind.episode.season.toString(),
+            "episode" to kind.episode.number.toString(),
         )
 }
 
@@ -58,8 +58,8 @@ internal fun metaLine(card: SampleCard): String {
     val kind = card.kind as? SampleKind.Episode ?: return left
     val episode = sharedWords(
         SharedR.string.format_episode_short,
-        "season" to kind.episode.season,
-        "episode" to kind.episode.number,
+        "season" to kind.episode.season.toString(),
+        "episode" to kind.episode.number.toString(),
     )
     return stringResource(R.string.format_episode_time_left, episode, left)
 }
