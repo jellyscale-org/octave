@@ -2,6 +2,9 @@ package dev.octave.player
 
 import android.content.Context
 import android.graphics.Color
+import android.text.SpannableString
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.ViewGroup
 import android.view.accessibility.CaptioningManager
@@ -53,6 +56,7 @@ internal class Subtitles(context: Context) {
         set(value) {
             field = value
             view?.apply(value)
+            view?.setCues(styled(cues))
         }
 
     private val settingsListener = object : CaptioningManager.CaptioningChangeListener() {
@@ -72,7 +76,7 @@ internal class Subtitles(context: Context) {
         if (container == null) return
         val next = SubtitleView(container.context)
         next.apply(look)
-        next.setCues(cues)
+        next.setCues(styled(cues))
         container.addView(next, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         captions.addCaptioningChangeListener(settingsListener)
         view = next
@@ -80,12 +84,29 @@ internal class Subtitles(context: Context) {
 
     fun draw(next: List<Cue>) {
         cues = next
-        view?.setCues(next)
+        view?.setCues(styled(next))
+    }
+
+    // A style the viewer chose wins over the file's colours.
+    private fun styled(cues: List<Cue>): List<Cue> {
+        if (look.style == SubtitleStyle.SAME_AS_DEVICE) return cues
+        return cues.map { it.withoutOwnColours() }
     }
 
     private fun restyle() {
         view?.apply(look)
     }
+}
+
+// Turning off the view's embedded styles would drop italics too, which can carry meaning.
+@OptIn(UnstableApi::class)
+private fun Cue.withoutOwnColours(): Cue {
+    val words = text ?: return this
+    val plain = SpannableString(words)
+    val colours = listOf(ForegroundColorSpan::class.java, BackgroundColorSpan::class.java)
+        .flatMap { kind -> plain.getSpans(0, plain.length, kind).asList() }
+    colours.forEach(plain::removeSpan)
+    return buildUpon().setText(plain).clearWindowColor().build()
 }
 
 @OptIn(UnstableApi::class)

@@ -76,7 +76,37 @@ class ChoicesTest {
         waitUntil(player) { selectedAudio() == french && selectedSubtitles() == frenchSubtitles }
 
         open(Media(film()))
-        waitUntil(player) { selectedAudio() != french }
+        waitUntil(player) { selectedAudio() != french && selectedSubtitles() != frenchSubtitles }
+    }
+
+    @Test
+    fun turnsSubtitlesBackOnAfterOffAndIgnoresAnIdTheFileLacks() {
+        open(Media(film(), subtitles = SubtitleChoice.Off))
+        assertNull(selectedSubtitles())
+        val french = player.state.subtitleTracks[1].id
+
+        player.selectSubtitles(SubtitleChoice.Track(french))
+        waitUntil(player) { selectedSubtitles() == french }
+
+        // The player's own pick, as if nothing had been chosen.
+        player.selectSubtitles(SubtitleChoice.Track("no such track"))
+        waitUntil(player) { selectedSubtitles() != french }
+        assertNull(player.state.failure)
+    }
+
+    @Test
+    fun aChosenStyleReplacesTheFilesColours() {
+        val screen = FrameLayout(context)
+        player.showSubtitles(screen)
+        player.load(Media(film(name = "red.mkv")))
+        player.pause()
+        waitUntil(player) { Color.RED in drawn(screen) }
+
+        player.setSubtitleLook(SubtitleLook(style = SubtitleStyle.WHITE_ON_BLACK))
+        assertTrue(Color.WHITE in drawn(screen) && Color.RED !in drawn(screen))
+
+        player.setSubtitleLook(SubtitleLook())
+        assertTrue(Color.RED in drawn(screen))
     }
 
     @Test
@@ -176,10 +206,12 @@ class ChoicesTest {
         // Far apart, as Robolectric runs through a film fast; short enough to be read at once, so loading says nothing on the way.
         val chapters = listOf(Chapter(30_000, "The causeway"), Chapter(15_000))
         player.load(Media(film(seconds = 45), chapters = chapters))
-        val seen = mutableListOf<Int?>()
-        player.setListener { seen += it.chapter }
+        val seen = mutableListOf<PlayerState>()
+        player.setListener { seen += it }
         waitUntil(player) { player.state.phase == PlayerPhase.ENDED }
-        assertEquals(listOf(null, 0, 1), seen.distinct())
+        // Said on the way, not only at the end. Which chapter it is by then depends on how far Robolectric has run.
+        assertTrue(seen.any { it.phase == PlayerPhase.READY && it.chapter != null })
+        assertEquals(1, player.state.chapter)
 
         player.load(Media(film(seconds = 45), chapters = chapters))
         player.pause()
@@ -201,10 +233,10 @@ class ChoicesTest {
 
     private fun selectedSubtitles() = player.state.subtitleTracks.singleOrNull { it.selected }?.id
 
-    // A WAV when only time matters, else the file with choices in it.
-    private fun film(seconds: Int? = null): String {
+    // A WAV when only time matters, else a file from the test resources. `red.mkv` has one SRT line in red.
+    private fun film(seconds: Int? = null, name: String = "choices.mkv"): String {
         val file = folder.newFile()
-        val bytes = seconds?.let { wav(it) } ?: checkNotNull(javaClass.getResource("/choices.mkv")).readBytes()
+        val bytes = seconds?.let { wav(it) } ?: checkNotNull(javaClass.getResource("/$name")).readBytes()
         file.writeBytes(bytes)
         return Uri.fromFile(file).toString()
     }
