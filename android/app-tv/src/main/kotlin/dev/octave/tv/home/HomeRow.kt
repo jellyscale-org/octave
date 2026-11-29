@@ -29,12 +29,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import dev.octave.tv.R
+import dev.octave.design.OctaveTokensTvDark as Tokens
+import dev.octave.design.R as SharedR
+import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.tvDp
-import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // A row scrolls only as far as keeps the focused card inside the safe area, so the next card peeks past it.
 @OptIn(ExperimentalFoundationApi::class)
@@ -76,7 +77,7 @@ internal fun LazyItemScope.HomeRow(
         ) {
             OctaveText(heading, OctaveType.subheading, Modifier.alignByBaseline().semantics { heading() })
             val count = if (large) {
-                stringResource(R.string.home_card_position, state.place + 1, cards.size)
+                sharedWords(SharedR.string.home_card_position, "position" to state.place + 1, "count" to cards.size)
             } else {
                 cards.size.toString()
             }

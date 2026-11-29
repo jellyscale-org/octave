@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Strictest while the app has no network code; plain HTTP at home is to be settled with the session library (octave#411). -->
+<!-- Strictest while the app has no network code; plain HTTP at home is to be settled with the session library. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

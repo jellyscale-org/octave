@@ -33,7 +33,6 @@ Not approved, among the rest: the chapter list, when the surround warning shows 
 | The countdown and Skip credits (player CD1, CD2) | They differ from screen 07's B3, B4, B13 and B20; needs the web session's change |
 | Closing Subtitles and audio (player L2) | Screen 07's B6 and `player.tracksHintTv` say every Select closes it, and `player.captionSettings` says subtitles follow the device's settings; needs the web session's change |
 | Back from Films, Shows and Search | The shared screens go to the top bar, then leave Octave. Android TV says the [first screen seen is the last before the launcher](https://developer.android.com/design/ui/tv/guides/foundations/navigation-on-tv). On octave#409 |
-| This folder | `docs/design/tv/` needs the web session's agreement and a link from the design language's README |
 | Who's watching after a long absence | Until tried on a TV |
 | Autoplay and skip step during playback | Not in Playback |
 | Banner and icon artwork | Not drawn |

@@ -39,19 +39,20 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.max
+import dev.octave.design.OctaveTokensTvDark as Tokens
+import dev.octave.design.R as SharedR
 import dev.octave.tv.sample.SampleHomeData
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
-import dev.octave.design.OctaveTokensTvDark as Tokens
 
 enum class Tab(@StringRes val label: Int) {
-    Home(R.string.nav_home),
-    Films(R.string.nav_films),
-    Shows(R.string.nav_shows),
-    Search(R.string.nav_search),
+    Home(SharedR.string.nav_home),
+    Films(SharedR.string.nav_films),
+    Shows(SharedR.string.nav_shows),
+    Search(SharedR.string.nav_search),
 }
 
 class TopBarState {
@@ -136,7 +137,7 @@ private fun TopBarTab(label: String, current: Boolean, height: Int, modifier: Mo
 private fun AccountButton(avatar: Dp) {
     var focused by remember { mutableStateOf(false) }
     val target = max(avatar, Tokens.sysSizeTargetMin.tvDp)
-    val label = stringResource(R.string.nav_account)
+    val label = stringResource(SharedR.string.nav_account)
     Box(
         Modifier
             .width(avatar)

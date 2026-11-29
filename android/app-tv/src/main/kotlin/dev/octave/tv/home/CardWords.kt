@@ -3,23 +3,29 @@ package dev.octave.tv.home
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import dev.octave.design.R as SharedR
 import dev.octave.tv.R
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
+import dev.octave.tv.sharedWords
 
 @Composable
 internal fun timeLeft(minutes: Int): String {
-    if (minutes < 60) return stringResource(R.string.format_minutes_left, minutes)
-    return stringResource(R.string.format_hours_minutes_left, minutes / 60, minutes % 60)
+    if (minutes < 60) return sharedWords(SharedR.string.format_minutes_left, "minutes" to minutes)
+    return sharedWords(SharedR.string.format_hours_minutes_left, "hours" to minutes / 60, "minutes" to minutes % 60)
 }
 
 // What the title is, where there is room for words: the plate and the large card.
 @Composable
 internal fun leadLine(card: SampleCard): String = when (val kind = card.kind) {
     is SampleKind.Film -> kind.year.toString()
-    is SampleKind.Show -> pluralStringResource(R.plurals.format_season_count, kind.seasons, kind.seasons)
+    is SampleKind.Show -> sharedWords(SharedR.string.format_season_count, "count" to kind.seasons)
     is SampleKind.Episode ->
-        stringResource(R.string.format_season_episode, kind.episode.season, kind.episode.number)
+        sharedWords(
+            SharedR.string.format_season_episode,
+            "season" to kind.episode.season,
+            "episode" to kind.episode.number,
+        )
 }
 
 @Composable
@@ -34,7 +40,7 @@ private fun spokenTimeLeft(minutes: Int): String {
 @Composable
 internal fun spokenName(card: SampleCard): String {
     // Sample data has no pictures.
-    val title = stringResource(R.string.a11y_type_card, card.title)
+    val title = sharedWords(SharedR.string.a11y_type_card, "title" to card.title)
     val kind = when (val kind = card.kind) {
         is SampleKind.Episode ->
             stringResource(R.string.a11y_season_episode, kind.episode.season, kind.episode.number)
@@ -50,6 +56,10 @@ internal fun metaLine(card: SampleCard): String {
     val progress = card.progress ?: return leadLine(card)
     val left = timeLeft(progress.minutesLeft)
     val kind = card.kind as? SampleKind.Episode ?: return left
-    val episode = stringResource(R.string.format_episode_short, kind.episode.season, kind.episode.number)
+    val episode = sharedWords(
+        SharedR.string.format_episode_short,
+        "season" to kind.episode.season,
+        "episode" to kind.episode.number,
+    )
     return stringResource(R.string.format_episode_time_left, episode, left)
 }
