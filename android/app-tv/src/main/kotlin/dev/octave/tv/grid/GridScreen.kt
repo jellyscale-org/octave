@@ -19,7 +19,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -32,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.octave.tv.NoChasing
+import dev.octave.tv.keepOnScreen
 import dev.octave.tv.sample.SampleTitle
 import dev.octave.tv.sharedWords
 import dev.octave.tv.showsWhole
@@ -59,12 +62,14 @@ internal fun GridScreen(grid: GridState) {
         return row + headingItems
     }
 
-    val focusedRow = grid.place / columns
+    // Counts moves between rows: the list scrolls after each, wherever the last drawn frame left it.
+    var rowMoves by remember(grid, columns) { mutableIntStateOf(0) }
     val list = remember(grid, columns) { LazyListState(topItem(grid.place / columns)) }
     val label = stringResource(grid.collection.heading)
 
     LaunchedEffect(grid) { grid.focusPlace() }
-    LaunchedEffect(list, focusedRow) {
+    LaunchedEffect(list, rowMoves) {
+        val focusedRow = grid.place / columns
         list.animateScrollToItem(topItem(focusedRow))
         // A first row too tall to fit under the heading takes the heading's place.
         if (large && focusedRow == 0 && !list.showsWhole(headingItems)) {
@@ -93,6 +98,8 @@ internal fun GridScreen(grid: GridState) {
                 }
                 itemsIndexed(rows) { rowIndex, titles ->
                     // A row that peeks past the safe area shows its pictures only.
+                    // shortcut: a large-text row taller than the safe area would show no words at all. No title
+                    // comes near that; scroll such a row by lines when real titles can.
                     val whole by remember(list) { derivedStateOf { list.showsWhole(rowIndex + headingItems) } }
                     CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
                         GridRow(
@@ -101,10 +108,13 @@ internal fun GridScreen(grid: GridState) {
                             rowIndex = rowIndex,
                             columns = columns,
                             showWords = { whole },
-                            // A row above is out of view, so the list jumps to it as focus moves: scrolling
-                            // there over several frames would leave nothing on screen with focus.
+                            // Told before the grid's place moves to this row.
                             onFocusRow = {
-                                if (rowIndex < grid.place / columns) list.requestScrollToItem(topItem(rowIndex))
+                                if (rowIndex != grid.place / columns) {
+                                    val rowAtTop = (list.firstVisibleItemIndex - headingItems).coerceAtLeast(0)
+                                    list.keepOnScreen(rowIndex, topItem(rowIndex), rowAtTop)
+                                    rowMoves++
+                                }
                             },
                         )
                     }

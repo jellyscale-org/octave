@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -144,6 +145,18 @@ class HomeNavigationTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.pressTogether(KEYCODE_BACK, KEYCODE_DPAD_DOWN)
         compose.assertFocused("Harbour of Small Lights")
+        compose.assertFocusedCaption()
+    }
+
+    @Test
+    fun quickUpThenDownKeepsTheLowerRowInPlace() {
+        compose.press(KEYCODE_DPAD_DOWN)
+        val top = compose.focusedBounds().top
+
+        compose.pressTogether(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN)
+
+        compose.assertFocused("Velvet Interval")
+        assertEquals(top, compose.focusedBounds().top, 1f)
         compose.assertFocusedCaption()
     }
 

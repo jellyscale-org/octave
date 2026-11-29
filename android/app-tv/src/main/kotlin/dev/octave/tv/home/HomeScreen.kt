@@ -60,7 +60,7 @@ internal fun HomeScreen(home: HomeState) {
 
     // Opening focus: Continue watching's first card.
     LaunchedEffect(home) { home.focusTopRow() }
-    LaunchedEffect(home, home.topRow) { home.list.animateScrollToItem(home.topRow) }
+    LaunchedEffect(home, home.rowMoves) { home.list.animateScrollToItem(home.topRow) }
 
     Column(Modifier.fillMaxSize()) {
         // At large text the plate gives way: each card is the plate for its title.
