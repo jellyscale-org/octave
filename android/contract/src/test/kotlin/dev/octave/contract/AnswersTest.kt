@@ -17,23 +17,42 @@ class AnswersTest {
 
     @Test
     fun everyPublishedExampleAnswerDecodes() {
-        val examples = mutableListOf<JsonObject>()
+        val examples = mutableListOf<Pair<String?, JsonObject>>()
         published.getValue("paths").jsonObject.values.forEach { collectExamples(it as JsonObject, examples) }
         published.getValue("x-reasons").jsonObject.values.forEach {
-            examples.add((it as JsonObject).getValue("example").jsonObject)
+            examples.add("#/components/schemas/Refusal" to (it as JsonObject).getValue("example").jsonObject)
         }
         assertTrue(examples.size >= 12)
-        examples.forEach { example ->
-            when {
-                "reason" in example -> assertEquals(
-                    example.getValue("reason").jsonPrimitive.content,
-                    decodeRefusal(example.toString()).reason,
-                )
-                "release" in example -> assertEquals(
+        examples.forEach { (schema, example) ->
+            when (schema) {
+                "#/components/schemas/Refusal" -> {
+                    val refusal = decodeRefusal(example.toString())
+                    assertEquals(example.getValue("reason").jsonPrimitive.content, refusal.reason)
+                    assertEquals(example.getValue("action").jsonPrimitive.content, refusal.nextAction().wire)
+                }
+                "#/components/schemas/Identity" -> assertEquals(
                     example.getValue("release").jsonPrimitive.content,
                     decodeIdentity(example.toString()).release,
                 )
+                "#/components/schemas/Me" -> assertEquals(
+                    example.getValue("isOperator").jsonPrimitive.content,
+                    decodeMe(example.toString()).isOperator.toString(),
+                )
+                "#/components/schemas/Device" -> assertEquals(
+                    example.getValue("credential").jsonPrimitive.content,
+                    decodeDevice(example.toString()).credential,
+                )
                 else -> assertEquals("3.1.0", example.getValue("openapi").jsonPrimitive.content)
+            }
+        }
+    }
+
+    @Test
+    fun aBooleanAnswerKeepsItsWireType() {
+        assertTrue(decodeMe("""{"ISOPERATOR":true}""").isOperator)
+        for (value in listOf("\"true\"", "1", "null", "{}")) {
+            assertThrows("a $value flag must not decode", IllegalArgumentException::class.java) {
+                decodeMe("""{"isOperator":$value}""")
             }
         }
     }
@@ -71,13 +90,15 @@ class AnswersTest {
     private fun vectors(group: String): List<Pair<String, JsonObject>> =
         cases.getValue(group).jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject }
 
-    private fun collectExamples(item: JsonObject, into: MutableList<JsonObject>) {
+    private fun collectExamples(item: JsonObject, into: MutableList<Pair<String?, JsonObject>>) {
         for (operation in item.values) {
             val responses = (operation as? JsonObject)?.get("responses") as? JsonObject ?: continue
             for (response in responses.values) {
                 val content = (response as? JsonObject)?.get("content") as? JsonObject ?: continue
-                val example = (content["application/json"] as? JsonObject)?.get("example") as? JsonObject ?: continue
-                into.add(example)
+                val answer = content["application/json"] as? JsonObject ?: continue
+                val example = answer["example"] as? JsonObject ?: continue
+                val schema = (answer["schema"] as? JsonObject)?.get("\$ref")?.jsonPrimitive?.content
+                into.add(schema to example)
             }
         }
     }

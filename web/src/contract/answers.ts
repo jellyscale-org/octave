@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Identity, type IdentityVersion, type Refusal } from "./models.ts";
+import { actions, service, type Action, type Device, type Identity, type IdentityVersion, type Me, type Refusal } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -14,6 +14,11 @@ function array(value: unknown, name: string): unknown[] {
 
 function text(value: unknown, name: string): string {
   if (typeof value !== "string") throw new Error(`${name} is not a string`);
+  return value;
+}
+
+function bool(value: unknown, name: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`${name} is not a boolean`);
   return value;
 }
 
@@ -56,6 +61,16 @@ export function decodeRefusal(body: unknown): Refusal {
     reason: text(field(answer, "reason"), "reason"),
     action: typeof action === "string" ? action : "retry",
   };
+}
+
+export function decodeMe(body: unknown): Me {
+  const answer = object(body, "the me answer");
+  return { isOperator: bool(field(answer, "isOperator"), "isOperator") };
+}
+
+export function decodeDevice(body: unknown): Device {
+  const answer = object(body, "the device answer");
+  return { credential: text(field(answer, "credential"), "credential") };
 }
 
 export function nextAction(refusal: Refusal): Action {
