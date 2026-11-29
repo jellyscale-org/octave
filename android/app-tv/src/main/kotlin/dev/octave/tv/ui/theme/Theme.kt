@@ -32,8 +32,6 @@ object OctaveColors {
     val accentMark = tokenColor(Tokens.sysColorAccentMark)
     val focusFill = tokenColor(Tokens.sysColorFocusFill)
     val focusRing = tokenColor(Tokens.compCardRing)
-    val captionFillFocus = tokenColor(Tokens.compCardCaptionFillFocus)
-    val captionTextFocus = tokenColor(Tokens.compCardCaptionTextFocus)
     val placeholder = tokenColor(Tokens.compCardPlaceholder)
     val surfaceControl = tokenColor(Tokens.sysColorSurfaceControl)
     val tabTextRest = tokenColor(Tokens.compTabTextRest)

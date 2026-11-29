@@ -1,6 +1,5 @@
 package dev.octave.tv.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,10 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,7 +38,7 @@ internal fun pictureHeight(width: Dp, wide: Boolean): Dp = if (wide) width * 9 /
 @Composable
 internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 else 2
 
-// How far the ring reaches past a picture. The pink caption block is as wide as the ring.
+// How far the ring reaches past a picture. The caption starts below it.
 private val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
 // A card in a row: the picture, then its caption. `showWords` is false where the words would be cut.
@@ -76,34 +72,23 @@ internal fun HomeCard(
             showTitle = { showWords() && !smallPicture },
         )
         card.progress?.let { PlaceLine(it.watched, pictureWidth, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
-        CardCaption(card.title, metaLine(card), focused, showWords)
+        CardCaption(card.title, metaLine(card), showWords)
     }
 }
 
-// A picture's caption: the title and one line of meta, on a pink block while the card has focus.
+// A picture's caption: the title and one line of meta. Focus changes neither: the picture's ring marks it.
 @Composable
-internal fun CardCaption(title: String, meta: String, focused: Boolean, showWords: () -> Boolean) {
-    val textColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
-    val metaColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textSecondary
+internal fun CardCaption(title: String, meta: String, showWords: () -> Boolean) {
     Column(
         Modifier
             .padding(top = ringReach)
             .graphicsLayer { alpha = if (showWords()) 1f else 0f }
-            .drawBehind {
-                if (!focused) return@drawBehind
-                val reach = ringReach.toPx()
-                drawRect(
-                    OctaveColors.captionFillFocus,
-                    topLeft = Offset(-reach, 0f),
-                    size = Size(size.width + 2 * reach, size.height),
-                )
-            }
             .fillMaxWidth()
             .clearAndSetSemantics { testTag = "card-caption" }
             .padding(vertical = Tokens.sysSpaceXs.tvDp),
     ) {
-        OctaveText(title, OctaveType.cardTitle, color = textColor, maxLines = captionLines())
-        OctaveText(meta, OctaveType.meta, color = metaColor, maxLines = 1)
+        OctaveText(title, OctaveType.cardTitle, maxLines = captionLines())
+        OctaveText(meta, OctaveType.meta, color = OctaveColors.textSecondary, maxLines = 1)
     }
 }
 
@@ -138,16 +123,7 @@ internal fun LargeHomeCard(
                 .graphicsLayer { alpha = if (showWords()) 1f else 0f },
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
         ) {
-            val titleColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
-            val titleFill = if (focused) Modifier.background(OctaveColors.captionFillFocus) else Modifier
-            OctaveText(
-                card.title,
-                OctaveType.title,
-                titleFill
-                    .padding(horizontal = Tokens.sysSpaceXs.tvDp)
-                    .clearAndSetSemantics { testTag = "card-title" },
-                color = titleColor,
-            )
+            OctaveText(card.title, OctaveType.title, Modifier.clearAndSetSemantics { testTag = "card-title" })
             Column(Modifier.clearAndSetSemantics { testTag = "card-facts" }) { CardFacts(card) }
         }
     }
