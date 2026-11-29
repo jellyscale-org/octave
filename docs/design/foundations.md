@@ -125,7 +125,7 @@ Each screen's rules say what it does at large text.
 
 ## 7. Icons
 
-- **The set** is in `shared/brand/icons/`, drawn on a 24-unit grid with a 2-unit stroke and square ends to match the type: play, pause, rewind 10, forward 10, back, next, down, check, more, subtitles and audio, quality, retry, search, account, alert, show password, home, film and show. The web player's volume, mute, picture in picture and full screen icons join the set with its spec.
+- **The set** is in `shared/brand/icons/`, drawn on a 24-unit grid with a 2-unit stroke and square ends to match the type: play, pause, rewind 10, forward 10, back, next, down, check, more, subtitles and audio, quality, retry, search, account, alert, home, film and show. The web player's volume, mute, picture in picture and full screen icons join the set with its spec.
 - **Words beside them.** Icons always appear with a word, except the player's transport, Back and More (⋯), and on the web the row arrows and the player's Mute, picture in picture and full screen. Each of these has an accessible name, and on the web a tooltip.
 - **One source.** Each platform generates its assets from these files.
 - **The wordmark** is drawn outlines (`shared/brand/wordmark.svg`), not a font.
