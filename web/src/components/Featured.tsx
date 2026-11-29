@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import type { DisplayTitle } from "../data/display.ts";
-import { placeKey, titleMeta } from "../data/display.ts";
+import { placeKey, placeWatched, titleMeta } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -22,7 +22,8 @@ export function Featured({ title }: { title: DisplayTitle }) {
       target={{
         title,
         key: placeKey(title),
-        watched: title.watched,
+        watched: placeWatched(title),
+        standsForEpisode: true,
         onContinue: onContinue(title.id),
         hasPlace: Boolean(title.place),
         showDetails: true,

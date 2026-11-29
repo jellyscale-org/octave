@@ -149,3 +149,8 @@ export function placeKey(title: DisplayTitle): string {
   const current = placeEpisode(title);
   return current ? episodeKey(title, current.season, current.episode) : title.id;
 }
+
+export function placeWatched(title: DisplayTitle): boolean | undefined {
+  const current = placeEpisode(title);
+  return current ? current.episode.watched : title.watched;
+}

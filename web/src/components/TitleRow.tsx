@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import type { DisplayTitle, HomeRow } from "../data/display.ts";
-import { cardName, placeKey, titleMeta } from "../data/display.ts";
+import { cardName, placeKey, placeWatched, titleMeta } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -153,7 +153,8 @@ export function TitleRow({ row }: { row: HomeRow }) {
               target={{
                 title,
                 key: placeKey(title),
-                watched: title.watched,
+                watched: placeWatched(title),
+                standsForEpisode: row.id === "continue-watching",
                 onContinue: onContinue(title.id),
                 hasPlace: Boolean(title.place),
                 showDetails: true,

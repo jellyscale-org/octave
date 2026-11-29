@@ -12,6 +12,8 @@ export interface MenuTarget {
   key: string;
   watched?: boolean;
   onContinue?: boolean;
+  // A Continue watching card for a show acts on the episode it names.
+  standsForEpisode?: boolean;
   hasPlace?: boolean;
   showDetails?: boolean;
   afterRemove?: () => void;
@@ -56,7 +58,8 @@ export function menuItems(target: MenuTarget, viewer: ViewerValue): MenuItem[] {
   if (onContinue && serverCan.placeActions) {
     items.push({ action: "remove", label: words["action.removeFromContinue"]() });
   }
-  const canBeMarked = target.title.kind === "film" || target.episode !== undefined;
+  const cardEpisode = target.standsForEpisode && onContinue && placeEpisode(target.title) !== undefined;
+  const canBeMarked = target.title.kind === "film" || target.episode !== undefined || cardEpisode;
   if (canBeMarked && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !hasPlace)) {
     items.push({ action: "mark", label: watched ? words["action.markNotWatched"]() : words["action.markWatched"]() });
   }
