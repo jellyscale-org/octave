@@ -1,0 +1,83 @@
+import { useEffect, useState, type KeyboardEvent } from "react";
+import { letters } from "../data/browse.ts";
+import { useViewer } from "../data/viewer.tsx";
+import { words } from "../words.ts";
+import { ChoiceMenu, type Choice } from "./ChoiceMenu.tsx";
+
+interface LetterIndexProps {
+  available: readonly string[];
+  current: string;
+  onJump: (letter: string, focusCard: boolean) => void;
+}
+
+const roomy = "(min-width: 900px) and (min-height: 700px)";
+const label = (letter: string) => `${words["action.jumpToLetter"]()} ${letter}`;
+
+export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
+  const viewer = useViewer();
+  const [vertical, setVertical] = useState(() => window.matchMedia(roomy).matches);
+
+  useEffect(() => {
+    const query = window.matchMedia(roomy);
+    const update = () => setVertical(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  function step(pressed: string, focusCard: boolean) {
+    const letter = pressed.toUpperCase();
+    if (available.includes(letter)) onJump(letter, focusCard);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const index = available.indexOf(current);
+    if (event.key.length === 1 && viewer.singleKeys && /^[a-z0-9#]$/i.test(event.key)) {
+      event.preventDefault();
+      step(event.key, false);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const next = available[(index + direction + available.length) % available.length];
+      if (next) step(next, false);
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      step(current, true);
+    }
+  }
+
+  if (!vertical) {
+    const choices: Choice[] = letters.map((letter) => ({
+      id: letter,
+      label: label(letter),
+      selected: letter === current,
+      disabled: !available.includes(letter),
+    }));
+    return <ChoiceMenu name={words["action.jumpToLetter"]()} button={words["action.jumpToLetter"]()} choices={choices} onPick={(letter) => step(letter, true)} />;
+  }
+
+  return (
+    <nav className="letter-index" aria-label={words["action.jumpToLetter"]()} tabIndex={0} onKeyDown={onKeyDown}>
+      <ol className="letter-index__list">
+        {letters.map((letter) => (
+          <li key={letter} aria-hidden={!available.includes(letter)}>
+            <button
+              className="letter-index__letter"
+              type="button"
+              tabIndex={-1}
+              aria-label={label(letter)}
+              aria-current={letter === current ? "true" : undefined}
+              disabled={!available.includes(letter)}
+              onClick={() => step(letter, true)}
+            >
+              {letter}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}

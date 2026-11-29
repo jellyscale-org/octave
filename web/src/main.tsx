@@ -5,6 +5,7 @@ import "./tokens.css";
 import "./fonts.css";
 import "./app.css";
 import "./home.css";
+import "./browse.css";
 import "./title.css";
 import "./menu.css";
 

@@ -160,6 +160,80 @@ export const sampleRows: readonly HomeRow[] = [
 
 export const allSampleTitles: readonly DisplayTitle[] = sampleRows.flatMap((row) => row.titles);
 
+// More invented titles, enough to fill the browse grids and make them scroll.
+interface BrowseDraft {
+  name: string;
+  kind: "film" | "show";
+  year: number;
+  minutes: number;
+  watched?: boolean;
+  left?: number;
+}
+
+const browseDrafts: readonly BrowseDraft[] = [
+  { name: "7 Days South", kind: "film", year: 2026, minutes: 104, left: 37 },
+  { name: "After the Flood", kind: "show", year: 2026, minutes: 47, left: 19 },
+  { name: "Ash and Amber", kind: "film", year: 2024, minutes: 111 },
+  { name: "Borrowed Time", kind: "film", year: 2018, minutes: 96, watched: true },
+  { name: "The Brass Harbour", kind: "show", year: 2023, minutes: 49, left: 12 },
+  { name: "Cedar Line", kind: "film", year: 2021, minutes: 118 },
+  { name: "Copper Weather", kind: "film", year: 2025, minutes: 101 },
+  { name: "Distant Lights", kind: "show", year: 2022, minutes: 44 },
+  { name: "Dust on the Window", kind: "film", year: 2019, minutes: 107, watched: true },
+  { name: "East of Here", kind: "film", year: 2020, minutes: 92 },
+  { name: "Evening Ferry", kind: "show", year: 2024, minutes: 46, left: 28 },
+  { name: "Fog Horn", kind: "film", year: 2017, minutes: 122 },
+  { name: "Golden Hour", kind: "film", year: 2026, minutes: 99 },
+  { name: "Halfway Down", kind: "show", year: 2021, minutes: 50 },
+  { name: "Hollow Creek", kind: "film", year: 2023, minutes: 113, watched: true },
+  { name: "Ice Bound", kind: "film", year: 2016, minutes: 88 },
+  { name: "In the Long Grass", kind: "show", year: 2025, minutes: 45 },
+  { name: "June Tide", kind: "film", year: 2022, minutes: 115 },
+  { name: "Kestrel", kind: "film", year: 2024, minutes: 94, left: 61 },
+  { name: "Lantern Bay", kind: "show", year: 2020, minutes: 48 },
+  { name: "The Last Crossing", kind: "film", year: 2026, minutes: 127 },
+  { name: "Marrow and Stone", kind: "film", year: 2019, minutes: 109 },
+  { name: "Nighthawk", kind: "show", year: 2023, minutes: 52, left: 9 },
+  { name: "Old Harbour", kind: "film", year: 2015, minutes: 103, watched: true },
+  { name: "The Paper Orchard", kind: "film", year: 2021, minutes: 116 },
+  { name: "Pilgrim's Wake", kind: "show", year: 2024, minutes: 47 },
+  { name: "Quiet Rooms", kind: "film", year: 2018, minutes: 97 },
+  { name: "Red Clay Road", kind: "film", year: 2025, minutes: 124, left: 43 },
+  { name: "River Bend", kind: "show", year: 2022, minutes: 43 },
+  { name: "Salt and Light", kind: "film", year: 2020, minutes: 108 },
+  { name: "Stone Circle", kind: "film", year: 2026, minutes: 102 },
+  { name: "Tide Tables", kind: "show", year: 2023, minutes: 46, watched: true },
+  { name: "Uphill", kind: "film", year: 2017, minutes: 91 },
+  { name: "Velvet Night", kind: "film", year: 2024, minutes: 119 },
+  { name: "Waterline", kind: "show", year: 2021, minutes: 51, left: 33 },
+  { name: "Winter Crossing", kind: "film", year: 2019, minutes: 105 },
+  { name: "X Marks the Spot", kind: "film", year: 2025, minutes: 87 },
+  { name: "Year of the Comet", kind: "show", year: 2022, minutes: 45 },
+  { name: "Yarrow", kind: "film", year: 2016, minutes: 100 },
+  { name: "Zero Hour", kind: "film", year: 2026, minutes: 112 },
+];
+
+const browseAudio = ["French", "Spanish", "English", "German"];
+const browseSubtitles = ["English", "French", "Spanish"];
+
+export const browseTitles: readonly DisplayTitle[] = browseDrafts.map((draft, index) => {
+  const id = draft.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const title: DisplayTitle = {
+    id: `browse-${id}`,
+    name: draft.name,
+    kind: draft.kind,
+    year: draft.year,
+    minutes: draft.minutes,
+    seed: index % 6,
+    added: browseDrafts.length - index,
+    audio: browseAudio[index % browseAudio.length],
+    subtitles: browseSubtitles[(index * 2) % browseSubtitles.length],
+    watched: draft.watched,
+    place: draft.left === undefined ? undefined : { durationMinutes: draft.minutes, leftMinutes: draft.left },
+  };
+  return title;
+});
+
 // This pretend server declares what it can do. A real server must say so too before these actions show.
 export const sampleCapabilities = {
   placeActions: true,

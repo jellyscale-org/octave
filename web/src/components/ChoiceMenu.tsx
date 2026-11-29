@@ -1,0 +1,122 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { placeMenu, type MenuPoint } from "./menuPlacement.ts";
+
+export interface Choice {
+  id: string;
+  label: string;
+  selected?: boolean;
+  disabled?: boolean;
+}
+
+interface ChoiceMenuProps {
+  name: string;
+  button: string;
+  choices: readonly Choice[];
+  onPick: (id: string) => void;
+  className?: string;
+}
+
+// A button with a small menu: Sort and Jump to a letter use the same opening, focus and placement rules.
+export function ChoiceMenu({ name, button, choices, onPick, className }: ChoiceMenuProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [point, setPoint] = useState<MenuPoint>({ x: 0, y: 0, flipY: 0 });
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  function toggle() {
+    if (open) {
+      close();
+      return;
+    }
+    const box = trigger.current?.getBoundingClientRect();
+    setPoint({ x: box?.left ?? 0, y: box?.bottom ?? 0, flipY: box?.top ?? 0 });
+    setOpen(true);
+  }
+
+  useLayoutEffect(() => {
+    if (open && menu.current) placeMenu(menu.current, point);
+  }, [open, point]);
+
+  useEffect(() => {
+    if (!open) return;
+    const enabled = () => Array.from(menu.current?.querySelectorAll<HTMLElement>("[role='menuitemradio']:not([aria-disabled='true'])") ?? []);
+    enabled()[0]?.focus();
+    function guard(event: Event) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menu.current?.contains(target) || trigger.current?.contains(target)) return;
+      event.stopPropagation();
+      event.preventDefault();
+      setOpen(false);
+    }
+    for (const type of ["pointerdown", "click", "contextmenu"]) document.addEventListener(type, guard, true);
+    return () => {
+      for (const type of ["pointerdown", "click", "contextmenu"]) document.removeEventListener(type, guard, true);
+    };
+  }, [open]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const items = Array.from(menu.current?.querySelectorAll<HTMLElement>("[role='menuitemradio']:not([aria-disabled='true'])") ?? []);
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const focusAt = (position: number) => {
+      event.preventDefault();
+      items[(position + items.length) % items.length]?.focus();
+    };
+    if (event.key === "ArrowDown") focusAt(index + 1);
+    else if (event.key === "ArrowUp") focusAt(index - 1);
+    else if (event.key === "Home") focusAt(0);
+    else if (event.key === "End") focusAt(items.length - 1);
+    else if (event.key === "Escape" || event.key === "Tab") {
+      event.preventDefault();
+      close();
+    }
+  }
+
+  function pick(id: string) {
+    setOpen(false);
+    onPick(id);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div className="choice-menu">
+      <button
+        className={className ?? "button button--quiet"}
+        type="button"
+        ref={trigger}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={toggle}
+      >
+        {button}
+      </button>
+      {open && (
+        <div className="menu" role="menu" aria-label={name} ref={menu} onKeyDown={onKeyDown}>
+          <ul className="menu__list">
+            {choices.map((choice) => (
+              <li key={choice.id}>
+                <button
+                  className="menu__item menu__item--choice"
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={choice.selected ?? false}
+                  aria-disabled={choice.disabled ?? false}
+                  onClick={() => {
+                    if (!choice.disabled) pick(choice.id);
+                  }}
+                >
+                  {choice.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

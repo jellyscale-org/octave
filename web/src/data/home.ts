@@ -1,5 +1,5 @@
 import type { DisplayTitle, HomeRow } from "./display.ts";
-import { allSampleTitles, sampleCapabilities, sampleRows } from "./sample.ts";
+import { allSampleTitles, browseTitles, sampleCapabilities, sampleRows } from "./sample.ts";
 
 // Vite replaces this at build time, so a release build drops the sample module entirely.
 const useSample = import.meta.env.DEV || import.meta.env.VITE_SAMPLE_DATA === "true";
@@ -24,7 +24,7 @@ export function homeRows(): readonly HomeRow[] {
 
 export function findTitle(id: string | undefined): DisplayTitle | undefined {
   if (!useSample || !id) return undefined;
-  return allSampleTitles.find((title) => title.id === id);
+  return [...allSampleTitles, ...browseTitles].find((title) => title.id === id);
 }
 
 export function onContinue(id: string): boolean {
