@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { checkColorPairs } from "./contrast.mjs";
 import { renderBrand } from "./emit-brand.mjs";
+import { renderContractModels } from "./emit-contract.mjs";
 import { renderCss } from "./emit-css.mjs";
 import { renderFonts } from "./emit-fonts.mjs";
 import { renderKotlin } from "./emit-kotlin.mjs";
@@ -31,6 +32,7 @@ export function buildOutputs() {
     { path: "web/src/words.ts", content: renderWebWords(words) },
     { path: "android/design/src/main/res/values/strings.xml", content: renderAndroidStrings(words) },
     ...renderBrand(),
+    ...renderContractModels(),
   ];
 }
 

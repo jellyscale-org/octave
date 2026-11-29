@@ -1,0 +1,28 @@
+{
+  "$description": "How a client reads answers that carry values or fields it does not know. Both platforms run these cases against their contract models.",
+  "identityWithUnknownFields": {
+    "body": {
+      "service": "jellyscale",
+      "release": "2.0.0",
+      "versions": [{ "version": "v1", "operations": ["identity", "contract"], "newField": true }],
+      "newField": { "anything": 1 }
+    },
+    "release": "2.0.0",
+    "version": "v1",
+    "operations": ["identity", "contract"]
+  },
+  "refusals": [
+    {
+      "name": "a reason this release does not know keeps its own action",
+      "body": { "service": "jellyscale", "reason": "later-reason", "action": "ask-operator" },
+      "reason": "later-reason",
+      "action": "ask-operator"
+    },
+    {
+      "name": "an action this release does not know becomes retry",
+      "body": { "service": "jellyscale", "reason": "failed", "action": "later-action", "newField": null },
+      "reason": "failed",
+      "action": "retry"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# The pinned server contract
+
+`contract.json` is the document jellyscale serves for `v1`: OpenAPI 3.1 with two operations, `identity` and `contract`, their example answers, the five refusal reasons and the four next actions. It is byte-for-byte the server's joined document at the commit in `source.json`, not a hand-written copy.
+
+`internal/contract/openapi.yaml` is gone. jellyscale keeps `internal/contract/v1/contract.json` and `operations.json` and joins them at start.
+
+To pin a new commit, change `source.json` or pass the commit to `node shared/tools/update-contract.mjs <commit>`. The script fetches the fragments, joins them as jellyscale does and rewrites `contract.json`. `node shared/tools/generate.mjs` then regenerates the checked-in models; CI fails when one is stale.
+
+The sets of reasons, actions, operations and fields are open. Generated models keep their wire names as strings; clients must treat a value they do not know as the contract says, never as an error.

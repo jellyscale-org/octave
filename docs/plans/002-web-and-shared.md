@@ -7,7 +7,7 @@ Platforms: web and shared (including the Android libraries the TV app uses). Not
 - **What can be finished now:** test and app dependencies for Android, the design's colours, words, fonts and icons turned into code, the web app's empty shell with its security and speed checks, the video player on Android and on the web (with local test films), and the TV's server-address rules.
 - **Sign-in:** no client or library takes a name, password, passkey, sign-up or invitation, debug builds included (#435). Web and phones sign in on the operator's sign-in page; a TV is approved. Genres and hand-made collections wait for jellyscale.
 - **What waits for the owner:** admin screens. Octave Web only, for operators (`PRODUCT.md`); none is built before the owner approves its design. Default languages and the storage budget belong to completion, not to the first web release (#435).
-- **What waits for jellyscale:** its rebuilt server does not exist yet. Provider sign-in, TV approval, browsing and playing are built as its contract and stops land. Nothing is built against its earlier contract (#397).
+- **What waits for jellyscale:** its contract v1 is published; its test server does not exist yet. Provider sign-in, TV approval, browsing and playing are built as its contract and stops land. Nothing is built against its earlier contract (#397).
 - **The order that matters:** web sign-in and the page that approves a TV come before the Android TV app ships (#398).
 - **No dates.** jellyscale gives none.
 
@@ -26,13 +26,13 @@ Platforms: web and shared (including the Android libraries the TV app uses). Not
 
 Beyond this plan until asked for: what jellyscale plans after its first stage (genres, hand-made collections, profiles, invitations, server search and filters, viewer-arranged Home, trailers, review scores, watching in step), and the phone and Apple apps. The one exception is the titles' information and TMDB credit right after stage 1 (#400).
 
-## Where jellyscale stands (`origin/main` at `5d32284`)
+## Where jellyscale stands (`origin/main` at `4ffde0f`)
 
-Nothing of the new server is built (`docs/status.md` in the jellyscale repository). `internal/contract/openapi.yaml` is still the earlier contract. Order is `tasks/order.txt` in the jellyscale repository.
+JS-301 is merged: the new server starts and serves contract v1. There is no `internal/contract/openapi.yaml`; its `internal/contract/v1/*.json` fragments are joined at start into the served document pinned in `shared/contract/`. No test server is ready yet. Order is `tasks/order.txt` in the jellyscale repository.
 
 | Point | Tasks | What it gives Octave |
 |---|---|---|
-| Contract first appears | JS-301 | Server identity, the published contract, one list of reasons |
+| Contract first appears | JS-301 (merged) | Server identity, the published contract, one list of reasons |
 | **First stop** | JS-307 (after 302–306) | A test server to run ourselves; sign-in through the operator's identity provider in a browser and a phone emulator (JS-305, JS-307); Films, Shows, title details, letter positions, public posters, chapters (#328). A TV cannot sign in yet (JS-311) |
 | **Second stop** | JS-308–311 | Playing files as they are; one history and Continue watching (watched marks in lists, #327); the web's cookie sign-in and TV approval (JS-310, JS-311) |
 | Rest of stage 1 | JS-312–316, 318 | Conversions, subtitles, languages, storage budget |
@@ -140,8 +140,8 @@ Note: the link guard must also stop `window.open` and location navigation, which
 Check: keyboard-only journeys, axe with no serious or critical finding, 200% zoom, reduced motion, light and dark; design review of screenshots.
 Note: before any component that announces, solve React Aria's `innerHTML` assignment, which Trusted Types refuses; never with a default policy.
 
-**9. Contract.** Pin jellyscale's `openapi.yaml` and examples in `shared/contract/` by its commit, with an update script; generate TypeScript and Kotlin (`android/contract/`), checked in. Tolerance cases: unknown field, reason and action. Re-key the reason words and fail CI on a reason without words. Repeat on each `from:jellyscale` notice.
-Check: every example answer decodes on both platforms; the stale check fails on a hand edit.
+**9. Contract (first slice done).** Pin the document jellyscale serves for v1 and its examples in `shared/contract/` by its commit, with an update script. It is the server's joined `internal/contract/v1/*.json` at `4ffde0f`, not the old `openapi.yaml`; it has two operations, `identity` and `contract`. `shared/tools/update-contract.mjs` fetches those fragments and joins them as jellyscale does. Generate TypeScript models in `web/src/contract/` and Kotlin models in `android/contract/`, checked in and covered by `generate.mjs --check` in CI. Tolerance cases in `shared/cases/contract-tolerance.json` run on both platforms: an unknown field is ignored, an unknown reason keeps its action, and an unknown action becomes `retry`. Still to do: words for the five reasons and four actions, with CI failing on one without words, when milestone 11 reaches refusal handling; the identity check and request code are not in this slice. Repeat the pin on each `from:jellyscale` notice.
+Check: every published example answer decodes on both platforms; the stale check fails on a hand edit.
 
 **10. Browsing.** Web screens from the approved `docs/design/web/` on real data, and `android/catalog/`: Recently added, Films and Shows in pages with letter positions and sorting, details, versions, tracks, chapters; title search and "Not watched yet" on the device (watched marks arrive with JS-309). Continue watching, mark watched and removal at the second stop. Before then the web is built on the contract's examples and only the library meets the test server; no development proxy signs in for the page.
 Check: library tests against the test server; browser tests against the contract's examples, then the test server from JS-311; memory of a large device-side search measured on our emulator.
@@ -203,7 +203,9 @@ Player library, checked 2026-11-28 (versions and licences from Google Maven and 
 
 Media3 also brings Guava (Apache-2.0, `google/guava` pushed 2026-11-28) and `exifinterface` (Apache-2.0). Its manifest adds `ACCESS_NETWORK_STATE` and `WAKE_LOCK` to an app.
 
-**Check at adoption** (not checked today): kotlinx serialization and coroutines, the Kotlin contract generator, a picture loader, a QR library (TV), any new CI action, styled or image subtitle renderers. The Noto fonts were checked at adoption in milestone 2.
+Contract models, checked 2026-11-28: `kotlinx-serialization-json` 1.13.0 and its Kotlin Gradle plugin (Kotlin 2.4.21), pinned in `android/gradle/libs.versions.toml` and in Gradle's verification metadata. Version and last-updated date are from Maven Central's metadata; maintenance and licence from the GitHub API: `Kotlin/kotlinx.serialization` pushed 2026-11-27, not archived, Apache-2.0. GPL-3.0-or-later compatible. TypeScript models and the pin script are small local scripts in `shared/tools/`, so they add no dependency.
+
+**Check at adoption** (not checked today): coroutines, a picture loader, a QR library (TV), any new CI action, styled or image subtitle renderers. The Noto fonts were checked at adoption in milestone 2.
 
 Toolkit: React with React Aria Components and Vite, by Product Owner ruling on #401, resting on the architecture proposal (`stack.md` §5, unmerged). No board comment records the owner approving it: #389's numbered answers do not name it.
 

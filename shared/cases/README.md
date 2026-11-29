@@ -16,3 +16,11 @@ For apps that ask the viewer for a server address. Cases: `host-classes.json`, `
 8. Over plain HTTP, connect only to resolved addresses that are `loopback` or `private-lan`; for `localhost`, only `loopback`.
 
 In `https-hosts.json`: `refused` addresses are not accepted; `accepted` ones reach the host in `serverUrl`; `invalidPunycode` ones are refused or keep the host as written, in lower case.
+
+## Answers and refusals
+
+For apps that read jellyscale's contract, pinned in `../contract/contract.json`. Cases: `contract-tolerance.json`.
+
+1. An answer may carry fields this release does not know; read the ones it does and ignore the rest.
+2. A refusal may carry a reason this release does not know; handle it by the action it carries.
+3. An action this release does not know means `retry`.
