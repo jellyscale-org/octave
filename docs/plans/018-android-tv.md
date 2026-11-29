@@ -101,7 +101,7 @@ Server tasks are jellyscale's at its commit `2479637`, all still to do; its orde
 | The no-cleartext setting | Agreement with the web session (#411) |
 | Real screens on sample data | The owner's design approval; tokens and words (#409) |
 | Picture and sound tests on the Shield | Player library (#410, started once #408 merges); signing key; the owner's yes per run |
-| Contract models, then browsing | #412, #411, #413; jellyscale's first stop (JS-307, octave#397) |
+| Contract models, then browsing | #412, #411, #413; jellyscale's first stop (JS-307, octave#397); browsing a real server also waits for TV approval (JS-311) |
 | Approval and watching | #411, #414; jellyscale's second stop (JS-311); something to approve with (#398) |
 | Conversions, subtitles, languages | JS-312 to JS-316 |
 | Daily use | JS-317, JS-319, JS-330, JS-331; a released Octave Web; the server replaced; the box; Play |
