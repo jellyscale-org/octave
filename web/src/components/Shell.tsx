@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode, RefObject } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 
@@ -10,6 +10,10 @@ interface ShellProps {
 
 export function Shell({ children, mainRef }: ShellProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
+  if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
+  if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,6 +33,18 @@ export function Shell({ children, mainRef }: ShellProps) {
       >
         {words["nav.skipToContent"]()}
       </a>
+      {skipWord && (
+        <a
+          className="skip-link"
+          href="#browse-grid"
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById("browse-grid")?.focus();
+          }}
+        >
+          {words[skipWord]()}
+        </a>
+      )}
       <header className="header">
         <Link className="header__brand" to="/" aria-label="Octave" />
         <nav className="header__nav" aria-label={words["nav.main"]()}>

@@ -1,0 +1,98 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { appAddress } from "./servers.ts";
+import { watchPolicy } from "./violations.ts";
+
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const films = `${appAddress}#/films`;
+const sizes = [
+  { width: 1440, height: 900 },
+  { width: 720, height: 450 },
+  { width: 390, height: 740 },
+  { width: 320, height: 640 },
+];
+
+async function insideWindow(page: Page, locator: ReturnType<Page["getByRole"]>) {
+  const box = await locator.boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) throw new Error("nothing to measure");
+  expect(box.x).toBeGreaterThanOrEqual(-1);
+  expect(box.y).toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(size.height + 1);
+}
+
+for (const size of sizes) {
+  test(`menus and sheets stay inside a ${size.width} by ${size.height} window`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(films);
+
+    const sort = page.getByRole("button", { name: "Sort" });
+    await sort.click();
+    await insideWindow(page, page.getByRole("menu", { name: "Sort" }));
+    await page.keyboard.press("Escape");
+
+    const card = page.getByRole("link", { name: /^Ice Bound/ });
+    await card.scrollIntoViewIfNeeded();
+    await card.click({ button: "right" });
+    await insideWindow(page, page.getByRole("menu", { name: /Ice Bound/ }));
+    await page.keyboard.press("Escape");
+
+    if (size.width >= 900 && size.height >= 700) {
+      await expect(page.getByRole("navigation", { name: "Jump to a letter" })).toBeVisible();
+    } else {
+      await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
+      await insideWindow(page, page.getByRole("menu", { name: "Jump to a letter" }));
+      await page.keyboard.press("End");
+      await expect(page.getByRole("menuitemradio").last()).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+    }
+
+    await page.getByRole("button", { name: "Filters" }).click();
+    await insideWindow(page, page.getByRole("dialog", { name: "Filters" }));
+    await expect(page.getByRole("button", { name: /^Show \d+ titles$/ })).toBeInViewport({ ratio: 1 });
+  });
+}
+
+for (const width of [320, 390, 720]) {
+  test(`at ${width} px the page never scrolls sideways and keeps every control`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto(films);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    for (const name of ["Sort", "Jump to a letter", "Clear all", "Filters", "Search"]) {
+      await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("a poster's menu opens on the keyboard and closes on Tab", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(films);
+  const card = page.getByRole("link", { name: /^Ash and Amber/ });
+  await card.focus();
+  await card.press("Shift+F10");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(card).toBeFocused();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const route of ["films", "shows"]) {
+    test(`${route} has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`${appAddress}#/${route}`);
+      const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+      const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+      expect(serious).toEqual([]);
+    });
+  }
+}
+
+test("the policy holds on Films and no request leaves the app", async ({ page }) => {
+  const violations = await watchPolicy(page);
+  await page.goto(films, { waitUntil: "networkidle" });
+  expect(await violations()).toEqual([]);
+});

@@ -9,6 +9,8 @@ export interface ViewerValue {
   remove: (key: string) => void;
   clear: (key: string) => void;
   notify: (message: string) => void;
+  // The Settings toggle is not built yet; letter keys are on until it is.
+  singleKeys: boolean;
 }
 
 const ViewerContext = createContext<ViewerValue | null>(null);
@@ -43,6 +45,7 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       setToast(words["toast.clearedPlace"]());
     },
     notify: setToast,
+    singleKeys: true,
   }), [watched, removed, cleared]);
 
   return (

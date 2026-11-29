@@ -52,6 +52,7 @@ export interface DisplayTitle {
   people?: readonly Person[];
   watched?: boolean;
   seasons?: readonly Season[];
+  added?: number;
 }
 
 export interface HomeRow {
