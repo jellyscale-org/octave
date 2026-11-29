@@ -13,4 +13,9 @@ if (files.length === 0) throw new Error("No built scripts or styles; build first
 
 const total = files.reduce((sum, file) => sum + gzipSync(readFileSync(join(built, file))).byteLength, 0);
 console.log(`First load: ${(total / 1000).toFixed(1)} kB gzip of ${limit / 1000} kB (${files.join(", ")})`);
+
+// Fonts are outside this limit; their size is shown so it stays in view. The browser fetches only the subsets a page uses.
+const fonts = readdirSync(built, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".woff2"));
+const fontBytes = fonts.reduce((sum, file) => sum + readFileSync(join(built, file)).byteLength, 0);
+console.log(`Fonts, all subsets: ${(fontBytes / 1000).toFixed(1)} kB (not counted in the limit)`);
 if (total > limit) process.exit(1);
