@@ -25,7 +25,6 @@ export function TrackSelects({ title }: { title: DisplayTitle }) {
           {subtitleOptions.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
       </label>
-      <p className="tracks__summary">{words["details.languagesSummary"]({ audio, subtitles })}</p>
     </div>
   );
 }

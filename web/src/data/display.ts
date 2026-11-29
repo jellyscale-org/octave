@@ -72,8 +72,8 @@ export function durationWord(minutes: number): string {
   return words["format.duration"]({ hours: Math.floor(minutes / 60), minutes: String(minutes % 60) });
 }
 
-export function titleMeta(title: DisplayTitle): string {
-  const place = title.place;
+export function titleMeta(title: DisplayTitle, hasPlace = true): string {
+  const place = hasPlace ? title.place : undefined;
   if (place?.season !== undefined && place.episode !== undefined) {
     return words["format.episodeShort"]({ season: place.season, episode: place.episode });
   }
@@ -81,9 +81,9 @@ export function titleMeta(title: DisplayTitle): string {
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }
 
-export function cardName(title: DisplayTitle): string {
-  const meta = titleMeta(title);
-  if (!title.place) return `${title.name} ${meta}`;
+export function cardName(title: DisplayTitle, hasPlace = true): string {
+  const meta = titleMeta(title, hasPlace);
+  if (!title.place || !hasPlace) return `${title.name} ${meta}`;
   return `${title.name} ${meta}, ${timeLeft(title.place)}`;
 }
 
@@ -115,9 +115,8 @@ export function episodeLabel(season: Season, episode: Episode): string {
   return words["format.seasonEpisode"]({ season: season.number, episode: episode.number });
 }
 
-export function episodeMeta(episode: Episode): string {
-  if (episode.watched) return words["state.watched"]();
-  if (episode.place) return words["state.youStoppedHere"]({ timeLeft: timeLeft(episode.place) });
+export function episodeMeta(episode: Episode, hasPlace: boolean): string {
+  if (episode.place && hasPlace) return words["state.youStoppedHere"]({ timeLeft: timeLeft(episode.place) });
   if (episode.isNew) return words["format.newWithDuration"]({ duration: durationWord(episode.minutes) });
   return durationWord(episode.minutes);
 }
@@ -143,4 +142,10 @@ export function placeEpisode(title: DisplayTitle): { season: Season; episode: Ep
   const season = title.seasons?.find((item) => item.number === place.season);
   const episode = season?.episodes.find((item) => item.number === place.episode);
   return season && episode ? { season, episode } : undefined;
+}
+
+// What a title's own card stands for: a show with a place stands for that episode.
+export function placeKey(title: DisplayTitle): string {
+  const current = placeEpisode(title);
+  return current ? episodeKey(title, current.season, current.episode) : title.id;
 }
