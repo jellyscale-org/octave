@@ -38,7 +38,7 @@ data class SubtitleTrack(
     val commentary: Boolean,
     /** Pictures of text: the viewer's size and style cannot change them. */
     val isPictures: Boolean,
-    /** Carries styling of its own, which may win over the viewer's style. */
+    /** Carries styling of its own. A style the viewer chose replaces its colours; other parts may stay. */
     val hasOwnStyle: Boolean,
     val selected: Boolean,
     val supported: Boolean,
