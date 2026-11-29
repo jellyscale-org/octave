@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import type { DisplayTitle, HomeRow } from "../data/display.ts";
 import { cardName, titleMeta } from "../data/display.ts";
@@ -7,6 +7,7 @@ import { Artwork } from "./Artwork.tsx";
 import { Icon } from "./Icons.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
 import { moveFocusVertically } from "./focus.ts";
+import { fitCards, markCutCards } from "./rowFit.ts";
 
 export function TitleRow({ row }: { row: HomeRow }) {
   const track = useRef<HTMLUListElement>(null);
@@ -18,16 +19,26 @@ export function TitleRow({ row }: { row: HomeRow }) {
   function updateEnds() {
     const element = track.current;
     if (!element) return;
+    markCutCards(element);
     setAtEnds({
       back: element.scrollLeft <= 1,
       forward: element.scrollLeft + element.clientWidth >= element.scrollWidth - 1,
     });
   }
 
-  useEffect(() => {
-    updateEnds();
-    window.addEventListener("resize", updateEnds);
-    return () => window.removeEventListener("resize", updateEnds);
+  // Before paint, and before Home restores a saved scroll position, which needs the final widths.
+  useLayoutEffect(() => {
+    const element = track.current;
+    if (!element) return;
+    const fit = () => {
+      fitCards(element);
+      updateEnds();
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    // The border box: past the page's widest, only the padding grows with the window.
+    observer.observe(element, { box: "border-box" });
+    return () => observer.disconnect();
   }, [row.titles.length]);
 
   function page(direction: -1 | 1) {
@@ -65,12 +76,21 @@ export function TitleRow({ row }: { row: HomeRow }) {
     action();
   }
 
-  function bindCard(index: number, primary = true): CardBinding {
+  function onFocus(event: FocusEvent<HTMLAnchorElement>, index: number) {
+    setActive(index);
+    // Keyboard only: scrolling under a pressed pointer would lose its click.
+    if (!event.currentTarget.matches(":focus-visible")) return;
+    event.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }
+
+  function bindCard(index: number, part: "picture" | "title" = "picture"): CardBinding {
     return {
-      ref: primary ? (element: HTMLAnchorElement | null) => { cards.current[index] = element; } : () => {},
+      ref: part === "picture" ? (element: HTMLAnchorElement | null) => { cards.current[index] = element; } : () => {},
       tabIndex: active === index ? 0 : -1,
       "data-title-focus": "",
-      onFocus: () => setActive(index),
+      // A title can be in several rows, so its address can't say which link had focus.
+      "data-focus-key": `${row.id}/${row.titles[index]?.id}/${part}`,
+      onFocus: (event: FocusEvent<HTMLAnchorElement>) => onFocus(event, index),
       onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => onKeyDown(event, index),
     };
   }
@@ -85,7 +105,7 @@ export function TitleRow({ row }: { row: HomeRow }) {
       <div className="row__head">
         <h2 className="row__heading" id={`row-${row.id}`}>{heading}</h2>
         <span className="row__count">{words["filter.titleCount"]({ count: row.titles.length })}</span>
-        <Link className="button button--quiet row__see-all" to="/films">{words["action.seeAll"]()}</Link>
+        <Link className="button button--quiet row__see-all" to="/films" data-focus-key={`${row.id}/see-all`}>{words["action.seeAll"]()}</Link>
         <div className="row__arrows">
           {arrows.map((arrow) => (
             <button
@@ -102,11 +122,11 @@ export function TitleRow({ row }: { row: HomeRow }) {
           ))}
         </div>
       </div>
-      <ul className="row__track" ref={track} onScroll={updateEnds}>
+      <ul className="row__track" ref={track} onScroll={updateEnds} data-scroll-key={row.id}>
         {row.titles.map((title, index) => (
           <li className="row__item" data-title-card key={title.id}>
             {row.layout === "wide"
-              ? <WideCard title={title} bind={bindCard(index)} titleBind={bindCard(index, false)} />
+              ? <WideCard title={title} bind={bindCard(index)} titleBind={bindCard(index, "title")} />
               : <PosterCard title={title} bind={bindCard(index)} />}
           </li>
         ))}
@@ -119,7 +139,8 @@ interface CardBinding {
   ref: (element: HTMLAnchorElement | null) => void;
   tabIndex: number;
   "data-title-focus": string;
-  onFocus: () => void;
+  "data-focus-key": string;
+  onFocus: (event: FocusEvent<HTMLAnchorElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
 }
 

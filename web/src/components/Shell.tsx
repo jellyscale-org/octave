@@ -45,7 +45,7 @@ export function Shell({ children, mainRef }: ShellProps) {
         <div className="header__end">
           <form className="header__search" role="search" onSubmit={search}>
             <label className="visually-hidden" htmlFor="search-field">{words["search.fieldLabel"]()}</label>
-            <input id="search-field" type="search" name="q" />
+            <input id="search-field" type="search" name="q" placeholder={words["search.fieldLabel"]()} />
             <button className="icon-button" type="submit" aria-label={words["nav.search"]()} title={words["nav.search"]()}>
               <Icon name="search" />
             </button>

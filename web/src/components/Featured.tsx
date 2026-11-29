@@ -20,10 +20,10 @@ export function Featured({ title }: { title: DisplayTitle }) {
         {title.place && <PlaceLine title={title} place={title.place} />}
         {title.note && <p className="featured__note">{title.note}</p>}
         <div className="featured__actions">
-          <button className="button button--primary" type="button" aria-label={resume} onClick={() => navigate(`/watch/${title.id}`)}>
+          <button className="button button--primary" type="button" aria-label={resume} data-focus-key="lead/resume" onClick={() => navigate(`/watch/${title.id}`)}>
             {words["action.resume"]()}
           </button>
-          <Link className="button button--quiet" to={`/title/${title.id}`}>{words["action.details"]()}</Link>
+          <Link className="button button--quiet" to={`/title/${title.id}`} data-focus-key="lead/details">{words["action.details"]()}</Link>
         </div>
       </div>
     </section>

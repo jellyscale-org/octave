@@ -10,13 +10,11 @@
 
 html {
   background: var(--sys-color-ground);
-  overflow-x: clip;
 }
 
 body {
   margin: var(--ref-space-0);
   min-block-size: 100vh;
-  overflow-x: clip;
   background: var(--sys-color-ground);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-body-font-family);
@@ -128,6 +126,7 @@ a {
 
 .header__end {
   display: flex;
+  min-inline-size: 0;
   flex: 1 1 calc(var(--sys-size-wide-card-width) + var(--sys-space-l));
   align-items: center;
   gap: var(--sys-space-xs);
@@ -153,15 +152,21 @@ a {
   border: var(--ref-border-rule) solid var(--sys-color-line-strong);
 }
 
+/* The main area spans the window, so rows can reach its edges; everything else keeps the page's margin. */
 .main {
-  max-inline-size: calc(var(--sys-size-plate-width) * 3);
-  margin-inline: auto;
-  padding: var(--sys-space-l) var(--sys-space-gutter) var(--sys-space-2xl);
+  --page-padding: var(--sys-space-gutter);
+  --page-inset: max(var(--page-padding), calc((100cqi - var(--sys-size-plate-width) * 3) / 2 + var(--page-padding)));
+  container-type: inline-size;
+  padding-block: var(--sys-space-l) var(--sys-space-2xl);
+}
+
+.main > * {
+  margin-inline: var(--page-inset);
 }
 
 @media (min-width: 1200px) {
   .main {
-    padding-inline: var(--sys-space-inset-x);
+    --page-padding: var(--sys-space-inset-x);
   }
 }
 
@@ -259,4 +264,47 @@ a {
 
 .icon--account {
   --icon-source: url("../public/icons/account.svg");
+}
+
+/* One line for the wordmark and links down to 320 px. */
+@media (max-width: 400px) {
+  .header {
+    column-gap: var(--sys-space-s);
+    padding-inline: var(--sys-space-m);
+  }
+
+  .header__brand {
+    inline-size: calc(var(--sys-size-row-poster-width) * 0.65);
+  }
+
+  .header__nav {
+    gap: var(--ref-space-0);
+  }
+
+  .nav__link {
+    padding-inline: var(--sys-space-xs);
+  }
+
+  .nav__link--current::after {
+    inset-inline: var(--sys-space-xs);
+  }
+}
+
+/* Without hover, targets are at least twice the smallest. */
+@media (hover: none) {
+  .button,
+  .icon-button,
+  .nav__link,
+  .header__search input {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+
+  .icon-button {
+    min-inline-size: calc(var(--sys-size-target-min) * 2);
+  }
+
+  .nav__link {
+    display: inline-flex;
+    align-items: center;
+  }
 }

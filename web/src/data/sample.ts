@@ -27,6 +27,11 @@ export const sampleRows: readonly HomeRow[] = [
       film("glasshouse", "Glasshouse", 2022, 103, 2,
         "A botanist inherits a greenhouse and the secrets its previous owner grew in it.",
         { durationMinutes: 103, leftMinutes: 51 }),
+      film("copper-sky", "Copper Sky", 2021, 112, 4, undefined, { durationMinutes: 112, leftMinutes: 70 }),
+      film("the-glass-sea", "The Glass Sea", 2020, 126, 2, undefined, { durationMinutes: 126, leftMinutes: 33 }),
+      show("under-the-same-roof", "Under the Same Roof", 2022, 43, 0, undefined,
+        { durationMinutes: 43, leftMinutes: 21, season: 3, episode: 1 }),
+      film("winter-light", "Winter Light", 2019, 101, 5, undefined, { durationMinutes: 101, leftMinutes: 88 }),
     ],
   },
   {
@@ -42,34 +47,13 @@ export const sampleRows: readonly HomeRow[] = [
       film("blue-hour", "Blue Hour", 2025, 94, 1),
       show("low-tide", "Low Tide", 2026, 46, 5),
       film("night-jar", "Night Jar", 2024, 89, 3),
-    ],
-  },
-  {
-    id: "picked-for-today",
-    heading: "heading.pickedForToday",
-    layout: "poster",
-    titles: [
-      film("copper-sky", "Copper Sky", 2021, 112, 4),
-      film("the-glass-sea", "The Glass Sea", 2020, 126, 2),
-      show("under-the-same-roof", "Under the Same Roof", 2022, 43, 0),
-      film("winter-light", "Winter Light", 2019, 101, 5),
-      show("a-small-country", "A Small Country", 2023, 47, 1),
-      film("second-spring", "Second Spring", 2018, 108, 3),
-      film("the-far-bank", "The Far Bank", 2021, 96, 2),
-      show("ember-road", "Ember Road", 2024, 49, 4),
-    ],
-  },
-  {
-    id: "highly-rated",
-    heading: "heading.highlyRated",
-    layout: "poster",
-    titles: [
+      // Also on Continue watching: one title can be in several rows.
+      show("signal-fires", "Signal Fires", 2025, 44, 4),
       film("quiet-weather", "Quiet Weather", 2017, 119, 5),
       film("the-old-line", "The Old Line", 2020, 104, 1),
       show("moon-through-cloud", "Moon Through Cloud", 2022, 45, 3),
       film("a-good-distance", "A Good Distance", 2016, 132, 0),
       show("the-harbour-room", "The Harbour Room", 2023, 50, 4),
-      film("after-the-fern", "After the Fern", 2019, 97, 2),
     ],
   },
 ];
