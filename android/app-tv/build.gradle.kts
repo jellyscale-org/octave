@@ -54,6 +54,7 @@ androidComponents.onVariants { variant ->
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
+    implementation(project(":design"))
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
