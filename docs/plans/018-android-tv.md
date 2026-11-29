@@ -52,7 +52,7 @@ Server tasks are jellyscale's at its commit `2479637`, all still to do; its orde
 
 | Viewer gets | Stage | Needs |
 |---|---|---|
-| Name the server; plain `http://` only on this device or the home network, after a warning that mentions no password | B | JS-301; App |
+| Name the server; plain `http://` only on this device or the home network, after a warning | B | JS-301; App |
 | Approve the TV from another device, by typed code or a QR code that opens the server's approval page with the code filled in (it never approves by itself); stay signed in; sign out; use another server | C | JS-305, JS-311; JS-310 and JS-317 for the approving page; a QR encoder |
 | "Who's watching?": each person their own account, added by their own approval, with separate histories. One person goes straight to Home; two or more see it on a fresh start, last person focused, and from the account button. No PIN or privacy promise; signing one out leaves the others | C | JS-311 once per person; that one TV may hold several sign-ins is unproven (asked, jellyscale#329). Design |
 | Home: Recently added, "See all" | B | JS-306 |
@@ -146,7 +146,7 @@ A real TV only ever gets a non-debuggable, signed build. One agent at a time use
 |---|---|---|---|
 | 0 Foundation | Shell, workflow, release checks, gallery, design supplement, focus test; **TV session runs picture and sound tests on the Shield** with local files | CI green; results written down | #408, #410; signing key and the owner's word for the Shield |
 | A Look and feel | Every screen on sample data, in a sample variant | **Owner on the TV:** Resume from Home in 1 press, Films in 3, focus never lost | Design approval, #409, signing key |
-| B Sign in and browse | Server address, Recently added, Films and Shows, search, title pages | **Agents on an emulator only.** Until approval exists, debug builds alone sign in by password to a development server, so this never goes on a real TV | JS-307; #411 to #413 |
+| B Browse | Server address, Recently added, Films and Shows, search, title pages, built against jellyscale's example answers | **Agents on an emulator only.** No build signs in by password, debug builds included (octave#435), and a TV cannot sign in to jellyscale's first server (JS-307), so real browsing waits for TV approval (JS-311) | The contract's examples; #411 to #413 |
 | C Approve and watch | Approval with QR, "Who's watching?", Continue watching and watched marks, "Not watched yet", direct play and its controls, versions, speed, sleep timer, chapters, "How it plays", settings, HDR, surround, frame rate | **Owner on the TV,** against a test server: approve it; find a film by letter and search; TV and receiver show the format; close and reopen, it resumes; pause 31 minutes. A second emulator shows the same place. You also say whether "Who's watching?" should return after a long absence | JS-304 to JS-311; #410, #411, #414; something to approve with |
 | D Every film | Conversions, switching, subtitle style, languages, next episode | **Owner:** switch audio and subtitles; a pick carries on; two episodes untouched | JS-312 to JS-316 |
 | E Daily use | Artwork, people, credit, accessibility, speed, updates | **Owner:** a dogfood week on your library | JS-317, JS-319, JS-330, JS-331; a released Octave Web; server replaced; box; Play |
@@ -195,7 +195,6 @@ Already recorded in octave#401, so not repeated here: matching search on the TV,
 - The scope above.
 - A public store release is not part of this plan.
 - Chapters and skip intro are left out of the release if jellyscale's tasks slip or it says no.
-- Debug-only password sign-in for stage B.
 - Compose Foundation; `tv-material` only where it saves real work. Navigation 3, constructor injection, no injection framework.
 - Styled (ASS) subtitles: a test decides whether Media3's partial styling is enough or a native renderer is added; jellyscale's JS-314 expects the film's own fonts.
 - A film's link may carry its own one-playback secret: used as the server gives it, never logged, cached, saved or shown, and the app never puts a token in a link. The `AGENTS.md` wording allows this; no change is proposed.
