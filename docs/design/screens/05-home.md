@@ -27,7 +27,7 @@ Once jellyscale keeps a viewer's rows, with the four default rows:
 - **TV: the plate, then the rows.**
   - The plate shows the focused title: its title (`title`), what it is (`lead`), the place line and time left for Continue watching, the reason it is there for a pick, the note, and its picture at `sys.size.plate-width`. It has no buttons; Select acts on the card.
   - Under it, one row with its heading, count and note ("Changes each morning"), and the next row peeking in below. Captions take up to two lines, as on Films and Search (three above the default text size, where the plate also takes its words' height). Rows sit `sys.space.m` apart, so the next row shows its heading where the heading fits inside the safe area (below Continue watching), and otherwise only its pictures, about 40 px of them (below a poster row). Its captions never show.
-  - A card the screen's right edge cuts shows its picture only, so no caption is ever cut; when focus reaches it, the row scrolls and its caption shows.
+  - A card the screen's right edge cuts in the focused row (the left edge, right to left) shows its caption, laid out as on any card and cut by the edge; when focus reaches it, the row scrolls and the whole caption shows. A card the other edge cuts shows its picture only.
   - Below the last row, Change Home doesn't peek; it is one press down.
   - Continue watching uses wide cards (`sys.size.wide-card-width`) with the place line; the other rows use row posters (`sys.size.row-poster-width`).
 - **The rows.** By default: Continue watching, Recently added, Picked for today, and Highly rated, not watched yet once the files carry scores.

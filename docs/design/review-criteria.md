@@ -34,9 +34,9 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **T1.** No text under 24 px at 1080p.
 - **T2.** Focus rings are at least 3 px; a focused row, tab or button is the pink fill.
 - **T3.** Every state shows exactly one focus, and nothing behind a scrim shows focus. A state with no focus fails unless nothing on it can be pressed, and the spec says why.
-- **T4.** Text and controls stay inside the safe area: 96 px at the sides, 54 at top and bottom. Only pictures, such as the cards a row cuts at the screen's edge, and a focused row's fill may reach past it ([foundations.md](foundations.md) §4).
+- **T4.** Text and controls stay inside the safe area: 96 px at the sides, 54 at top and bottom. Only pictures, such as the cards a row cuts at the screen's edge, a focused row's fill, and the captions T6 lets the edge cut may reach past it ([foundations.md](foundations.md) §4).
 - **T5.** Every journey works with the D-pad, Select and Back, and the spec says what Back does in every state.
-- **T6.** Nothing scales or slides when focus moves; lists, rows and grids scroll only to keep focus in view. The screen's edge never cuts text: a row that peeks in, or a card the edge cuts, shows no caption.
+- **T6.** Nothing scales or slides when focus moves; lists, rows and grids scroll only to keep focus in view. A row that peeks in shows no caption. The screen's edge cuts text in one place only: a card the right edge cuts in a row (the left edge, right to left) shows its caption, cut by the edge. A card the other edge cuts shows no caption.
 
 ### C. Contrast and colour
 - **C1.** All text reaches 4.5:1 against what is behind it, large text included. The one exception: the words of an inactive control (an index letter with no titles, a disabled button) reach 3:1, so the dimming itself says "not now".
