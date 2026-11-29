@@ -159,16 +159,18 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Models
 
-- Save Opus: use it only where this section or an agent file calls for it.
-- Run the Product Owner and the lead engineer on Opus 5.5 with high reasoning; treat their decisions as provisional: the owner can veto any of them.
-- Use Opus 5.5 at high effort for critical decision points.
+- Use free models for grunt work, and state-of-the-art models for sensitive work.
 - Sensitive code is sign-in, playback, the video player and security code.
-- Use Opus 5.5 for sign-in, playback and video player code; use Sonnet 5.5 or Opus 5.5 for other security code.
-- Let the free OpenCode Zen models Hy4 Flash and Beam write any app code except sensitive code; otherwise use Sonnet 5.5.
-- Use the free OpenCode Zen models Hy4 Flash and Beam wherever possible for tests and other work that writes no app code.
-- Have Sonnet 5.5 fix what a free model fails.
+- Use Opus 5.5 for all sensitive work: writing it, fixing it and its final review before it merges; a free model may review it first.
+- Use Opus 5.5 for Product Owner work, with high reasoning.
+- Treat the Product Owner's and the lead engineer's decisions as provisional: the owner can veto any of them.
+- Use free models first for everything else.
+- When a free model can't finish a job, pass it to Sonnet 5.5 or Haiku 5.5.
+- Use Nvidia free models only for work that isn't time-sensitive.
+- To save usage, choose a free model first, then a lower effort; never use maximum effort.
+- After two failed Opus attempts, stop and ask the owner.
 - Use Fable only when the owner asks for it; do not re-check its sourced claims, and verify only what it marks unverified.
-- Lower effort before choosing a weaker model for the same job. After two failed Opus attempts, stop and ask the owner.
+- Never put anything private in a prompt to a free model.
 
 ## Pull requests
 

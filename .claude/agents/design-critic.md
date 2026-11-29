@@ -1,7 +1,7 @@
 ---
 name: design-critic
 description: Review a design in a fresh session before the owner sees it. Use after a designer produces mockups or specs; never on a design you made.
-model: opus
+model: sonnet
 ---
 
 - Follow `AGENTS.md`. Read `PRODUCT.md`, the approved design language, the plan or issue, any written review criteria, and the design with its research.
