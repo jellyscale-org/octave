@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,7 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.delay
 import java.io.File
 
 /** A developer tool, never in release: plays the files copied into this app's `test-media` folder. */
@@ -57,22 +58,26 @@ private fun Lab(folder: File?) {
 @Composable
 private fun FileList(folder: File?, lastPlayed: File?, onPlay: (File) -> Unit) {
     var files by remember { mutableStateOf(emptyList<File>()) }
-    // Read again on every return, as files are copied in while the app is in the background.
-    LifecycleResumeEffect(folder) {
-        files = folder?.listFiles()?.filter(File::isFile)?.sortedBy(File::getName).orEmpty()
-        onPauseOrDispose {}
+    // Read again and again: neither a copy into the folder nor a relaunch with the lab already on top is sure to
+    // send a lifecycle event.
+    LaunchedEffect(folder) {
+        while (true) {
+            files = folder?.listFiles()?.filter(File::isFile)?.sortedBy(File::getName).orEmpty()
+            delay(1_000)
+        }
     }
     val focusTarget = lastPlayed?.takeIf { it in files } ?: files.firstOrNull()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(focusTarget) {
-        if (focusTarget != null) focus.requestFocus()
+    // Only when the first rows appear, so that a file copied in later does not move the focus.
+    LaunchedEffect(files.isEmpty()) {
+        if (files.isNotEmpty()) focus.requestFocus()
     }
 
     Column(Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(48.dp)) {
         if (files.isEmpty()) BasicText("No files in test-media", style = labText(Color.White))
         for (file in files) {
             val requester = if (file == focusTarget) Modifier.focusRequester(focus) else Modifier
-            FileRow(file.name, requester) { onPlay(file) }
+            key(file) { FileRow(file.name, requester) { onPlay(file) } }
         }
     }
 }

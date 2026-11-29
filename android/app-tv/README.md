@@ -31,7 +31,7 @@ Run from `android/`:
 - `app-tv/scripts/check-release-apk.sh`: checks the release APK just built; `android-tv.yml` runs it
 - `app-tv/scripts/install.sh <serial> <apk>`: the only way to install; a physical device must be a TV and the APK signed, not with a debug key, and not debuggable
 
-Never run Gradle's `installDebug` or `connected*AndroidTest` while any device that is not an emulator is attached: they install on every attached device, past the guard. Every connected Gradle command must start with `ANDROID_SERIAL=emulator-NNNN`, using your own emulator's serial, so it cannot target another device. Never run a connected task without it.
+Never run Gradle's `installDebug`, `installLab` or `connected*AndroidTest` while any device that is not an emulator is attached: they install on every attached device, past the guard. Every connected Gradle command must start with `ANDROID_SERIAL=emulator-NNNN`, using your own emulator's serial, so it cannot target another device. Never run a connected task without it.
 
 The release APK is unsigned. Keep the signing key outside every checkout and sign a copy with the SDK's `apksigner`.
 
@@ -41,7 +41,7 @@ A developer tool for [the picture and sound tests](../../docs/plans/018-android-
 
 To sign it, set `OCTAVE_SIGNING_PROPERTIES` to the absolute path of a Java properties file outside every checkout that holds `storeFile` (absolute, or relative to the file), `storePassword`, `keyAlias` and `keyPassword`. Then, from `android/`:
 
-- `./gradlew :app-tv:assembleLab`: APK in `app-tv/build/outputs/apk/lab/`. Without the variable it is unsigned (`app-tv-lab-unsigned.apk`), which no device installs; `install.sh` refuses it on a physical TV. With the variable set, an incomplete file, or one or a key inside a checkout, stops the lab's packaging. A wrong password or alias fails with Gradle's own message, which names the key file, so do not post that log.
+- `./gradlew --no-configuration-cache :app-tv:assembleLab`: APK in `app-tv/build/outputs/apk/lab/`. Without the variable it is unsigned (`app-tv-lab-unsigned.apk`), which no device installs; `install.sh` refuses it on a physical TV. With the variable set, the lab is not packaged if the flag is missing (Gradle's configuration cache, in the checkout, would hold the passwords), if the file is incomplete, or if it or the key is inside a checkout. A wrong password or alias fails with Gradle's own message, which names the key file, so do not post that log.
 - `app-tv/scripts/install.sh <serial> app-tv/build/outputs/apk/lab/app-tv-lab.apk`
 
 The launcher shows it as "Octave lab", with a LAB banner.

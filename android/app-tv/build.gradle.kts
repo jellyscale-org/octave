@@ -1,4 +1,5 @@
 import java.util.Properties
+import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
@@ -81,7 +82,14 @@ dependencies {
 
 // The format lab (README): a developer tool with its own build type, source set and application id, never in release.
 
-/** Null when no key is named. A bad key fails, naming what is missing, never a value or a path. */
+interface LabBuildServices {
+    @get:Inject val features: BuildFeatures
+}
+
+// Gradle's configuration cache, inside the checkout, would hold the passwords of any signing config it saw.
+val configurationCacheOn = objects.newInstance<LabBuildServices>().features.configurationCache.active.get()
+
+/** Null when no key is named. A key that cannot be used fails, naming why, never a value or a path. */
 fun readLabSigning(): Map<String, String>? {
     fun inCheckout(file: File) =
         generateSequence(file.canonicalFile.parentFile) { it.parentFile }.any { it.resolve(".git").exists() }
@@ -89,6 +97,7 @@ fun readLabSigning(): Map<String, String>? {
     val variable = "OCTAVE_SIGNING_PROPERTIES"
     val path = providers.environmentVariable(variable).orNull
     if (path.isNullOrEmpty()) return null
+    require(!configurationCacheOn) { "pass --no-configuration-cache, so that the passwords are not stored" }
     val file = File(path)
     require(file.isAbsolute && file.isFile && file.canRead()) { "$variable is not the absolute path of a readable file" }
     require(!inCheckout(file)) { "$variable names a file inside a checkout" }
@@ -126,14 +135,17 @@ android {
     }
 }
 
-// A named but bad key stops the lab's packaging only; with none named the APK is unsigned. The tasks that hold
-// the key keep the configuration cache, which lives in the checkout, from storing its passwords.
+// A named key that cannot be used stops the lab's signing tasks only, even when their output is up to date.
+// With no key named the APK is unsigned.
 val labSigningProblem = labSigning.exceptionOrNull()?.message
 tasks.matching { it.name == "packageLab" || it.name == "signLabBundle" }.configureEach {
-    notCompatibleWithConfigurationCache("the signing passwords must not be stored")
     val problem = labSigningProblem
-    doFirst { check(problem == null) { "Bad lab signing key: $problem" } }
+    outputs.upToDateWhen { problem == null }
+    doFirst { check(problem == null) { "The lab cannot be signed: $problem" } }
 }
+
+// It writes the passwords to a file under build/, for test and feature modules; the lab has neither.
+tasks.matching { it.name == "signingConfigWriterLab" }.configureEach { enabled = false }
 
 // The baseline profile plugin derives build types and generate tasks from every build type that is not debuggable
 // when its own finalizeDsl runs. This one runs after it, so the plugin never takes the lab for one to measure.
