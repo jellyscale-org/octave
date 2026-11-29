@@ -97,9 +97,8 @@
       "when": "A reason this version of Octave does not know.",
       "shown": "inline",
       "title": "{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}",
-      "body": "The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, ask-operator adds its sentence, anything else shows OK.",
       "actions": [{"key": "action.ok", "role": "primary", "does": "As the action says."}],
-      "behaviour": ["Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
+      "behaviour": ["The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, ask-operator adds its sentence, anything else shows OK.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
     },
     "no-answer": {
       "when": "The server does not answer: refused, timed out or unreachable.",

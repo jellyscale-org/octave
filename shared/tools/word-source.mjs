@@ -6,7 +6,7 @@ function reasonEntries(reasons) {
   for (const group of ["server", "octave"]) {
     for (const [key, reason] of Object.entries(reasons[group])) {
       entries.push({ key: `reason.${group}.${key}.title`, template: reason.title });
-      entries.push({ key: `reason.${group}.${key}.body`, template: reason.body });
+      if (reason.body) entries.push({ key: `reason.${group}.${key}.body`, template: reason.body });
       for (const action of reason.actions) {
         if (action.sentence) entries.push({ key: `reason.action.${key}.sentence`, template: action.sentence });
       }
