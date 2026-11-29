@@ -1,11 +1,9 @@
 package dev.octave.tv.grid
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +72,7 @@ internal fun PosterCard(title: SampleTitle, showWords: () -> Boolean, modifier: 
             Modifier.focusRing(focused),
             showTitle = showWords,
         )
-        CardCaption(title.title, metaLine(title), focused, showWords)
+        CardCaption(title.title, metaLine(title), showWords)
     }
 }
 
@@ -98,22 +96,11 @@ internal fun LargePosterCard(title: SampleTitle, showWords: () -> Boolean, modif
                 .graphicsLayer { alpha = if (showWords()) 1f else 0f },
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
         ) {
-            val titleColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
-            val titleFill = if (focused) Modifier.background(OctaveColors.captionFillFocus) else Modifier
-            OctaveText(
-                title.title,
-                OctaveType.cardTitle,
-                titleFill
-                    .padding(horizontal = Tokens.sysSpaceXs.tvDp)
-                    .clearAndSetSemantics { testTag = "card-title" },
-                color = titleColor,
-            )
+            OctaveText(title.title, OctaveType.cardTitle, Modifier.clearAndSetSemantics { testTag = "card-title" })
             OctaveText(
                 metaLine(title),
                 OctaveType.meta,
-                Modifier
-                    .padding(horizontal = Tokens.sysSpaceXs.tvDp)
-                    .clearAndSetSemantics { testTag = "card-facts" },
+                Modifier.clearAndSetSemantics { testTag = "card-facts" },
                 color = OctaveColors.textSecondary,
             )
         }

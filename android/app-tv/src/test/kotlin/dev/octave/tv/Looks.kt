@@ -30,11 +30,7 @@ private const val RING_MIDDLE = 6
 private const val WORD_PIXELS = 100
 
 // The ink the palette draws words in. A test asks that words are shown or hidden, never which ink they take.
-private val inkColors = listOf(
-    OctaveColors.textPrimary,
-    OctaveColors.textSecondary,
-    OctaveColors.captionTextFocus,
-).distinctBy { it.toArgb() }
+private val inkColors = listOf(OctaveColors.textPrimary, OctaveColors.textSecondary)
 
 // A control by its name: a tab by its words, a card by the start of what a screen reader says.
 internal fun control(name: String): SemanticsMatcher =
