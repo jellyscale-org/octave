@@ -97,7 +97,8 @@ The Product Owner also stays on Opus 5.5 high, as `AGENTS.md` says.
 **1. Android dependencies (done, #416).** The work on `chore/tv-dependencies`, with its dependency record; reconcile the open Dependabot pull request #406.
 Check: `./gradlew check assembleDebug assembleRelease` in `android/`, and CI.
 
-**2. Design files become code.** The CSS and Kotlin token generator is on `main`; that is the only slice done. Still to do: the fonts (Noto, OFL, check at adoption), the words and `strings.xml` into `android/design/`, `server-name-vectors.json` and wording cases (time left, episode labels). The generator refuses a colour pair below its contrast threshold. Reason keys are marked working names until 9. The wordmark goes on the owner's approval list; nothing published shows it before then. No Swift output until the Apple app's first code.
+**2. Design files become code.** Tokens, words, fonts, icons and the wordmark are generated into both clients; breakpoints and contrast and reduced-motion variants remain. The generator refuses a colour pair below its contrast threshold. Reason keys are marked working names until 9. Nothing published shows the wordmark before the owner approves it. No Swift output until the Apple app's first code.
+Font check, 2026-11-28: the upstream `notofonts/latin-greek-cyrillic` was active (pushed 2026-11-12) and publishes its fonts under OFL-1.1; the distribution repository `google/fonts` was active (pushed 2026-11-26). Pinned at `google/fonts` commit `5026800714d07231937d92eb4cceabf06e05d74e`, with each source's SHA-256 in `shared/fonts/sources.json`. Only the design's four faces ship: Noto Serif Display 700, Noto Serif 400, Noto Sans 400 and 700. `shared/tools/subset-fonts.py` (fonttools 4.62.0, brotli 1.2.0) downloads into a fresh empty temporary directory, verifies the hashes and emits three `unicode-range` woff2 subsets per face (157,128 bytes total) and one combined TTF per face for Android (377,980 bytes total). The OFL text sits beside each family's files and in both clients; no font host is used at run time. First load is 70.5 kB gzip of scripts and styles, with CLS 0.000 in the lab.
 Check: `node shared/tools/generate.mjs --check` in CI fails on a hand edit; both outputs compile.
 
 **3. Design approved (done).** The language, first-release screens, title menu and sign-in words are approved and on `main` (#433, #442, #446). Admin screens are outside this milestone; their design is not yet made or approved (#435).
@@ -202,7 +203,7 @@ Player library, checked 2026-11-28 (versions and licences from Google Maven and 
 
 Media3 also brings Guava (Apache-2.0, `google/guava` pushed 2026-11-28) and `exifinterface` (Apache-2.0). Its manifest adds `ACCESS_NETWORK_STATE` and `WAKE_LOCK` to an app.
 
-**Check at adoption** (not checked today): kotlinx serialization and coroutines, the Kotlin contract generator, a picture loader, a QR library (TV), the Noto fonts, any new CI action, styled or image subtitle renderers.
+**Check at adoption** (not checked today): kotlinx serialization and coroutines, the Kotlin contract generator, a picture loader, a QR library (TV), any new CI action, styled or image subtitle renderers. The Noto fonts were checked at adoption in milestone 2.
 
 Toolkit: React with React Aria Components and Vite, by Product Owner ruling on #401, resting on the architecture proposal (`stack.md` §5, unmerged). No board comment records the owner approving it: #389's numbered answers do not name it.
 

@@ -3,7 +3,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkColorPairs } from "./contrast.mjs";
+import { renderBrand } from "./emit-brand.mjs";
 import { renderCss } from "./emit-css.mjs";
+import { renderFonts } from "./emit-fonts.mjs";
 import { renderKotlin } from "./emit-kotlin.mjs";
 import { renderAndroidStrings } from "./emit-words-android.mjs";
 import { renderWebWords } from "./emit-words-web.mjs";
@@ -24,9 +26,11 @@ export function buildOutputs() {
   const words = wordEntries();
   return [
     { path: "web/src/tokens.css", content: renderCss() },
+    { path: "web/src/fonts.css", content: renderFonts() },
     ...renderKotlin(),
     { path: "web/src/words.ts", content: renderWebWords(words) },
     { path: "android/design/src/main/res/values/strings.xml", content: renderAndroidStrings(words) },
+    ...renderBrand(),
   ];
 }
 

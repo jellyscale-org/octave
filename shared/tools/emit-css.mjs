@@ -25,6 +25,18 @@ function fontName(name) {
   return `"${name}"`;
 }
 
+// The metric-matched local face is used while a bundled face swaps in, on the web only.
+const fallbackFaces = {
+  "Noto Sans": "Noto Sans Fallback",
+  "Noto Serif": "Noto Serif Fallback",
+  "Noto Serif Display": "Noto Serif Display Fallback",
+};
+
+function fontStack(names) {
+  const [first, ...rest] = names;
+  return fallbackFaces[first] ? [first, fallbackFaces[first], ...rest] : names;
+}
+
 function cssColor(value) {
   if ((value.alpha ?? 1) >= 1) return value.hex.toLowerCase();
   const [red, green, blue] = channels(value.hex);
@@ -43,7 +55,7 @@ function emitValue(name, value, lines) {
   }
   if (Array.isArray(value)) {
     const isBezier = value.every((item) => typeof item === "number");
-    lines.push([name, isBezier ? `cubic-bezier(${value.join(", ")})` : value.map(fontName).join(", ")]);
+    lines.push([name, isBezier ? `cubic-bezier(${value.join(", ")})` : fontStack(value).map(fontName).join(", ")]);
     return;
   }
   if (value && typeof value === "object") {
