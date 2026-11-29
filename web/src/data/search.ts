@@ -1,0 +1,99 @@
+import type { DisplayTitle } from "./display.ts";
+import { placeKey } from "./display.ts";
+import { sampleLibrary } from "./home.ts";
+import { sortName } from "./browse.ts";
+import type { ViewerValue } from "./viewer.tsx";
+
+export type SearchKind = "all" | "films" | "shows";
+
+export interface SearchState {
+  query: string;
+  kind: SearchKind;
+  notWatched: boolean;
+}
+
+interface SearchEntry {
+  title: DisplayTitle;
+  name: string;
+  sortName: string;
+}
+
+const collator = new Intl.Collator();
+let cachedEntries: readonly SearchEntry[] | undefined;
+
+function normalize(value: string): string {
+  return value.toLocaleLowerCase();
+}
+
+function entries(): readonly SearchEntry[] {
+  if (cachedEntries) return cachedEntries;
+  const unique = new Map<string, DisplayTitle>();
+  for (const title of sampleLibrary()) {
+    if (!unique.has(title.id)) unique.set(title.id, title);
+  }
+  cachedEntries = [...unique.values()].map((title) => {
+    const name = normalize(title.name);
+    const sorted = normalize(sortName(title));
+    return { title, name, sortName: sorted };
+  });
+  return cachedEntries;
+}
+
+export function searchableTitles(): readonly DisplayTitle[] {
+  return entries().map((entry) => entry.title);
+}
+
+export function searchTitles(query: string): DisplayTitle[] {
+  const needle = normalize(query.trim());
+  if (!needle) return [];
+  const matches = entries().flatMap((entry) => {
+    const titleStarts = entry.name.startsWith(needle);
+    const wordStarts = entry.sortName.startsWith(needle) || entry.name.includes(` ${needle}`);
+    if (!titleStarts && !wordStarts) return [];
+    return [{ entry, titleStarts }];
+  });
+  matches.sort((first, second) => {
+    if (first.titleStarts !== second.titleStarts) return first.titleStarts ? -1 : 1;
+    const byTitle = collator.compare(first.entry.sortName, second.entry.sortName);
+    return byTitle || collator.compare(first.entry.name, second.entry.name);
+  });
+  return matches.map(({ entry }) => entry.title);
+}
+
+export function canFilterUnwatched(): boolean {
+  return entries().some((entry) => entry.title.watched !== undefined);
+}
+
+export function filterSearchTitles(
+  titles: readonly DisplayTitle[],
+  state: Pick<SearchState, "kind" | "notWatched">,
+  viewer: ViewerValue,
+): DisplayTitle[] {
+  const filterWatched = state.notWatched && canFilterUnwatched();
+  return titles.filter((title) => {
+    if (state.kind === "films" && title.kind !== "film") return false;
+    if (state.kind === "shows" && title.kind !== "show") return false;
+    if (!filterWatched) return true;
+    return !viewer.isWatched(placeKey(title), title.watched);
+  });
+}
+
+export function readSearchState(search: string): SearchState {
+  const params = new URLSearchParams(search);
+  const requestedKind = params.get("kind");
+  const kind: SearchKind = requestedKind === "films" || requestedKind === "shows" ? requestedKind : "all";
+  return {
+    query: params.get("q") ?? "",
+    kind,
+    notWatched: params.get("filter") === "not-watched",
+  };
+}
+
+export function searchAddress(state: SearchState): string {
+  const params = new URLSearchParams();
+  if (state.query) params.set("q", state.query);
+  if (state.kind !== "all") params.set("kind", state.kind);
+  if (state.notWatched) params.set("filter", "not-watched");
+  const written = params.toString();
+  return written ? `?${written}` : "";
+}

@@ -195,6 +195,10 @@
   <string name="search_all_results">{count, plural, one {The one result} other {All # results}}</string>
   <string name="search_field_label">Search films and shows</string>
   <string name="search_recent_hint">Right from the letters reaches these.</string>
+  <string name="search_web_prompt">Type a title to find it in your collection.</string>
+  <string name="search_films_and_shows">Films and shows</string>
+  <string name="kind_film">Film</string>
+  <string name="kind_show">Show</string>
   <string name="sign_in_where_is_server">Where is your server?</string>
   <string name="sign_in_address_label">Server address</string>
   <string name="sign_in_address_hint">The address you were given, such as media.example.com</string>
@@ -292,6 +296,8 @@
   <string name="empty_films_body">Films appear here as soon as they’re added to the collection.</string>
   <string name="empty_shows_title">No shows here yet</string>
   <string name="empty_shows_body">Shows appear here as soon as they’re added to the collection.</string>
+  <string name="empty_library_title">No films or shows here yet</string>
+  <string name="empty_library_body">Films and shows appear here as soon as they’re added to the collection.</string>
   <string name="empty_season_title">No episodes in this season yet</string>
   <string name="empty_season_body">Episodes appear here as soon as they’re added to the collection.</string>
   <string name="empty_filtered">{kind, select, show {No shows match these filters} other {No films match these filters}}</string>

@@ -150,7 +150,7 @@ test("a poster opens its title's page", async ({ page }) => {
 
 test("the search box takes a query to the search page", async ({ page }) => {
   await page.goto(appAddress);
-  const box = page.getByRole("searchbox", { name: "Search films and shows" });
+  const box = page.getByRole("combobox", { name: "Search films and shows" });
   await box.fill("low tide");
   await box.press("Enter");
   await expect(page).toHaveURL(/#\/search\?q=low(%20|\+)tide$/);

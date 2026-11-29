@@ -1,0 +1,58 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { appAddress } from "./servers.ts";
+import { watchPolicy } from "./violations.ts";
+
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const sizes = [
+  { width: 1440, height: 900 },
+  { width: 720, height: 450 },
+  { width: 390, height: 740 },
+  { width: 320, height: 640 },
+];
+
+async function expectPopupInside(page: Page) {
+  const box = await page.locator(".search-popup").boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) throw new Error("no popup or window to measure");
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(size.height + 1);
+}
+
+for (const size of sizes) {
+  test(`suggestions fit a ${size.width} by ${size.height} window and resizing keeps focus`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(appAddress);
+    const field = page.getByRole("combobox", { name: "Search films and shows" });
+    await field.fill("a");
+    await field.press("ArrowDown");
+    await expectPopupInside(page);
+    for (let step = 0; step < 6; step += 1) await field.press("ArrowDown");
+    await expect(page.getByRole("option").last()).toBeInViewport({ ratio: 1 });
+    for (let step = 0; step < 6; step += 1) await field.press("ArrowUp");
+
+    for (const width of [320, 720, 1440]) {
+      await page.setViewportSize({ width, height: size.height });
+      await expect(field).toBeFocused();
+      await expect(field).toHaveAttribute("aria-activedescendant", "search-option-0");
+      await expectPopupInside(page);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`Search and its suggestions have no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const violations = await watchPolicy(page);
+    await page.goto(`${appAddress}#/search?q=winter`, { waitUntil: "networkidle" });
+    await page.getByRole("combobox", { name: "Search films and shows" }).focus();
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+    expect(serious).toEqual([]);
+    expect(await violations()).toEqual([]);
+  });
+}

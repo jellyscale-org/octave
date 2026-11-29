@@ -9,6 +9,8 @@ export interface ViewerValue {
   remove: (key: string) => void;
   clear: (key: string) => void;
   notify: (message: string) => void;
+  recentSearches: readonly string[];
+  rememberSearch: (query: string) => void;
   // The Settings toggle is not built yet; letter keys are on until it is.
   singleKeys: boolean;
 }
@@ -20,6 +22,7 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
   const [watched, setWatched] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [cleared, setCleared] = useState<Record<string, boolean>>({});
+  const [recentSearches, setRecentSearches] = useState<readonly string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,8 +48,12 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       setToast(words["toast.clearedPlace"]());
     },
     notify: setToast,
+    recentSearches,
+    rememberSearch: (query) => {
+      setRecentSearches((current) => [query, ...current.filter((item) => item !== query)].slice(0, 5));
+    },
     singleKeys: true,
-  }), [watched, removed, cleared]);
+  }), [watched, removed, cleared, recentSearches]);
 
   return (
     <ViewerContext.Provider value={value}>

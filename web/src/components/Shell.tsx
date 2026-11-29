@@ -1,8 +1,9 @@
-import type { FormEvent, ReactNode, RefObject } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import type { ReactNode, RefObject } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 import { lastSort, stateSearch, type BrowseKind } from "../data/browse.ts";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
+import { SearchBox } from "./SearchBox.tsx";
 
 interface ShellProps {
   children: ReactNode;
@@ -14,17 +15,10 @@ function browseAddress(kind: BrowseKind) {
 }
 
 export function Shell({ children, mainRef }: ShellProps) {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
   if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
   if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-    navigate({ pathname: "/search", search: query ? `?q=${encodeURIComponent(query)}` : "" });
-  }
 
   return (
     <>
@@ -64,13 +58,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           </NavLink>
         </nav>
         <div className="header__end">
-          <form className="header__search" role="search" onSubmit={search}>
-            <label className="visually-hidden" htmlFor="search-field">{words["search.fieldLabel"]()}</label>
-            <input id="search-field" type="search" name="q" placeholder={words["search.fieldLabel"]()} />
-            <button className="icon-button" type="submit" aria-label={words["nav.search"]()} title={words["nav.search"]()}>
-              <Icon name="search" />
-            </button>
-          </form>
+          <SearchBox />
           <Link className="icon-button header__account" to="/settings" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
             <Icon name="account" />
           </Link>

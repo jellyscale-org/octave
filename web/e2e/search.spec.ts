@@ -1,0 +1,167 @@
+import { expect, test } from "@playwright/test";
+import { appAddress, releaseAddress } from "./servers.ts";
+import { watchPolicy } from "./violations.ts";
+
+const fieldName = "Search films and shows";
+
+test("a suggestion is chosen only after Down and Enter opens its title", async ({ page }) => {
+  await page.goto(appAddress);
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("glass");
+  const suggestions = page.getByRole("listbox", { name: "Suggestions" });
+  await expect(suggestions.getByRole("option").first()).toHaveAccessibleName("Glasshouse Film 2022");
+  expect(await field.getAttribute("aria-activedescendant")).toBeNull();
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
+  await expect(page).toHaveURL(/#\/search\?q=glass$/);
+  await page.goBack();
+
+  await field.fill("glass");
+  await field.press("ArrowDown");
+  await expect(field).toHaveAttribute("aria-activedescendant", "search-option-0");
+  await expect(field).toBeFocused();
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Glasshouse" })).toBeVisible();
+});
+
+test("results rank title starts first and keep kind and watched filters in the address", async ({ page }) => {
+  await page.goto(appAddress);
+  await page.getByRole("combobox", { name: fieldName }).fill("winter");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const grid = page.getByRole("grid", { name: "Search" });
+  await expect(grid.getByRole("link")).toHaveCount(3);
+  await expect(grid.getByRole("link").nth(0)).toHaveAccessibleName(/^Winter Crossing/);
+  await expect(grid.getByRole("link").nth(1)).toHaveAccessibleName(/^Winter Light/);
+  await expect(grid.getByRole("link").nth(2)).toHaveAccessibleName(/^A Field in Winter/);
+
+  await page.getByRole("button", { name: "Films", exact: true }).click();
+  await expect(grid.getByRole("link")).toHaveCount(2);
+  await expect(page).toHaveURL(/kind=films/);
+  await page.getByRole("button", { name: "Not watched yet" }).click();
+  await expect(grid.getByRole("link")).toHaveCount(1);
+  await expect(grid.getByRole("link")).toHaveAccessibleName(/^Winter Crossing/);
+  await expect(page).toHaveURL(/filter=not-watched/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+});
+
+test("Escape closes suggestions before it empties the box, and leaving closes them", async ({ page }) => {
+  await page.goto(appAddress);
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("glass");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await field.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(field).toHaveValue("glass");
+  await field.press("Escape");
+  await expect(field).toHaveValue("");
+  await field.fill("glass");
+  await page.getByRole("link", { name: "Home", exact: true }).focus();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("recent searches reopen from the empty field", async ({ page }) => {
+  await page.goto(appAddress);
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("glass");
+  await field.press("Enter");
+  await expect(page.getByRole("grid", { name: "Search" })).toBeVisible();
+  await field.fill("");
+  const recent = page.getByRole("listbox", { name: "Recent searches" });
+  await expect(recent.getByRole("option", { name: "glass" })).toBeVisible();
+  await recent.getByRole("option", { name: "glass" }).click();
+  await expect(page).toHaveURL(/#\/search\?q=glass$/);
+  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
+});
+
+test("IME composition never submits early", async ({ page }) => {
+  await page.goto(appAddress);
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.focus();
+  await field.fill("glass");
+  await field.dispatchEvent("compositionstart");
+  const compositionEnter = await field.evaluate((element) => {
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(compositionEnter).toBe(true);
+  await expect(page).toHaveURL(appAddress);
+  await field.dispatchEvent("compositionend");
+  const nativeCompositionEnter = await field.evaluate((element) => {
+    const event = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(nativeCompositionEnter).toBe(true);
+  await expect(page).toHaveURL(appAddress);
+  await field.press("Enter");
+  await expect(page).toHaveURL(/#\/search\?q=glass$/);
+});
+
+test("no results and empty libraries explain what happens next", async ({ page }) => {
+  const violations = await watchPolicy(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${appAddress}#/search`);
+  await expect(page.getByText("Type a title to find it in your collection.")).toBeVisible();
+
+  const query = `<img src=x onerror="window.failed=true">`;
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill(query);
+  await expect(page.getByText(`No titles match “${query}”.`)).toBeVisible();
+  await expect(page.getByText("Check the spelling, or try fewer letters.")).toBeVisible();
+  await expect(page.locator("img[src='x']")).toHaveCount(0);
+  expect(await page.evaluate(() => "failed" in window)).toBe(false);
+  expect(errors).toEqual([]);
+  expect(await violations()).toEqual([]);
+
+  await page.goto(`${releaseAddress}#/search?q=winter`);
+  await expect(page.getByText("No films or shows here yet")).toBeVisible();
+  await expect(page.getByText("Films and shows appear here as soon as they’re added to the collection.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);
+});
+
+test("Back and reload restore a result, its query and its filters", async ({ page }) => {
+  await page.goto(`${appAddress}#/search?q=winter&kind=films&filter=not-watched`);
+  const card = page.getByRole("link", { name: /^Winter Crossing/ });
+  await card.focus();
+  await card.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Winter Crossing" })).toBeVisible();
+  await page.goBack();
+  await expect(card).toBeFocused();
+  await page.reload();
+  await expect(card).toBeFocused();
+  await expect(page.getByRole("combobox", { name: fieldName })).toHaveValue("winter");
+  await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a result reuses the title menu and keeps focus when it closes", async ({ page }) => {
+  await page.goto(`${appAddress}#/search?q=winter`);
+  const card = page.getByRole("link", { name: /^Winter Crossing/ });
+  await card.click({ button: "right" });
+  await expect(page.getByRole("menu", { name: /Winter Crossing/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeFocused();
+});
+
+test("the crowded collection finds the last title and mounts only the visible grid", async ({ page }) => {
+  await page.goto(`${appAddress}?crowd=12400#/search`);
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("Crowded Film 12399");
+  const grid = page.getByRole("grid", { name: "Search" });
+  await expect(grid.getByRole("link")).toHaveCount(1);
+  await expect(grid.getByRole("link")).toHaveAccessibleName("X Crowded Film 12399, 1959");
+  await field.fill("Crowded Film 123");
+  await expect(grid.getByRole("link").first()).toBeVisible();
+  expect(await grid.getByRole("link").count()).toBeLessThan(200);
+});
+
+test("the skip link stays first on Search", async ({ page }) => {
+  await page.goto(`${appAddress}#/search`);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+});
