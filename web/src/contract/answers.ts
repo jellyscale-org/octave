@@ -1,4 +1,4 @@
-import { actions, type Action, type Identity, type IdentityVersion, type Refusal } from "./models.ts";
+import { actions, service, type Action, type Identity, type IdentityVersion, type Refusal } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -17,29 +17,44 @@ function text(value: unknown, name: string): string {
   return value;
 }
 
+// The contract matches body field names in any capitals. Two matches are ambiguous, so neither is trusted.
+function field(entry: Record<string, unknown>, name: string): unknown {
+  const matches = Object.entries(entry).filter(([key]) => key.toLowerCase() === name.toLowerCase());
+  if (matches.length > 1) throw new Error(`${name} appears more than once in different capitals`);
+  return matches[0]?.[1];
+}
+
+// Anything that does not name jellyscale is a foreign answer, to be judged by its HTTP status.
+function jellyscaleAnswer(body: unknown, name: string): Record<string, unknown> {
+  const answer = object(body, name);
+  if (field(answer, "service") !== service) throw new Error(`${name} is not from ${service}`);
+  return answer;
+}
+
 function version(value: unknown): IdentityVersion {
   const entry = object(value, "a version");
   return {
-    version: text(entry.version, "version.version"),
-    operations: array(entry.operations, "version.operations").map((item) => text(item, "an operation")),
+    version: text(field(entry, "version"), "version.version"),
+    operations: array(field(entry, "operations"), "version.operations").map((item) => text(item, "an operation")),
   };
 }
 
 export function decodeIdentity(body: unknown): Identity {
-  const answer = object(body, "the identity answer");
+  const answer = jellyscaleAnswer(body, "the identity answer");
   return {
-    service: text(answer.service, "service"),
-    release: text(answer.release, "release"),
-    versions: array(answer.versions, "versions").map(version),
+    service,
+    release: text(field(answer, "release"), "release"),
+    versions: array(field(answer, "versions"), "versions").map(version),
   };
 }
 
 export function decodeRefusal(body: unknown): Refusal {
-  const answer = object(body, "the refusal");
+  const answer = jellyscaleAnswer(body, "the refusal");
+  const action = field(answer, "action");
   return {
-    service: text(answer.service, "service"),
-    reason: text(answer.reason, "reason"),
-    action: text(answer.action, "action"),
+    service,
+    reason: text(field(answer, "reason"), "reason"),
+    action: typeof action === "string" ? action : "retry",
   };
 }
 

@@ -6,4 +6,6 @@
 
 To pin a new commit, change `source.json` or pass the commit to `node shared/tools/update-contract.mjs <commit>`. The script fetches the fragments, joins them as jellyscale does and rewrites `contract.json`. `node shared/tools/generate.mjs` then regenerates the checked-in models; CI fails when one is stale.
 
+The generator supports objects with properties, arrays and strings. It stops on any other schema construct, so a new pin that needs one needs generator support first.
+
 The sets of reasons, actions, operations and fields are open. Generated models keep their wire names as strings; clients must treat a value they do not know as the contract says, never as an error.

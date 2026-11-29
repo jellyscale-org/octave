@@ -23,4 +23,6 @@ For apps that read jellyscale's contract, pinned in `../contract/contract.json`.
 
 1. An answer may carry fields this release does not know; read the ones it does and ignore the rest.
 2. A refusal may carry a reason this release does not know; handle it by the action it carries.
-3. An action this release does not know means `retry`.
+3. An action this release does not know means `retry`, and so does a missing action or one that is not a string.
+4. Body field names match in any capitals, nested ones too. An answer that carries a field the client reads twice, in different capitals, is not trusted. Unknown fields are ignored however they are written.
+5. An answer is jellyscale's only when its body is an object whose `service` is exactly `jellyscale`. Decoders reject any other.

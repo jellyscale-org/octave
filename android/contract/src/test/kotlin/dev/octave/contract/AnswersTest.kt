@@ -6,6 +6,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -38,24 +39,37 @@ class AnswersTest {
     }
 
     @Test
-    fun unknownFieldsAreIgnored() {
-        val vector = cases.getValue("identityWithUnknownFields").jsonObject
-        val identity = decodeIdentity(vector.getValue("body").toString())
-        assertEquals(vector.getValue("release").jsonPrimitive.content, identity.release)
-        val version = identity.versions.first()
-        assertEquals(vector.getValue("version").jsonPrimitive.content, version.version)
-        assertEquals(vector.getValue("operations").jsonArray.map { it.jsonPrimitive.content }, version.operations)
+    fun unknownFieldsAndOtherCapitalsDoNotBreakAnIdentityAnswer() {
+        for ((name, item) in vectors("identities")) {
+            val identity = decodeIdentity(item.getValue("body").toString())
+            assertEquals(name, item.getValue("release").jsonPrimitive.content, identity.release)
+            val version = identity.versions.first()
+            assertEquals(name, item.getValue("version").jsonPrimitive.content, version.version)
+            assertEquals(name, item.getValue("operations").jsonArray.map { it.jsonPrimitive.content }, version.operations)
+        }
     }
 
     @Test
-    fun anUnknownReasonKeepsItsActionAndAnUnknownActionBecomesRetry() {
-        for (vector in cases.getValue("refusals").jsonArray) {
-            val item = vector.jsonObject
+    fun aRefusalKeepsItsReasonAndGivesAnActionThisReleaseCanFollow() {
+        for ((name, item) in vectors("refusals")) {
             val refusal = decodeRefusal(item.getValue("body").toString())
-            assertEquals(item.getValue("reason").jsonPrimitive.content, refusal.reason)
-            assertEquals(item.getValue("action").jsonPrimitive.content, refusal.nextAction().wire)
+            assertEquals(name, item.getValue("reason").jsonPrimitive.content, refusal.reason)
+            assertEquals(name, item.getValue("action").jsonPrimitive.content, refusal.nextAction().wire)
         }
     }
+
+    @Test
+    fun foreignAndAmbiguousAnswersAreRejected() {
+        for ((name, item) in vectors("rejectedIdentities")) {
+            assertThrows(name, IllegalArgumentException::class.java) { decodeIdentity(item.getValue("body").toString()) }
+        }
+        for ((name, item) in vectors("rejectedRefusals")) {
+            assertThrows(name, IllegalArgumentException::class.java) { decodeRefusal(item.getValue("body").toString()) }
+        }
+    }
+
+    private fun vectors(group: String): List<Pair<String, JsonObject>> =
+        cases.getValue(group).jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject }
 
     private fun collectExamples(item: JsonObject, into: MutableList<JsonObject>) {
         for (operation in item.values) {
