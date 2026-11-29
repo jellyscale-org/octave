@@ -36,7 +36,7 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **T3.** Every state shows exactly one focus, and nothing behind a scrim shows focus. A state with no focus fails unless nothing on it can be pressed, and the spec says why.
 - **T4.** Text and controls stay inside the safe area: 96 px at the sides, 54 at top and bottom. Only pictures, such as the cards a row cuts at the screen's edge, a focused row's fill, and the captions T6 lets the edge cut may reach past it ([foundations.md](foundations.md) §4).
 - **T5.** Every journey works with the D-pad, Select and Back, and the spec says what Back does in every state.
-- **T6.** Nothing scales or slides when focus moves; lists, rows and grids scroll only to keep focus in view. A row that peeks in shows no caption. The screen's edge cuts text in one place only: a card the right edge cuts in a row (the left edge, right to left) shows its caption, cut by the edge. A card the other edge cuts shows no caption.
+- **T6.** Nothing scales or slides when focus moves; lists, rows and grids scroll only to keep focus in view. A row that peeks in shows no caption. The screen's edge cuts text in one place only: below large text, a card the right edge cuts in the focused row (the left edge, right to left) shows its caption, cut by the edge. A card the other edge cuts shows no caption.
 
 ### C. Contrast and colour
 - **C1.** All text reaches 4.5:1 against what is behind it, large text included. The one exception: the words of an inactive control (an index letter with no titles, a disabled button) reach 3:1, so the dimming itself says "not now".
@@ -49,7 +49,7 @@ The reviewer reports and never edits the work. The designer never reviews their 
 - **A1.** Every control has a name. Only the icons [foundations.md](foundations.md) §7 lists may be alone, each named, with a tooltip on the web.
 - **A2.** Touch targets are at least 48 dp on Android and 44 pt on Apple; web targets at least 24 by 24 px (WCAG 2.5.8).
 - **A3.** Every web journey works with the keyboard alone, and anything dragged can also be done without dragging (WCAG 2.5.7).
-- **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv): no word or function lost (no word cut, clamped, hidden, overlapping, covered or missing), focus always on something wholly inside the safe area, and only the pictures and previews it names giving way. A new or changed TV screen is drawn at 115%, 130% and 200%.
+- **A4.** The spec says how the screen wraps at 200% text and 200% web zoom, and what the TV does at [large text](foundations.md#larger-text-on-the-tv): no word or function lost (no word cut, clamped, hidden, overlapping, covered or missing, apart from the caption T6 lets the edge cut, below large text), focus always on something wholly inside the safe area, and only the pictures and previews it names giving way. A new or changed TV screen is drawn at 115%, 130% and 200%.
 - **A5.** The spec says what changes with reduced motion, and subtitles follow the device's caption settings, unless a viewer chose their own on the TV.
 - **A6.** Nothing flashes more than three times a second. Nothing that moves or makes sound starts by itself unless the viewer turned it on, and then a press stops it.
 - **A7.** No poster or card carries a button. Every title action in the [title menu](title-menu.md) is also on the title's page. The press that opens or closes a menu does nothing else.
