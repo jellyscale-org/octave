@@ -53,7 +53,7 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options | Nothing: the design language (#433), the [title menu](../design/title-menu.md) (#442) and the identity-provider sign-in design (#446) are on `main`. Not started | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | Nothing: the design language (#433), the [title menu](../design/title-menu.md) (#442) and the identity-provider sign-in design (#446) are on `main`. Not started | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
 | C2 | Look and feel on sample data | C1; Swift tokens and words (after milestone 2 of [plan 002](002-web-and-shared.md)) | UI tests and screenshots; focus runs | Sonnet 5.5 |
 | C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); C1 for the [sign-in screen](../design/screens/01-sign-in.md); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
 | C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Sonnet 5.5; Opus 5.5 for the network path |
