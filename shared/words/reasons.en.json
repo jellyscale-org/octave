@@ -88,7 +88,7 @@
       "shown": "inline",
       "title": "{serverNamed, select, yes {This account can’t sign in to {serverName} right now.} other {This account can’t sign in right now.}}",
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",
-      "actions": [{"key": "action.ok", "role": "primary", "does": "Closes the message."}],
+      "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page, which asks who the person is."}],
       "behaviour": []
     }
   },
