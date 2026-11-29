@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import dev.octave.tv.keepOnScreen
 import dev.octave.tv.sample.SampleHomeData
 import dev.octave.tv.sample.SampleRow
 
@@ -33,13 +34,19 @@ internal class HomeState(
     var topRow by mutableIntStateOf(topRow)
     val list = LazyListState(topRow)
 
+    // Counts moves between rows: the list scrolls after each, wherever the last drawn frame left it.
+    var rowMoves by mutableIntStateOf(0)
+        private set
+
     var focused by mutableStateOf(rows[topRow].row.cards[rows[topRow].place])
 
     // A row above is wholly out of view, so the list jumps to it as focus moves: scrolling there over several
     // frames would leave nothing on screen with focus. The row below already peeks, and is scrolled to smoothly.
     fun showRow(index: Int) {
-        if (index < topRow) list.requestScrollToItem(index)
+        if (index == topRow) return
+        list.keepOnScreen(row = index, item = index, rowAtTop = list.firstVisibleItemIndex)
         topRow = index
+        rowMoves++
     }
 
     // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate.

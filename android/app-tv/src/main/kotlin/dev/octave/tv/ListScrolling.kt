@@ -10,6 +10,15 @@ internal object NoChasing : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
 }
 
+// For the moment focus reaches another row, before anything is drawn. A smooth scroll keeps that row on screen
+// only from the row just above it, so from anywhere else the list jumps to the row's item at once. `rowAtTop`
+// is where the list is heading, drawn or not: quick presses can leave a jump waiting that would hide focus.
+// The caller then scrolls again, even if this is the row last drawn.
+internal fun LazyListState.keepOnScreen(row: Int, item: Int, rowAtTop: Int) {
+    if (row == rowAtTop + 1) return
+    requestScrollToItem(item)
+}
+
 // Whether the item lies wholly inside the safe area, where its words are never cut.
 internal fun LazyListState.showsWhole(index: Int): Boolean {
     val info = layoutInfo
