@@ -1,0 +1,63 @@
+import type { FormEvent, ReactNode, RefObject } from "react";
+import { Link, NavLink, useNavigate } from "react-router";
+import { words } from "../words.ts";
+import { Icon } from "./Icons.tsx";
+
+interface ShellProps {
+  children: ReactNode;
+  mainRef: RefObject<HTMLElement | null>;
+}
+
+export function Shell({ children, mainRef }: ShellProps) {
+  const navigate = useNavigate();
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+    navigate({ pathname: "/search", search: query ? `?q=${encodeURIComponent(query)}` : "" });
+  }
+
+  return (
+    <>
+      <a
+        className="skip-link"
+        href="#content"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+      >
+        {words["nav.skipToContent"]()}
+      </a>
+      <header className="header">
+        <Link className="header__brand" to="/" aria-label="Octave" />
+        <nav className="header__nav" aria-label={words["nav.main"]()}>
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>
+            {words["nav.home"]()}
+          </NavLink>
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/films">
+            {words["nav.films"]()}
+          </NavLink>
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/shows">
+            {words["nav.shows"]()}
+          </NavLink>
+        </nav>
+        <div className="header__end">
+          <form className="header__search" role="search" onSubmit={search}>
+            <label className="visually-hidden" htmlFor="search-field">{words["search.fieldLabel"]()}</label>
+            <input id="search-field" type="search" name="q" />
+            <button className="icon-button" type="submit" aria-label={words["nav.search"]()} title={words["nav.search"]()}>
+              <Icon name="search" />
+            </button>
+          </form>
+          <Link className="icon-button header__account" to="/settings" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
+            <Icon name="account" />
+          </Link>
+        </div>
+      </header>
+      <main className="main" id="content" tabIndex={-1} ref={mainRef}>
+        {children}
+      </main>
+    </>
+  );
+}

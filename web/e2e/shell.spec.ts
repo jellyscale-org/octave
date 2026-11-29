@@ -16,7 +16,7 @@ for (const address of [appAddress, prefixedAddress]) {
 
     await page.goto(address, { waitUntil: "networkidle" });
 
-    await expect(page.getByRole("heading", { name: "Octave" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
     expect(await violations()).toEqual([]);
     expect(failures).toEqual([]);
   });
@@ -26,7 +26,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`the app has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto(appAddress);
-    await expect(page.getByRole("heading", { name: "Octave" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 
     // axe injects its script through the browser's test protocol, so the page's policy stays on.
     const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();

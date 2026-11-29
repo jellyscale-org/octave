@@ -4,6 +4,7 @@ import { App } from "./app.tsx";
 import "./tokens.css";
 import "./fonts.css";
 import "./app.css";
+import "./home.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html has no #root element");

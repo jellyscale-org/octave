@@ -1,6 +1,6 @@
 # Octave Web
 
-A single-page app: React, React Aria Components, Vite and TypeScript. So far it is an empty shell with its security and speed checks.
+A single-page app: React, React Aria Components, Vite and TypeScript. It has Home on invented sample data, with the app shell, hash routes and the security and speed checks.
 
 ## Commands
 
@@ -20,9 +20,11 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 ## The build
 
 - `dist/` uses relative asset addresses, so one build serves `/` or a prefix; file names are hashed. There is no service worker.
-- Relative addresses resolve only from the app's own folder. Before adding a route with its own path, choose hash routes or a server-set base address (the policy now forbids `<base>`).
+- Relative addresses resolve only from the app's own folder. Routes use the URL hash, so one build serves `/` or a prefix without server routing.
 - The tests' probe page is built apart, into `dist-probe/`; a release holds no debug page.
-- `pnpm budgets` does not measure Interaction to Next Paint: the shell has no control.
+- Sample titles and written art live in `src/data/sample.ts`. They ship only in the dev server or a build made with `VITE_SAMPLE_DATA=true`; `pnpm e2e` and `pnpm budgets` make such a build. A plain `pnpm build` removes the module, checked against `dist/` after building.
+- No React Aria component that announces is used: its `innerHTML` assignment is refused by Trusted Types, and no default policy is created.
+- `pnpm budgets` does not measure Interaction to Next Paint yet.
 
 ## Security rules
 
@@ -53,9 +55,11 @@ Versions, dates and licences are from the npm registry; repository state is from
 | @playwright/test, tests only | 1.65.1 (2026-11-13) | 2026-11-27 | Apache-2.0 |
 | @axe-core/playwright, tests only | 4.14.1 (2026-11-24) | 2026-11-24 | MPL-2.0 |
 | @types/react; @types/react-dom; @types/node | 19.3.3 (2026-11-25); 19.3.0 (2026-09-09); 24.19.4 (2026-11-25) | 2026-11-28 | MIT |
+| react-router | 8.5.3 (2026-11-24) | 2026-11-27 | MIT |
 | pnpm | 12.23.0 (2026-11-22) | 2026-11-28 | MIT |
 | `actions/setup-node`, CI only | v7.1.0 (2026-10-08) | 2026-11-19 | MIT |
 
 - TypeScript stays on 6.0: typescript-eslint 8.74.0 requires `typescript <6.1.0`.
 - Of these, only react, react-dom and react-aria-components can ship; the shell imports the first two. All 16 production packages are MIT, Apache-2.0 or 0BSD (`pnpm licenses list --prod`); licences of development tools' own dependencies have not been checked.
-- Not added: react-router (no route), hls.js (the player adds it), Vitest and Testing Library (nothing to unit test).
+- react-router 8.5.3 was checked at adoption on 2026-11-28 against the npm registry (MIT, published 2026-11-24) and the GitHub API (`remix-run/react-router`, not archived, pushed 2026-11-27); its declarative `HashRouter`, `Routes`, `Link` and `NavLink` come from `react-router`.
+- Not added: hls.js (the player adds it), Vitest and Testing Library (nothing to unit test).
