@@ -1,6 +1,7 @@
 package dev.octave.contract
 
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.Json
@@ -23,6 +24,10 @@ fun decodeRefusal(body: String): Refusal {
     return Json.decodeFromJsonElement(Refusal.serializer(), retrying)
 }
 
+fun decodeMe(body: String): Me = Json.decodeFromJsonElement(Me.serializer(), Json.parseToJsonElement(body).withDeclaredNames(Me.serializer().descriptor))
+
+fun decodeDevice(body: String): Device = Json.decodeFromJsonElement(Device.serializer(), Json.parseToJsonElement(body).withDeclaredNames(Device.serializer().descriptor))
+
 fun Refusal.nextAction(): Action = Action.entries.firstOrNull { it.wire == action } ?: Action.RETRY
 
 // Anything that does not name jellyscale is a foreign answer, to be judged by its HTTP status.
@@ -36,6 +41,10 @@ private fun jellyscaleAnswer(body: String, shape: SerialDescriptor): JsonObject 
 // the model's names. Two matches for one field are ambiguous, so neither is trusted.
 @OptIn(ExperimentalSerializationApi::class)
 private fun JsonElement.withDeclaredNames(shape: SerialDescriptor): JsonElement {
+    // kotlinx.serialization reads a quoted "true" as a boolean, so reject it before decoding.
+    if (this is JsonPrimitive && shape.kind == PrimitiveKind.BOOLEAN) {
+        require(!isString && (content == "true" || content == "false")) { "a boolean field is not a boolean" }
+    }
     if (this is JsonArray && shape.kind == StructureKind.LIST) {
         return JsonArray(map { it.withDeclaredNames(shape.getElementDescriptor(0)) })
     }

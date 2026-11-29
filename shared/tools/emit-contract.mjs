@@ -18,7 +18,8 @@ function quote(value) {
 const supportedKeywords = {
   object: ["type", "properties", "required"],
   array: ["type", "items", "example"],
-  string: ["type", "const", "example"],
+  string: ["type", "const", "example", "pattern"],
+  boolean: ["type", "example"],
 };
 
 // Guessing a type would ship a model that silently misreads the server, so stop instead.
@@ -71,6 +72,7 @@ function emitTypeScriptObject(name, schema, lines) {
 function typeScriptType(schema, name, lines) {
   assertSupported(schema, name);
   if (schema.type === "array") return `readonly ${typeScriptType(schema.items, name, lines)}[]`;
+  if (schema.type === "boolean") return "boolean";
   if (schema.type === "object") {
     emitTypeScriptObject(name, schema, lines);
     return name;
@@ -107,6 +109,7 @@ function emitKotlinObject(name, schema, lines) {
 function kotlinType(schema, name, lines) {
   assertSupported(schema, name);
   if (schema.type === "array") return `List<${kotlinType(schema.items, name, lines)}>`;
+  if (schema.type === "boolean") return "Boolean";
   if (schema.type === "object") {
     emitKotlinObject(name, schema, lines);
     return name;
