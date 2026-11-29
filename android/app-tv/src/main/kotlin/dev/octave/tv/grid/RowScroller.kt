@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import dev.octave.tv.keepOnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -25,11 +26,10 @@ internal class RowScroller(
     private var isUndrawn = false
     private var glide: Job? = null
 
-    // Told as focus reaches a row, before anything is drawn. A row above is out of view, so the list jumps to it
-    // at once: scrolling there over several frames would leave nothing on screen with focus.
-    fun move(from: Int, to: Int) {
+    // Told as focus reaches a row, before anything is drawn. `rowAtTop` is where the list is heading.
+    fun move(from: Int, to: Int, rowAtTop: Int) {
         if (to == from) return
-        if (to < from) list.requestScrollToItem(topItem(to))
+        list.keepOnScreen(to, topItem(to), rowAtTop)
         focusedRow = to
         isUndrawn = true
         moves++

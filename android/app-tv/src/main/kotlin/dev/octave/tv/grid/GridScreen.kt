@@ -115,7 +115,10 @@ internal fun GridScreen(grid: GridState) {
                         columns = columns,
                         showWords = { whole },
                         // Told before the grid's place moves to this row.
-                        onFocusRow = { scroller.move(from = grid.place / columns, to = rowIndex) },
+                        onFocusRow = {
+                            val rowAtTop = (list.firstVisibleItemIndex - headingItems).coerceAtLeast(0)
+                            scroller.move(from = grid.place / columns, to = rowIndex, rowAtTop = rowAtTop)
+                        },
                     )
                 }
                 // Room for the last row to scroll up to where every focused row sits.
