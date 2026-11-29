@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { BrowseKind } from "../data/browse.ts";
@@ -33,7 +33,29 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, onActiveLetter }: 
     return Math.max(0, titles.findIndex((title) => `${kind}/${title.id}` === key));
   });
   const active = Math.max(0, Math.min(chosen, titles.length - 1));
+  const restoreFocus = useRef(false);
+  const previousColumns = useRef(0);
+
+  // Capture focus before the windowing listener changes the rows for a new width.
+  useLayoutEffect(() => {
+    const rememberFocus = () => {
+      restoreFocus.current = Boolean(grid.current?.contains(document.activeElement));
+    };
+    window.addEventListener("resize", rememberFocus);
+    return () => window.removeEventListener("resize", rememberFocus);
+  }, []);
+
   const { columns, segments, rowCount } = useRowWindow(grid, titles.length, active);
+
+  useLayoutEffect(() => {
+    if (previousColumns.current === columns) return;
+    previousColumns.current = columns;
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    const card = grid.current?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active, columns]);
 
   // The card is mounted first, since it may be far outside the rows on screen.
   function mount(index: number): HTMLElement | null | undefined {

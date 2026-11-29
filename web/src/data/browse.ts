@@ -10,7 +10,6 @@ export type SortId = "titleAsc" | "titleDesc" | "newest" | "oldest";
 export interface BrowseState {
   sort: SortId;
   filters: readonly string[];
-  sheet: boolean;
 }
 
 export interface FilterOption {
@@ -64,41 +63,14 @@ export function library(kind: BrowseKind): readonly DisplayTitle[] {
 }
 
 export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerValue): FilterOption[] {
-  const options: FilterOption[] = [
+  if (!titles.some((title) => title.watched !== undefined)) return [];
+  return [
     {
       id: "not-watched",
       label: words["filter.notWatched"](),
       matches: (title) => !viewer.isWatched(placeKey(title), title.watched),
     },
-    {
-      id: "in-progress",
-      label: words["filter.inProgress"](),
-      matches: (title) => Boolean(title.place) && viewer.hasPlace(placeKey(title), true),
-    },
   ];
-  const languages = (field: "audio" | "subtitles") =>
-    [...new Set(titles.map((title) => title[field]).filter((value): value is string => Boolean(value)))].sort((first, second) =>
-      collator.compare(first, second),
-    );
-  for (const language of languages("audio")) {
-    options.push({
-      id: `audio:${language}`,
-      label: words["filter.audioIn"]({ language }),
-      matches: (title) => title.audio === language,
-    });
-  }
-  for (const language of languages("subtitles")) {
-    options.push({
-      id: `subtitles:${language}`,
-      label: words["filter.subtitlesIn"]({ language }),
-      matches: (title) => title.subtitles === language,
-    });
-  }
-  return options;
-}
-
-export function filterCount(option: FilterOption, titles: readonly DisplayTitle[]): number {
-  return titles.filter(option.matches).length;
 }
 
 export function applyState(
@@ -124,8 +96,7 @@ export function readState(search: string, kind: BrowseKind): BrowseState {
   const known: SortId[] = ["titleAsc", "titleDesc", "newest", "oldest"];
   return {
     sort: known.find((item) => item === sort) ?? remembered[kind],
-    filters: params.getAll("filter").filter((value) => /^(not-watched|in-progress|audio:|subtitles:)/.test(value)),
-    sheet: params.get("sheet") === "filters",
+    filters: params.getAll("filter").filter((value) => value === "not-watched"),
   };
 }
 
@@ -133,7 +104,6 @@ export function stateSearch(state: BrowseState): string {
   const params = new URLSearchParams();
   if (state.sort !== "titleAsc") params.set("sort", state.sort);
   for (const filter of state.filters) params.append("filter", filter);
-  if (state.sheet) params.set("sheet", "filters");
   const written = params.toString();
   return written ? `?${written}` : "";
 }
