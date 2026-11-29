@@ -17,6 +17,18 @@
         <item quantity="one">%1$d season</item>
         <item quantity="other">%1$d seasons</item>
     </plurals>
+    <string name="a11y_type_card">%1$s, no picture</string>
+    <!-- Not in shared/words: the full words screen readers say for an episode and the time left. -->
+    <string name="a11y_season_episode">season %1$d, episode %2$d</string>
+    <plurals name="a11y_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="a11y_minutes_left">
+        <item quantity="one">%1$d minute left</item>
+        <item quantity="other">%1$d minutes left</item>
+    </plurals>
+    <string name="a11y_hours_minutes_left">%1$s %2$s</string>
     <string name="home_card_position">%1$d of %2$d</string>
     <!-- Not in shared/words: how a card's one meta line joins an episode and its time left. -->
     <string name="format_episode_time_left">%1$s, %2$s</string>

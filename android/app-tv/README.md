@@ -12,7 +12,7 @@
 Run from `android/`:
 
 - `./gradlew check`: lint and unit tests
-- `./gradlew verifyRoborazziDebug`: compare screenshots; `recordRoborazziDebug` writes them
+- `./gradlew verifyRoborazziDebug`: runs the screenshot tests. They compare nothing yet (see Tests)
 - `./gradlew assembleDebug`: debug APK, in `app-tv/build/outputs/apk/debug/`
 - `./gradlew assembleRelease`: unsigned release APK, ARM only
 
@@ -41,15 +41,23 @@ The release APK is unsigned. Keep the signing key outside every checkout and sig
 
 ## Tests
 
-`./gradlew check` runs Home's remote-control tests on a simulated 1080p TV (Robolectric). Every run also draws Home to `app-tv/build/screenshots/` (default, above default and large text) for a person to look at. Nothing is compared yet: no reference picture is committed until the owner approves the screen. Home shows invented content from `sample/SampleHomeData.kt`.
+Home shows invented content from `sample/SampleHomeData.kt`. `./gradlew check` runs its remote-control tests on a simulated 1080p TV (Robolectric), which read the drawn pixels where words and focus must be seen.
 
-The focus gate below is still a spike on a synthetic harness with synthetic rows (`app-tv/src/harness/`), which is in the debug, `nonMinifiedRelease` and `benchmarkRelease` builds and never in release. The real app's focus gate is **NOT met**: nothing here proves real Home focus works. When the real Home exists, the focus test must move onto it.
+Each run also draws Home to `app-tv/build/screenshots/` (default, above default and large text) for a person to look at. **No screenshot is compared:** the screenshot tests always record, `recordRoborazziDebug` and `verifyRoborazziDebug` do the same, and no reference picture is committed until the owner approves the screen.
 
 ### Focus gate
 
-`app-tv/scripts/focus-gate.sh <emulator serial>`: three runs of at least 500 individually checked single D-pad taps, about 25 minutes, on an Android TV emulator of API 34 or later. Held keys and bursts are extra on top, not counted. It fails on wrong, lost, clipped or invisible focus, including a screenshot in which any of the focus ring's four edges is not white; an immediate check after each single tap, other than Select and Back, fails if focus disappears. Burst keys are sent back to back with nothing read between them, and are checked after the burst. The script refuses any serial that is not `emulator-NNNN` and any device that does not report itself as an emulator. A run without extra arguments reports exactly `OK (3 tests)`; a filtered run is **not the gate**. `-e class dev.octave.tv.FocusTest#firstRun` after the serial runs one.
+`app-tv/scripts/focus-gate.sh <emulator serial>`: three runs of at least 500 individually checked single D-pad taps on the real Home (`MainActivity`), about 25 minutes, on a 1920 by 1080, 320 dpi Android TV emulator of API 34 or later, at the default text size. Held keys and bursts are extra on top, not counted. It fails on wrong, lost, clipped or invisible focus, including a card outside the safe area, a screenshot in which any of the picture ring's four edges is not pink, or a focused card without its pink caption and words; a tab or the account button must fill pink. An immediate check after each single tap, other than Select and Back, fails if focus disappears. Burst keys are sent back to back with nothing read between them, and are checked after the burst. The script refuses any serial that is not `emulator-NNNN` and any device that does not report itself as an emulator. A run without extra arguments reports exactly `OK (3 tests)`; a filtered run is **not the gate**. `-e class dev.octave.tv.FocusTest#firstRun` after the serial runs one.
 
-The expected focus comes from `HomeOracle`, which shares nothing with the screens: change it when the intended behaviour changes, never to match what the app does.
+Back on the top bar leaves Octave, so the gate never sends it; the Robolectric tests cover leaving.
+
+The expected focus comes from `HomeOracle`, which holds its own copy of the titles, tabs and sizes and shares nothing with the app: change it when the intended behaviour or the sample content changes, never to match what the app does.
+
+The gate has run on an emulator only, so the binding gate is **NOT met**: it also needs real devices before release.
+
+### The focus harness
+
+`app-tv/src/harness/` is the spike's synthetic Home, in the debug, `nonMinifiedRelease` and `benchmarkRelease` builds and never in release. The focus gate no longer uses it. The benchmarks below still do, so their numbers say nothing about the real Home.
 
 ### Baseline Profile and benchmarks
 

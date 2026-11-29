@@ -6,20 +6,17 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
 import dev.octave.tv.ui.theme.OctaveColors
-import org.junit.Assert.assertEquals
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -43,8 +40,8 @@ class HomeNavigationTest {
 
     @Test
     fun opensOnTheFirstCardWithAVisibleRing() {
-        assertFocused("Saltmarsh Radio")
-        assertRingAroundFocus()
+        compose.assertFocused("Saltmarsh Radio")
+        compose.assertRingAroundFocus()
         assertPlateShows("Season 2, episode 4")
     }
 
@@ -52,25 +49,25 @@ class HomeNavigationTest {
     fun eachRowKeepsItsPlaceAndStopsAtItsEnds() {
         // Far enough right that Continue watching scrolls.
         repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
-        assertFocused("Nine Winters North")
+        compose.assertFocused("Nine Winters North")
         compose.press(KEYCODE_DPAD_RIGHT)
-        assertFocused("Nine Winters North")
+        compose.assertFocused("Nine Winters North")
 
         // A row is entered at its first card, not the nearest one.
         compose.press(KEYCODE_DPAD_DOWN)
-        assertFocused("Velvet Interval")
-        assertRingAroundFocus()
+        compose.assertFocused("Velvet Interval")
+        compose.assertRingAroundFocus()
         compose.press(KEYCODE_DPAD_LEFT)
-        assertFocused("Velvet Interval")
+        compose.assertFocused("Velvet Interval")
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_RIGHT)
 
         compose.press(KEYCODE_DPAD_UP)
-        assertFocused("Nine Winters North")
-        assertRingAroundFocus()
+        compose.assertFocused("Nine Winters North")
+        compose.assertRingAroundFocus()
         assertPlateShows("A retired mapmaker")
         compose.press(KEYCODE_DPAD_DOWN)
-        assertFocused("Neon Allotment")
+        compose.assertFocused("Neon Allotment")
     }
 
     @Test
@@ -78,9 +75,9 @@ class HomeNavigationTest {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_UP)
-        assertFocused("Home")
+        compose.assertFocused("Home")
         compose.press(KEYCODE_DPAD_DOWN)
-        assertFocused("Marrow Point")
+        compose.assertFocused("Marrow Point")
     }
 
     @Test
@@ -89,13 +86,13 @@ class HomeNavigationTest {
         compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
-        assertFocused("Films")
+        compose.assertFocused("Films")
         compose.press(KEYCODE_DPAD_DOWN)
-        assertFocused("Films")
+        compose.assertFocused("Films")
 
         compose.press(KEYCODE_DPAD_LEFT)
         compose.press(KEYCODE_DPAD_CENTER)
-        assertFocused("Saltmarsh Radio")
+        compose.assertFocused("Saltmarsh Radio")
     }
 
     @Test
@@ -103,7 +100,7 @@ class HomeNavigationTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_BACK)
-        assertFocused("Home")
+        compose.assertFocused("Home")
         // Scrolled back to the top: Continue watching sits under the plate again.
         compose.onNode(hasText("Continue watching")).assertIsDisplayed()
         assertFalse(compose.activity.isFinishing)
@@ -113,51 +110,195 @@ class HomeNavigationTest {
     }
 
     @Test
+    fun quickBackAfterDownStaysInOctave() {
+        compose.pressTogether(KEYCODE_DPAD_DOWN, KEYCODE_BACK)
+
+        compose.assertFocused("Home")
+        assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun quickBackAfterDownFromTheTopBarReturnsThere() {
+        compose.press(KEYCODE_DPAD_UP)
+
+        compose.pressTogether(KEYCODE_DPAD_DOWN, KEYCODE_BACK)
+
+        compose.assertFocused("Home")
+        assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun quickBackAfterUpToTheTopBarLeaves() {
+        compose.pressTogether(KEYCODE_DPAD_UP, KEYCODE_BACK)
+
+        assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun downAfterBackFromALowerRowEntersTheFirstRow() {
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_BACK)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Harbour of Small Lights")
+
+        // And with nothing drawn between the two presses.
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.pressTogether(KEYCODE_BACK, KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Harbour of Small Lights")
+        compose.assertFocusedCaption()
+    }
+
+    @Test
+    fun theFocusedCardIsOnScreenAtOnceGoingUpARow() {
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.mainClock.autoAdvance = false
+
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeByFrame()
+
+        compose.card("Saltmarsh Radio").assertIsDisplayed()
+    }
+
+    @Test
+    fun choosingHomeAgainKeepsTheCardsWords() {
+        // Both rows scrolled until their first cards are cut.
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(7) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_BACK)
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.assertFocused("Saltmarsh Radio")
+        compose.assertFocusedCaption()
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Velvet Interval")
+        compose.assertFocusedCaption()
+    }
+
+    @Test
+    fun cutCardsShowNoWords() {
+        val cut = compose.card("Nine Winters North").fetchSemanticsNode().boundsInRoot
+        val screen = compose.screen()
+
+        screen.assertNoWords(cut)
+        // Its whole neighbour does show them.
+        val whole = compose.card("Under the Pylons").fetchSemanticsNode().boundsInRoot
+        screen.assertWords(whole, OctaveColors.textPrimary)
+    }
+
+    @Test
+    fun thePlateWaitsForFocusToRest() {
+        compose.mainClock.autoAdvance = false
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.mainClock.advanceTimeBy(200)
+        assertPlateNowShows("A night presenter")
+        compose.onNode(hasText("Two ferry pilots", substring = true), true).assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(1_000)
+        assertPlateNowShows("Two ferry pilots")
+    }
+
+    @Test
+    fun screenReadersHearEachCardInFullWords() {
+        val card = compose.card("Saltmarsh Radio")
+
+        card.assertContentDescriptionEquals(
+            "Saltmarsh Radio, no picture, season 2, episode 4, 38 minutes left",
+        )
+        card.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+        compose.card("Under the Pylons")
+            .assertContentDescriptionEquals("Under the Pylons, no picture, 2019, 1 hour 4 minutes left")
+    }
+
+    @Test
+    fun theSameCardHasFocusAfterAndroidRebuildsTheScreen() {
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+
+        compose.activityRule.scenario.recreate()
+
+        compose.assertFocused("Neon Allotment")
+        compose.assertFocusedCaption()
+    }
+
+    // The spec keeps text and controls 54 px clear of the foot of the 1080 px screen.
+    @Test
+    fun everyFocusedCardStaysInTheSafeArea() = assertEveryCardStaysInTheSafeArea()
+
+    @Test
+    @Config(fontScale = 1.15f)
+    fun everyFocusedCardStaysInTheSafeAreaWithSlightlyBiggerText() = assertEveryCardStaysInTheSafeArea()
+
+    @Test
+    @Config(fontScale = 1.29f)
+    fun everyFocusedCardStaysInTheSafeAreaJustBelowLargeText() = assertEveryCardStaysInTheSafeArea()
+
+    private fun assertEveryCardStaysInTheSafeArea() {
+        listOf(5, 8).forEach { cards ->
+            repeat(cards) { index ->
+                if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
+                compose.mainClock.advanceTimeBy(1_000)
+                compose.waitForIdle()
+                val foot = compose.focusedBounds().bottom
+                assertTrue("card ${index + 1} of $cards ends at $foot", foot <= SAFE_FOOT)
+                compose.assertFocusedCaption()
+            }
+            compose.press(KEYCODE_DPAD_DOWN)
+        }
+    }
+
+    @Test
+    @Config(fontScale = 1.29f)
+    fun justBelowLargeTextKeepsThePlate() {
+        compose.onNode(hasTestTag("plate")).assertExists()
+        compose.onNode(hasText("1 of 5")).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun largeTextStartsAt130Percent() {
+        compose.onNode(hasTestTag("plate")).assertDoesNotExist()
+        compose.onNode(hasText("1 of 5")).assertIsDisplayed()
+    }
+
+    @Test
     @Config(fontScale = 2f)
     fun atLargeTextEachCardCarriesItsWholeWordsAndItsPlace() {
-        assertFocused("Saltmarsh Radio")
+        compose.assertFocused("Saltmarsh Radio")
         compose.onNode(hasText("1 of 5")).assertIsDisplayed()
 
         compose.press(KEYCODE_DPAD_RIGHT)
 
-        assertFocused("Harbour of Small Lights")
-        assertRingAroundFocus(LARGE_PICTURE_WIDTH)
+        compose.assertFocused("Harbour of Small Lights")
+        compose.assertRingAroundFocus(LARGE_PICTURE_WIDTH)
         compose.onNode(hasText("2 of 5")).assertIsDisplayed()
         compose.onNode(hasText("Two ferry pilots", substring = true), true).assertIsDisplayed()
+        val focused = compose.focusedBounds()
+        val screen = compose.screen()
+        val words = Rect(focused.left + LARGE_PICTURE_WIDTH + 24, focused.top, focused.right, focused.bottom)
+        screen.assertWords(words, OctaveColors.captionTextFocus)
+        screen.assertWords(words, OctaveColors.textSecondary)
+        // The row below shows its pictures only.
+        val below = compose.card("Velvet Interval").fetchSemanticsNode().boundsInRoot
+        screen.assertNoWords(below)
         compose.press(KEYCODE_DPAD_DOWN)
-        assertFocused("Velvet Interval")
-    }
-
-    private fun assertFocused(text: String) {
-        compose.onNode(hasText(text) and hasClickAction()).assertIsFocused()
+        compose.assertFocused("Velvet Interval")
     }
 
     // The plate follows once focus has rested, then crossfades.
     private fun assertPlateShows(words: String) {
         compose.mainClock.advanceTimeBy(1_000)
+        assertPlateNowShows(words)
+    }
+
+    private fun assertPlateNowShows(words: String) {
         compose.onNode(hasText(words, substring = true) and hasAnyAncestor(hasTestTag("plate")), true)
             .assertIsDisplayed()
     }
 
-    // The ring is drawn outside the focused card's picture, which starts at the card's top left corner:
-    // 6 px out is the middle of the ring on the top and both sides. A large card is wider than its picture.
-    private fun assertRingAroundFocus(pictureWidth: Int? = null) {
-        val card = compose.onNode(isFocused()).fetchSemanticsNode().boundsInRoot
-        val screen = compose.onRoot().captureToImage().asAndroidBitmap()
-        val ring = OctaveColors.focusRing.toArgb()
-        val right = pictureWidth?.let { card.left + it } ?: card.right
-        val edges = listOf(
-            card.left + 40 to card.top - RING_MIDDLE,
-            card.left - RING_MIDDLE to card.top + 40,
-            right + RING_MIDDLE to card.top + 40,
-        )
-        edges.forEach { (x, y) ->
-            assertEquals("ring at $x, $y", ring, screen.getPixel(x.toInt(), y.toInt()))
-        }
-    }
-
     private companion object {
-        const val RING_MIDDLE = 6
         const val LARGE_PICTURE_WIDTH = 448
+        const val SAFE_FOOT = 1080 - 54
     }
 }

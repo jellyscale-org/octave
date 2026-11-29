@@ -17,11 +17,16 @@ internal fun AndroidComposeTestRule<*, MainActivity>.openWithRemote(scenario: Ac
 }
 
 // One press of a remote key, sent to the window as Android sends it.
-internal fun AndroidComposeTestRule<*, MainActivity>.press(key: Int) {
+internal fun AndroidComposeTestRule<*, MainActivity>.press(key: Int) = pressTogether(key)
+
+// Presses with nothing drawn between them, as from a quick thumb.
+internal fun AndroidComposeTestRule<*, MainActivity>.pressTogether(vararg keys: Int) {
     waitForIdle()
     runOnUiThread {
-        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
-        activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        keys.forEach { key ->
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        }
     }
     waitForIdle()
 }

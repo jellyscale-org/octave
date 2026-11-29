@@ -106,7 +106,8 @@ internal fun LazyItemScope.HomeRow(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
             ) {
                 itemsIndexed(cards) { index, card ->
-                    val whole by remember { derivedStateOf { state.scroll.showsWhole(index) } }
+                    // Keyed by the row's state: choosing Home again brings a new one to the same item.
+                    val whole by remember(state) { derivedStateOf { state.scroll.showsWhole(index) } }
                     val showWords = { captioned() && whole }
                     var cardModifier = Modifier.onFocusChanged {
                         if (!it.isFocused) return@onFocusChanged
@@ -117,7 +118,7 @@ internal fun LazyItemScope.HomeRow(
                     if (large) {
                         LargeHomeCard(card, state.row.wide, showWords, cardModifier.fillParentMaxWidth())
                     } else {
-                        HomeCard(card, state.row.wide, showWords, cardModifier)
+                        HomeCard(card, state.row.wide, state.smallPictures, showWords, cardModifier)
                     }
                 }
             }
