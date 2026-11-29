@@ -1,11 +1,11 @@
 # 003: Octave for Apple TV
 
-**Platform: Apple TV.** A native Swift and SwiftUI app on jellyscale's own API. iPhone and iPad are only the fallback, which is not triggered. Tracked in octave#428; rests on the [Product Owner's ruling](https://github.com/jellyscale-org/octave/issues/401#issuecomment-7246224230) (provisional; the owner can veto). Date: 2026-11-28. It approves no design, release or guiding document.
+**Platform: Apple TV.** A native Swift and SwiftUI app on jellyscale's own API. iPhone and iPad are only the fallback, which is not triggered. Tracked in octave#428; rests on the [Product Owner's ruling](https://github.com/jellyscale-org/octave/issues/401#issuecomment-7246224230) (provisional; the owner can veto), and for sign-in and administration on the [ruling on #435](https://github.com/jellyscale-org/octave/issues/435#issuecomment-7247898753) (also provisional). Date: 2026-11-28. It approves no design, release or guiding document.
 
 ## For the owner
 
 - **What can be finished now:** the groundwork. A placeholder app that shows its name, safety defaults, release checks, automated builds on a simulator, and notes on how to run them. It is not a client: nothing signs in, browses or plays.
-- **What holds the client back:** your design approval; each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
+- **What holds the client back:** an Apple TV design that you approve (the shared design language is on `main`, #433); each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
 - **No dates.** Apple TV still reaches viewers later ([PRODUCT.md](../../PRODUCT.md)), and jellyscale has promised it nothing.
 
 ## Done when
@@ -22,7 +22,8 @@
 
 ### The client (blocked)
 
-- [ ] On a real Apple TV, a viewer approves it from another device, browses, finds a title, resumes, and watches with their audio and subtitles, converted films included.
+- [ ] On a real Apple TV, a viewer signs it in by approving it from another device (it never asks for a name or password), browses, finds a title, resumes, and watches with their audio and subtitles, converted films included.
+- [ ] Not let in, identity provider unreachable, account turned off and sign-in failed each show plain words. A signed-in TV stays signed in while the provider is down (#435).
 - [ ] Every app behaviour has an integration test that fails without it.
 - [ ] TMDB's logo and notice show when the server says its data is in use, and a person with no photo has a placeholder (#400).
 - [ ] Every binding gate below passes, with its output.
@@ -30,6 +31,8 @@
 - [ ] It is distributed by a route the owner has approved.
 
 **Scope** is what Android TV and the web have proved and an approved Apple TV design draws. "Who's watching?" is ruled for Android TV only (#401), so it is not in this plan unless ruled again.
+
+**Sign-in and administration (#435):** sign-in is only through the operator's identity provider, which the TV's approval rests on. No password, sign-up or invitation sign-in is built, debug builds included. Apple TV has no admin area. Genres and, later, hand-made collections come after jellyscale's first stage; they join only once Android TV and the web have proved them.
 
 ## Milestones
 
@@ -50,15 +53,15 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options | Design language approved | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options | Design language, on `main` (#433). Before drawing sign-in: the sign-in screen's change (#435). Before menus: the quick-menu design text (#401, not yet merged) | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
 | C2 | Look and feel on sample data | C1; Swift tokens and words (after milestone 2 of [plan 002](002-web-and-shared.md)) | UI tests and screenshots; focus runs | Sonnet 5.5 |
-| C3 | Server address and sign-in by TV approval, with QR; password only in debug builds to development servers | Proof on Android TV and web; Swift Session; JS-307, then JS-311; Octave Web's approval page (#398); the plain-HTTP question below | Tests against the contract's test server; redirect and planted-secret scans | Opus 5.5 |
-| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; JS-307 | Tests against the test server | Sonnet 5.5; Opus 5.5 for the network path |
+| C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); the sign-in screen's change (#435); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
+| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; JS-307; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Sonnet 5.5; Opus 5.5 for the network path |
 | C5 | Playback and its reports | First, the player check in Risks; proof; Swift Player and Playback; JS-311 | Tests against the test server; report timing recorded | Opus 5.5 |
 | C6 | Converted playback, subtitles, languages, next episode | Proof; JS-312 to JS-316; jellyscale#331 answered | As C5 | Opus 5.5 for playback and player, else Sonnet 5.5 |
 | C7 | Artwork, people, TMDB credit (#400), accessibility, release, dogfood week | JS-317, JS-330, JS-331; owner's device, account, publishing permission, app id | Gates below; dogfood log | Sonnet 5.5; Opus 5.5 for playback |
 
-jellyscale gives its two stops no date (#397). Nothing is built against its earlier contract.
+jellyscale gives its two stops no date (#397). A TV cannot sign in at the first (JS-307), so until TV approval (JS-311) it builds against the contract's examples (#435). Reason codes and operations come with the contract. #435 rests on jellyscale-org/jellyscale#334, which is not merged, and no contract has changed; return to this plan if it merges differently. Nothing is built against the earlier contract.
 
 ## Who writes what
 
@@ -108,11 +111,11 @@ The groundwork adopts **no third-party code**. It pins only tools and CI steps; 
 5. Apple's player controls or Octave's (#401)? Not needed until C1.
 6. Only if you want Apple TV sooner: a `PRODUCT.md` proposal here, and a decision on jellyscale's side.
 
-Still yours as they come: design approval, any guiding-document change, the permanent app id, and your word for each device run.
+Still yours as they come: approval of the Apple TV design, any guiding-document change, the permanent app id, and your word for each device run.
 
 ## Unverified
 
-That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape.
+That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape; whether jellyscale-org/jellyscale#334 merges as read.
 
 ## Progress
 
