@@ -218,9 +218,9 @@ One component with several layouts:
 - **Rules:** never a code or status number; an unknown reason gets the general words.
 
 ### Field
-- **Parts:** a visible label, the box, help text or the error beneath, and a trailing Show for passwords.
-- **States:** rest, focused (pink ring), filled, error (the danger rule and the words, tied to the field), disabled, secret.
-- **Used on:** signing in on phones and the web, typing a TV's code, the web's search field.
+- **Parts:** a visible label, the box and help text or the error beneath.
+- **States:** rest, focused (pink ring), filled, error (the danger rule and the words, tied to the field), disabled.
+- **Used on:** typing a server's address, typing a TV's code, the web's search field.
 
 ### Facts list
 - **Parts:** a description list of label and value: Audio, Subtitles, Original title; in How it plays, Picture, Audio, Subtitles, Frame rate, Connection.

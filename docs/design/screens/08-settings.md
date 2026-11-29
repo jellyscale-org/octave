@@ -57,10 +57,10 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 | B6 | **Play the next episode by itself** is on by default, with its brakes written under it: the countdown one press stops, and Still watching? after three episodes in a row without a press (screen 07, B13 and B14) | — | — |
 | B7 | **Play trailers by themselves** is off by default. When on, a film's page plays its trailer once, without sound, in the picture's place, never with reduced motion or on a TV with large text, as `settings.previewsHelp` says (screen 04) | — | — |
 | B8 | **The Home group** holds "Home’s rows", which opens the editor (screen 05, B12 to B14); Back returns here | Select | Tap |
-| B9 | **Sign out** asks first, with Sign out focused, because on a TV signing in again needs a phone or computer. Signing out forgets the credential and the recent searches on this device and returns to sign-in. On a TV with other people on it, only this person is signed out, and screen 09 (B7) says what opens next | Select, Select | Tap, Tap |
+| B9 | **Sign out** asks first, with Sign out focused, because on a TV signing in again needs a phone or computer. Signing out forgets the credential and the recent searches on this device and returns to sign-in; what the next person there must do is screen 01's B22. On a TV with other people on it, only this person is signed out, and screen 09 (B7) says what opens next | Select, Select | Tap, Tap |
 | B10 | **Your devices** lists the devices signed in to this account, this one first, and can sign any other out. Until jellyscale lists them, the Account group has no device list | Select | Tap |
 | B11 | **Use another server** returns to sign-in's address step and forgets nothing until a new sign-in succeeds (screen 01). On a TV with more than one person it says first that this then signs everyone out | Select | Tap |
-| B12 | **Copy details for support** copies the version, the device and the last reason codes, for whoever runs the server. Never a token, a password or an address with a credential | Select | Tap |
+| B12 | **Copy details for support** copies the version, the device and the last reason codes, for whoever runs the server. Never a token, a sign-in or an address with a credential | Select | Tap |
 | B13 | **Where settings live.** Subtitles and audio follow the viewer to every device. "Play the next episode by itself" is kept on this device until jellyscale keeps it for the viewer. Home's rows follow the viewer once jellyscale keeps them. The skip step and trailers are kept on this device. On a TV with several people, autoplay is each person's (screen 09) | — | — |
 | B14 | **Back steps out a part at a time:** from choices to the group's settings, unchanged; then to the groups; then to the top bar | Back | System Back |
 
@@ -78,7 +78,8 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 ## What jellyscale must give
 
 - A viewer's languages, choosing how every film starts, with a pick remembered.
-- Signing out of this device; an account turned off or a changed password ends a device's sign-in at once.
+- Signing out of this device, and an account turned off or removed in jellyscale, end the sign-in at once.
+- A person removed or shut out at the sign-in service loses access within a time jellyscale states, which its plan allows to be up to a day. Octave never says such a removal acts at once.
 - The account's devices, with a way to sign one out.
 - Whether The Movie Database's data is in use, for Credits.
 - Keeping "Play the next episode by itself" and Home's rows for each viewer.

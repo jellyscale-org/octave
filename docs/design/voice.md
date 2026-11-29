@@ -10,7 +10,7 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 
 1. **Sentence case**, always. No all-caps labels, no exclamation marks, no "sorry", "oops" or "uh-oh".
 2. **Say what happened, then what happens next.** "This film can't start yet. Fernhill is busy right now. Octave will try again in 34 seconds."
-3. **No blame.** Never "you entered" or "invalid". Say what didn't work: "That name and password didn't work."
+3. **No blame.** Never "you entered" or "invalid". Say what didn't work: "Sign-in didn’t finish."
 4. **Buttons are verbs that keep their name.** "Try now" becomes "Trying again…", "Mark as watched" becomes "Watched", "Remove" leads to "Removed from Continue watching".
 5. **No machinery in main sentences.** Never server error, admin, operator, token, transcode, worker, database, HTTP, API, codec or bitrate. Technical facts (4K, HDR, Dolby Vision, 5.1, HEVC) appear only in How it plays and in a title's facts.
 6. **Never a code or a status number** on screen. A reason code appears only in the diagnostics a viewer can copy for whoever runs the server.
@@ -36,6 +36,7 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | How it plays | Playback info, Stats for nerds, Direct play |
 | Try again, Try now | Retry, Reload |
 | Sign in, Sign out | Log in, Login, Log out |
+| the sign-in page (where a viewer proves who they are); the sign-in service (what runs it, and who may be let in) | identity provider, provider, single sign-on, SSO, OpenID |
 | whoever runs {server} | the admin, the operator, the owner |
 | the server (only when the server's name cannot be used) | the backend, jellyscale |
 

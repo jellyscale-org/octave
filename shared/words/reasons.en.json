@@ -11,8 +11,7 @@
     "wait": "That time in words (format.waitSeconds, format.waitMinutes or format.waitHours)",
     "resuming": "‘yes’ when the viewer had a place in this title",
     "resumeAt": "That place, as h:mm:ss or m:ss",
-    "repeated": "‘yes’ after the same reason three times in a row",
-    "scope": "For too-many-tries: ‘name’, ‘device’, ‘address’ or anything else"
+    "repeated": "‘yes’ after the same reason three times in a row"
   },
   "presentations": {
     "screen": "Replaces the screen: a heading, sentences and buttons, with the title’s plate beside them when there is one",
@@ -29,11 +28,11 @@
   },
   "server": {
     "unauthorized": {
-      "when": "The device’s sign-in has ended: it was signed out on another device or by whoever runs the server, its password changed, or the account was removed.",
+      "when": "The device’s sign-in has ended: it was signed out on another device or by whoever runs the server, the account was turned off or removed, the person is no longer let in, or the sign-in reached its time limit.",
       "shown": "screen",
       "title": "{serverNamed, select, yes {You’ve been signed out of {serverName}.} other {You’ve been signed out.}}",
       "body": "Sign in again to keep watching. Your place in every film and show is kept.",
-      "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens sign-in with the server and the account’s name filled in."}],
+      "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens sign-in for the same server."}],
       "behaviour": ["Never says why the sign-in ended.", "Never retries by itself.", "During playback the picture stops first."]
     },
     "forbidden": {
@@ -84,24 +83,8 @@
       "actions": [{"key": "action.tryAgain", "role": "primary", "does": "Asks again."}],
       "behaviour": ["Shown where the failure happened: as a screen, inline, or as a start screen before playback.", "Playback keeps its place; a setting goes back to its saved value."]
     },
-    "credentials-not-accepted": {
-      "when": "The name and password did not sign in, for whatever reason.",
-      "shown": "inline",
-      "title": "That name and password didn’t work.",
-      "body": "Check them and try again.",
-      "actions": [{"key": "action.signIn", "role": "primary", "does": "Signs in again with what is typed."}],
-      "behaviour": ["The name stays; the password is cleared and focused.", "Never says which of the two was wrong."]
-    },
-    "too-many-tries": {
-      "when": "Signing in is paused after too many wrong passwords.",
-      "shown": "inline",
-      "title": "Too many tries.",
-      "body": "{scope, select, name {Signing in with this name is paused for {wait}.} device {Signing in on this device is paused for {wait}.} address {Signing in from this network is paused for {wait}.} other {You can try again in {wait}.}} Your other devices stay signed in.",
-      "actions": [{"key": "action.signIn", "role": "primary", "does": "Unavailable until the time has passed, then signs in."}],
-      "behaviour": ["The wait counts down in words; Sign in is disabled and says when it returns.", "Nothing is sent while it counts down."]
-    },
     "account-off": {
-      "when": "The password was right, but the account cannot sign in.",
+      "when": "The person proved who they are, but their account is turned off.",
       "shown": "inline",
       "title": "{serverNamed, select, yes {This account can’t sign in to {serverName} right now.} other {This account can’t sign in right now.}}",
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",

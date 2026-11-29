@@ -23,7 +23,7 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 
 ## Addresses and Back
 
-- **Every view has an address:** each page, a title, a show's season, Films and Shows with their filters and sort, a search with its kind and filter, a Settings group, the player and approving a TV. No address ever holds a media link, a token or a password.
+- **Every view has an address:** each page, a title, a show's season, Films and Shows with their filters and sort, a search with its kind and filter, a Settings group, the player and approving a TV. No address ever holds a media link, a token or anything that signs someone in.
 - **After sign-in** the viewer lands on the page they asked for. Only a path on this server is followed.
 - **Back:** moving to a page adds a history entry. Changing a filter or sort replaces it, so one Back leaves the list. A full-screen sheet adds an entry, so Back closes it.
 - Returning to a list restores the scroll position and the focused title. Refresh, bookmarks and opening a link in a new tab work.
