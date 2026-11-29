@@ -1,6 +1,6 @@
 # Octave Web
 
-A single-page app: React, React Aria Components, Vite and TypeScript. It has Home on invented sample data, with the app shell, hash routes and the security and speed checks.
+A single-page app: React, React Aria Components, Vite and TypeScript. It has Home, browsing, title pages and on-device search on invented sample data, with the app shell, hash routes and the security and speed checks.
 
 ## Commands
 
@@ -23,7 +23,8 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 - Relative addresses resolve only from the app's own folder. Routes use the URL hash, so one build serves `/` or a prefix without server routing.
 - The tests' probe page is built apart, into `dist-probe/`; a release holds no debug page.
 - Sample titles and written art live in `src/data/sample.ts`. They ship only in the dev server or a build made with `VITE_SAMPLE_DATA=true`; `pnpm e2e` and `pnpm budgets` make such a build. A plain `pnpm build` removes the module, checked against `dist/` after building.
-- No React Aria component that announces is used: its `innerHTML` assignment is refused by Trusted Types, and no default policy is created.
+- No React Aria component that announces is used: its `innerHTML` assignment is refused by Trusted Types, and no default policy is created. Search uses a native combobox and a plain throttled status element.
+- Recent searches last for this open app only; page scripts persist nothing. The `/` shortcut waits for the Settings switch that can turn single-key shortcuts off.
 - `pnpm budgets` does not measure Interaction to Next Paint yet.
 
 ## Security rules

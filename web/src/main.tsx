@@ -6,6 +6,7 @@ import "./fonts.css";
 import "./app.css";
 import "./home.css";
 import "./browse.css";
+import "./search.css";
 import "./title.css";
 import "./menu.css";
 

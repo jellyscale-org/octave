@@ -18,15 +18,24 @@ export interface PosterGridHandle {
   jump: (letter: string, focusCard: boolean) => void;
 }
 
+type PosterKind = BrowseKind | "search";
+
+const gridWords = {
+  films: "heading.films",
+  shows: "heading.shows",
+  search: "nav.search",
+} as const;
+
 interface PosterGridProps {
   ref: Ref<PosterGridHandle>;
   titles: readonly DisplayTitle[];
-  kind: BrowseKind;
+  kind: PosterKind;
   emptyMessage: string;
-  onActiveLetter: (letter: string) => void;
+  emptyBody?: string;
+  onActiveLetter?: (letter: string) => void;
 }
 
-export function PosterGrid({ ref, titles, kind, emptyMessage, onActiveLetter }: PosterGridProps) {
+export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter }: PosterGridProps) {
   const grid = useRef<HTMLDivElement>(null);
   const [chosen, setActive] = useState(() => {
     const key = savedFocusKey();
@@ -97,12 +106,19 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, onActiveLetter }: 
   function onFocus(event: FocusEvent<HTMLAnchorElement>, index: number) {
     setActive(index);
     const title = titles[index];
-    if (title) onActiveLetter(letterOf(title));
+    if (title) onActiveLetter?.(letterOf(title));
     if (!event.currentTarget.matches(":focus-visible")) return;
     event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
-  if (titles.length === 0) return <p className="browse__empty" id="browse-grid" tabIndex={-1}>{emptyMessage}</p>;
+  if (titles.length === 0) {
+    return (
+      <div className="browse__empty" id="browse-grid" tabIndex={-1}>
+        <p>{emptyMessage}</p>
+        {emptyBody && <p className="search__empty-body">{emptyBody}</p>}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -111,7 +127,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, onActiveLetter }: 
       id="browse-grid"
       role="grid"
       tabIndex={-1}
-      aria-label={words[kind === "films" ? "heading.films" : "heading.shows"]()}
+      aria-label={words[gridWords[kind]]()}
       aria-rowcount={rowCount}
       aria-colcount={columns}
     >
@@ -143,7 +159,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, onActiveLetter }: 
 
 interface PosterCellProps {
   title: DisplayTitle;
-  kind: BrowseKind;
+  kind: PosterKind;
   index: number;
   tabStop: boolean;
   onFocus: (event: FocusEvent<HTMLAnchorElement>, index: number) => void;
