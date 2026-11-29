@@ -15,6 +15,26 @@ function quote(value) {
   return JSON.stringify(value);
 }
 
+const supportedKeywords = {
+  object: ["type", "properties", "required"],
+  array: ["type", "items", "example"],
+  string: ["type", "const", "example"],
+};
+
+// Guessing a type would ship a model that silently misreads the server, so stop instead.
+function assertSupported(schema, name) {
+  if (!Object.hasOwn(supportedKeywords, schema.type)) {
+    throw new Error(`${name}: unsupported schema type in ${quote(schema)}`);
+  }
+  const unknown = Object.keys(schema).filter((keyword) => !supportedKeywords[schema.type].includes(keyword));
+  if (unknown.length > 0) throw new Error(`${name}: unsupported schema keywords: ${unknown.join(", ")}`);
+  if (schema.type === "object" && !schema.properties) throw new Error(`${name}: unsupported object without properties`);
+}
+
+function assertSupportedModel(schema, name) {
+  if (schema.type !== "object") throw new Error(`${name}: unsupported model that is not an object`);
+}
+
 function constants(document) {
   const found = new Map();
   for (const schema of Object.values(document.components.schemas)) {
@@ -28,6 +48,7 @@ function constants(document) {
 function renderTypeScript(document) {
   const lines = [header];
   for (const [name, schema] of Object.entries(document.components.schemas)) {
+    assertSupportedModel(schema, name);
     emitTypeScriptObject(name, schema, lines);
   }
   for (const [key, value] of constants(document)) lines.push(`export const ${key} = ${quote(value)};`);
@@ -37,6 +58,7 @@ function renderTypeScript(document) {
 }
 
 function emitTypeScriptObject(name, schema, lines) {
+  assertSupported(schema, name);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
     const optional = required.has(key) ? "" : "?";
@@ -47,6 +69,7 @@ function emitTypeScriptObject(name, schema, lines) {
 }
 
 function typeScriptType(schema, name, lines) {
+  assertSupported(schema, name);
   if (schema.type === "array") return `readonly ${typeScriptType(schema.items, name, lines)}[]`;
   if (schema.type === "object") {
     emitTypeScriptObject(name, schema, lines);
@@ -58,6 +81,7 @@ function typeScriptType(schema, name, lines) {
 function renderKotlin(document) {
   const lines = [header, "package dev.octave.contract", "", "import kotlinx.serialization.Serializable", ""];
   for (const [name, schema] of Object.entries(document.components.schemas)) {
+    assertSupportedModel(schema, name);
     emitKotlinObject(name, schema, lines);
   }
   for (const [key, value] of constants(document)) lines.push(`const val ${key} = ${quote(value)}`);
@@ -70,6 +94,7 @@ function renderKotlin(document) {
 }
 
 function emitKotlinObject(name, schema, lines) {
+  assertSupported(schema, name);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
     const type = kotlinType(property, nestedName(name, key), lines);
@@ -80,6 +105,7 @@ function emitKotlinObject(name, schema, lines) {
 }
 
 function kotlinType(schema, name, lines) {
+  assertSupported(schema, name);
   if (schema.type === "array") return `List<${kotlinType(schema.items, name, lines)}>`;
   if (schema.type === "object") {
     emitKotlinObject(name, schema, lines);
