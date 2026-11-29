@@ -187,15 +187,43 @@ class HomeNavigationTest {
         compose.assertFocusedCaption()
     }
 
+    // In the focused row, below large text, the right edge may cut a caption; the picture still holds no cut words.
     @Test
-    fun cutCardsShowNoWords() {
+    fun aCardTheRightEdgeCutsShowsItsCaption() = assertTheRightCutCardShowsItsCaption()
+
+    @Test
+    @Config(fontScale = 1.29f)
+    fun justBelowLargeTextACardTheRightEdgeCutsShowsItsCaption() = assertTheRightCutCardShowsItsCaption()
+
+    private fun assertTheRightCutCardShowsItsCaption() {
         val cut = compose.card("Nine Winters North").fetchSemanticsNode().boundsInRoot
+        assertEquals("the card is not cut by the edge", SCREEN_WIDTH, cut.right, 0f)
         val screen = compose.screen()
 
-        screen.assertNoWords(cut)
-        // Its whole neighbour does show them.
-        val whole = compose.card("Under the Pylons").fetchSemanticsNode().boundsInRoot
-        screen.assertWords(whole)
+        // The caption's lines are the foot of the card, drawn right up to the edge.
+        val caption = cut.copy(top = cut.bottom - CAPTION_FOOT)
+        screen.assertWords(caption)
+        screen.assertNoWords(cut.copy(bottom = cut.top + SMALL_PICTURE_HEIGHT))
+    }
+
+    @Test
+    fun aCardTheLeftEdgeCutsShowsNoWords() {
+        // Far enough right that the first card is partly off the screen.
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+
+        val cut = compose.card("Saltmarsh Radio").fetchSemanticsNode().boundsInRoot
+
+        assertEquals("the card is not cut by the edge", 0f, cut.left, 0f)
+        compose.screen().assertNoWords(cut)
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun atLargeTextTheCardPeekingAtTheRightShowsNoWords() {
+        val peeking = compose.card("Harbour of Small Lights").fetchSemanticsNode().boundsInRoot
+
+        assertEquals(SCREEN_WIDTH, peeking.right, 0f)
+        compose.screen().assertNoWords(peeking)
     }
 
     @Test
@@ -309,5 +337,10 @@ class HomeNavigationTest {
     private companion object {
         const val LARGE_PICTURE_WIDTH = 448
         const val SAFE_FOOT = 1080 - 54
+        const val SCREEN_WIDTH = 1920f
+        const val CAPTION_FOOT = 72
+
+        // Less than a wide picture's height even once it has shrunk for bigger text.
+        const val SMALL_PICTURE_HEIGHT = 140
     }
 }
