@@ -1,64 +1,66 @@
 # 002: Octave Web and the shared files, to completion
 
-Platforms: web and shared (including the Android libraries the TV app uses). Not the TV, phone or Apple apps. Date: 2026-11-28. Approved by the Product Owner (provisional; the owner can veto, #401). It approves no design, release or guiding document.
+Platforms: web and shared (including the Android libraries the TV app uses). Not the TV, phone or Apple apps. Date: 2026-11-28; updated for #435. Approved by the Product Owner (provisional; the owner can veto, #401, #435). It approves no design, release or guiding document.
 
 ## In plain words
 
 - **What can be finished now:** test and app dependencies for Android, the design's colours, words, fonts and icons turned into code, the web app's empty shell with its security and speed checks, the video player on Android and on the web (with local test films), and the TV's server-address rules.
-- **What waits for the owner:** web screens are built once the owner approves the design.
-- **What waits for jellyscale:** its rebuilt server does not exist yet. Signing in, browsing and playing are built when it publishes its new contract and reaches its two stops. Nothing is built against its earlier contract (#397).
+- **Sign-in:** no client or library takes a name, password, passkey, sign-up or invitation, debug builds included (#435). Web and phones sign in on the operator's sign-in page; a TV is approved. Genres and hand-made collections wait for jellyscale.
+- **What waits for the owner:** admin screens. Octave Web only, for operators, after the owner approves the proposed `PRODUCT.md` addition and their design; none is designed or built before then. Default languages and the storage budget belong to completion, not to the first web release (#435).
+- **What waits for jellyscale:** its rebuilt server does not exist yet. Provider sign-in, TV approval, browsing and playing are built as its contract and stops land. Nothing is built against its earlier contract (#397).
 - **The order that matters:** web sign-in and the page that approves a TV come before the Android TV app ships (#398).
 - **No dates.** jellyscale gives none.
 
 ## Done when
 
-1. In installed Chrome and in Firefox, against jellyscale's test server, a viewer signs in, approves a TV, browses Films and Shows, finds a title by search, resumes from Continue watching, and watches with their audio and subtitles, including films the server converts.
+1. In installed Chrome and in Firefox, against jellyscale's test server, a viewer signs in on the operator's sign-in page, approves a TV, browses Films and Shows, finds a title by search, resumes from Continue watching, and watches with their audio and subtitles, including films the server converts.
 2. Every refusal shows plain words and an action; an unknown one shows the general message.
 3. jellyscale ships a pinned, licensed Octave Web release that rebuilds from its tag to the same digest (JS-317).
 4. Every binding gate in `AGENTS.md` that applies to the web is shown to pass, with its output.
 5. `shared/` holds the tokens, words, fonts, icons, pinned contract and test cases, with generated files checked in and CI failing when one is stale.
-6. The TV app has the Player, Session, Contract, Catalog and Playback libraries it asked for (#410–#414).
+6. The TV app has the Player, Session, Contract, Catalog and Playback libraries it asked for (#410–#414); the Session library has no password path.
 7. Titles show synopses, wide artwork and people, with a placeholder for a missing photo, and an about section shows TMDB's logo and notice when the server says its data is in use (#400).
+8. Default languages and the storage budget land once their admin design is approved; the first web release does not wait for them (#435).
 
 **Browsers the first release promises:** desktop Chrome and Firefox (checked in CI), and Chrome on Android once tried on our own emulator. Edge is not claimed until tried. Safari and Apple devices come later: no promise, testing or Safari-only work, and nothing that blocks them on purpose.
 
-Beyond this plan until asked for: what jellyscale plans after its first stage (profiles, invitations, server search and filters, viewer-arranged Home, trailers, review scores, watching in step), and the phone and Apple apps. The one exception is the titles' information and TMDB credit right after stage 1 (#400).
+Beyond this plan until asked for: what jellyscale plans after its first stage (genres, hand-made collections, profiles, invitations, server search and filters, viewer-arranged Home, trailers, review scores, watching in step), and the phone and Apple apps. The one exception is the titles' information and TMDB credit right after stage 1 (#400).
 
-## Where jellyscale stands (`origin/main` at `2479637`)
+## Where jellyscale stands (`origin/main` at `5d32284`)
 
 Nothing of the new server is built (`docs/status.md` in the jellyscale repository). `internal/contract/openapi.yaml` is still the earlier contract. Order is `tasks/order.txt` in the jellyscale repository.
 
 | Point | Tasks | What it gives Octave |
 |---|---|---|
 | Contract first appears | JS-301 | Server identity, the published contract, one list of reasons |
-| **First stop** | JS-307 (after 302–306) | A test server to run ourselves; password sign-in **for native apps**; Films, Shows, title details, letter positions, public posters, chapters (#328) |
-| **Second stop** | JS-308–311 | Playing files as they are; one history and Continue watching (watched marks in lists, #327); **Octave Web's sign-in**; TV approval |
+| **First stop** | JS-307 (after 302–306) | A test server to run ourselves; sign-in through the operator's identity provider in a browser and a phone emulator (JS-305, JS-307); Films, Shows, title details, letter positions, public posters, chapters (#328). A TV cannot sign in yet (JS-311) |
+| **Second stop** | JS-308–311 | Playing files as they are; one history and Continue watching (watched marks in lists, #327); the web's cookie sign-in and TV approval (JS-310, JS-311) |
 | Rest of stage 1 | JS-312–316, 318 | Conversions, subtitles, languages, storage budget |
 | Web inside jellyscale | JS-317 | Needs our release: sign in, approve a TV, browse, play in Chromium |
 | Right after | JS-330, 331 | Synopses, wide artwork, people; the TMDB credit |
 
-The web cannot sign in until the second stop: the first stop's sign-in hands the app a credential a page could read.
+There is no password sign-in at either stop, nor in any debug build (#435). The web signs in on the provider's page with a cookie page scripts cannot read (JS-310); a TV signs in only by approval (JS-311), so real TV browsing waits for it. Octave still asks jellyscale for the sign-in reasons it cannot tell apart (#338) and for the title-menu actions about a viewer's place (#336); both requests are open.
 
 ## Order
 
-Milestones 1, 2 and 4 start now, side by side, and so does the design fix in 3. 5 and 6 follow 1. 7 follows 4.
+Milestones 1, 3 and 4 are done; the token slice of 2, 5a and 6a are on `main`. The rest follow what they wait on.
 
 | # | Milestone | Waits on | Issues |
 |---|---|---|---|
-| 1 | Android dependencies | nothing (done, #416) | #408 |
-| 2 | Design files become code | nothing | #409.4 |
-| 3 | Design approved and merged | fixes, then **owner** | #409.1, .2, .5 |
-| 4 | Web shell and gates | nothing | |
-| 5 | Android Player library | 1 | #410 |
-| 6 | Android Session, first half | 1 | #411 |
+| 1 | Android dependencies | done (#416) | #408 |
+| 2 | Design files become code | token generator done; fonts, words and wordmark remain | #409.4 |
+| 3 | Design approved and merged | done: language, screens, title menu and sign-in words (#433, #442, #446) | #409.1, .2, .5, #435 |
+| 4 | Web shell and gates | done (#422) | |
+| 5 | Android Player library | 5a on main; 5b–d next | #410 |
+| 6 | Android Session, first half | 6a on main; 6b next; no password path | #411, #435 |
 | 7 | Web player on local films | 4, 6 | |
-| 8 | Web components and screens on sample data | 2, 3 (screens part), 4 | |
+| 8 | Web components and screens on sample data | 2, 4; the approved web design and title menu; place actions on jellyscale#336 | |
 | 9 | Contract pinned and models generated | JS-301 published | #412 |
 | 10 | Browsing: web and Catalog library | 8, 9; library JS-307; web on the real server and Continue watching JS-311 | #413 |
-| 11 | Sign-in and TV approval: web and Session | 6, 8, 9; JS-307, then JS-311 | #398, #411 |
+| 11 | Sign-in and TV approval: web and Session | 6, 8, 9; JS-305, JS-310, JS-311; reasons on jellyscale#338 | #398, #411, #435 |
 | 12 | Playback: web and Playback library | 5, 7, 9; JS-311 | #414 |
-| 13 | First Octave Web release | 10, 11, 12 | #398, JS-317 |
-| 14 | The rest of stage 1, and complete | JS-312–316, 330, 331 | #400 |
+| 13 | First Octave Web release | 10, 11, 12; not default languages, storage budget or admin | #398, JS-317 |
+| 14 | The rest of stage 1, and complete | JS-312–316, 330, 331; default languages and storage budget after their design is approved | #400, #435 |
 
 Every pull request is reviewed in a fresh context (`change-review`) and shipped with `ship`. UI work loads `frontend-design`, then `impeccable`.
 
@@ -92,35 +94,34 @@ The Product Owner also stays on Opus 5.5 high, as `AGENTS.md` says.
 
 ## Milestones
 
-**1. Android dependencies.** The work on `chore/tv-dependencies`, with its dependency record; reconcile the open Dependabot pull request #406.
+**1. Android dependencies (done, #416).** The work on `chore/tv-dependencies`, with its dependency record; reconcile the open Dependabot pull request #406.
 Check: `./gradlew check assembleDebug assembleRelease` in `android/`, and CI.
 
-**2. Design files become code.** Colour, spacing and message text are ordinary design files (#401), so `shared/tokens/`, `shared/words/` and `shared/brand/` from `design/language-clean` merge without waiting for 3. Add the fonts (the branch has none; Noto, OFL, check at adoption). One generator in `shared/tools/` writes CSS for the web and Kotlin and `strings.xml` into `android/design/`; it refuses a colour pair below its contrast threshold. Copy `server-name-vectors.json` and add wording cases (time left, episode labels). Reason keys are marked working names until 9. The wordmark goes on the owner's approval list; nothing published shows it before then. No Swift output until the Apple app's first code.
+**2. Design files become code.** The CSS and Kotlin token generator is on `main`; that is the only slice done. Still to do: the fonts (Noto, OFL, check at adoption), the words and `strings.xml` into `android/design/`, `server-name-vectors.json` and wording cases (time left, episode labels). The generator refuses a colour pair below its contrast threshold. Reason keys are marked working names until 9. The wordmark goes on the owner's approval list; nothing published shows it before then. No Swift output until the Apple app's first code.
 Check: `node shared/tools/generate.mjs --check` in CI fails on a hand edit; both outputs compile.
 
-**3. Design approved.** Fix the open findings in `docs/proposals/design-language/checks/critic-large-text.md` (branch `design/language`, unmerged): 115% text loses content (H1), a long note can't be read (H2), M1–M7 and the lows. Apply the Product Owner's rulings on #401 (approval-only TV sign-in, QR, no new-episode count, no sort by year, no chapters on the film page, people, room for the TV controls of #409.2). Add the web's plain-HTTP warning. `platforms.md` names a TV UI library; remove it (#409.5). The TV session drafts its large layouts. Then the owner gets a short approval list with pictures, and the documents merge in their own pull request. It may go in two parts, the language and then the first-release screens, each with its own critic pass, approval and pull request; neither goes to the owner before the TV large-text fixes.
-Check: a fresh critic reports no critical or high finding; the owner approves; the pull request merges.
+**3. Design approved (done).** The language, first-release screens, title menu and sign-in words are approved and on `main` (#433, #442, #446). Admin screens are outside this milestone until the owner approves the `PRODUCT.md` addition and their design (#435).
 
-**4. Web shell and gates.** `web/` (React, React Aria Components, Vite, TypeScript), `.github/workflows/web.yml`, an npm Dependabot entry, `web/README.md`. Single-page app, relative asset addresses so one build serves `/` or a prefix, hashed assets, no service worker. Lint forbids HTML injection, storage APIs and any network call outside the one client (same origin, `redirect: "error"`). Content-Security-Policy starting `default-src 'none'` with `'self'` sources, `frame-ancestors 'none'`, Trusted Types; prove it in the browser (the earlier spike's findings on hls.js's worker and React Aria's inline styles are unverified on today's versions). Size check: 200 kB of scripts and styles for signed-out and Home, player code separate. Lab Core Web Vitals and axe runs in installed Chrome. A release build holds no debug page.
+**4. Web shell and gates (done, #422).** `web/` (React, React Aria Components, Vite, TypeScript), `.github/workflows/web.yml`, an npm Dependabot entry, `web/README.md`. Single-page app, relative asset addresses so one build serves `/` or a prefix, hashed assets, no service worker. Lint forbids HTML injection, storage APIs and any network call outside the one client (same origin, `redirect: "error"`). Content-Security-Policy starting `default-src 'none'` with `'self'` sources, `frame-ancestors 'none'`, Trusted Types; prove it in the browser (the earlier spike's findings on hls.js's worker and React Aria's inline styles are unverified on today's versions). Size check: 200 kB of scripts and styles for signed-out and Home, player code separate. Lab Core Web Vitals and axe runs in installed Chrome. A release build holds no debug page.
 Check: `pnpm check`, `pnpm e2e`, `pnpm budgets` in `web/`; a test page under the policy blocks an inline script and an other-origin request.
 
-**5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests.
+**5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests; 5a is on `main`.
 Check: `./gradlew :player:check`; instrumented tests on our own emulator play generated films; a redirect and a canary link in the log both fail. Hardware runs are the TV session's, each with the owner's word.
 
 Landing order (#410):
 
-- 5a: original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
+- 5a (done): original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
 - 5b: audio and subtitle choices, subtitle style, speed, chapter positions. Also report audio-focus suppression: while another app holds the focus for a moment, the state still says it plays.
 - 5c: capabilities, HDR and Dolby Vision, surround, frame rate, "Unknown" facts.
 - 5d: HLS, held to its link, with the vector files in `shared/`.
 - Emulator tests with generated films, before milestone 5 is ticked.
 
-**6. Session, first half** (`android/session/`). Server address and identity rules, plain HTTP only to this device or the home network after a warning, protected credential store, the one client, the media client without the credential, public pictures through it. First the manifest settings plan 001 requires (data extraction, cleartext), agreed with the TV session, and the `targetSdk` revisit. Address vectors into `shared/`. No sign-in calls yet.
+**6. Session, first half** (`android/session/`). Server address and identity rules, plain HTTP only to this device or the home network after a warning, protected credential store, the one client, the media client without the credential, public pictures through it. First the manifest settings plan 001 requires (data extraction, cleartext), agreed with the TV session, and the `targetSdk` revisit. Address vectors into `shared/`. No sign-in calls and no password path in any half (#435); 6a is on `main`.
 Check: `./gradlew :session:check` runs the shared address cases and redirect, 3xx and status 0 tests.
 
 Landing order (#411):
 
-- 6a: address and plain-HTTP rules (`shared/cases/`), and the client that holds no credential, for media and public pictures. No new dependency: OkHttp, MockWebServer, JUnit and Robolectric as recorded for the Player.
+- 6a (done): address and plain-HTTP rules (`shared/cases/`), and the client that holds no credential, for media and public pictures. No new dependency: OkHttp, MockWebServer, JUnit and Robolectric as recorded for the Player.
 - 6b: the protected credential store.
 - With 11, once the contract is published: the signed-in client, server identity, refusals.
 
@@ -130,32 +131,32 @@ The app that takes `:session` must set `cleartextTrafficPermitted="true"` in its
 
 Unproven: address classification and the cleartext setting on a device.
 
-**7. Web player on local films.** `<video>`, with hls.js loaded only when needed; seek, audio switch, WebVTT, stall watchdog, keyboard controls, "Unknown" facts. A link guard (shared vectors) refuses any address outside the media link, so a link is never logged, stored or put in the address bar. Fixtures are made by script.
+**7. Web player on local films.** From `docs/design/web/player.md` and screen 07: `<video>`, with hls.js loaded only when needed; seek, audio switch, WebVTT, stall watchdog, keyboard controls, "Unknown" facts. A link guard (shared vectors) refuses any address outside the media link, so a link is never logged, stored or put in the address bar. Fixtures are made by script.
 Check: `pnpm e2e` plays, seeks and switches tracks in Chrome and Firefox; a hostile playlist is refused.
 Note: the link guard must also stop `window.open` and location navigation, which the Content-Security-Policy does not.
 
-**8. Components and screens on sample data.** From the approved design: Home, Films and Shows, film and show pages, search, player controls, settings, sign-in, approve a TV. Screens take small display types we own, filled from sample data in a dev build; the contract is mapped onto them in 10–12.
+**8. Components and screens on sample data.** From `docs/design/web/` and `docs/design/title-menu.md`: Home, Films and Shows, film and show pages, search, player controls, settings, sign-in on the provider's page, approve a TV. The title menu's Mark as watched or not, Clear your place and Remove from Continue watching show only once jellyscale#336 says what the server does. Screens take small display types we own, filled from sample data in a dev build; the contract is mapped onto them in 10–12.
 Check: keyboard-only journeys, axe with no serious or critical finding, 200% zoom, reduced motion, light and dark; design review of screenshots.
 Note: before any component that announces, solve React Aria's `innerHTML` assignment, which Trusted Types refuses; never with a default policy.
 
 **9. Contract.** Pin jellyscale's `openapi.yaml` and examples in `shared/contract/` by its commit, with an update script; generate TypeScript and Kotlin (`android/contract/`), checked in. Tolerance cases: unknown field, reason and action. Re-key the reason words and fail CI on a reason without words. Repeat on each `from:jellyscale` notice.
 Check: every example answer decodes on both platforms; the stale check fails on a hand edit.
 
-**10. Browsing.** Web screens on real data, and `android/catalog/`: Recently added, Films and Shows in pages with letter positions and sorting, details, versions, tracks, chapters; title search and "Not watched yet" on the device (watched marks arrive with JS-309). Continue watching, mark watched and removal at the second stop. Before then the web is built on the contract's examples and only the library meets the test server; no development proxy signs in for the page.
+**10. Browsing.** Web screens from the approved `docs/design/web/` on real data, and `android/catalog/`: Recently added, Films and Shows in pages with letter positions and sorting, details, versions, tracks, chapters; title search and "Not watched yet" on the device (watched marks arrive with JS-309). Continue watching, mark watched and removal at the second stop. Before then the web is built on the contract's examples and only the library meets the test server; no development proxy signs in for the page.
 Check: library tests against the test server; browser tests against the contract's examples, then the test server from JS-311; memory of a large device-side search measured on our emulator.
 
-**11. Sign-in and approval.** Web: the cookie sign-in, sign-out, an ended sign-in, the protection from other sites as the contract states it, and the approval page: the code typed or prefilled from the QR link, the asking device shown, a fresh password check, never approving by itself. Both pages warn before a password is typed when the browser reports no secure context (`window.isSecureContext`); whether jellyscale's web sign-in works over plain HTTP is unproven, checked at contract fit. Session: password sign-in only in debug builds to development servers (JS-307), then TV approval and several people on one TV if jellyscale allows it (unproven; the TV session files the question). Tell #398 when approval works.
+**11. Sign-in and approval.** Web, from `docs/design/web/account.md` and `docs/design/screens/01-sign-in.md`: sign in on the provider's page, with a cookie page scripts cannot read, returning to the page asked for; sign-out, an ended sign-in, the protection from other sites as the contract states it, and the approval page: the code typed or prefilled from the QR link, the asking device shown, fresh proof at the provider, never approving by itself. Both pages warn above the buttons when the browser reports no secure context (`window.isSecureContext`); provider sign-in over plain HTTP is unproven and asked in jellyscale#338. Octave asks for no name, password or passkey in any build. Session: the signed-in client, TV approval and several people on one TV if jellyscale allows it (unproven; the TV session files the question); no password path. Tell #398 when approval works.
 Check: journeys against the test server; a scan of storage, response bodies and logs finds no credential or code; a security review (decision point 1).
 
-**12. Playback.** Web, and `android/playback/`: play, resume, start over, version choice, reports every 10 s playing and 30 s paused (never over 45 s apart), noticing an ended playback, refusals with reasons, next episode. Port the old cases into `shared/` as written rules, not code.
+**12. Playback.** Web, from `docs/design/web/player.md`, and `android/playback/`: play, resume, start over, version choice, reports every 10 s playing and 30 s paused (never over 45 s apart), noticing an ended playback, refusals with reasons, next episode. Port the old cases into `shared/` as written rules, not code.
 Check: shared cases pass on both; on the test server, play, pause past the timeout, seek and resume on a second client; a recording shows the report timing.
 
-**13. First release.** About and licence notices, source offer, release workflow, digest rebuild, measured gates, a screen-reader pass. Agree with jellyscale how it serves the build (filed as soon as both boards are searched, while JS-317 can still take it; comment on #318 where it already covers a point): unknown paths return the app, the policy headers, cache rules so an upgrade never strands an open page, and the approval link's code kept out of its logs. Answer #398 and #318.
+**13. First release.** About and licence notices, source offer, release workflow, digest rebuild, measured gates, a screen-reader pass. It does not wait for default languages, the storage budget or admin screens (#435). Agree with jellyscale how it serves the build (filed as soon as both boards are searched, while JS-317 can still take it; comment on #318 where it already covers a point): unknown paths return the app, the policy headers, cache rules so an upgrade never strands an open page, and the approval link's code kept out of its logs. Answer #398 and #318.
 Check: two builds from the tag give one digest; jellyscale's test server image serves it at `/` and signs in, approves, browses and plays in Chromium.
 Note: ask jellyscale to send `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` with the build.
 Note: platform checks are not required checks on `main` (a path-skipped workflow would block the merge); shipping waits for every check that runs.
 
-**14. Complete.** Conversion notices and "how it plays", quality as offered, every subtitle kind the contract delivers, languages and remembered picks, autoplay with countdown and "Still watching?", Settings, chapters; then synopses, artwork, people and the TMDB logo and notice. New releases as jellyscale's features land; Kotlin libraries extended to match.
+**14. Complete.** Conversion notices and "how it plays", quality as offered, every subtitle kind the contract delivers, languages and remembered picks, autoplay with countdown and "Still watching?", Settings, chapters; then synopses, artwork, people and the TMDB logo and notice. Default languages and the storage budget join once the owner approves the `PRODUCT.md` addition and their design; genres and hand-made collections stay out (#435). New releases as jellyscale's features land; Kotlin libraries extended to match.
 Check: "Done when" above, each line with its output.
 
 ## Safe to build before the contract, and not
@@ -166,7 +167,7 @@ Check: "Done when" above, each line with its output.
 ## Gates and rules touched
 
 - Web (4 onward): Core Web Vitals in the lab, WCAG 2.2 AA, keyboard-only, contrast, 200% zoom, reduced motion, captions, flashing, screen-reader pass per release, first-load size, player code only on opening a title.
-- Credential and media link (6, 7, 11, 12): cookie unreadable by scripts on the web; one authenticated client; one origin; no redirect; nothing logged, stored or shown; no third-party SDK, font host or script.
+- Credential and media link (6, 7, 11, 12): cookie unreadable by scripts on the web; one authenticated client; one origin; no redirect; nothing logged, stored or shown; no password path in any client or library, debug builds included; no third-party SDK, font host or script (#435).
 - Playback (12): report timing, "Unknown" facts, no crash on unknown reasons.
 - TV-facing libraries (5, 6, 12): memory limits, both ARM architectures, 16 KB pages, no debug tooling in release.
 - Architecture: dependencies point only as `docs/architecture.md` says; nothing is shared at run time across platforms.
@@ -209,18 +210,19 @@ Toolkit: React with React Aria Components and Vite, by Product Owner ruling on #
 
 Provisional; the owner can veto.
 
-1. "Complete" is "Done when" above: jellyscale's first stage plus #400. Later stages are planned as they arrive.
+1. "Complete" is "Done when" above: jellyscale's first stage plus #400, and default languages and the storage budget once their admin design is approved (#435). Later stages are planned as they arrive.
 2. Browsers: as under "Done when". Safari waits, on the owner's earlier remark as relayed to the Product Owner.
-3. Plain HTTP: the sign-in and approval pages warn (milestone 11).
+3. Plain HTTP: the web's sign-in and approval pages warn above the buttons when the browser reports no secure context; the words name the sign-in service, not a password (#435, #446).
 4. No development-server sign-in proxy. It would hold the credential outside the browser's protected store and add a second signed-in path, for a gap the contract's examples cover.
 5. Swift tokens and words come with the Apple app's first code.
 6. The serving needs in milestone 13 may be filed on jellyscale's board, after searching both, in general wording, labelled `from:fluster` and web.
-7. The design may be approved in two parts (milestone 3).
-8. Models: no free model on security tests; Sonnet 5.5 for `change-review`, design fixes and player and playback tests; Session code is sign-in.
+7. The design may be approved in two parts (milestone 3); it was.
+8. Models: no free model on security tests; Sonnet 5.5 for `change-review`, design fixes and player and playback tests; Session code is sign-in and has no password path.
+9. **Replaces the password first stop and milestone 11 (#435, provisional; the owner can veto):** no client or library takes a name, password, passkey, sign-up or invitation, debug builds included; web and phones use the operator's page, a TV is approved. Default languages and the storage budget belong to completion, not the first web release. No admin screen is designed or built before the owner approves the `PRODUCT.md` addition and its design.
 
 ## For the owner only
 
-- Approve the design (milestone 3), and any later change to a guiding document.
+- Approve the proposed `PRODUCT.md` addition for web administration and the admin screens' design before any is designed or built (#435); approve any later change to a guiding document. The language, first-release screens, title menu and sign-in design are already approved (#433, #442, #446).
 - A word for each run on a physical or household device.
 - Say if approving a TV from an iPhone must work in the first release; as planned, Safari is not promised.
 - Confirm or veto React with React Aria.
@@ -234,11 +236,12 @@ Provisional; the owner can veto.
 - **The whole plan's middle waits on jellyscale.** Milestones 1–8 are the work available meanwhile.
 - **A household with only iPhones** may be unable to approve a TV until Safari is tried.
 - **The web meets the real server late** (second stop); the Catalog library and the contract fit review are the early warnings.
-- **The design is the web's longest wait** that is ours to shorten: run 3 now.
+- **Admin screens wait on the owner** (`PRODUCT.md` addition and their design) and are not in the first release (#435).
+- **Three sign-in details wait on jellyscale** (#338: reason codes, no silent return to the last person, the provider's address), as do the title menu's place actions (#336); both requests are open.
 - **The contract may not fit the screens or players** (media form, subtitles, browser protection). Raise needs on jellyscale's board while it specifies JS-301–311.
 - **Codec gaps in test browsers** can hide playback faults; use installed Chrome and per-browser films.
 - **Sample-data screens can drift** from what the server gives; keep the display types small.
 
 ## Progress
 
-- [x] 1 · [ ] 2 · [ ] 3 · [x] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
+- [x] 1 · [ ] 2 (tokens only) · [x] 3 · [x] 4 · [ ] 5 (5a) · [ ] 6 (6a) · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
