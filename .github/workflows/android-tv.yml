@@ -3,9 +3,9 @@ name: android-tv
 on:
   push:
     branches: [main]
-    paths: ["android/**", "shared/**", ".github/workflows/android-tv.yml"]
+    paths: ["android/**", "!android/app-mobile/**", "shared/**", ".github/workflows/android-tv.yml"]
   pull_request:
-    paths: ["android/**", "shared/**", ".github/workflows/android-tv.yml"]
+    paths: ["android/**", "!android/app-mobile/**", "shared/**", ".github/workflows/android-tv.yml"]
 
 concurrency:
   group: android-tv-${{ github.event.pull_request.number || github.ref }}
@@ -32,7 +32,7 @@ jobs:
           java-version: "21"
       - name: Install the compile SDK and build tools
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"'
-      - run: ./gradlew :app-tv:assembleRelease
+      - run: ./gradlew :app-tv:check :app-tv:baselineprofile:check :app-tv:verifyRoborazziDebug :app-tv:assembleDebug :app-tv:assembleRelease
       - run: app-tv/scripts/check-release-apk.sh
       # Compiles the focus gate and the benchmarks; they run on an emulator by hand.
       - run: ./gradlew :app-tv:assembleDebugAndroidTest :app-tv:baselineprofile:assembleBenchmarkRelease

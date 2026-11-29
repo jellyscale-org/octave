@@ -116,7 +116,7 @@ The TV's open board notes are planned: octave#397 (stops), #398 (sign-in; Octave
 
 **What is on `main`** ([shared build plan](001-shared-android-build.md), [TV readme](../../android/app-tv/README.md)): `app-tv` with a static placeholder screen, a provisional application id, both ARM ABIs in release, Compose Foundation and Activity Compose only, building with JDK 17. It has no tests or test dependencies, library modules, release signing, baseline profile or network rules. Data-extraction rules and a no-cleartext setting must land before any network or credential code. That setting conflicts with the plain HTTP to the home network that `AGENTS.md` allows after a warning: Android's network configuration cannot express those ranges (the previous client allowed cleartext and enforced the rule in its client).
 
-**`android-tv.yml`** runs on `android/**`, `shared/**` and itself; jobs `android-tv-…`; read-only permissions; actions pinned by commit. It adds emulator journeys and release checks; it does not repeat `android.yml`.
+**`android-tv.yml`** runs on `android/**` (except `android/app-mobile/**`), `shared/**` and itself; jobs `android-tv-…`; read-only permissions; actions pinned by commit. It runs app-tv's lint, unit tests, screenshot check, builds and release checks; it does not build android/app-mobile.
 
 ### Requests to the web session, in the order needed
 

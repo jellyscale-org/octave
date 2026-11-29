@@ -5,7 +5,7 @@
 - JDK 21 or later (Robolectric needs it for API 36)
 - Android SDK platform `android-37.1` and build tools 36.0.0, found through `ANDROID_HOME`
 
-`android.yml` builds the whole Android build and is shared (web session). Checks only this app needs go in a workflow file of its own.
+`android-tv.yml` (this app's, TV session) runs this app's lint, unit tests, screenshot check, builds and release APK check; `android.yml` (shared, web session) builds shared Android code.
 
 ## Commands
 
