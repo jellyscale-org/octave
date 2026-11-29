@@ -16,10 +16,13 @@ interface Measure {
 const unmeasured: Measure = { columns: 1, rowHeight: 0, gap: 0, first: 0, last: 0 };
 
 function measure(grid: HTMLElement): Measure {
-  const row = grid.querySelector<HTMLElement>("[role='row']");
+  const focusedRow = grid.querySelector<HTMLElement>("[role='row']:focus-within");
+  const row = grid.querySelector<HTMLElement>("[role='row']:not(:focus-within)") ?? focusedRow;
   if (!row) return unmeasured;
   const columns = Math.max(1, getComputedStyle(row).gridTemplateColumns.split(" ").filter(Boolean).length);
-  const rowHeight = row.getBoundingClientRect().height;
+  const focusedCaption = row.querySelector<HTMLElement>(".card:focus-visible > .card__caption");
+  const focusMargin = focusedCaption ? Number.parseFloat(getComputedStyle(focusedCaption).marginBlockStart) : 0;
+  const rowHeight = row.getBoundingClientRect().height - focusMargin;
   const gap = Number.parseFloat(getComputedStyle(grid).rowGap) || 0;
   const pitch = Math.max(1, rowHeight + gap);
   const top = grid.getBoundingClientRect().top;

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChoiceMenu } from "../components/ChoiceMenu.tsx";
-import { FilterBar, FilterSheet, FilterSidebar } from "../components/BrowseFilters.tsx";
+import { FilterBar } from "../components/BrowseFilters.tsx";
 import { LetterIndex } from "../components/LetterIndex.tsx";
 import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
@@ -29,10 +29,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [currentLetter, setCurrentLetter] = useState<string>(letters[0]);
-  const openedSheetHere = useRef(false);
   const grid = useRef<PosterGridHandle>(null);
-  const filtersButton = useRef<HTMLButtonElement>(null);
-  const sheetWasOpen = useRef(false);
 
   const allTitles = useMemo(() => library(kind), [kind]);
   const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
@@ -50,37 +47,13 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     return first >= "A" && first <= "Z" ? first : "#";
   }))], [shown]);
 
-  useEffect(() => {
-    if (sheetWasOpen.current && !state.sheet) filtersButton.current?.focus({ preventScroll: true });
-    sheetWasOpen.current = state.sheet;
-  }, [state.sheet]);
-
-  function write(next: Partial<BrowseState>, replace = true) {
-    const merged = { ...state, ...next };
-    // Opening the sheet stays on this view, so the page must not move focus to its heading.
-    const options = { replace, state: replace ? null : { sameView: true } };
-    navigate({ pathname: `/${kind}`, search: stateSearch(merged) }, options);
-    if (replace) window.scrollTo({ top: 0, behavior: "instant" });
+  function write(next: Partial<BrowseState>) {
+    navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, ...next }) }, { replace: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function toggleFilter(id: string) {
-    // Once a filter is ticked, the entry is the filtered list, not the sheet's own entry.
-    if (state.sheet) openedSheetHere.current = false;
     write({ filters: filters.includes(id) ? filters.filter((item) => item !== id) : [...filters, id] });
-  }
-
-  function openSheet() {
-    openedSheetHere.current = true;
-    write({ sheet: true }, false);
-  }
-
-  function closeSheet() {
-    if (openedSheetHere.current) {
-      openedSheetHere.current = false;
-      navigate(-1);
-      return;
-    }
-    write({ sheet: false });
   }
 
   const count = (value: number) => words[kind === "films" ? "format.filmCount" : "format.showCount"]({ count: value });
@@ -123,12 +96,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         selected={filters}
         onToggle={toggleFilter}
         onClear={() => write({ filters: [] })}
-        onOpenSheet={openSheet}
-        filtersButton={filtersButton}
-        sheetOpen={state.sheet}
       />
       <div className="browse__body">
-        <FilterSidebar options={options} allTitles={allTitles} selected={filters} onToggle={toggleFilter} />
         <div className="browse__content">
           <PosterGrid
             ref={grid}
@@ -145,16 +114,6 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         </div>
         {byTitle && <div className="browse__letters">{letterIndex}</div>}
       </div>
-      {state.sheet && (
-        <FilterSheet
-          options={options}
-          allTitles={allTitles}
-          selected={filters}
-          count={shown.length}
-          onToggle={toggleFilter}
-          onClose={closeSheet}
-        />
-      )}
     </>
   );
 }

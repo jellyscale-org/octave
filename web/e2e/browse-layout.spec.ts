@@ -23,7 +23,7 @@ async function insideWindow(page: Page, locator: ReturnType<Page["getByRole"]>) 
 }
 
 for (const size of sizes) {
-  test(`menus and sheets stay inside a ${size.width} by ${size.height} window`, async ({ page }) => {
+  test(`menus stay inside a ${size.width} by ${size.height} window`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto(films);
 
@@ -48,9 +48,6 @@ for (const size of sizes) {
       await page.keyboard.press("Escape");
     }
 
-    await page.getByRole("button", { name: "Filters" }).click();
-    await insideWindow(page, page.getByRole("dialog", { name: "Filters" }));
-    await expect(page.getByRole("button", { name: /^Show \d+ titles$/ })).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -60,7 +57,7 @@ for (const width of [320, 390, 720]) {
     await page.goto(films);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    for (const name of ["Sort", "Jump to a letter", "Clear all", "Filters", "Search"]) {
+    for (const name of ["Sort", "Jump to a letter", "All", "Not watched yet", "Search"]) {
       await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });

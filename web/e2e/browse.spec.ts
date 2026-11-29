@@ -29,36 +29,33 @@ test("Films opens on a count, a poster grid and no buttons on the posters", asyn
   await expect(page.getByRole("link", { name: /^7 Days South/ })).toBeVisible();
 });
 
-test("a tick filters at once, its tag removes it, and Clear all restores the whole list", async ({ page }) => {
+test("All and Not watched yet filter at once", async ({ page }) => {
   await page.goto(films);
-  const sidebar = page.getByRole("complementary", { name: "Filters" });
-  const unwatched = sidebar.getByRole("checkbox", { name: /Not watched yet/ });
-  await expect(unwatched).not.toBeChecked();
+  const filters = page.getByRole("group", { name: "Filters" });
+  const all = filters.getByRole("button", { name: "All" });
+  const unwatched = filters.getByRole("button", { name: "Not watched yet" });
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(unwatched).toHaveAttribute("aria-pressed", "false");
   await unwatched.click();
-  await expect(unwatched).toBeChecked();
-  const tag = page.getByRole("button", { name: "Not watched yet, remove" });
-  await expect(tag).toBeVisible();
+  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
+  await expect(all).toHaveAttribute("aria-pressed", "false");
   await expect(page).toHaveURL(/filter=not-watched/);
   const counted = await page.getByText(/^\d+ films of 40 films$/).textContent();
   expect(counted).not.toMatch(/^40 films/);
-  await tag.click();
-  await expect(tag).toHaveCount(0);
+  await all.click();
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(unwatched).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText(/^40 films of 40 films$/)).toBeVisible();
-  await unwatched.click();
-  await expect(unwatched).toBeChecked();
-  await page.getByRole("button", { name: "Clear all" }).first().click();
-  await expect(unwatched).not.toBeChecked();
 });
 
-test("several filters combine and an empty result offers a way back", async ({ page }) => {
-  await page.goto(films);
-  const sidebar = page.getByRole("complementary", { name: "Filters" });
-  await sidebar.getByRole("checkbox", { name: /Audio in Spanish 5.1/ }).click();
-  await sidebar.getByRole("checkbox", { name: /Subtitles in French/ }).click();
-  await expect(page).toHaveURL(/filter=audio.*Spanish.*filter=subtitles.*French/);
-  await expect(page.getByText("No films match these filters")).toBeVisible();
-  await page.getByRole("button", { name: "Clear all" }).last().click();
+test("full filters and their sheet stay unavailable before server filtering", async ({ page }) => {
+  await page.goto(`${films}?filter=in-progress&filter=audio:Spanish&sheet=filters`);
   await expect(page.getByText(/^40 films of 40 films$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filters", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByText("In progress", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Audio in|Subtitles in/)).toHaveCount(0);
 });
 
 test("sorting has its own address, one Back leaves the list, and each kind keeps its sort", async ({ page }) => {
@@ -107,26 +104,52 @@ test("the letter index jumps to a letter and follows the keyboard", async ({ pag
   await expect(index).toHaveCount(0);
 });
 
-test("a narrow window keeps filtering one step away, and Back closes the sheet", async ({ page }) => {
+test("a narrow window keeps the quick filters without a sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
-  const button = page.getByRole("button", { name: "Filters" });
-  await button.click();
-  const sheet = page.getByRole("dialog", { name: "Filters" });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Show 40 titles" })).toBeVisible();
-  await sheet.getByRole("checkbox", { name: /Not watched yet/ }).click();
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: /^Show \d+ titles$/ })).toBeVisible();
-  await expect(page).toHaveURL(/filter=not-watched.*sheet=filters/);
-  await sheet.getByRole("button", { name: /^Show \d+ titles$/ }).click();
-  await expect(sheet).toHaveCount(0);
+  const unwatched = page.getByRole("button", { name: "Not watched yet" });
+  await expect(page.getByRole("button", { name: "All", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(unwatched).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Filters", exact: true })).toHaveCount(0);
+  await unwatched.click();
+  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/filter=not-watched/);
-  await button.click();
-  await expect(sheet).toBeVisible();
-  await page.goBack();
-  await expect(sheet).toHaveCount(0);
-  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page).toHaveURL(/^(?!.*sheet=)/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Home and End jump through a crowded grid without blanking the app", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${appAddress}?crowd=12400#/films`);
+  const first = page.getByRole("link", { name: /^7 Days South/ });
+  await first.focus();
+  await page.keyboard.press("End");
+  const focused = page.locator(":focus");
+  await expect(focused).toHaveAccessibleName(/^Zero Hour/);
+  await expect(focused).toBeInViewport();
+  await page.keyboard.press("Home");
+  await expect(focused).toHaveAccessibleName(/^7 Days South/);
+  await expect(focused).toBeInViewport();
+  await expect(page.getByRole("grid", { name: "Films" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("resizing keeps a far-down title focused and revealed", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${appAddress}?crowd=12400#/films`);
+  const first = page.getByRole("link", { name: /^7 Days South/ });
+  await first.focus();
+  await page.keyboard.press("End");
+  const focused = page.locator(":focus");
+  const focusKey = await focused.getAttribute("data-focus-key");
+  for (const width of [720, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(focused).toHaveAttribute("data-focus-key", focusKey ?? "");
+    await expect(focused).toHaveAccessibleName(/^Zero Hour/);
+    await expect(focused).toBeInViewport();
+  }
 });
 
 test("a poster opens its page and Back restores the place and the focused card", async ({ page }) => {
@@ -196,28 +219,25 @@ test("a crowded library mounts a screenful and keeps letters, keys, Back and fil
   await expect(grid.getByRole("link", { name: /^7 Days South/ })).toBeInViewport();
   await expect(focused).toHaveAttribute("aria-label", name ?? "");
 
-  await page.getByRole("checkbox", { name: /Not watched yet/ }).click();
+  await page.getByRole("button", { name: "Not watched yet" }).click();
   await expect(page.getByText(/of 12,4\d\d films$/)).toBeVisible();
   expect(await grid.getByRole("link").count()).toBeLessThan(200);
 });
 
-test("Escape closes the filter sheet with focus back on Filters", async ({ page }) => {
+test("quick filters work from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
-  const button = page.getByRole("button", { name: "Filters" });
-  await button.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Cancel" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(button).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Cancel" })).toBeFocused();
-  await page.keyboard.press("Tab");
+  const all = page.getByRole("button", { name: "All", exact: true });
+  const unwatched = page.getByRole("button", { name: "Not watched yet" });
+  await unwatched.focus();
   await page.keyboard.press("Space");
+  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/filter=not-watched/);
-  await page.keyboard.press("Escape");
+  await all.focus();
+  await page.keyboard.press("Enter");
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/#\/films$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(button).toBeFocused();
 });
 
 test("a sort menu opens on the chosen sort and keeps focus on Tab", async ({ page }) => {
