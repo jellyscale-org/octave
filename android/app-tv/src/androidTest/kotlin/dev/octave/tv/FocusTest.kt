@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -83,7 +84,11 @@ class FocusTest {
 
     @Test fun thirdRun() = run(seed = 3)
 
+    // Where a failed run's screenshot is left for focus-gate.sh to fetch. One run per process method.
+    private var failureShot = ""
+
     private fun run(seed: Int) {
+        failureShot = "focus-gate-failure-seed$seed.png"
         val oracle = HomeOracle()
         val random = Random(seed)
         val tour = ArrayDeque(tour())
@@ -205,7 +210,8 @@ class FocusTest {
     private fun tapChecked(key: Int, context: () -> String) {
         remote.tap(key)
         if (key == KEYCODE_DPAD_CENTER || key == KEYCODE_BACK) return
-        if (remote.focusNow() == null) fail("LOST focus right after ${keyCodeToString(key)}\n${context()}")
+        if (remote.focusNow() != null) return
+        failShowing(screenshot(), "LOST focus right after ${keyCodeToString(key)}\n${context()}")
     }
 
     private fun quietAfter(step: Step): Long {
@@ -227,9 +233,15 @@ class FocusTest {
         val focused = remote.settledFocus(quietMillis)
         val screenshot = screenshot()
         val problem = problemWith(focused, oracle.expected, screenshot)
-        screenshot.recycle()
-        if (problem == null) return
-        fail("$problem\nexpected ${oracle.expected}, focused $focused\n${context()}")
+        if (problem == null) return screenshot.recycle()
+        failShowing(screenshot, "$problem\nexpected ${oracle.expected}, focused $focused\n${context()}")
+    }
+
+    // Keeps the screenshot that failed the check: what was on screen may be gone a moment later.
+    private fun failShowing(screenshot: Bitmap, message: String) {
+        File(instrumentation.targetContext.filesDir, failureShot).outputStream()
+            .use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        fail(message)
     }
 
     // The emulator can time out a capture once; a failed capture must never read as a passing ring.
