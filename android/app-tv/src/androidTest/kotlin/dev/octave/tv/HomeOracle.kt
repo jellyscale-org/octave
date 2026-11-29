@@ -2,7 +2,7 @@ package dev.octave.tv
 
 import android.view.KeyEvent
 
-// What a viewer expects to have focus on Home. Written from the intended behaviour (screen 05 and the TV
+// What a viewer expects to have focus, on Home and through the top bar. Written from the intended behaviour (screen 05 and the TV
 // supplement's top bar rules) with its own copy of the names and sizes: it shares nothing with the app.
 internal sealed interface Expected {
     val name: String
@@ -50,6 +50,8 @@ private val ROWS = listOf(
 // The top bar from left to right. The account button follows the tabs.
 private val TABS = listOf("Home", "Films", "Shows", "Search")
 private const val HOME = 0
+private const val FILMS = 1
+private const val SHOWS = 2
 private val ACCOUNT = TABS.size
 
 internal class HomeOracle {
@@ -61,12 +63,20 @@ internal class HomeOracle {
     // Every row keeps its own place.
     private val columns = IntArray(ROWS.size)
 
+    private val grids = mapOf(FILMS to GridOracle(FILM_TITLES), SHOWS to GridOracle(SHOW_TITLES))
+    private val grid get() = grids[currentTab]
+
     val inBar get() = !inRows
-    val onHome get() = currentTab == HOME
+
+    // Whether Down from the top bar has somewhere to go.
+    val hasContent get() = currentTab == HOME || grid != null
 
     // Keys that move focus or change the screen, so checked taps mostly do something.
     val movingKeys: List<Int>
-        get() = if (inRows) rowKeys() else barKeys()
+        get() {
+            if (!inRows) return barKeys()
+            return grid?.movingKeys ?: rowKeys()
+        }
 
     private fun rowKeys() = buildList {
         if (columns[row] > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
@@ -81,13 +91,14 @@ internal class HomeOracle {
     private fun barKeys() = buildList {
         if (barStop > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
         if (barStop < ACCOUNT) add(KeyEvent.KEYCODE_DPAD_RIGHT)
-        if (onHome) add(KeyEvent.KEYCODE_DPAD_DOWN)
+        if (hasContent) add(KeyEvent.KEYCODE_DPAD_DOWN)
         add(KeyEvent.KEYCODE_DPAD_CENTER)
     }
 
     val expected: Expected
         get() {
             if (inRows) {
+                grid?.let { return it.expected }
                 return Expected.Card(ROWS[row].titles[columns[row]], ROWS[row].width, ROWS[row].pictureHeight)
             }
             if (barStop == ACCOUNT) return Expected.Account
@@ -95,8 +106,17 @@ internal class HomeOracle {
         }
 
     fun press(key: Int) {
+        val shownGrid = grid
+        if (inRows && shownGrid != null) return pressInGrid(shownGrid, key)
         if (inRows) return pressInRows(key)
         pressInBar(key)
+    }
+
+    private fun pressInGrid(shownGrid: GridOracle, key: Int) {
+        val leaves = key == KeyEvent.KEYCODE_BACK ||
+            (key == KeyEvent.KEYCODE_DPAD_UP && shownGrid.onFirstRow)
+        if (leaves) return enterBar()
+        shownGrid.press(key)
     }
 
     private fun pressInRows(key: Int) {
@@ -131,9 +151,9 @@ internal class HomeOracle {
         }
     }
 
-    // Down from the top bar enters the first row. Other tabs have nothing to press.
+    // Down from the top bar enters Home's first row, or a grid at its card. Search has nothing to press.
     private fun down() {
-        if (!onHome) return
+        if (!hasContent) return
         inRows = true
         row = 0
     }
@@ -141,6 +161,11 @@ internal class HomeOracle {
     private fun select() {
         if (barStop == ACCOUNT) return
         currentTab = barStop
+        // A grid opens on the card the viewer left.
+        if (grid != null) {
+            inRows = true
+            return
+        }
         if (currentTab != HOME) return
         // Choosing Home opens it afresh.
         columns.fill(0)
