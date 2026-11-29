@@ -56,6 +56,7 @@ private fun ShrinkPicturesToFit(list: LazyListState, row: RowState) {
 @Composable
 internal fun HomeScreen(home: HomeState) {
     val large = isLargeText()
+    val rowScrollSpec = LocalBringIntoViewSpec.current
 
     // Opening focus: Continue watching's first card.
     LaunchedEffect(home) { home.focusTopRow() }
@@ -66,7 +67,7 @@ internal fun HomeScreen(home: HomeState) {
         if (!large) {
             Plate(home.focused)
         }
-        // Nothing chases focus: the column scrolls a whole row at a time to the focused one, and each row itself.
+        // The column scrolls a whole row at a time, to the focused one.
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
             LazyColumn(
                 state = home.list,
@@ -84,16 +85,18 @@ internal fun HomeScreen(home: HomeState) {
                     if (!large) {
                         ShrinkPicturesToFit(home.list, rowState)
                     }
-                    // The box is stretched for the last row; the row inside it keeps its own height.
-                    Box(size) {
-                        HomeRow(
-                            state = rowState,
-                            large = large,
-                            captioned = captioned,
-                            onFocus = { home.showRow(rowIndex) },
-                            onFocusCard = { home.focused = rowState.row.cards[it] },
-                            modifier = Modifier.onSizeChanged { rowState.height = it.height },
-                        )
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides rowScrollSpec) {
+                        // The box is stretched for the last row; the row inside it keeps its own height.
+                        Box(size) {
+                            HomeRow(
+                                state = rowState,
+                                large = large,
+                                captioned = captioned,
+                                onFocus = { home.showRow(rowIndex) },
+                                onFocusCard = { home.focused = rowState.row.cards[it] },
+                                modifier = Modifier.onSizeChanged { rowState.height = it.height },
+                            )
+                        }
                     }
                 }
             }

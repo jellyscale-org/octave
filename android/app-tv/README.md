@@ -86,5 +86,6 @@ Learned on Compose 1.13.0; the harness shows each:
 
 - A lazy list saves only the items on screen when its screen is left. Keep each row's scroll and focused place above the `LazyColumn`.
 - A key can arrive before the last one is drawn. Give each card its own `FocusRequester` and ask for the saved place when a row is entered; a requester that moves between cards, as `focusRestorer`'s fallback does, is a frame late.
-- Compose's bring-into-view drops a request for a card that still looks visible, and lets an older one scroll it away. Scroll a list to its latest focus yourself, and count the moves, so that a return to the drawn place scrolls too.
+- Keep Compose's bring-into-view for a row's own scrolling: it is smooth under a held key, and scrolling each move yourself stutters (`HeldKeyTest`). It drops a request for a card that still looks visible, so correct it only once the row is at rest.
+- Compose looks for the next card among cards as last laid out. When a second key arrives before a redraw, lay the list out first, synchronously: along a row with `dispatchRawDelta`, and in the grid by cancelling the glide and calling `scrollToItem` without dispatching.
 - Give every `LazyRow` the full width, or Down from a card far to the right skips a shorter row.
