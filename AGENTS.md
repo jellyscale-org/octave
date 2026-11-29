@@ -166,7 +166,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Treat the Product Owner's and the lead engineer's decisions as provisional: the owner can veto any of them.
 - Use free models first for everything else.
 - When a free model can't finish a job, pass it to Sonnet 5.5 or Haiku 5.5.
-- Use Nvidia free models only for work that isn't time-sensitive.
+- Use free models in this order: Kimi K3.1 Pro, DeepSeek V4.1, MiniMax M3.1, then other free models; skip any that isn't available for free.
 - To save usage, choose a free model first, then a lower effort; never use maximum effort.
 - After two failed Opus attempts, stop and ask the owner.
 - Use Fable only when the owner asks for it; do not re-check its sourced claims, and verify only what it marks unverified.
