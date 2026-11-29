@@ -14,13 +14,14 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc",
     "check": "pnpm typecheck && pnpm lint && pnpm build",
-    "e2e": "pnpm build && vite build --config e2e/probe/vite.config.ts && playwright test",
-    "budgets": "pnpm build && node budgets/size.ts && playwright test --config budgets/playwright.config.ts"
+    "e2e": "VITE_SAMPLE_DATA=true pnpm build && vite build --config e2e/probe/vite.config.ts && playwright test",
+    "budgets": "VITE_SAMPLE_DATA=true pnpm build && node budgets/size.ts && playwright test --config budgets/playwright.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-aria-components": "1.22.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,6 +1,262 @@
 :root {
   color-scheme: light dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--sys-color-ground);
+  overflow-x: clip;
+}
+
+body {
+  margin: var(--ref-space-0);
+  min-block-size: 100vh;
+  overflow-x: clip;
   background: var(--sys-color-ground);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-body-font-family);
+  font-size: var(--sys-type-body-font-size);
+  line-height: var(--sys-type-body-line-height);
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: var(--ref-space-0);
+}
+
+img,
+svg {
+  display: block;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: var(--ref-border-hairline);
+  block-size: var(--ref-border-hairline);
+  padding: var(--ref-space-0);
+  margin: calc(var(--ref-border-hairline) * -1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: var(--ref-space-0);
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--ref-space-0);
+  inset-inline-start: var(--ref-space-0);
+  padding: var(--sys-space-s) var(--sys-space-m);
+  background: var(--sys-color-surface-raised);
+  color: var(--sys-color-text-primary);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-m);
+  padding: var(--sys-space-s) var(--sys-space-gutter);
+  border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+}
+
+.header__brand {
+  inline-size: calc(var(--sys-size-row-poster-width) * 0.75);
+  block-size: calc(var(--sys-size-avatar) * 0.8);
+  flex: none;
+  background-color: var(--sys-color-text-primary);
+  -webkit-mask: url("../public/wordmark.svg") center / contain no-repeat;
+  mask: url("../public/wordmark.svg") center / contain no-repeat;
+}
+
+.header__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sys-space-s);
+}
+
+.nav__link {
+  position: relative;
+  padding: var(--sys-space-s);
+  color: var(--comp-tab-text-rest);
+  text-decoration: none;
+}
+
+.nav__link--current {
+  color: var(--comp-tab-text-selected);
+}
+
+.nav__link--current::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--sys-space-s);
+  inset-block-end: var(--ref-space-0);
+  block-size: var(--sys-size-progress);
+  background: var(--comp-tab-indicator);
+}
+
+.nav__link:focus-visible {
+  background: var(--sys-color-focus-fill);
+  color: var(--sys-color-text-on-focus);
+}
+
+.header__end {
+  display: flex;
+  flex: 1 1 calc(var(--sys-size-wide-card-width) + var(--sys-space-l));
+  align-items: center;
+  gap: var(--sys-space-xs);
+  margin-inline-start: auto;
+  max-inline-size: calc(var(--sys-size-wide-card-width) + calc(var(--sys-size-row-poster-width) * 1.5));
+}
+
+.header__search {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sys-space-xs);
+  min-inline-size: 0;
+}
+
+.header__search input {
+  flex: 1 1 auto;
+  min-inline-size: var(--ref-space-0);
+  block-size: var(--sys-size-control);
+  padding-inline: var(--sys-space-s);
+  color: var(--sys-color-text-primary);
+  background: var(--sys-color-surface-control);
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+}
+
+.main {
+  max-inline-size: calc(var(--sys-size-plate-width) * 3);
+  margin-inline: auto;
+  padding: var(--sys-space-l) var(--sys-space-gutter) var(--sys-space-2xl);
+}
+
+@media (min-width: 1200px) {
+  .main {
+    padding-inline: var(--sys-space-inset-x);
+  }
+}
+
+.page-title {
+  font-family: var(--sys-type-heading-font-family);
+  font-size: var(--sys-type-heading-font-size);
+  font-weight: var(--sys-type-heading-font-weight);
+  line-height: var(--sys-type-heading-line-height);
+  letter-spacing: var(--sys-type-heading-letter-spacing);
+  margin-block-end: var(--sys-space-l);
+}
+
+.button {
+  display: inline-flex;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--sys-space-l);
+  border: var(--ref-border-rule) solid transparent;
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button--primary {
+  background: var(--comp-button-primary-fill-rest);
+  color: var(--comp-button-primary-text-rest);
+}
+
+.button--primary:focus-visible {
+  background: var(--comp-button-primary-fill-focus);
+  color: var(--comp-button-primary-text-focus);
+}
+
+.button--quiet {
+  padding-inline: var(--sys-space-s);
+  color: var(--comp-button-quiet-text-rest);
+  text-decoration: underline;
+  text-underline-offset: var(--sys-space-xs);
+}
+
+.button--quiet:focus-visible {
+  background: var(--comp-button-quiet-fill-focus);
+  color: var(--comp-button-quiet-text-focus);
+}
+
+.icon-button {
+  display: inline-flex;
+  inline-size: var(--sys-size-control);
+  block-size: var(--sys-size-control);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ref-space-0);
+  color: var(--sys-color-text-primary);
+  background: transparent;
+  border: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.icon-button:focus-visible {
+  background: var(--comp-button-secondary-fill-focus);
+  color: var(--comp-button-secondary-text-focus);
+}
+
+.icon-button:disabled {
+  color: var(--sys-color-text-disabled);
+  cursor: default;
+}
+
+.icon {
+  display: inline-block;
+  inline-size: var(--sys-size-icon);
+  block-size: var(--sys-size-icon);
+  background-color: currentColor;
+  -webkit-mask: var(--icon-source) center / contain no-repeat;
+  mask: var(--icon-source) center / contain no-repeat;
+}
+
+.icon--back {
+  --icon-source: url("../public/icons/back.svg");
+}
+
+.icon--next {
+  --icon-source: url("../public/icons/next.svg");
+}
+
+.icon--search {
+  --icon-source: url("../public/icons/search.svg");
+}
+
+.icon--account {
+  --icon-source: url("../public/icons/account.svg");
 }
