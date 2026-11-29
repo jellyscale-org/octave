@@ -1,7 +1,7 @@
 package dev.octave.tv.sample
 
 import androidx.annotation.StringRes
-import dev.octave.tv.R
+import dev.octave.design.R as SharedR
 
 // All of Home's invented content, in one place, to be replaced by jellyscale's answers.
 data class SampleEpisode(val season: Int, val number: Int)
@@ -33,7 +33,7 @@ object SampleHomeData {
 
     val rows: List<SampleRow> = listOf(
         SampleRow(
-            heading = R.string.heading_continue_watching,
+            heading = SharedR.string.heading_continue_watching,
             wide = true,
             cards = listOf(
                 SampleCard(
@@ -69,7 +69,7 @@ object SampleHomeData {
             ),
         ),
         SampleRow(
-            heading = R.string.heading_recently_added,
+            heading = SharedR.string.heading_recently_added,
             wide = false,
             cards = listOf(
                 SampleCard(
