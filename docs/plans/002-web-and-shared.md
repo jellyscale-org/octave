@@ -43,7 +43,7 @@ There is no password sign-in at either stop, nor in any debug build (#435). The 
 
 ## Order
 
-Milestones 1, 3 and 4 are done; the token slice of 2, 5a and 6a are on `main`. The rest follow what they wait on.
+Milestones 1, 3 and 4 are done; the token slice of 2, 5a, 5b and 6a are on `main`. The rest follow what they wait on.
 
 | # | Milestone | Waits on | Issues |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Milestones 1, 3 and 4 are done; the token slice of 2, 5a and 6a are on `main`. T
 | 2 | Design files become code | token generator done; fonts, words and wordmark remain | #409.4 |
 | 3 | Design approved and merged | done: language, screens, title menu and sign-in words (#433, #442, #446) | #409.1, .2, .5, #435 |
 | 4 | Web shell and gates | done (#422) | |
-| 5 | Android Player library | 5a on main; 5b–d next | #410 |
+| 5 | Android Player library | 5a, 5b on main; 5c–d next | #410 |
 | 6 | Android Session, first half | 6a on main; 6b next; no password path | #411, #435 |
 | 7 | Web player on local films | 4, 6 | |
 | 8 | Web components and screens on sample data | 2, 4; the approved web design and title menu; place actions on jellyscale#336 | |
@@ -106,14 +106,14 @@ Check: `node shared/tools/generate.mjs --check` in CI fails on a hand edit; both
 **4. Web shell and gates (done, #422).** `web/` (React, React Aria Components, Vite, TypeScript), `.github/workflows/web.yml`, an npm Dependabot entry, `web/README.md`. Single-page app, relative asset addresses so one build serves `/` or a prefix, hashed assets, no service worker. Lint forbids HTML injection, storage APIs and any network call outside the one client (same origin, `redirect: "error"`). Content-Security-Policy starting `default-src 'none'` with `'self'` sources, `frame-ancestors 'none'`, Trusted Types; prove it in the browser (the earlier spike's findings on hls.js's worker and React Aria's inline styles are unverified on today's versions). Size check: 200 kB of scripts and styles for signed-out and Home, player code separate. Lab Core Web Vitals and axe runs in installed Chrome. A release build holds no debug page.
 Check: `pnpm check`, `pnpm e2e`, `pnpm budgets` in `web/`; a test page under the policy blocks an inline script and an other-origin request.
 
-**5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests; 5a is on `main`.
+**5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests; 5a and 5b are on `main`.
 Check: `./gradlew :player:check`; instrumented tests on our own emulator play generated films; a redirect and a canary link in the log both fail. Hardware runs are the TV session's, each with the owner's word.
 
 Landing order (#410):
 
 - 5a (done): original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
-- 5b: audio and subtitle choices, subtitle style, speed, chapter positions. Also report audio-focus suppression: while another app holds the focus for a moment, the state still says it plays.
-- 5c: capabilities, HDR and Dolby Vision, surround, frame rate, "Unknown" facts.
+- 5b (done): audio and subtitle choices at load and while playing, subtitle drawing, size, style and sample, speed, chapter positions, audio-focus suppression. Picture subtitles, timings and caption settings are unproven on a device.
+- 5c: capabilities, HDR and Dolby Vision, surround, frame rate, "Unknown" facts (decoder and formats included). With surround: decode at speeds other than normal (screen 07, B22; today passed-through sound stays at normal speed), and say when sound passes through or cannot change speed. A switch of track reported as in progress or failed, the old one playing on.
 - 5d: HLS, held to its link, with the vector files in `shared/`.
 - Emulator tests with generated films, before milestone 5 is ticked.
 
@@ -200,6 +200,8 @@ Player library, checked 2026-11-28 (versions and licences from Google Maven and 
 | Media3 (`exoplayer`, `datasource-okhttp`) | 1.11.1 (2026-09-11); 1.12 is a release candidate | `androidx/media` pushed 2026-11-27 | Apache-2.0 |
 | OkHttp | 5.5.1 (2026-10-22) | `lysine-dev/okhttp` pushed 2026-11-28; it [moved from `square/` to the Commonhaus Foundation](https://jakewharton.com/the-lysine-contingency) with the same maintainers | Apache-2.0; its public suffix list is [MPL-2.0](https://publicsuffix.org/list/public_suffix_list.dat) |
 | MockWebServer (`mockwebserver3`), tests only | 5.5.1 (2026-10-22) | same repository | Apache-2.0 |
+
+`media3-ui` 1.11.1, for its subtitle view only (same repository, checked 2026-11-29: pushed 2026-11-27, not archived, Apache-2.0), brings AndroidX `recyclerview` 1.3.0, `core` and `customview` (Apache-2.0 by their POMs).
 
 Media3 also brings Guava (Apache-2.0, `google/guava` pushed 2026-11-28) and `exifinterface` (Apache-2.0). Its manifest adds `ACCESS_NETWORK_STATE` and `WAKE_LOCK` to an app.
 

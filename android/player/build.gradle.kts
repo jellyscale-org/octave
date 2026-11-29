@@ -22,6 +22,8 @@ dependencies {
     api(libs.okhttp)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.datasource.okhttp)
+    // Only its subtitle view.
+    implementation(libs.media3.ui)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
