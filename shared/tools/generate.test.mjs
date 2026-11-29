@@ -20,7 +20,7 @@ test("resolves aliases and modifiers from the one source", () => {
   assert.equal(highContrast.get("sys.color.text.secondary").hex, highContrast.get("sys.color.text.primary").hex);
 
   const tv = resolveFor({ ...base, formFactor: "tv", appearance: "light" });
-  assert.equal(tv.get("sys.color.ground").hex, "#0e1335");
+  assert.equal(tv.get("sys.color.ground").hex, "#101010");
 });
 
 test("contrast uses the WCAG ratio", () => {

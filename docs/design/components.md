@@ -9,7 +9,7 @@ Every component shows only the states that apply to it, always the same way:
 | State | How it looks | Notes |
 |---|---|---|
 | Rest | The component's own fill, or none | — |
-| Focus | Rows, tabs, buttons, chips and keys fill with pink (`sys.color.focus.fill`), with text on focus. Pictures, fields and the timeline get a pink ring (`sys.focus.ring-width`) outside a gap of ground (`sys.focus.ring-offset`) | Nothing scales or moves ([motion.md](motion.md)). The TV always shows focus; touch never does; the web shows it for the keyboard only |
+| Focus | Rows, tabs, buttons, chips and keys fill with pink (`sys.color.focus.fill`), with text on focus. Pictures, fields and the timeline get a pink ring (`sys.focus.ring-width`) outside a gap of ground (`sys.focus.ring-offset`). On the TV a focused card's words don't change | Nothing scales or moves ([motion.md](motion.md)). The TV always shows focus; touch never does; the web shows it for the keyboard only |
 | Pressed | Touch and pointer: the focus fill while held. Remote and keyboard: focus alone; the action answers at once | A button that starts something keeps its name as a verb: "Signing in…" ([voice.md](voice.md)) |
 | Selected | A pink check, or a pink bar under a tab or quick filter | Selected is never shown by colour alone |
 | Current | The viewer's place: the current-row ground (`comp.row.fill-current`) with a pink numeral and place line; the current letter in pink with a bar; the current tab with a pink bar | Pink means "here" |
@@ -83,9 +83,9 @@ Every component shows only the states that apply to it, always the same way:
   - wide card (16:9, `sys.size.wide-card-width`) in Continue watching.
 - **No buttons:** selecting a card does one thing, and the rest is in the [title menu](title-menu.md).
 - **Parts:** the picture, whole; then a caption beneath it: the title in `card-title` (at most two lines; three above the default text size on the TV) and one line of meta. A wide card adds the place line under its picture.
-- **States:** rest, focused (pink ring and pink caption block), pressed, loading (the placeholder tone), a wide card with only a poster (the poster whole on the placeholder tone), missing artwork (a type card), watched, in progress (the place line), new ("New" in words), long title (two lines and an ellipsis; the whole title in its accessible name).
+- **States:** rest, focused (a pink ring on the picture; except on the TV, also a pink caption block), pressed, loading (the placeholder tone), a wide card with only a poster (the poster whole on the placeholder tone), missing artwork (a type card), watched, in progress (the place line), new ("New" in words), long title (two lines and an ellipsis; the whole title in its accessible name).
 - **Rules:** nothing is drawn on the picture: no text, badge or scrim. A cut title or meta line is cut at its end, even an English one in a right-to-left interface ([voice.md](voice.md), Other untrusted words).
-- **Large card (TV, large text):** the picture beside its words, nothing clamped: one per view on Home (`sys.large-text.plate-width`), two across in grids and one per row in search (`sys.large-text.card-poster-width` or smaller). Focus is the ring on the picture and the pink block behind the title. A title with no picture shows only its initial in a small slot, its title being beside it.
+- **Large card (TV, large text):** the picture beside its words, nothing clamped: one per view on Home (`sys.large-text.plate-width`), two across in grids and one per row in search (`sys.large-text.card-poster-width` or smaller). Focus is the ring on the picture alone. A title with no picture shows only its initial in a small slot, its title being beside it, and the ring goes round the slot.
 - **Tokens:** `comp.card.*`, `sys.focus.*`.
 
 ### Person plate (TV)

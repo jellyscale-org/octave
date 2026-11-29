@@ -9,7 +9,7 @@ You can tell that Octave on a TV, in a browser and on a phone are related. They 
 | Shared | Where it is set |
 |---|---|
 | The wordmark and the icons | [foundations.md](foundations.md) §7, `shared/brand/` |
-| Indigo ink, paper and one pink, which means "here and now"; state colours with words | [foundations.md](foundations.md) §2, `shared/tokens/` |
+| Indigo ink, paper and one pink, which means "here and now"; state colours with words. The TV's ground is near-black | [foundations.md](foundations.md) §2, `shared/tokens/` |
 | Noto Serif Display for titles and numerals, Noto Sans for the interface, Noto Serif for a note read up close | [foundations.md](foundations.md) §3 |
 | Square corners, no shadows, nothing printed on artwork, words on solid ground, type cards | [principles.md](principles.md) |
 | A pink line for the viewer's place; a dark player with its words on a solid band | [principles.md](principles.md) |
