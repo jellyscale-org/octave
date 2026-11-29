@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import dev.octave.tv.keepOnScreen
 import dev.octave.tv.sample.SampleHomeData
@@ -16,7 +15,6 @@ import dev.octave.tv.sample.SampleRow
 // One row's place, kept above the LazyColumn: a lazy list forgets the items it is not showing.
 internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, scrolledBy: Int = 0) {
     var place by mutableIntStateOf(place)
-        private set
     val scroll = LazyListState(scrolled, scrolledBy)
 
     // One for each card, so that the place can be asked for before the card just reached is drawn.
@@ -24,29 +22,6 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
 
     fun focusPlace() {
         cards[place].requestFocus()
-    }
-
-    // Counts the cards focus reaches, and whether the last has yet to be drawn.
-    var cardMoves by mutableIntStateOf(0)
-        private set
-    private var isUndrawn = false
-
-    fun reach(card: Int) {
-        place = card
-        cardMoves++
-        isUndrawn = true
-    }
-
-    suspend fun awaitDraw() {
-        // By the frame after next, the move has been laid out.
-        repeat(2) { withFrameNanos {} }
-        isUndrawn = false
-    }
-
-    // A second Left or Right handled before a redraw would be searched for in a stale layout and could land on
-    // another card, so the row first lays out, at once, with the focused card held.
-    fun catchUp() {
-        if (isUndrawn) scroll.holdNow(place)
     }
 
     // Set once the row's captions would pass the safe area: its pictures give way before its words.
