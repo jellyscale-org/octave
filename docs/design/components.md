@@ -95,7 +95,7 @@ Every component shows only the states that apply to it, always the same way:
 
 ### Type card
 - **What it is:** the designed state for a title with no picture at all; a 16:9 slot with only a poster shows the poster whole instead ([foundations.md](foundations.md) §6). The title in the display serif on the placeholder tone, with its initial large behind it, in the slot's own shape.
-- **Rules:** never an icon or a broken image. A title in another script uses the matching Noto face. Its accessible name says "no picture" (`a11y.typeCard`). Where the TV's edge cuts the card, or it peeks in a row below, it shows only its initial, never cut words.
+- **Rules:** never an icon or a broken image. A title in another script uses the matching Noto face. Its accessible name says "no picture" (`a11y.typeCard`). Where the TV's edge cuts the card, or it peeks in a row below, its slot shows only its initial, never cut words; the caption beneath follows the [Row](#row) rules.
 - **Action card:** an action at the end of a row ("Show other picks") has no picture, so its words are set like a type card, never with an icon. With no meta line, its name may take the caption's two lines and is never cut. Holding Select on it acts like Select.
 
 ### Person
@@ -124,7 +124,7 @@ Every component shows only the states that apply to it, always the same way:
 - **Peek:** on the TV the next row always peeks in below the focused one: its heading where the heading fits inside the safe area, otherwise its pictures alone, and never its captions.
 - **States:** focused card, loading, empty (the row hides itself on Home), error (its own message and Try again in the row's place), crowded (20 and more cards: the count in the heading).
 - **End items:** a row may end with one action card: "Show other picks" on Picked for today; after Home's last row, "Change Home", once jellyscale keeps a viewer's rows (screen 05).
-- **Rules:** Left and Right stop at the ends. A row remembers its last focused card. The rows scroll a whole row at a time so the focused row sits under the plate. On the TV, a card the screen's edge cuts shows its picture only, never a cut caption.
+- **Rules:** Left and Right stop at the ends. A row remembers its last focused card. The rows scroll a whole row at a time so the focused row sits under the plate. On the TV, a card the screen's right edge cuts in a row (the left edge, right to left) shows its caption, laid out as on any card and cut by the edge. A card the other edge cuts shows its picture only.
 - **Large text on the TV:** one large card per view; the heading gives the focused card's place (`home.cardPosition`); the next card's picture peeks in the margin.
 - **Used on:** Home.
 

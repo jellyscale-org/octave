@@ -92,7 +92,7 @@ Each screen's rules say what it does at large text.
 - **The TV's safe area.**
   - Insets are 96 px at the sides and 54 px at top and bottom, Android TV's [5% margin](https://developer.android.com/design/ui/tv/guides/styles/layouts) (48 dp and 27 dp).
   - Apple TV: 80 and 60 points.
-  - Pictures may bleed to the screen's edge, and a focused row's fill may reach into the margin; text and controls may not.
+  - Pictures may bleed to the screen's edge, and a focused row's fill may reach into the margin; text and controls may not, except the caption of a card a row cuts at the right edge ([components.md](components.md#row)).
 - **Columns.** The TV's poster grid has six columns (`sys.layout.columns`); phones use two, tablets four, and the web as many as fit.
 - **Measure.** Reading text never runs past 70 characters a line.
 
