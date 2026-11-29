@@ -71,6 +71,10 @@ for (const button of ["left", "right"] as const) {
     await other.click({ button, position: { x: 10, y: 10 } });
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(page).toHaveURL(appAddress);
+    // A later activation with no press of its own, as assistive technology sends it.
+    await page.getByRole("link", { name: /^Northbound/ }).dispatchEvent("click");
+    await expect(page.getByRole("heading", { level: 1, name: "Northbound" })).toBeVisible();
+    await page.goBack();
     await other.click({ button: "right" });
     await expect(page.getByRole("menu", { name: /Blue Hour/ })).toBeVisible();
   });
@@ -93,4 +97,28 @@ test("Start over has its own address, and More says it opens a menu", async ({ p
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(page).toHaveURL(/#\/watch\/the-long-quiet\?start=beginning$/);
+});
+
+test("a show's Continue watching card marks its episode, as the show's page does", async ({ page }) => {
+  await page.goto(appAddress);
+  const card = page.getByRole("link", { name: "Saltmarsh Radio", exact: true });
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Mark as watched" }).click();
+  await card.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Mark as not watched" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await card.click();
+  await expect(page.getByRole("link", { name: /Storm Signal Watched/ })).toBeVisible();
+  await page.getByRole("button", { name: "More, Storm Signal" }).click();
+  await page.getByRole("menuitem", { name: "Mark as not watched" }).click();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await card.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Mark as watched" })).toBeVisible();
+});
+
+test("a show's poster anywhere else is not offered its episode's mark", async ({ page }) => {
+  await page.goto(appAddress);
+  await page.getByRole("region", { name: "Recently added" }).getByRole("link", { name: /^Signal Fires/ }).click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /^Mark as/ })).toHaveCount(0);
 });
