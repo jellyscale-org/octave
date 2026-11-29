@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { letters } from "../data/browse.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -16,6 +16,8 @@ const label = (letter: string) => `${words["action.jumpToLetter"]()} ${letter}`;
 export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
   const viewer = useViewer();
   const [vertical, setVertical] = useState(() => window.matchMedia(roomy).matches);
+  const list = useRef<HTMLElement>(null);
+  const restoreFocus = useRef(false);
 
   useEffect(() => {
     const query = window.matchMedia(roomy);
@@ -24,7 +26,19 @@ export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
     return () => query.removeEventListener("change", update);
   }, []);
 
-  const list = useRef<HTMLElement>(null);
+  function onBlur(event: FocusEvent<HTMLElement>) {
+    if (!event.relatedTarget && window.matchMedia(roomy).matches !== vertical) return;
+    restoreFocus.current = false;
+  }
+
+  useLayoutEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    const roots = Array.from(document.querySelectorAll<HTMLElement>("[data-letter-index]"));
+    const visible = roots.find((root) => root.getClientRects().length > 0);
+    const control = visible?.matches("nav") ? visible : visible?.querySelector<HTMLElement>("button");
+    control?.focus({ preventScroll: true });
+  }, [vertical]);
 
   // Where the letters don't all fit, the index scrolls itself to the current one, never the page.
   useEffect(() => {
@@ -69,11 +83,29 @@ export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
       selected: letter === current,
       disabled: !available.includes(letter),
     }));
-    return <ChoiceMenu name={words["action.jumpToLetter"]()} button={words["action.jumpToLetter"]()} choices={choices} onPick={(letter) => step(letter, true)} />;
+    return (
+      <div
+        ref={(element) => { list.current = element; }}
+        data-letter-index=""
+        onFocusCapture={() => { restoreFocus.current = true; }}
+        onBlurCapture={onBlur}
+      >
+        <ChoiceMenu name={words["action.jumpToLetter"]()} button={words["action.jumpToLetter"]()} choices={choices} onPick={(letter) => step(letter, true)} />
+      </div>
+    );
   }
 
   return (
-    <nav className="letter-index" ref={list} aria-label={words["action.jumpToLetter"]()} tabIndex={0} onKeyDown={onKeyDown}>
+    <nav
+      className="letter-index"
+      ref={list}
+      data-letter-index=""
+      aria-label={words["action.jumpToLetter"]()}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onFocusCapture={() => { restoreFocus.current = true; }}
+      onBlurCapture={onBlur}
+    >
       <ol className="letter-index__list">
         {letters.map((letter) => (
           <li key={letter} aria-hidden={!available.includes(letter)}>

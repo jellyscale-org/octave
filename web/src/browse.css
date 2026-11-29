@@ -37,6 +37,11 @@
   margin-block-end: var(--sys-space-l);
 }
 
+.browse__bar .button--quiet:disabled {
+  color: var(--sys-color-text-disabled);
+  cursor: default;
+}
+
 .browse__bar [aria-pressed="true"]::after {
   content: "✓";
   margin-inline-start: var(--sys-space-s);

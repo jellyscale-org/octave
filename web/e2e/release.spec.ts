@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { releaseAddress } from "./servers.ts";
 
+test("skip links focus an empty release library", async ({ page }) => {
+  for (const kind of ["films", "shows"]) {
+    await page.goto(`${releaseAddress}#/${kind}`);
+    const skip = page.getByRole("link", { name: `Skip to ${kind}` });
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#browse-grid")).toBeFocused();
+  }
+});
+
 test("a release build shows no invented titles", async ({ page }) => {
   await page.goto(`${releaseAddress}?crowd=50#/films`);
   await expect(page.getByText("No films here yet")).toBeVisible();

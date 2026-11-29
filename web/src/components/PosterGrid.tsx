@@ -102,7 +102,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, onActiveLetter }: 
     event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
-  if (titles.length === 0) return <p className="browse__empty">{emptyMessage}</p>;
+  if (titles.length === 0) return <p className="browse__empty" id="browse-grid" tabIndex={-1}>{emptyMessage}</p>;
 
   return (
     <div

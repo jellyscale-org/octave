@@ -20,7 +20,7 @@ test("five keys from page load reach the first film", async ({ page }) => {
 
 test("Films opens on a count, a poster grid and no buttons on the posters", async ({ page }) => {
   await page.goto(films);
-  await expect(page.getByText(/^\d+ films of \d+ films$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ of \d+ films$/)).toBeVisible();
   const grid = page.getByRole("grid", { name: "Films" });
   await expect(grid.getByRole("link")).toHaveCount(40);
   expect(await grid.locator("button").count()).toBe(0);
@@ -29,28 +29,29 @@ test("Films opens on a count, a poster grid and no buttons on the posters", asyn
   await expect(page.getByRole("link", { name: /^7 Days South/ })).toBeVisible();
 });
 
-test("All and Not watched yet filter at once", async ({ page }) => {
+test("Not watched yet filters at once and Clear all restores the list", async ({ page }) => {
   await page.goto(films);
   const filters = page.getByRole("group", { name: "Filters" });
-  const all = filters.getByRole("button", { name: "All" });
+  const clear = filters.getByRole("button", { name: "Clear all" });
   const unwatched = filters.getByRole("button", { name: "Not watched yet" });
-  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveCount(0);
+  await expect(clear).toBeDisabled();
   await expect(unwatched).toHaveAttribute("aria-pressed", "false");
   await unwatched.click();
   await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(all).toHaveAttribute("aria-pressed", "false");
+  await expect(clear).toBeEnabled();
   await expect(page).toHaveURL(/filter=not-watched/);
-  const counted = await page.getByText(/^\d+ films of 40 films$/).textContent();
-  expect(counted).not.toMatch(/^40 films/);
-  await all.click();
-  await expect(all).toHaveAttribute("aria-pressed", "true");
+  const counted = await page.getByText(/^\d+ of 40 films$/).textContent();
+  expect(counted).not.toMatch(/^40 of/);
+  await clear.click();
+  await expect(clear).toBeDisabled();
   await expect(unwatched).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByText(/^40 films of 40 films$/)).toBeVisible();
+  await expect(page.getByText(/^40 of 40 films$/)).toBeVisible();
 });
 
 test("full filters and their sheet stay unavailable before server filtering", async ({ page }) => {
   await page.goto(`${films}?filter=in-progress&filter=audio:Spanish&sheet=filters`);
-  await expect(page.getByText(/^40 films of 40 films$/)).toBeVisible();
+  await expect(page.getByText(/^40 of 40 films$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Filters", exact: true })).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -77,6 +78,7 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Films", exact: true }).click();
+  await expect(page).toHaveURL(/#\/films\?sort=newest$/);
   await expect(page.getByRole("button", { name: "Sort" })).toBeVisible();
   await page.getByRole("button", { name: "Sort" }).click();
   await expect(page.getByRole("menuitemradio", { name: "Newest added" })).toHaveAttribute("aria-checked", "true");
@@ -104,11 +106,40 @@ test("the letter index jumps to a letter and follows the keyboard", async ({ pag
   await expect(index).toHaveCount(0);
 });
 
+test("letter index arrows follow the drawn list when titles are Z to A", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${films}?sort=titleDesc`);
+  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  await index.focus();
+  await page.keyboard.press("m");
+  await expect(page.getByRole("button", { name: "Jump to a letter M" })).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("button", { name: "Jump to a letter N" })).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("button", { name: "Jump to a letter M" })).toHaveAttribute("aria-current", "true");
+});
+
+test("responsive letter controls keep focus across the breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(films);
+  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  await index.focus();
+  await page.setViewportSize({ width: 720, height: 640 });
+  const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
+  await expect(jump).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(index).toBeFocused();
+  const sort = page.getByRole("button", { name: "Sort" });
+  await sort.focus();
+  await page.setViewportSize({ width: 720, height: 640 });
+  await expect(sort).toBeFocused();
+});
+
 test("a narrow window keeps the quick filters without a sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
   const unwatched = page.getByRole("button", { name: "Not watched yet" });
-  await expect(page.getByRole("button", { name: "All", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Clear all", exact: true })).toBeInViewport({ ratio: 1 });
   await expect(unwatched).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Filters", exact: true })).toHaveCount(0);
   await unwatched.click();
@@ -171,7 +202,7 @@ test("a poster opens its page and Back restores the place and the focused card",
 
 test("Shows has its own grid and poster captions with seasons", async ({ page }) => {
   await page.goto(shows);
-  await expect(page.getByText(/^\d+ shows of \d+ shows$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ of \d+ shows$/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^After the Flood, 1 season, 19 min left/ })).toBeVisible();
 });
 
@@ -227,15 +258,15 @@ test("a crowded library mounts a screenful and keeps letters, keys, Back and fil
 test("quick filters work from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
-  const all = page.getByRole("button", { name: "All", exact: true });
+  const clear = page.getByRole("button", { name: "Clear all", exact: true });
   const unwatched = page.getByRole("button", { name: "Not watched yet" });
   await unwatched.focus();
   await page.keyboard.press("Space");
   await expect(unwatched).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/filter=not-watched/);
-  await all.focus();
+  await clear.focus();
   await page.keyboard.press("Enter");
-  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(clear).toBeDisabled();
   await expect(page).toHaveURL(/#\/films$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

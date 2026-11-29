@@ -8,6 +8,7 @@ import { useFocusOnNavigate } from "../components/focus.ts";
 import {
   applyState,
   filterOptions,
+  letterOf,
   library,
   letters,
   readState,
@@ -42,10 +43,10 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   }, [location.search, kind, options]);
   const shown = useMemo(() => applyState(allTitles, options, { ...state, filters }), [allTitles, options, state, filters]);
   const byTitle = state.sort === "titleAsc" || state.sort === "titleDesc";
-  const available = useMemo(() => [...new Set(shown.map((title) => {
-    const first = title.name.replace(/^(the|a|an)\s+/i, "").charAt(0).toUpperCase();
-    return first >= "A" && first <= "Z" ? first : "#";
-  }))], [shown]);
+  const available = useMemo(() => {
+    const present = new Set(shown.map(letterOf));
+    return letters.filter((letter) => present.has(letter));
+  }, [shown]);
 
   function write(next: Partial<BrowseState>) {
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, ...next }) }, { replace: true });
@@ -76,7 +77,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       <h1 className="page-title browse__heading" tabIndex={-1} ref={heading}>{headingWord()}</h1>
       <div className="browse__toolbar">
         <p className="browse__count" aria-live="polite">
-          {words["filter.ofTotal"]({ shown: count(shown.length), total: count(allTitles.length) })}
+          {words["filter.ofTotal"]({ shown: shown.length, total: count(allTitles.length) })}
         </p>
         <div className="browse__tools">
           <ChoiceMenu

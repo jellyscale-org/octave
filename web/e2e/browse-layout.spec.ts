@@ -57,7 +57,7 @@ for (const width of [320, 390, 720]) {
     await page.goto(films);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    for (const name of ["Sort", "Jump to a letter", "All", "Not watched yet", "Search"]) {
+    for (const name of ["Sort", "Jump to a letter", "Clear all", "Not watched yet", "Search"]) {
       await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });

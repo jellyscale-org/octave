@@ -11,15 +11,6 @@ interface BarProps {
 export function FilterBar({ options, selected, onToggle, onClear }: BarProps) {
   return (
     <div className="browse__bar" role="group" aria-label={words["heading.filters"]()}>
-      <button
-        className="button button--quiet"
-        type="button"
-        aria-label={words["filter.all"]()}
-        aria-pressed={selected.length === 0}
-        onClick={onClear}
-      >
-        {words["filter.all"]()}
-      </button>
       {options.map((option) => (
         <button
           className="button button--quiet"
@@ -32,6 +23,9 @@ export function FilterBar({ options, selected, onToggle, onClear }: BarProps) {
           {option.label}
         </button>
       ))}
+      <button className="button button--quiet" type="button" disabled={selected.length === 0} onClick={onClear}>
+        {words["action.clearAll"]()}
+      </button>
     </div>
   );
 }

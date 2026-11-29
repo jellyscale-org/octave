@@ -1,11 +1,16 @@
 import type { FormEvent, ReactNode, RefObject } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import { lastSort, stateSearch, type BrowseKind } from "../data/browse.ts";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 
 interface ShellProps {
   children: ReactNode;
   mainRef: RefObject<HTMLElement | null>;
+}
+
+function browseAddress(kind: BrowseKind) {
+  return { pathname: `/${kind}`, search: stateSearch({ sort: lastSort(kind), filters: [] }) };
 }
 
 export function Shell({ children, mainRef }: ShellProps) {
@@ -51,10 +56,10 @@ export function Shell({ children, mainRef }: ShellProps) {
           <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>
             {words["nav.home"]()}
           </NavLink>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/films">
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("films")}>
             {words["nav.films"]()}
           </NavLink>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/shows">
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("shows")}>
             {words["nav.shows"]()}
           </NavLink>
         </nav>

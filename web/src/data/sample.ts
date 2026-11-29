@@ -236,7 +236,8 @@ export const browseTitles: readonly DisplayTitle[] = browseDrafts.map((draft, in
 
 // The design's crowded collection: `?crowd=12400` before the # adds that many invented films.
 export function crowdTitles(): readonly DisplayTitle[] {
-  const size = Number(new URLSearchParams(window.location.search).get("crowd") ?? 0);
+  const requested = Number(new URLSearchParams(window.location.search).get("crowd") ?? 0);
+  const size = Math.max(0, Math.min(12_400, Math.floor(requested) || 0));
   return Array.from({ length: size }, (_, index) => ({
     id: `crowd-${index}`,
     name: `${String.fromCharCode(65 + (index % 26))} Crowded Film ${index}`,
