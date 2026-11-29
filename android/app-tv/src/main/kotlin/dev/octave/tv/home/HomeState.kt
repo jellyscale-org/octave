@@ -15,8 +15,28 @@ import dev.octave.tv.sample.SampleRow
 // One row's place, kept above the LazyColumn: a lazy list forgets the items it is not showing.
 internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, scrolledBy: Int = 0) {
     var place by mutableIntStateOf(place)
+        private set
     val scroll = LazyListState(scrolled, scrolledBy)
-    val placeCard = FocusRequester()
+
+    // One for each card, so that the place can be asked for before the card just reached is drawn.
+    val cards = List(row.cards.size) { FocusRequester() }
+
+    // Counts the cards focus reaches: the row scrolls after each, wherever the last drawn frame left it.
+    var cardMoves by mutableIntStateOf(0)
+        private set
+
+    fun focusPlace() {
+        cards[place].requestFocus()
+    }
+
+    // Called as focus reaches a card, before anything is drawn. The row glides to a card already partly on screen
+    // and jumps to any other, so that focus is never on a card that is not there.
+    fun reach(card: Int) {
+        place = card
+        cardMoves++
+        val target = scroll.scrollToHold(card) ?: return
+        if (!target.isOnScreen) scroll.requestScrollToItem(target.index, target.offset)
+    }
 
     // Set once the row's captions would pass the safe area: its pictures give way before its words.
     var smallPictures by mutableStateOf(false)
@@ -51,12 +71,12 @@ internal class HomeState(
 
     // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate.
     fun focusTopRow() {
-        rows[topRow].placeCard.requestFocus()
+        rows[topRow].focusPlace()
     }
 
     // Down from the top bar: the first row, at the card it last had.
     fun focusFirstRow() {
-        rows.first().placeCard.requestFocus()
+        rows.first().focusPlace()
     }
 
     companion object {
