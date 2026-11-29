@@ -53,15 +53,15 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options | Design language, on `main` (#433). Before drawing sign-in: the sign-in screen's change (#435). Before menus: the quick-menu design text (#401, not yet merged) | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options | Design language, on `main` (#433). Before drawing sign-in or Settings: the design changes #435 names (the sign-in screen, password wording on other screens, the shared words, the plain-HTTP warning, and how soon a removal at the provider acts). Before menus: the quick-menu design text (#401, not yet merged) | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
 | C2 | Look and feel on sample data | C1; Swift tokens and words (after milestone 2 of [plan 002](002-web-and-shared.md)) | UI tests and screenshots; focus runs | Sonnet 5.5 |
-| C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); the sign-in screen's change (#435); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
-| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; JS-307; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Sonnet 5.5; Opus 5.5 for the network path |
+| C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); the sign-in design changes (#435); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
+| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Sonnet 5.5; Opus 5.5 for the network path |
 | C5 | Playback and its reports | First, the player check in Risks; proof; Swift Player and Playback; JS-311 | Tests against the test server; report timing recorded | Opus 5.5 |
 | C6 | Converted playback, subtitles, languages, next episode | Proof; JS-312 to JS-316; jellyscale#331 answered | As C5 | Opus 5.5 for playback and player, else Sonnet 5.5 |
 | C7 | Artwork, people, TMDB credit (#400), accessibility, release, dogfood week | JS-317, JS-330, JS-331; owner's device, account, publishing permission, app id | Gates below; dogfood log | Sonnet 5.5; Opus 5.5 for playback |
 
-jellyscale gives its two stops no date (#397). A TV cannot sign in at the first (JS-307), so until TV approval (JS-311) it builds against the contract's examples (#435). Reason codes and operations come with the contract. #435 rests on jellyscale-org/jellyscale#334, which is not merged, and no contract has changed; return to this plan if it merges differently. Nothing is built against the earlier contract.
+jellyscale gives its two stops no date (#397). A TV cannot sign in at the first (JS-307), so until TV approval (JS-311) it builds against the contract's examples (#435). Reason codes and operations come with the contract. #435 rests on jellyscale-org/jellyscale#334, since merged with the same files the ruling read; it changes no contract. Nothing is built against the earlier contract.
 
 ## Who writes what
 
@@ -115,7 +115,7 @@ Still yours as they come: approval of the Apple TV design, any guiding-document 
 
 ## Unverified
 
-That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape; whether jellyscale-org/jellyscale#334 merges as read.
+That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape; whether sign-in through the identity provider works over plain HTTP.
 
 ## Progress
 
