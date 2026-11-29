@@ -9,7 +9,7 @@ Behaviour, states, words and server needs: [screen 01](../screens/01-sign-in.md)
 - **Sign-in opens with Sign in focused,** so Enter is enough. This is the one page that focuses a control as it opens.
 - **Coming back by the browser's Back** finds Sign in ready, never stuck on "Signing in…".
 - **Every outcome is on a page of Octave's,** reachable again by reload without repeating anything.
-- **After Sign out** the whole page is replaced: Back, reload and other open tabs show nothing of the person who left.
+- **After a sign-in ends,** by Sign out or any other way, the whole page is replaced: Back, reload and other open tabs show nothing of the person who left.
 - **Approve and Decline** are the same kind of button, the same size, side by side.
 - **Proving it's you** is on the sign-in page too. Leaving Approve for it keeps the TV's code, and coming back lands on that approval's outcome.
 
@@ -30,11 +30,13 @@ The settings, their words and behaviour: [screen 08](../screens/08-settings.md).
 | Task | Clicks or taps |
 |---|---|
 | Sign in | 1, then what the sign-in page asks |
-| Approve a TV after scanning its code, already signed in | 1: Approve, then what the sign-in page asks to prove it's you |
+| Approve a TV after scanning its code, already signed in | 1: Approve, then proof if asked |
 | The same, not signed in | 2: Sign in and Approve, with the sign-in page after each |
-| Approve a TV by typing its code, signed in | 4: account, Approve a TV, Continue, Approve, with typing, then the proof |
+| Approve a TV by typing its code, signed in | 5: account, Approve a TV, the code field, Continue, Approve, with typing, then proof if asked |
 | Turn "Play the next episode by itself" off | 3: account, Settings, the switch |
 | Sign out | 3: account, Sign out, confirm |
+
+Counts are presses in Octave; scanning and opening the scanned link aren't counted.
 
 ## Words
 
