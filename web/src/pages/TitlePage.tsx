@@ -1,21 +1,29 @@
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { findTitle } from "../data/home.ts";
-import { titleMeta } from "../data/display.ts";
 import { words } from "../words.ts";
+import { FilmPage } from "./FilmPage.tsx";
+import { ShowPage } from "./ShowPage.tsx";
 
 export function TitlePage() {
-  const heading = useFocusOnNavigate();
-  const { titleId } = useParams();
+  const { titleId, seasonId } = useParams();
+  const [search] = useSearchParams();
   const title = findTitle(titleId);
+  if (!title) return <MissingTitle />;
+  return title.kind === "film"
+    ? <FilmPage title={title} />
+    : <ShowPage title={title} seasonId={seasonId ?? search.get("season") ?? undefined} />;
+}
+
+function MissingTitle() {
+  const heading = useFocusOnNavigate();
   return (
     <>
       <h1 className="page-title" tabIndex={-1} ref={heading}>
-        {title?.name ?? words["reason.server.not-found.title"]({ kind: "film" })}
+        {words["reason.server.not-found.title"]({ kind: "other" })}
       </h1>
-      {title && <p className="featured__meta">{titleMeta(title)}</p>}
-      {title?.note && <p className="featured__note">{title.note}</p>}
-      <Link className="button button--quiet" to="/">{words["nav.home"]()}</Link>
+      <p className="featured__note">{words["reason.server.not-found.body"]()}</p>
+      <Link className="button button--quiet" to="/">{words["action.back"]()}</Link>
     </>
   );
 }

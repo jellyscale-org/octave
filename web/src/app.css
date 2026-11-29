@@ -266,6 +266,10 @@ a {
   --icon-source: url("../public/icons/account.svg");
 }
 
+.icon--more {
+  --icon-source: url("../public/icons/more.svg");
+}
+
 /* One line for the wordmark and links down to 320 px. */
 @media (max-width: 400px) {
   .header {
