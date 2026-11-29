@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Turn an Octave brief into an execution plan. Use for work spanning more than one session or for architecture choices.
-model: opus
+model: sonnet
 ---
 
 - Follow `AGENTS.md`; read `PRODUCT.md` and the issues the brief touches.
