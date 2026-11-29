@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type Ref } from "react";
 import type { FilterOption } from "../data/browse.ts";
 import { filterCount } from "../data/browse.ts";
 import { words } from "../words.ts";
@@ -39,7 +39,6 @@ function FilterList({ options, titles, selected, onToggle }: ListProps) {
           onToggle={onToggle}
         />
       ))}
-      <p className="filter-list__note">{words["filter.moreGenresAndPeople"]()}</p>
     </>
   );
 }
@@ -51,9 +50,10 @@ interface BarProps {
   onClear: () => void;
   onOpenSheet: () => void;
   sheetOpen: boolean;
+  filtersButton: Ref<HTMLButtonElement>;
 }
 
-export function FilterBar({ options, selected, onToggle, onClear, onOpenSheet, sheetOpen }: BarProps) {
+export function FilterBar({ options, selected, onToggle, onClear, onOpenSheet, sheetOpen, filtersButton }: BarProps) {
   const tags = options.filter((option) => selected.includes(option.id));
   return (
     <div className="browse__bar">
@@ -74,6 +74,7 @@ export function FilterBar({ options, selected, onToggle, onClear, onOpenSheet, s
       <button
         className="button button--quiet browse__filters-button"
         type="button"
+        ref={filtersButton}
         aria-haspopup="dialog"
         aria-expanded={sheetOpen}
         onClick={onOpenSheet}
@@ -107,12 +108,9 @@ interface SheetProps extends Omit<ListProps, "titles"> {
 
 export function FilterSheet({ options, allTitles, selected, count, onToggle, onClose }: SheetProps) {
   const sheet = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     sheet.current?.querySelector<HTMLElement>("input, button")?.focus();
-    return () => opener.current?.focus({ preventScroll: true });
   }, []);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

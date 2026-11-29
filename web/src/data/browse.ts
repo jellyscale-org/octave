@@ -1,6 +1,6 @@
 import type { DisplayTitle, PlainWordKey } from "./display.ts";
 import { placeKey } from "./display.ts";
-import { allSampleTitles, browseTitles } from "./sample.ts";
+import { sampleLibrary } from "./home.ts";
 import type { ViewerValue } from "./viewer.tsx";
 import { words } from "../words.ts";
 
@@ -55,7 +55,7 @@ export function letterOf(title: DisplayTitle): string {
 
 export function library(kind: BrowseKind): readonly DisplayTitle[] {
   const unique = new Map<string, DisplayTitle>();
-  const titles = [...allSampleTitles, ...browseTitles];
+  const titles = sampleLibrary();
   titles.forEach((title, index) => {
     if (title.kind !== (kind === "films" ? "film" : "show")) return;
     if (!unique.has(title.id)) unique.set(title.id, { ...title, added: title.added ?? titles.length - index });

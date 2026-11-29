@@ -11,7 +11,7 @@ test("five keys from page load reach the first film", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to films" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("list", { name: "Films" })).toBeFocused();
+  await expect(page.getByRole("grid", { name: "Films" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toHaveAccessibleName(/^7 Days South/);
   await page.keyboard.press("Enter");
@@ -21,9 +21,11 @@ test("five keys from page load reach the first film", async ({ page }) => {
 test("Films opens on a count, a poster grid and no buttons on the posters", async ({ page }) => {
   await page.goto(films);
   await expect(page.getByText(/^\d+ films of \d+ films$/)).toBeVisible();
-  const grid = page.getByRole("list", { name: "Films" });
+  const grid = page.getByRole("grid", { name: "Films" });
   await expect(grid.getByRole("link")).toHaveCount(40);
   expect(await grid.locator("button").count()).toBe(0);
+  await expect(grid.getByRole("gridcell")).toHaveCount(40);
+  await expect(page.getByRole("link", { name: "Ash and Amber, 2024", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /^7 Days South/ })).toBeVisible();
 });
 
@@ -67,7 +69,7 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
   await expect(page).toHaveURL(/sort=newest/);
-  await expect(page.getByRole("list", { name: "Films" }).getByRole("link").first()).toHaveAccessibleName(/^Zero Hour/);
+  await expect(page.getByRole("grid", { name: "Films" }).getByRole("link").first()).toHaveAccessibleName(/^Zero Hour/);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await page.goForward();
@@ -130,7 +132,7 @@ test("a narrow window keeps filtering one step away, and Back closes the sheet",
 test("a poster opens its page and Back restores the place and the focused card", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await page.goto(films);
-  const grid = page.getByRole("list", { name: "Films" });
+  const grid = page.getByRole("grid", { name: "Films" });
   const card = page.getByRole("link", { name: /^The Paper Orchard/ });
   await card.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
   const before = await page.evaluate(() => Math.round(window.scrollY));
@@ -147,7 +149,7 @@ test("a poster opens its page and Back restores the place and the focused card",
 test("Shows has its own grid and poster captions with seasons", async ({ page }) => {
   await page.goto(shows);
   await expect(page.getByText(/^\d+ shows of \d+ shows$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /^After the Flood 1 season/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^After the Flood, 1 season, 19 min left/ })).toBeVisible();
 });
 
 test("a poster's title menu is reused and opens at the pointer", async ({ page }) => {
@@ -157,4 +159,74 @@ test("a poster's title menu is reused and opens at the pointer", async ({ page }
   await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("a crowded library mounts a screenful and keeps letters, keys, Back and filtering", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${appAddress}?crowd=12400#/films`);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await expect(grid.getByRole("link").first()).toBeVisible();
+  expect(await grid.getByRole("link").count()).toBeLessThan(200);
+  expect(Number(await grid.getAttribute("aria-rowcount"))).toBeGreaterThan(1000);
+
+  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  await index.focus();
+  await page.keyboard.press("z");
+  await expect(page.getByRole("button", { name: "Jump to a letter Z" })).toBeInViewport({ ratio: 1 });
+  await expect(index).toBeInViewport({ ratio: 1 });
+  await index.press("Enter");
+  const focused = page.locator(":focus");
+  await expect(focused).toHaveAccessibleName(/^X Marks the Spot|^Yarrow|^Z/);
+  await expect(focused).toBeInViewport();
+
+  await page.keyboard.press("End");
+  await expect(focused).toHaveAccessibleName(/^Zero Hour/);
+  await page.keyboard.press("ArrowLeft");
+  const name = await focused.getAttribute("aria-label");
+  const before = await page.evaluate(() => Math.round(window.scrollY));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.goBack();
+  await expect(focused).toHaveAttribute("aria-label", name ?? "");
+  // Firefox restores a scroll this deep to within a rounded pixel.
+  await expect.poll(() => page.evaluate((saved) => Math.abs(Math.round(window.scrollY) - saved), before)).toBeLessThanOrEqual(1);
+
+  // Scrolled away, the one Tab stop stays mounted and the rows on screen arrive.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(grid.getByRole("link", { name: /^7 Days South/ })).toBeInViewport();
+  await expect(focused).toHaveAttribute("aria-label", name ?? "");
+
+  await page.getByRole("checkbox", { name: /Not watched yet/ }).click();
+  await expect(page.getByText(/of 12,4\d\d films$/)).toBeVisible();
+  expect(await grid.getByRole("link").count()).toBeLessThan(200);
+});
+
+test("Escape closes the filter sheet with focus back on Filters", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(films);
+  const button = page.getByRole("button", { name: "Filters" });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(page).toHaveURL(/filter=not-watched/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toBeFocused();
+});
+
+test("a sort menu opens on the chosen sort and keeps focus on Tab", async ({ page }) => {
+  await page.goto(`${films}?sort=newest`);
+  await page.getByRole("button", { name: "Sort" }).press("Enter");
+  const chosen = page.getByRole("menuitemradio", { name: "Newest added" });
+  await expect(chosen).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(chosen).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Sort" })).toBeFocused();
 });

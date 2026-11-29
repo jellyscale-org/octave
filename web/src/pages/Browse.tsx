@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChoiceMenu } from "../components/ChoiceMenu.tsx";
 import { FilterBar, FilterSheet, FilterSidebar } from "../components/BrowseFilters.tsx";
 import { LetterIndex } from "../components/LetterIndex.tsx";
-import { PosterGrid } from "../components/PosterGrid.tsx";
+import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import {
   applyState,
@@ -30,6 +30,9 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const navigate = useNavigate();
   const [currentLetter, setCurrentLetter] = useState<string>(letters[0]);
   const openedSheetHere = useRef(false);
+  const grid = useRef<PosterGridHandle>(null);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const sheetWasOpen = useRef(false);
 
   const allTitles = useMemo(() => library(kind), [kind]);
   const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
@@ -47,9 +50,16 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     return first >= "A" && first <= "Z" ? first : "#";
   }))], [shown]);
 
+  useEffect(() => {
+    if (sheetWasOpen.current && !state.sheet) filtersButton.current?.focus({ preventScroll: true });
+    sheetWasOpen.current = state.sheet;
+  }, [state.sheet]);
+
   function write(next: Partial<BrowseState>, replace = true) {
     const merged = { ...state, ...next };
-    navigate({ pathname: `/${kind}`, search: stateSearch(merged) }, { replace });
+    // Opening the sheet stays on this view, so the page must not move focus to its heading.
+    const options = { replace, state: replace ? null : { sameView: true } };
+    navigate({ pathname: `/${kind}`, search: stateSearch(merged) }, options);
     if (replace) window.scrollTo({ top: 0, behavior: "instant" });
   }
 
@@ -73,22 +83,17 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     write({ sheet: false });
   }
 
-  function jump(letter: string, focusCard: boolean) {
-    const card = document.querySelector<HTMLElement>(`.browse__item[data-letter="${CSS.escape(letter)}"] .browse__card`);
-    if (!card) return;
-    card.scrollIntoView({ block: focusCard ? "center" : "start", inline: "nearest" });
-    if (focusCard) card.focus({ preventScroll: true });
-  }
-
   const count = (value: number) => words[kind === "films" ? "format.filmCount" : "format.showCount"]({ count: value });
   const headingWord = words[kind === "films" ? "heading.films" : "heading.shows"];
+  let emptyMessage = words["empty.filtered"]({ kind: kind === "shows" ? "show" : "film" });
+  if (allTitles.length === 0) emptyMessage = words[kind === "films" ? "empty.filmsTitle" : "empty.showsTitle"]();
   const letterIndex = (
     <LetterIndex
       available={available}
       current={currentLetter}
       onJump={(letter, focusCard) => {
         setCurrentLetter(letter);
-        jump(letter, focusCard);
+        grid.current?.jump(letter, focusCard);
       }}
     />
   );
@@ -119,13 +124,20 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         onToggle={toggleFilter}
         onClear={() => write({ filters: [] })}
         onOpenSheet={openSheet}
+        filtersButton={filtersButton}
         sheetOpen={state.sheet}
       />
       <div className="browse__body">
         <FilterSidebar options={options} allTitles={allTitles} selected={filters} onToggle={toggleFilter} />
         <div className="browse__content">
-          <PosterGrid titles={shown} kind={kind} onActiveLetter={setCurrentLetter} />
-          {shown.length === 0 && (
+          <PosterGrid
+            ref={grid}
+            titles={shown}
+            kind={kind}
+            emptyMessage={emptyMessage}
+            onActiveLetter={setCurrentLetter}
+          />
+          {shown.length === 0 && allTitles.length > 0 && (
             <button className="button button--quiet" type="button" onClick={() => write({ filters: [] })}>
               {words["action.clearAll"]()}
             </button>

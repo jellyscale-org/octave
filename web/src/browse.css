@@ -129,11 +129,34 @@
 }
 
 .browse__grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sys-space-l);
+}
+
+.browse__row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(var(--sys-size-poster-width), 100%), var(--sys-size-poster-width)));
-  gap: var(--sys-space-l) var(--sys-space-m);
-  padding: var(--ref-space-0);
-  list-style: none;
+  column-gap: var(--sys-space-m);
+}
+
+/* Every row is the same height, which is what lets rows out of sight stay unmounted: each caption has
+   room for a two-line title, its one line of meta and a place line, with the spare room at its foot. */
+.browse__item .card__caption {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  box-sizing: border-box;
+  block-size: calc(
+    2 * var(--sys-type-card-title-font-size) * var(--sys-type-card-title-line-height) +
+    2 * var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height) +
+    3 * var(--sys-space-xs) + 2 * var(--sys-space-s)
+  );
+}
+
+.browse__item .card__meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .browse__grid:focus-visible {
@@ -151,7 +174,9 @@
   font-size: var(--sys-type-lead-font-size);
 }
 
+/* As tall as the grid, so the index has room to stay in view. */
 .browse__letters {
+  align-self: stretch;
   inline-size: var(--sys-space-2xl);
 }
 
@@ -170,7 +195,7 @@
 
 .letter-index__letter {
   inline-size: 100%;
-  min-block-size: var(--sys-size-control);
+  min-block-size: var(--sys-size-target-min);
   padding: var(--ref-space-0);
   color: var(--sys-color-text-secondary);
   background: transparent;
