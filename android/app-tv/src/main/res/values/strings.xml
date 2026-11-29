@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- shortcut: copied from shared/words until Android strings are generated -->
     <string name="app_name">Octave</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_films">Films</string>
+    <string name="nav_shows">Shows</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_account">Account</string>
+    <string name="heading_continue_watching">Continue watching</string>
+    <string name="heading_recently_added">Recently added</string>
+    <string name="format_minutes_left">%1$d min left</string>
+    <string name="format_hours_minutes_left">%1$d h %2$d min left</string>
+    <string name="format_episode_short">S%1$d E%2$d</string>
+    <string name="format_season_episode">Season %1$d, episode %2$d</string>
+    <plurals name="format_season_count">
+        <item quantity="one">%1$d season</item>
+        <item quantity="other">%1$d seasons</item>
+    </plurals>
+    <string name="home_card_position">%1$d of %2$d</string>
+    <!-- Not in shared/words: how a card's one meta line joins an episode and its time left. -->
+    <string name="format_episode_time_left">%1$s, %2$s</string>
 </resources>

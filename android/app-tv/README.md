@@ -54,7 +54,9 @@ Open the lab once, so that it creates its `test-media` folder, then copy files t
 
 ## Tests
 
-The app is still a static screen. This is a spike on a synthetic harness with synthetic rows (`app-tv/src/harness/`), which is in the debug, `nonMinifiedRelease` and `benchmarkRelease` builds and never in release. The real app's focus gate is **NOT met**: nothing here proves real Home focus works. When the real Home exists, the focus test must move onto it.
+`./gradlew check` runs Home's remote-control tests on a simulated 1080p TV (Robolectric). Every run also draws Home to `app-tv/build/screenshots/` (default, above default and large text) for a person to look at. Nothing is compared yet: no reference picture is committed until the owner approves the screen. Home shows invented content from `sample/SampleHomeData.kt`.
+
+The focus gate below is still a spike on a synthetic harness with synthetic rows (`app-tv/src/harness/`), which is in the debug, `nonMinifiedRelease` and `benchmarkRelease` builds and never in release. The real app's focus gate is **NOT met**: nothing here proves real Home focus works. When the real Home exists, the focus test must move onto it.
 
 ### Focus gate
 
