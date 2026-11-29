@@ -23,10 +23,12 @@ internal enum class Collection(
 // The card the viewer left, kept while the grid is away. The rows scroll to it, so no scroll is kept.
 internal class GridState(val collection: Collection, place: Int = 0) {
     var place by mutableIntStateOf(place)
-    val placeCard = FocusRequester()
+
+    // One for each card, so that the place can be asked for before the card just reached is drawn.
+    val cards = List(collection.titles.size) { FocusRequester() }
 
     fun focusPlace() {
-        placeCard.requestFocus()
+        cards[place].requestFocus()
     }
 
     companion object {

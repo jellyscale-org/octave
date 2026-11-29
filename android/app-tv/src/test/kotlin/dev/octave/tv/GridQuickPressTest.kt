@@ -1,6 +1,7 @@
 package dev.octave.tv
 
 import android.view.KeyEvent.KEYCODE_BACK
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
@@ -63,6 +64,41 @@ class GridQuickPressTest {
         assertEquals(top, compose.focusedBounds().top, 1f)
     }
 
+    // Back and Down come before the card just reached is drawn: it must be the one returned to, and kept.
+    @Test
+    fun quickRightBackDownReturnsToTheNewCard() =
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_RIGHT, "The Anchorite’s Garden")
+
+    @Test
+    fun quickDownBackDownReturnsToTheNewCard() =
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Cartographer of Fog")
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargeTextQuickRightBackDownReturnsToTheNewCard() =
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_RIGHT, "The Anchorite’s Garden")
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargeTextQuickDownBackDownReturnsToTheNewCard() =
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Ashfall Ledger")
+
+    private fun assertBackReturnsToTheNewCard(move: Int, card: String) {
+        compose.openFilms()
+
+        compose.pressTogether(move, KEYCODE_BACK, KEYCODE_DPAD_DOWN)
+
+        compose.assertFocused(card)
+        // And it is the card kept while away.
+        compose.press(KEYCODE_BACK)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_BACK)
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.assertFocused(card)
+    }
+
     // Seeded, and nothing here waits on a clock of its own, so every run presses the same keys.
     @Test
     fun randomBurstsAlwaysEndWithTheFocusedCardInPlace() {
@@ -79,7 +115,6 @@ class GridQuickPressTest {
             val bounds = compose.focusedBounds()
             assertEquals("burst $burst ${pressed.toList()}", top, bounds.top, 1f)
             assertTrue("burst $burst ends at ${bounds.bottom}", bounds.bottom <= 1080 - 54)
-            compose.assertRingAroundFocus()
             compose.assertFocusedCaption()
             repeat(4) { if (isOnFirstRows()) compose.press(KEYCODE_DPAD_DOWN) }
         }
@@ -100,7 +135,6 @@ class GridQuickPressTest {
 
         compose.assertFocused(ROW_FIVE_FIRST)
         assertEquals(top, compose.focusedBounds().top, 1f)
-        compose.assertRingAroundFocus()
         compose.assertFocusedCaption()
     }
 

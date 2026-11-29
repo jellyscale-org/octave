@@ -81,7 +81,6 @@ internal fun GridScreen(grid: GridState) {
         if (!large) {
             GridHeading(grid.collection)
         }
-        val scrollSpec = LocalBringIntoViewSpec.current
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
             LazyColumn(
                 state = list,
@@ -101,23 +100,21 @@ internal fun GridScreen(grid: GridState) {
                     // shortcut: a large-text row taller than the safe area would show no words at all. No title
                     // comes near that; scroll such a row by lines when real titles can.
                     val whole by remember(list) { derivedStateOf { list.showsWhole(rowIndex + headingItems) } }
-                    CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
-                        GridRow(
-                            grid = grid,
-                            titles = titles,
-                            rowIndex = rowIndex,
-                            columns = columns,
-                            showWords = { whole },
-                            // Told before the grid's place moves to this row.
-                            onFocusRow = {
-                                if (rowIndex != grid.place / columns) {
-                                    val rowAtTop = (list.firstVisibleItemIndex - headingItems).coerceAtLeast(0)
-                                    list.keepOnScreen(rowIndex, topItem(rowIndex), rowAtTop)
-                                    rowMoves++
-                                }
-                            },
-                        )
-                    }
+                    GridRow(
+                        grid = grid,
+                        titles = titles,
+                        rowIndex = rowIndex,
+                        columns = columns,
+                        showWords = { whole },
+                        // Told before the grid's place moves to this row.
+                        onFocusRow = {
+                            if (rowIndex != grid.place / columns) {
+                                val rowAtTop = (list.firstVisibleItemIndex - headingItems).coerceAtLeast(0)
+                                list.keepOnScreen(rowIndex, topItem(rowIndex), rowAtTop)
+                                rowMoves++
+                            }
+                        },
+                    )
                 }
                 // Room for the last row to scroll up to where every focused row sits.
                 item { Spacer(Modifier.fillParentMaxHeight()) }
@@ -168,14 +165,14 @@ private fun GridRow(
     ) {
         titles.forEachIndexed { column, title ->
             val index = rowIndex * columns + column
-            var modifier = Modifier
+            val modifier = Modifier
+                .focusRequester(grid.cards[index])
                 .onFocusChanged {
                     if (!it.isFocused) return@onFocusChanged
                     onFocusRow()
                     grid.place = index
                 }
                 .semantics { collectionItemInfo = CollectionItemInfo(rowIndex, 1, column, 1) }
-            if (index == grid.place) modifier = modifier.focusRequester(grid.placeCard)
             if (large) {
                 LargePosterCard(title, showWords, modifier.weight(1f))
             } else {
