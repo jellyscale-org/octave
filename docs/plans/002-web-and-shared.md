@@ -153,7 +153,7 @@ Check: shared cases pass on both; on the test server, play, pause past the timeo
 **13. First release.** About and licence notices, source offer, release workflow, digest rebuild, measured gates, a screen-reader pass. Agree with jellyscale how it serves the build (filed as soon as both boards are searched, while JS-317 can still take it; comment on #318 where it already covers a point): unknown paths return the app, the policy headers, cache rules so an upgrade never strands an open page, and the approval link's code kept out of its logs. Answer #398 and #318.
 Check: two builds from the tag give one digest; jellyscale's test server image serves it at `/` and signs in, approves, browses and plays in Chromium.
 Note: ask jellyscale to send `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` with the build.
-Note: before any web check is required on `main`, add a gate job that always reports.
+Note: platform checks are not required checks on `main` (a path-skipped workflow would block the merge); shipping waits for every check that runs.
 
 **14. Complete.** Conversion notices and "how it plays", quality as offered, every subtitle kind the contract delivers, languages and remembered picks, autoplay with countdown and "Still watching?", Settings, chapters; then synopses, artwork, people and the TMDB logo and notice. New releases as jellyscale's features land; Kotlin libraries extended to match.
 Check: "Done when" above, each line with its output.
@@ -221,7 +221,6 @@ Provisional; the owner can veto.
 ## For the owner only
 
 - Approve the design (milestone 3), and any later change to a guiding document.
-- Add the web and Android checks to `main`'s required checks (today only `checks` and `dependency-review`).
 - A word for each run on a physical or household device.
 - Say if approving a TV from an iPhone must work in the first release; as planned, Safari is not promised.
 - Confirm or veto React with React Aria.

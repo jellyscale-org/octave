@@ -3,9 +3,9 @@ name: android
 on:
   push:
     branches: [main]
-    paths: ["android/**", "shared/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "!android/app-tv/**", "!android/app-mobile/**", "shared/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "shared/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "!android/app-tv/**", "!android/app-mobile/**", "shared/**", ".github/workflows/android.yml"]
 
 concurrency:
   group: android-${{ github.event.pull_request.number || github.ref }}
