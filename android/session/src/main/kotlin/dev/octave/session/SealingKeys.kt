@@ -7,31 +7,35 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 /**
- * The AES-GCM keys that seal what the app keeps, one to a slot. A new record gets a new key in the slot
- * the kept one does not use, so the kept one stays readable until its replacement is on disk.
+ * The AES-GCM keys that seal what the app keeps. Every record gets a key with a new name, so making one
+ * never replaces a key that a kept record needs.
  */
 internal interface SealingKeys {
-    fun find(slot: Int): SecretKey?
+    /** The names of every key there is. */
+    fun names(): List<String>
 
-    /** Replaces any key in the slot. */
-    fun create(slot: Int): SecretKey
+    fun find(name: String): SecretKey?
 
-    fun delete(slot: Int)
+    fun create(name: String): SecretKey
+
+    fun delete(name: String)
 }
 
 private const val PROVIDER = "AndroidKeyStore"
-
-private fun alias(slot: Int) = "dev.octave.session.sign-in.$slot"
+private const val PREFIX = "dev.octave.session.sign-in."
 
 /**
  * Keys the Android Keystore holds: their bytes never enter the app and are in no backup.
  * They ask for no screen lock, because a TV has none.
  */
 internal object KeystoreSealingKeys : SealingKeys {
-    override fun find(slot: Int): SecretKey? = keystore().getKey(alias(slot), null) as SecretKey?
+    override fun names(): List<String> =
+        keystore().aliases().toList().filter { it.startsWith(PREFIX) }.map { it.removePrefix(PREFIX) }
 
-    override fun create(slot: Int): SecretKey {
-        val spec = KeyGenParameterSpec.Builder(alias(slot), KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+    override fun find(name: String): SecretKey? = keystore().getKey(PREFIX + name, null) as SecretKey?
+
+    override fun create(name: String): SecretKey {
+        val spec = KeyGenParameterSpec.Builder(PREFIX + name, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
@@ -41,7 +45,7 @@ internal object KeystoreSealingKeys : SealingKeys {
         return generator.generateKey()
     }
 
-    override fun delete(slot: Int) = keystore().deleteEntry(alias(slot))
+    override fun delete(name: String) = keystore().deleteEntry(PREFIX + name)
 
     private fun keystore(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
 }
