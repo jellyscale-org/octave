@@ -94,14 +94,6 @@
   font: inherit;
 }
 
-.tracks__summary {
-  grid-column: 1 / -1;
-  margin: var(--ref-space-0);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-meta-font-family);
-  font-size: var(--sys-type-meta-font-size);
-}
-
 .people {
   margin-block-start: var(--sys-space-xl);
 }
@@ -269,8 +261,7 @@
   line-height: var(--sys-type-numeral-line-height);
 }
 
-.episode--current .episode__number,
-.episode--current .episode__left {
+.episode--current .episode__number {
   color: var(--sys-color-text-accent);
 }
 
@@ -291,8 +282,7 @@
   overflow-wrap: break-word;
 }
 
-.episode__meta,
-.episode__left {
+.episode__meta {
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);

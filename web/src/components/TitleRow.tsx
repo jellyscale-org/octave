@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import type { DisplayTitle, HomeRow } from "../data/display.ts";
-import { cardName, titleMeta } from "../data/display.ts";
+import { cardName, placeKey, titleMeta } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -152,7 +152,7 @@ export function TitleRow({ row }: { row: HomeRow }) {
             <TitleMenu
               target={{
                 title,
-                key: title.id,
+                key: placeKey(title),
                 watched: title.watched,
                 onContinue: onContinue(title.id),
                 hasPlace: Boolean(title.place),
@@ -181,12 +181,14 @@ interface CardBinding {
 }
 
 function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding }) {
+  const viewer = useViewer();
+  const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
   return (
-    <Link className="card" to={`/title/${title.id}`} aria-label={cardName(title)} {...bind}>
+    <Link className="card" to={`/title/${title.id}`} aria-label={cardName(title, hasPlace)} {...bind}>
       <Artwork seed={title.seed} shape="poster" />
       <span className="card__caption">
         <span className="card__title">{title.name}</span>{" "}
-        <span className="card__meta">{titleMeta(title)}</span>
+        <span className="card__meta">{titleMeta(title, hasPlace)}</span>
       </span>
     </Link>
   );
@@ -194,8 +196,9 @@ function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding })
 
 function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardBinding; titleBind: CardBinding }) {
   const viewer = useViewer();
-  const hasPlace = viewer.hasPlace(title.id, Boolean(title.place));
-  const resume = `${words["action.resume"]()} ${cardName(title)}`;
+  const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
+  const play = hasPlace ? words["action.resume"]() : words["action.play"]();
+  const resume = `${play} ${cardName(title, hasPlace)}`;
   return (
     <div className="card card--wide">
       <Link className="card__picture" to={`/watch/${title.id}`} aria-label={resume} {...bind}>
@@ -203,7 +206,7 @@ function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardB
       </Link>
       <div className="card__caption">
         <Link className="card__title card__title--link" to={`/title/${title.id}`} {...titleBind}>{title.name}</Link>
-        <span className="card__meta">{titleMeta(title)}</span>
+        <span className="card__meta">{titleMeta(title, hasPlace)}</span>
         {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
       </div>
     </div>

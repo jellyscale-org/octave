@@ -43,7 +43,7 @@ export function FilmPage({ title }: { title: DisplayTitle }) {
             {resumeLabel && <> <span className="button__time">{resumeLabel}</span></>}
           </button>
           {hasPlace && (
-            <button className="button button--secondary" type="button" onClick={() => navigate(`/watch/${title.id}`)}>
+            <button className="button button--secondary" type="button" onClick={() => navigate(`/watch/${title.id}?start=beginning`)}>
               {words["action.startOver"]()}
             </button>
           )}

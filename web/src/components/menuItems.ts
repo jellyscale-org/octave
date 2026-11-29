@@ -35,17 +35,16 @@ export function detailsPath(target: MenuTarget): To {
   return `/title/${target.title.id}`;
 }
 
-export function watchPath(target: MenuTarget): To {
+export function watchPath(target: MenuTarget, fromStart = false): To {
   const season = target.season ?? (target.episode ? undefined : placeEpisode(target.title)?.season);
   const episode = target.episode ?? (season ? undefined : placeEpisode(target.title)?.episode);
-  const location: To = { pathname: `/watch/${target.title.id}` };
-  if (episode && typeof location !== "string") {
-    location.search = `?${new URLSearchParams({
-      season: String(season?.number ?? "specials"),
-      episode: String(episode.number),
-    })}`;
+  const search = new URLSearchParams();
+  if (episode) {
+    search.set("season", String(season?.number ?? "specials"));
+    search.set("episode", String(episode.number));
   }
-  return location;
+  if (fromStart) search.set("start", "beginning");
+  return { pathname: `/watch/${target.title.id}`, search: search.size ? `?${search}` : "" };
 }
 
 // One order, everywhere: what does not apply is left out, and nothing shows disabled.
@@ -53,14 +52,12 @@ export function menuItems(target: MenuTarget, viewer: ViewerValue): MenuItem[] {
   const items: MenuItem[] = [];
   const watched = viewer.isWatched(target.key, target.watched);
   const hasPlace = viewer.hasPlace(target.key, target.hasPlace);
-  const onContinue = viewer.isOnContinue(target.key, target.onContinue ?? false);
+  const onContinue = viewer.isOnContinue(target.title.id, target.onContinue ?? false);
   if (onContinue && serverCan.placeActions) {
     items.push({ action: "remove", label: words["action.removeFromContinue"]() });
   }
-  if (!target.title.seasons && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !hasPlace)) {
-    items.push({ action: "mark", label: watched ? words["action.markNotWatched"]() : words["action.markWatched"]() });
-  }
-  if (target.episode && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !hasPlace)) {
+  const canBeMarked = target.title.kind === "film" || target.episode !== undefined;
+  if (canBeMarked && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !hasPlace)) {
     items.push({ action: "mark", label: watched ? words["action.markNotWatched"]() : words["action.markWatched"]() });
   }
   if (target.showDetails) {
@@ -85,7 +82,9 @@ export function menuItems(target: MenuTarget, viewer: ViewerValue): MenuItem[] {
       to: watchPath(target),
     });
   }
-  if (hasPlace) items.push({ action: "startOver", label: words["action.startOver"](), to: watchPath(target) });
+  if (hasPlace) {
+    items.push({ action: "startOver", label: words["action.startOver"](), to: watchPath(target, true) });
+  }
   if (hasPlace && serverCan.placeActions) {
     items.push({ action: "clear", label: words["action.clearPlace"]() });
   }

@@ -3,6 +3,12 @@
   display: contents;
 }
 
+/* A held finger opens Octave's menu, not the browser's preview or a text selection. */
+.menu-anchor a {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
 .main > .menu-anchor {
   display: block;
   margin-inline: var(--page-inset);
@@ -15,6 +21,8 @@
   z-index: 20;
   min-inline-size: 220px;
   max-inline-size: min(320px, calc(100vw - 16px));
+  max-block-size: calc(100dvh - 16px);
+  overflow-y: auto;
   padding: var(--sys-space-xs);
   background: var(--comp-sheet-fill);
   border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
@@ -24,9 +32,12 @@
 .menu__list {
   margin: var(--ref-space-0);
   padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.menu--seasons .menu__list {
   max-block-size: 60vh;
   overflow: auto;
-  list-style: none;
 }
 
 .menu__item {
@@ -95,7 +106,7 @@
 
 .sheet__actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--sys-space-m);
   margin-block-start: var(--sys-space-l);
 }
@@ -128,6 +139,7 @@
     position: absolute;
     inset-block-start: calc(100% + var(--sys-space-xs));
     inset-block-end: auto;
+    max-block-size: none;
     border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
   }
 }

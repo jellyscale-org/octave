@@ -11,7 +11,9 @@ import {
 import { Link, useNavigate } from "react-router";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
+import { swallow, swallowRestOfPress } from "./menuDismiss.ts";
 import { menuItems, type MenuItem, type MenuTarget } from "./menuItems.ts";
+import { placeMenu, type MenuPoint } from "./menuPlacement.ts";
 
 const holdMilliseconds = 500;
 const moveTolerance = 10;
@@ -37,7 +39,7 @@ export function TitleMenu({ target, children }: { target: MenuTarget; children: 
   const openingGesture = useRef(false);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [point, setPoint] = useState<Point>({ x: 0, y: 0 });
+  const [point, setPoint] = useState<MenuPoint>({ x: 0, y: 0, flipY: 0 });
 
   const items = menuItems(target, viewer);
 
@@ -58,8 +60,9 @@ export function TitleMenu({ target, children }: { target: MenuTarget; children: 
     // The wrapper has no box of its own: measure the control that opened the menu.
     const box = opener.current?.getBoundingClientRect();
     setPoint({
-      x: Math.min(location?.x ?? box?.left ?? 0, window.innerWidth - 280),
-      y: Math.min(location?.y ?? (box?.bottom ?? 0), window.innerHeight - 56),
+      x: location?.x ?? box?.left ?? 0,
+      y: location?.y ?? box?.bottom ?? 0,
+      flipY: location?.y ?? box?.top ?? 0,
     });
     setOpen(true);
   }
@@ -72,9 +75,15 @@ export function TitleMenu({ target, children }: { target: MenuTarget; children: 
   }
 
   useLayoutEffect(() => {
-    menu.current?.style.setProperty("--menu-x", `${Math.max(0, point.x)}px`);
-    menu.current?.style.setProperty("--menu-y", `${Math.max(0, point.y)}px`);
+    if (menu.current) placeMenu(menu.current, point);
   }, [point, open]);
+
+  useEffect(() => {
+    for (const button of anchor.current?.querySelectorAll("[data-menu-open]") ?? []) {
+      button.setAttribute("aria-haspopup", "menu");
+      button.setAttribute("aria-expanded", String(open));
+    }
+  }, [open]);
 
   useEffect(() => {
     if (confirming) {
@@ -107,8 +116,8 @@ export function TitleMenu({ target, children }: { target: MenuTarget; children: 
         }
         return;
       }
-      event.preventDefault();
-      event.stopPropagation();
+      swallow(event);
+      if (event.type !== "click") swallowRestOfPress();
       close();
     }
     const names = ["pointerdown", "mousedown", "mouseup", "click", "auxclick", "contextmenu"];
@@ -130,6 +139,13 @@ export function TitleMenu({ target, children }: { target: MenuTarget; children: 
     if (event.shiftKey) return;
     event.preventDefault();
     if (open || confirming) return;
+    // Some browsers send this for a held finger, before or instead of the timed hold.
+    if (hold.current !== null) {
+      stopHold();
+      suppressClick.current = true;
+      openAt(holdStart.current, true);
+      return;
+    }
     suppressClick.current = false;
     openingGesture.current = true;
     openingEvent.current = event.nativeEvent;
@@ -215,7 +231,8 @@ export function TitleMenu({ target, children }: { target: MenuTarget; children: 
       return;
     }
     if (item.action === "remove") {
-      viewer.remove(target.key);
+      // Continue watching lists the title, even when an episode's menu removes it.
+      viewer.remove(target.title.id);
       close(false);
       if (target.afterRemove) window.requestAnimationFrame(target.afterRemove);
       else opener.current?.focus({ preventScroll: true });

@@ -118,7 +118,7 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
             >
               <span className="visually-hidden">{title.name}, </span>
               {actionLabel}
-              {actionEpisode.place && <> <span className="button__time">{timeLeft(actionEpisode.place)}</span></>}
+              {actionEpisode.place && hasPlace && <> <span className="button__time">{timeLeft(actionEpisode.place)}</span></>}
             </button>
           )}
           {(showOnContinue && serverCan.placeActions) || showMarkWatched ? (
@@ -248,7 +248,7 @@ function EpisodeRow({ title, season, episode, index, active, onKeyDown }: Episod
   const key = episodeKey(title, season, episode);
   const watched = viewer.isWatched(key, episode.watched);
   const hasPlace = viewer.hasPlace(key, Boolean(episode.place));
-  const meta = watched ? words["state.watched"]() : episodeMeta(episode);
+  const meta = watched ? words["state.watched"]() : episodeMeta(episode, hasPlace);
   const to = {
     pathname: `/watch/${title.id}`,
     search: `?${new URLSearchParams({ season: String(season.number ?? "specials"), episode: String(episode.number) })}`,
@@ -282,7 +282,15 @@ function EpisodeRow({ title, season, episode, index, active, onKeyDown }: Episod
               <span className="episode__name">{episodeName(episode)}</span>
               <span className="episode__meta">{meta}</span>
               {episode.note && <span className="episode__note">{episode.note}</span>}
-              {episode.place && hasPlace && <span className="episode__left">{timeLeft(episode.place)}</span>}
+              {episode.place && hasPlace && (
+                <progress
+                  className="place__bar"
+                  max={episode.place.durationMinutes}
+                  value={episode.place.durationMinutes - episode.place.leftMinutes}
+                  aria-label={words["a11y.progress"]({ title: episodeName(episode), timeLeft: timeLeft(episode.place) })}
+                  aria-valuetext={timeLeft(episode.place)}
+                />
+              )}
             </span>
           </Link>
           <button
