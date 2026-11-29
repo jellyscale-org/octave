@@ -28,16 +28,25 @@ private const val MOVE_QUIET_MILLIS = 300L
 // Select and Back can change the whole screen, so they get longer.
 private const val SCREEN_QUIET_MILLIS = 1_000L
 
-// The test holds its own copy of the design's values, as it does of the expected focus: pink and ink, and the
-// TV's safe area and sizes in dp. Screenshots may be a shade off.
+// The test holds its own copy of the design's values, as it does of the expected focus: pink, the near-black
+// ground, the two text colours, and the TV's safe area and sizes in dp. Screenshots may be a shade off.
 private const val PINK_RGB = 0xFD79B0
-private const val INK_RGB = 0x0E1335
+private const val GROUND_RGB = 0x101010
+private const val TEXT_PRIMARY_RGB = 0xFDFDFE
+private const val TEXT_SECONDARY_RGB = 0xC9CFE4
 private const val SHADE = 4
 private const val SAFE_SIDE = 48
 private const val SAFE_FOOT = 540 - 27
 private const val RING_MIDDLE = 3
 private const val CAPTION_LEAST = 30
-private const val CAPTION_INK_LEAST = 60
+
+// A card's foot: its second line, starting below the title's descenders, with the title's last line above.
+private const val SECOND_LINE = 17
+private const val CAPTION_FOOT = 36
+private const val RING_REACH = 4
+
+// Pixels in a line's exact colour: fewer than even a year draws.
+private const val LINE_LEAST = 30
 
 // Android reports a small control at its 48 dp touch target, centred on what is drawn.
 private const val TOUCH_TARGET = 48
@@ -273,18 +282,28 @@ class FocusTest {
         return points.all { (x, y) -> isShade(screenshot.getPixel(x, y), PINK_RGB) }
     }
 
-    // The pink block behind the caption reaches the card's foot, and has words on it.
+    // Focus leaves the words as they were: on the ground with no fill, the title in the primary colour and the
+    // second line in the secondary one. The ring alone shows which card has focus.
     private fun problemWithCaption(bounds: Rect, screenshot: Bitmap): String? {
-        val inset = px(2)
-        val foot = bounds.bottom - inset
-        if (!isShade(screenshot.getPixel(bounds.left - inset, foot), PINK_RGB)) return "NO CAPTION BLOCK"
-        val lines = bounds.bottom - px(CAPTION_LEAST - 4) until foot
-        val ink = lines.sumOf { y ->
-            (bounds.left until bounds.right).count { x -> isShade(screenshot.getPixel(x, y), INK_RGB) }
-        }
-        if (ink < CAPTION_INK_LEAST) return "NO CAPTION WORDS"
+        val foot = bounds.bottom - px(CAPTION_FOOT)
+        val secondTop = bounds.bottom - px(SECOND_LINE)
+        val reach = px(RING_REACH)
+        val caption = Rect(bounds.left - reach, foot, bounds.right + reach, bounds.bottom)
+        val beside = screenshot.getPixel(bounds.left - px(2), bounds.bottom - px(2))
+        if (!isShade(beside, GROUND_RGB) || count(screenshot, caption, PINK_RGB) > 0) return "CAPTION FILL"
+
+        val titleLine = Rect(bounds.left, foot, bounds.right, secondTop)
+        if (count(screenshot, titleLine, TEXT_PRIMARY_RGB) < LINE_LEAST) return "NO CAPTION TITLE"
+        val secondLine = Rect(bounds.left, secondTop, bounds.right, bounds.bottom)
+        if (count(screenshot, secondLine, TEXT_SECONDARY_RGB) < LINE_LEAST) return "NO SECONDARY SECOND LINE"
+        if (count(screenshot, secondLine, TEXT_PRIMARY_RGB) > 0) return "SECOND LINE NOT SECONDARY"
         return null
     }
+
+    private fun count(screenshot: Bitmap, area: Rect, wanted: Int): Int =
+        (area.top until area.bottom).sumOf { y ->
+            (area.left until area.right).count { x -> isShade(screenshot.getPixel(x, y), wanted) }
+        }
 
     // A focused tab is a pink block.
     private fun problemWithTab(bounds: Rect, screenshot: Bitmap): String? {
