@@ -88,6 +88,10 @@ for (const input of ["keyboard", "mouse"] as const) {
     await expect(page.getByRole("heading", { level: 1, name: "Signal Fires" })).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
+    // A reload forgets everything the page held in memory.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "Signal Fires" })).toBeVisible();
+
     await page.goBack();
     await expect(card).toBeFocused();
     await expect.poll(() => scrollOffsets(track)).toEqual(before);
@@ -99,6 +103,44 @@ for (const input of ["keyboard", "mouse"] as const) {
     await expect.poll(() => scrollOffsets(track)).toEqual(before);
   });
 }
+
+test("refreshing Home keeps the focused card and both scroll positions, also after Back and Forward", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.goto(appAddress);
+  const recent = row(page, "Recently added");
+  const track = recent.getByRole("list");
+  await recent.getByRole("link", { name: /^Northbound/ }).focus();
+  // Keys only and nothing activated: along the row to the second link to Signal Fires.
+  for (let press = 0; press < 8; press += 1) await page.keyboard.press("ArrowRight");
+  const card = recent.getByRole("link", { name: /^Signal Fires/ });
+  await expect(card).toBeFocused();
+  // Wait for the sliding row to come to rest.
+  let last = -1;
+  await expect.poll(async () => {
+    const previous = last;
+    last = (await scrollOffsets(track)).row;
+    return last > 0 && last === previous;
+  }).toBe(true);
+  const before = await scrollOffsets(track);
+  expect(before.page).toBeGreaterThan(0);
+
+  await page.reload();
+  await expect(card).toBeFocused();
+  await expect.poll(() => scrollOffsets(track)).toEqual(before);
+
+  await page.getByRole("link", { name: "Films", exact: true }).evaluate((link) => {
+    if (link instanceof HTMLElement) link.click();
+  });
+  await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeFocused();
+  await page.goBack();
+  await expect.poll(() => scrollOffsets(track)).toEqual(before);
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
+  await page.reload();
+  await page.goBack();
+  await expect(card).toBeFocused();
+  await expect.poll(() => scrollOffsets(track)).toEqual(before);
+});
 
 test("a poster opens its title's page", async ({ page }) => {
   await page.goto(appAddress);
