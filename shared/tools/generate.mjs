@@ -11,8 +11,8 @@ import { renderFonts } from "./emit-fonts.mjs";
 import { renderKotlin } from "./emit-kotlin.mjs";
 import { renderAndroidStrings } from "./emit-words-android.mjs";
 import { renderWebWords } from "./emit-words-web.mjs";
-import { readPairs, resolveFor, root } from "./token-source.mjs";
-import { wordEntries } from "./word-source.mjs";
+import { readJson, readPairs, resolveFor, root } from "./token-source.mjs";
+import { checkContractWords, wordEntries } from "./word-source.mjs";
 
 const contrastConfigs = ["phone", "tablet", "tv", "desktop"].flatMap((formFactor) =>
   ["standard", "more"].map((contrast) => ({ label: `${formFactor} ${contrast}`, formFactor, contrast })),
@@ -52,10 +52,21 @@ function checkPairs() {
   return false;
 }
 
+function checkWords() {
+  try {
+    checkContractWords(readJson("shared/contract/contract.json"), readJson("shared/words/reasons.en.json"));
+    return true;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
 function main() {
   if (!checkPairs()) process.exit(1);
   const outputs = buildOutputs();
   if (process.argv.includes("--check")) {
+    if (!checkWords()) process.exit(1);
     const stale = findStale(outputs, (path) => readFileSync(path, "utf8"));
     if (stale.length === 0) {
       console.log(`generate --check: ${outputs.length} generated files are current`);
