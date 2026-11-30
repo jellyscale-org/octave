@@ -45,10 +45,10 @@ export function Player({ title, kind, back, source }: PlayerProps) {
   const lastSubtitle = useRef<string | undefined>(undefined);
   // On touch a tap shows or hides the band; with a mouse a click plays or pauses.
   const pointer = useRef("mouse");
-  const { singleKeys } = useViewer().preferences;
+  const { singleKeys, skipStep } = useViewer().preferences;
 
   const state = useVideoState(video);
-  const controls = useControls(video, container);
+  const controls = useControls(video, container, skipStep);
   const engine = useEngine(video, source);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
   const band = useBand(state.paused || menu !== undefined || bandHeld);
@@ -128,7 +128,7 @@ export function Player({ title, kind, back, source }: PlayerProps) {
           />
         </div>
       )}
-      {shortcuts && <ShortcutList singleKeysOn={singleKeys} onClose={() => setShortcuts(false)} />}
+      {shortcuts && <ShortcutList singleKeysOn={singleKeys} skipSeconds={skipStep} onClose={() => setShortcuts(false)} />}
     </div>
   );
 }

@@ -1,9 +1,13 @@
 import { useEffect, useRef } from "react";
 import { words } from "../words.ts";
 
-const rows: { keys: string[]; word: string; singleKey: boolean }[] = [
-  { keys: [words["action.space"](), "K"], word: words["shortcut.playPause"](), singleKey: false },
-  { keys: ["←", "→", "J", "L"], word: words["shortcut.skip"](), singleKey: false },
+interface Row {
+  keys: string[];
+  word: string;
+  singleKey: boolean;
+}
+
+const rowsAfterSkip: Row[] = [
   { keys: ["↑", "↓"], word: words["shortcut.volume"](), singleKey: false },
   { keys: ["M"], word: words["shortcut.mute"](), singleKey: true },
   { keys: ["F"], word: words["shortcut.fullScreen"](), singleKey: true },
@@ -12,13 +16,27 @@ const rows: { keys: string[]; word: string; singleKey: boolean }[] = [
   { keys: ["Esc"], word: words["shortcut.escape"](), singleKey: false },
 ];
 
+function rowsFor(skipSeconds: number): Row[] {
+  return [
+    { keys: [words["action.space"](), "K"], word: words["shortcut.playPause"](), singleKey: false },
+    { keys: ["←", "→", "J", "L"], word: words["shortcut.skip"]({ count: skipSeconds }), singleKey: false },
+    ...rowsAfterSkip,
+  ];
+}
+
 // Letter keys and their hints go when single-key shortcuts are off.
 function shownKeys(keys: string[], singleKeysOn: boolean): string[] {
   if (singleKeysOn) return keys;
   return keys.filter((key) => key.length !== 1 || !/[a-z?]/i.test(key));
 }
 
-export function ShortcutList({ singleKeysOn, onClose }: { singleKeysOn: boolean; onClose: () => void }) {
+interface ShortcutListProps {
+  singleKeysOn: boolean;
+  skipSeconds: number;
+  onClose: () => void;
+}
+
+export function ShortcutList({ singleKeysOn, skipSeconds, onClose }: ShortcutListProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -28,7 +46,7 @@ export function ShortcutList({ singleKeysOn, onClose }: { singleKeysOn: boolean;
     <dialog ref={dialog} className="player-shortcuts" aria-labelledby="player-shortcuts-heading" onClose={onClose}>
       <h2 id="player-shortcuts-heading">{words["heading.shortcuts"]()}</h2>
       <dl>
-        {rows
+        {rowsFor(skipSeconds)
           .filter((row) => singleKeysOn || !row.singleKey)
           .map((row) => (
             <div key={row.word} className="player-shortcuts__row">

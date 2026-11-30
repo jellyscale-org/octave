@@ -7,7 +7,7 @@ function share(part: number, whole: number): string {
   return `${Math.min(100, (part / whole) * 100)}%`;
 }
 
-// A slider read as time. Left and Right skip 10 seconds through the player's keys; dragging scrubs.
+// A slider read as time. Left and Right skip by the stored step through the player's keys; dragging scrubs.
 export function Timeline({ time, duration, buffered, onSeek }: {
   time: number;
   duration: number;

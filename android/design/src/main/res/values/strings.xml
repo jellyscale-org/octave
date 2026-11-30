@@ -85,8 +85,8 @@
   <string name="action_exit_full_screen">Exit full screen</string>
   <string name="action_picture_in_picture">Picture in picture</string>
   <string name="action_pause">Pause</string>
-  <string name="action_back10">Back 10 seconds</string>
-  <string name="action_forward10">Forward 10 seconds</string>
+  <string name="action_skip_back">Back {count, plural, one {# second} other {# seconds}}</string>
+  <string name="action_skip_forward">Forward {count, plural, one {# second} other {# seconds}}</string>
   <string name="action_show_shortcuts">Show the list</string>
   <string name="state_loading">Loading…</string>
   <string name="state_connecting">Connecting to {address}…</string>
@@ -339,7 +339,7 @@
   <string name="shortcut_mute">Mute or unmute</string>
   <string name="shortcut_full_screen">Full screen on or off</string>
   <string name="shortcut_play_pause">Play or pause</string>
-  <string name="shortcut_skip">Back or forward 10 seconds</string>
+  <string name="shortcut_skip">Back or forward {count, plural, one {# second} other {# seconds}}</string>
   <string name="shortcut_subtitles">Subtitles on or off</string>
   <string name="shortcut_skip_intro">Skip intro, where a chapter says so</string>
   <string name="shortcut_list">This list</string>
