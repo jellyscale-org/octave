@@ -93,14 +93,37 @@ internal fun Tracks.subtitleTracks(): List<SubtitleTrack> = ofType(C.TRACK_TYPE_
     )
 }
 
-/** These parameters with the viewer's choices among [tracks]. A choice the file does not offer is left out. */
-internal fun TrackSelectionParameters.choosing(tracks: Tracks, audioId: String?, subtitle: SubtitleChoice): TrackSelectionParameters {
+/**
+ * These parameters with the viewer's choices among [tracks]. A choice the file does not offer is left out.
+ * [soundOff] stops the sound for a moment, so that it starts again with a fresh choice of output.
+ */
+internal fun TrackSelectionParameters.choosing(
+    tracks: Tracks,
+    audioId: String?,
+    subtitle: SubtitleChoice,
+    soundOff: Boolean = false,
+): TrackSelectionParameters {
     val chosen = buildUpon()
         .clearOverrides()
+        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, soundOff)
         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitle == SubtitleChoice.Off)
     tracks.overrideFor(C.TRACK_TYPE_AUDIO, audioId)?.let(chosen::addOverride)
     tracks.overrideFor(C.TRACK_TYPE_TEXT, (subtitle as? SubtitleChoice.Track)?.id)?.let(chosen::addOverride)
     return chosen.build()
+}
+
+/** The format of the selected track of [type], if any. */
+internal fun Tracks.selectedFormat(type: Int): Format? {
+    val group = ofType(type).firstOrNull { it.isSelected } ?: return null
+    val index = (0 until group.length).firstOrNull(group::isTrackSelected) ?: return null
+    return group.getTrackFormat(index)
+}
+
+/** Whether choosing the track [id] of [type] would change what plays: it is offered, playable and not playing. */
+@OptIn(UnstableApi::class)
+internal fun Tracks.wouldSwitchTo(type: Int, id: String?): Boolean {
+    val group = ofType(type).firstOrNull { it.mediaTrackGroup.id == id } ?: return false
+    return group.isSupported && !group.isSelected
 }
 
 @OptIn(UnstableApi::class)

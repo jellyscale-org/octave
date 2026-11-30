@@ -8,7 +8,9 @@ import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
@@ -55,6 +57,22 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private var audioId: String? = null
     private var subtitleChoice: SubtitleChoice = SubtitleChoice.Automatic
     private var chapters: List<Chapter> = emptyList()
+    private var wantedSpeed = 1f
+    private val screen = Screen(context)
+    private val decoders = Decoders(screen)
+    private val renderers = SurroundRenderers(context, decoders, ::onSoundOutputChanged)
+    private val facts = PlayingFacts(decoders, screen, ::publish, ::onSoundPlays)
+    private val frameRate = FrameRate()
+
+    // The sound is off for a moment so that it starts again with a fresh choice of output.
+    private var reopeningSound = false
+    private var switchPending = false
+    private var switchApplied = false
+    private var switchFailed = false
+
+    // A new sound can fail only once decoded, so its switch ends when it plays.
+    private var switchWaitsForSound = false
+    private var beforeSwitch: Choices? = null
 
     override var state = PlayerState()
         private set
@@ -70,7 +88,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
-        player = ExoPlayer.Builder(context)
+        player = ExoPlayer.Builder(context, renderers)
             .setLooper(Looper.getMainLooper())
             .setLoadControl(loadControl)
             .setAudioAttributes(movieSound, true)
@@ -78,14 +96,22 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
             // No playback reports to the platform's metrics service.
             .setUsePlatformDiagnostics(false)
             .build()
+        // FrameRate asks for the film's rate itself, also where the switch is not seamless.
+        player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         player.addListener(this)
+        player.addAnalyticsListener(facts)
+        screen.listen(::publish)
     }
 
     override fun setListener(listener: ((PlayerState) -> Unit)?) {
         this.listener = listener
     }
 
-    override fun show(view: SurfaceView?) = player.setVideoSurfaceView(view)
+    override fun show(view: SurfaceView?) {
+        player.setVideoSurfaceView(view)
+        frameRate.show(view)
+        publish()
+    }
 
     override fun showSubtitles(container: ViewGroup?) = subtitles.show(container)
 
@@ -94,20 +120,34 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     }
 
     override fun selectAudio(id: String) {
+        startSwitch(player.currentTracks.wouldSwitchTo(C.TRACK_TYPE_AUDIO, id), sound = true)
         audioId = id
         applyChoices()
+        applySpeed()
+        publish()
     }
 
     override fun selectSubtitles(choice: SubtitleChoice) {
+        startSwitch(subtitleSwitches(choice), sound = false)
         subtitleChoice = choice
         applyChoices()
+        publish()
     }
 
-    override fun setSpeed(speed: Float) = player.setPlaybackSpeed(speed)
+    override fun setSpeed(speed: Float) {
+        wantedSpeed = speed
+        applySpeed()
+        publish()
+    }
 
     override fun load(media: Media) {
         failure = null
         firstFrameShown = false
+        facts.reset()
+        frameRate.clear()
+        reopeningSound = false
+        endSwitch()
+        switchFailed = false
         audioId = media.audioId
         subtitleChoice = media.subtitles
         chapters = media.chapters
@@ -148,6 +188,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     override fun release() {
         listener = null
         subtitles.show(null)
+        frameRate.show(null)
+        screen.stopListening()
         player.removeListener(this)
         player.release()
     }
@@ -161,18 +203,102 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
         val undecodable = listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)
             .any { type -> tracks.containsType(type) && !tracks.isTypeSupported(type, true) }
         if (undecodable) return fail(PlayerFailure.DECODER_UNAVAILABLE)
+        val soundStopped = reopeningSound && !tracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
+        if (soundStopped) reopeningSound = false
+        if (switchPending && !reopeningSound && !soundStopped) switchApplied = true
         // The file's tracks are known only now.
         applyChoices()
+        applySpeed()
     }
 
     override fun onCues(cueGroup: CueGroup) = subtitles.draw(cueGroup.cues)
 
-    override fun onPlayerError(error: PlaybackException) = fail(failureFor(error.errorCode))
+    override fun onPlayerError(error: PlaybackException) {
+        val fallback = beforeSwitch
+        if (!switchPending || fallback == null) return fail(failureFor(error.errorCode))
+        // The change broke playback: put back what played before it, where it was.
+        audioId = fallback.audioId
+        subtitleChoice = fallback.subtitles
+        wantedSpeed = fallback.speed
+        reopeningSound = false
+        endSwitch()
+        switchFailed = true
+        applyChoices()
+        applySpeed()
+        player.prepare()
+        publish()
+    }
 
     override fun onEvents(player: Player, events: Player.Events) = publish()
 
     private fun applyChoices() {
-        player.trackSelectionParameters = player.trackSelectionParameters.choosing(player.currentTracks, audioId, subtitleChoice)
+        player.trackSelectionParameters = player.trackSelectionParameters.choosing(player.currentTracks, audioId, subtitleChoice, reopeningSound)
+    }
+
+    private fun subtitleSwitches(choice: SubtitleChoice): Boolean = when (choice) {
+        SubtitleChoice.Automatic -> false
+        SubtitleChoice.Off -> player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)
+        is SubtitleChoice.Track -> player.currentTracks.wouldSwitchTo(C.TRACK_TYPE_TEXT, choice.id)
+    }
+
+    private fun startSwitch(switches: Boolean, sound: Boolean) {
+        if (!switches) return
+        if (!switchPending) beforeSwitch = Choices(audioId, subtitleChoice, wantedSpeed)
+        switchWaitsForSound = switchWaitsForSound || sound
+        switchPending = true
+        switchApplied = false
+        switchFailed = false
+    }
+
+    private fun endSwitch() {
+        switchWaitsForSound = false
+        switchPending = false
+        switchApplied = false
+        beforeSwitch = null
+    }
+
+    private fun playingSound(): Format? = player.currentTracks.selectedFormat(C.TRACK_TYPE_AUDIO)
+
+    private fun passesThrough(sound: Format?): Boolean = sound?.sampleMimeType?.let { renderers.sink?.passesThrough(it) } == true
+
+    private fun speedChangeable(sound: Format?): Boolean = sound == null || !passesThrough(sound) || decoders.canDecode(sound)
+
+    // Sound passed through keeps its own speed, so other speeds decode it here, or stay normal where it cannot be.
+    private fun applySpeed() {
+        val sound = playingSound()
+        val speed = if (speedChangeable(sound)) wantedSpeed else 1f
+        val sink = renderers.sink
+        val decode = speed != 1f
+        if (sink != null && sink.decodeOnly != decode) {
+            sink.decodeOnly = decode
+            if (passesThrough(sound)) reopenSound()
+        }
+        player.setPlaybackSpeed(speed)
+    }
+
+    private fun reopenSound() {
+        if (!player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)) return
+        startSwitch(true, sound = true)
+        reopeningSound = true
+        applyChoices()
+    }
+
+    // A sound system or TV was switched on or off: start the sound again on an output that works now.
+    private fun onSoundOutputChanged() {
+        applySpeed()
+        val encoded = playingSound()?.sampleMimeType.let { it != null && it != MimeTypes.AUDIO_RAW }
+        if (encoded && !reopeningSound) reopenSound()
+        publish()
+    }
+
+    private fun onSoundPlays() {
+        if (switchApplied) endSwitch()
+        publish()
+    }
+
+    private fun syncFrameRate() {
+        val playing = failure == null && player.playbackState in setOf(Player.STATE_BUFFERING, Player.STATE_READY)
+        frameRate.request(player.videoFormat?.frameRate?.takeIf { playing })
     }
 
     // Playing into a chapter changes nothing else, so the player has to be asked to say when it gets there.
@@ -197,12 +323,16 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
 
     private fun fail(reason: PlayerFailure) {
         failure = reason
+        endSwitch()
         player.playWhenReady = false
         player.stop()
         publish()
     }
 
     private fun publish() {
+        syncFrameRate()
+        if (switchApplied && !switchWaitsForSound && player.playbackState == Player.STATE_READY) endSwitch()
+        val sound = playingSound()
         val size = player.videoSize
         val next = PlayerState(
             phase = phase(),
@@ -216,6 +346,12 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
             subtitleTracks = player.currentTracks.subtitleTracks(),
             speed = player.playbackParameters.speed,
             chapter = chapterPlaying(),
+            picture = facts.picture(player),
+            sound = facts.sound(player),
+            speedChangeable = speedChangeable(sound),
+            speedLosesSurround = passesThrough(sound),
+            switchingTrack = switchPending,
+            trackSwitchFailed = switchFailed,
         )
         if (next == state) return
         state = next
@@ -232,3 +368,6 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
         }
     }
 }
+
+/** What played before a change, to go back to if the change fails. */
+private data class Choices(val audioId: String?, val subtitles: SubtitleChoice, val speed: Float)
