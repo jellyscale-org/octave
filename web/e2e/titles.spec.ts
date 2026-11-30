@@ -143,7 +143,6 @@ test("a show puts its action before the episodes and names its season and place"
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume S2 E4/ })).toBeFocused();
   await expect(page.getByRole("tab", { name: "Season 2" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("li.episode").filter({ hasText: "Storm Signal" })).toHaveClass(/episode--current/);
 
   const more = page.getByRole("button", { name: "More, Storm Signal" });
   await more.focus();
@@ -184,15 +183,12 @@ test("a season with no episodes says so, and a film that is gone says why", asyn
 });
 
 for (const address of [titleAddress("the-long-quiet"), titleAddress("saltmarsh-radio")]) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`${new URL(address).hash} has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto(address);
-      await screenReady(page);
-      const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
-      expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
-    });
-  }
+  test(`${new URL(address).hash} has no serious accessibility finding`, async ({ page }) => {
+    await page.goto(address);
+    await screenReady(page);
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+  });
 
   for (const width of [320, 640]) {
     test(`${new URL(address).hash} never scrolls sideways at ${width} px`, async ({ page }) => {

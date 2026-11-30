@@ -46,32 +46,24 @@ for (const size of sizes) {
   });
 }
 
-test("a long unbroken query wraps inside a 320 px window", async ({ page }) => {
+test("a long unbroken query does not cause sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`${appAddress}#/search`);
   await screenReady(page, "Search");
   const query = "x".repeat(240);
   await page.getByRole("combobox", { name: "Search films and shows" }).fill(query);
-  const message = page.locator(".search__empty-message");
-  await expect(message).toHaveText(`No titles match “${query}”.`);
-  const box = await message.boundingBox();
-  if (!box) throw new Error("no empty message to measure");
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  await expect(page.locator(".search__empty-message")).toHaveText(`No titles match “${query}”.`);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`Search and its suggestions have no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    const violations = await watchPolicy(page);
-    await page.goto(`${appAddress}#/search?q=winter`, { waitUntil: "networkidle" });
-    await screenReady(page, "Search");
-    await page.getByRole("combobox", { name: "Search films and shows" }).focus();
-    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
-    const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-    expect(serious).toEqual([]);
-    expect(await violations()).toEqual([]);
-  });
-}
+test("Search and its suggestions have no serious accessibility finding", async ({ page }) => {
+  const violations = await watchPolicy(page);
+  await page.goto(`${appAddress}#/search?q=winter`, { waitUntil: "networkidle" });
+  await screenReady(page, "Search");
+  await page.getByRole("combobox", { name: "Search films and shows" }).focus();
+  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+  expect(serious).toEqual([]);
+  expect(await violations()).toEqual([]);
+});

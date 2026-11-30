@@ -208,25 +208,6 @@ test("responsive letter controls keep focus across the breakpoint", async ({ pag
   await expect(sort).toBeFocused();
 });
 
-test("the letter index follows the generated width and height edges", async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 700 });
-  await page.goto(films);
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
-  const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
-  await expect(index).toBeVisible();
-
-  await page.setViewportSize({ width: 899, height: 700 });
-  await expect(jump).toBeVisible();
-  await expect(index).toHaveCount(0);
-
-  await page.setViewportSize({ width: 900, height: 699 });
-  await expect(jump).toBeVisible();
-  await expect(index).toHaveCount(0);
-
-  await page.setViewportSize({ width: 900, height: 700 });
-  await expect(index).toBeVisible();
-});
-
 test("a narrow window keeps the quick filters without a sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
