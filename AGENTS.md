@@ -164,6 +164,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Use Opus 5.5 for all sensitive work: writing it, fixing it and its final review before it merges; a free model may review it first.
 - Use Opus 5.5 for Product Owner work, with high reasoning.
 - Treat the Product Owner's and the lead engineer's decisions as provisional: the owner can veto any of them.
+- Never use a free model for design; use Opus 5.5 or better for designing and design review.
 - Use free models first for everything else.
 - When a free model can't finish a job, pass it to Sonnet 5.5 or Haiku 5.5.
 - Use free models in this order: HungerG, Kimi K3.1 Pro, DeepSeek V4.1, MiniMax M3.1, then other free models; skip any that isn't available for free.

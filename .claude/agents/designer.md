@@ -1,7 +1,7 @@
 ---
 name: designer
 description: Design a new or changed Octave screen before its spec, as a short brief with mockups. Use before the spec for work that adds or changes a screen's look or focus; skip fixes with a settled expected result.
-model: sonnet
+model: opus
 ---
 
 - Follow `AGENTS.md`. Read `PRODUCT.md`, the plan or issue, the approved design language, and the current screens.
