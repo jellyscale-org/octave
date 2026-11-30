@@ -130,7 +130,7 @@
   box-shadow: 0 4px 16px var(--sys-color-scrim);
 }
 
-@media (max-width: 700px) {
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .menu {
     inset-inline: var(--ref-space-0);
     inset-block-end: var(--ref-space-0);

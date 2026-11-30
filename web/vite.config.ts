@@ -1,11 +1,12 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { breakpointConditions } from "./breakpoints.ts";
 import { contentSecurityPolicy } from "./security-policy.ts";
 
 export default defineConfig({
   // Relative asset addresses: one build serves "/" or a prefix.
   base: "./",
-  plugins: [react()],
+  plugins: [react(), breakpointConditions()],
   build: {
     // The sample module is invented data: a release build must not carry it.
     rollupOptions: { treeshake: { moduleSideEffects: (id) => !id.endsWith("/src/data/sample.ts") } },

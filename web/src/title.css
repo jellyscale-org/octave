@@ -294,7 +294,7 @@
   font-size: var(--sys-type-note-font-size);
 }
 
-@media (max-width: 1000px) {
+@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
   .detail,
   .detail--show {
     grid-template-columns: minmax(0, 1fr);
@@ -306,7 +306,7 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .episode__play {
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--sys-space-s);
