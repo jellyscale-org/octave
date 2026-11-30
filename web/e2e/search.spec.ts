@@ -163,6 +163,8 @@ test("the crowded collection finds the last title and mounts only the visible gr
 
 test("the skip link stays first on Search", async ({ page }) => {
   await page.goto(`${appAddress}#/search`);
+  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeVisible();
+  await expect(page.locator("body")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -217,6 +219,7 @@ test("Not watched yet stays on for the next search after leaving Search", async 
   await page.goto(`${appAddress}#/search?q=winter&filter=not-watched`);
   await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
   await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeFocused();
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("winter");
   await field.press("Enter");
@@ -225,6 +228,7 @@ test("Not watched yet stays on for the next search after leaving Search", async 
 
   await page.getByRole("button", { name: "Not watched yet" }).click();
   await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeFocused();
   await field.fill("winter");
   await field.press("Enter");
   await expect(page).toHaveURL(/#\/search\?q=winter$/);
