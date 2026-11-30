@@ -8,6 +8,7 @@ import android.media.MediaCodecInfo.CodecCapabilities
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Looper
 import android.view.Display
 import android.view.Display.HdrCapabilities
 import androidx.annotation.OptIn
@@ -23,7 +24,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.MediaCodecInfoBuilder
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowDisplay
+import org.robolectric.shadows.ShadowDisplayManagerGlobal
 import org.robolectric.shadows.ShadowMediaCodecList
 
 @RunWith(RobolectricTestRunner::class)
@@ -64,6 +67,30 @@ class CapabilitiesTest {
 
         assertEquals(emptyList<DynamicRange>(), capabilities.displayRanges)
         assertEquals(emptyList<String>(), capabilities.passthrough)
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun leavesOutHdrTheViewerSwitchedOff() {
+        shadowOf(ShadowDisplay.getDefaultDisplay()).setDisplayHdrCapabilities(
+            Display.DEFAULT_DISPLAY, 1000f, 500f, 0.1f, HdrCapabilities.HDR_TYPE_HDR10, HdrCapabilities.HDR_TYPE_DOLBY_VISION,
+        )
+        switchOffInSettings(HdrCapabilities.HDR_TYPE_DOLBY_VISION)
+
+        assertEquals(listOf(DynamicRange.HDR10), deviceCapabilities(context).displayRanges)
+    }
+
+    // Android's own setting, which Robolectric offers no direct way to change.
+    private fun switchOffInSettings(vararg hdrTypes: Int) {
+        // Android's display manager is hidden from apps, so it is reached by name.
+        val global: Any = ShadowDisplayManagerGlobal::class.java.getMethod("getInstance").invoke(null)
+        val info = global.javaClass.getMethod("getDisplayInfo", Int::class.java).invoke(global, Display.DEFAULT_DISPLAY)
+        info.javaClass.getField("userDisabledHdrTypes").set(info, hdrTypes)
+        val shadow = Shadow.extract<Any>(global)
+        ShadowDisplayManagerGlobal::class.java.getDeclaredMethod("changeDisplay", Int::class.java, info.javaClass)
+            .apply { isAccessible = true }
+            .invoke(shadow, Display.DEFAULT_DISPLAY, info)
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun addHevcDecoder() {

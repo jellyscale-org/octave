@@ -61,7 +61,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private val screen = Screen(context)
     private val decoders = Decoders(context, screen)
     private val renderers = SurroundRenderers(context, decoders, ::onSoundOutputChanged)
-    private val facts = PlayingFacts(decoders, screen, ::publish, ::onSoundPlays)
+    private val facts = PlayingFacts(decoders, screen, ::publish, ::onSoundStarts, ::onSoundPlays)
     private val frameRate = FrameRate()
 
     // The sound is off for a moment so that it starts again with a fresh choice of output.
@@ -70,7 +70,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private var switchApplied = false
     private var switchFailed = false
 
-    // A new sound can fail only once decoded, so its switch ends when it plays.
+    // A new sound can fail once its decoder starts or decodes, so its switch ends when it plays, or when
+    // its decoder has started while paused.
     private var switchWaitsForSound = false
     private var beforeSwitch: Choices? = null
 
@@ -296,6 +297,11 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
         publish()
     }
 
+    private fun onSoundStarts() {
+        if (switchApplied && !player.playWhenReady) endSwitch()
+        publish()
+    }
+
     private fun onSoundPlays() {
         if (switchApplied) endSwitch()
         publish()
@@ -336,7 +342,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
 
     private fun publish() {
         syncFrameRate()
-        if (switchApplied && !switchWaitsForSound && player.playbackState == Player.STATE_READY) endSwitch()
+        val settled = player.playbackState == Player.STATE_ENDED || (!switchWaitsForSound && player.playbackState == Player.STATE_READY)
+        if (switchApplied && settled) endSwitch()
         val sound = playingSound()
         val size = player.videoSize
         val next = PlayerState(

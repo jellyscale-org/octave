@@ -2,7 +2,6 @@ package dev.octave.player
 
 import android.content.Context
 import android.hardware.display.DisplayManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
@@ -50,12 +49,8 @@ internal class Screen(context: Context) {
         listener = null
     }
 
-    private fun hdrTypes(screen: Display): IntArray {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return screen.mode.supportedHdrTypes
-        return legacyHdrTypes(screen)
-    }
-
-    // The display-wide answer, replaced from Android 14 by the answer for the mode in use.
+    // Only this answer leaves out HDR types the viewer switched off, and from Android 16 is null when SDR is
+    // forced; the mode's list, which Android 14 deprecates it for, ignores both.
     @Suppress("DEPRECATION")
-    private fun legacyHdrTypes(screen: Display): IntArray = screen.hdrCapabilities?.supportedHdrTypes ?: IntArray(0)
+    private fun hdrTypes(screen: Display): IntArray = screen.hdrCapabilities?.supportedHdrTypes ?: IntArray(0)
 }
