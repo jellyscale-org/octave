@@ -254,7 +254,6 @@ test("Not watched yet stays on for the next search after leaving Search", async 
 
 test("the player route has no search box", async ({ page }) => {
   await page.goto(`${appAddress}#/watch/the-long-quiet`);
-  await expect(page.getByRole("heading", { level: 1, name: "Playback" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to details" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: fieldName })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Account" })).toBeVisible();
 });

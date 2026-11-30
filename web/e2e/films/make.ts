@@ -1,0 +1,77 @@
+// Makes the player's test films with ffmpeg: a test pattern and tones, nothing copied.
+// VP9 and Opus play in both promised browsers, including Playwright's Firefox.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const out = fileURLToPath(new URL("./out/", import.meta.url));
+const seconds = 30;
+const languages = [
+  { code: "en", name: "English", tone: 440 },
+  { code: "fr", name: "Français", tone: 660 },
+];
+
+function ffmpeg(args: string[], cwd = out) {
+  execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { cwd, stdio: "inherit" });
+}
+
+function subtitles(language: { code: string; name: string }): string {
+  const cues = Array.from({ length: seconds / 2 }, (_, index) => {
+    const start = index * 2;
+    return `00:00:${pad(start)}.000 --> 00:00:${pad(start + 2)}.000\n${language.name} subtitle ${index + 1}`;
+  });
+  return `WEBVTT\n\n${cues.join("\n\n")}\n`;
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+const picture = ["-f", "lavfi", "-i", `testsrc2=s=320x180:r=24:d=${seconds}`];
+const tone = (hertz: number) => ["-f", "lavfi", "-i", `sine=frequency=${hertz}:duration=${seconds}`];
+const vp9 = ["-c:v", "libvpx-vp9", "-b:v", "150k", "-g", "48", "-keyint_min", "48", "-deadline", "realtime"];
+const opus = ["-c:a", "libopus", "-b:a", "32k", "-ac", "2"];
+
+function hlsRendition(folder: string, inputs: string[], codec: string[]) {
+  mkdirSync(join(out, "hls", folder), { recursive: true });
+  ffmpeg([
+    ...inputs, ...codec,
+    "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4",
+    "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "seg%d.m4s", "index.m3u8",
+  ], join(out, "hls", folder));
+}
+
+function makeFile() {
+  mkdirSync(join(out, "file"), { recursive: true });
+  ffmpeg([...picture, ...tone(440), "-map", "0:v", "-map", "1:a", ...vp9, ...opus, "film.webm"], join(out, "file"));
+  for (const language of languages) writeFileSync(join(out, "file", `${language.code}.vtt`), subtitles(language));
+}
+
+function makeStream() {
+  hlsRendition("video", picture, [...vp9, "-an"]);
+  for (const language of languages) {
+    hlsRendition(`audio-${language.code}`, tone(language.tone), [...opus, "-vn"]);
+    mkdirSync(join(out, "hls", `subtitles-${language.code}`), { recursive: true });
+    writeFileSync(join(out, "hls", `subtitles-${language.code}`, "cues.vtt"), subtitles(language));
+    writeFileSync(join(out, "hls", `subtitles-${language.code}`, "index.m3u8"), [
+      "#EXTM3U", "#EXT-X-VERSION:3", `#EXT-X-TARGETDURATION:${seconds}`, "#EXT-X-PLAYLIST-TYPE:VOD",
+      `#EXTINF:${seconds}.0,`, "cues.vtt", "#EXT-X-ENDLIST", "",
+    ].join("\n"));
+  }
+  const media = languages.flatMap((language) => [
+    `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${language.name}",LANGUAGE="${language.code}",DEFAULT=${language.code === "en" ? "YES" : "NO"},AUTOSELECT=YES,URI="audio-${language.code}/index.m3u8"`,
+    `#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subtitles",NAME="${language.name}",LANGUAGE="${language.code}",DEFAULT=NO,AUTOSELECT=NO,URI="subtitles-${language.code}/index.m3u8"`,
+  ]);
+  writeFileSync(join(out, "hls", "master.m3u8"), [
+    "#EXTM3U", "#EXT-X-VERSION:7", ...media,
+    `#EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=320x180,FRAME-RATE=24.000,CODECS="vp09.00.10.08,opus",AUDIO="audio",SUBTITLES="subtitles"`,
+    "video/index.m3u8", "",
+  ].join("\n"));
+}
+
+if (existsSync(join(out, "hls", "master.m3u8")) && !process.argv.includes("--force")) process.exit(0);
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+makeFile();
+makeStream();

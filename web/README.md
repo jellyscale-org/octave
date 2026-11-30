@@ -10,7 +10,8 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 |---|---|
 | `pnpm install` | install what the lockfile pins |
 | `pnpm dev` | development server; the policy is **not** applied |
-| `pnpm check` | type check, lint, release build |
+| `pnpm check` | type check, lint, the link-guard cases, release build |
+| `pnpm films` | make the player's test films (needs ffmpeg) |
 | `pnpm e2e` | the app and the policy in Chrome and Firefox |
 | `pnpm budgets` | first-load size; lab Core Web Vitals in Chrome |
 | `pnpm build && pnpm preview` | the release build under the policy |
@@ -38,7 +39,13 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 Installed Chrome 157 and Playwright 1.65.1's Firefox.
 
 - **React Aria 1.22.1:** a select with a popover works. Its press handling injects one stylesheet, allowed by hash. Its source injects a second one on iOS to lock scrolling, which is not allowed here (untried). Its announcer clears itself with `innerHTML = ""`; Trusted Types refuses that assignment (tried on its own), and the source shows the spin button calling it (not tried in a component).
-- **hls.js 1.7.4**, one generated two-segment clip, tried once by hand: Chrome refuses playback without `media-src blob:`, which arrives with the player. The module build starts no `blob:` worker. Without `workerPath` it converts on the main thread. With `workerPath`, Trusted Types refuses the worker and it falls back to the main thread. Keeping a worker needs `worker-src 'self'` and a Trusted Types policy; the player milestone decides.
+- **hls.js 1.7.4**, in the player: `media-src 'self' blob:` carries its MediaSource; it runs with `enableWorker: false`, so no `worker-src` and no Trusted Types policy. Its own subtitle `<track>` loads `data:,WEBVTT`, which the policy refuses, so the player draws cues on tracks it makes itself. `e2e/player.spec.ts` plays, seeks and switches tracks in both browsers with no policy violation.
+
+## The player
+
+- `src/player/` loads only when a title is opened; hls.js is a further chunk, fetched only for a stream. `pnpm budgets` counts what `index.html` names as the first load and lists later chunks apart.
+- `src/player/linkGuard.ts` follows `shared/cases/media-links.json`; `pnpm test` runs those cases.
+- Test films come from `pnpm films` (ffmpeg, VP9 and Opus) into `e2e/films/out/`, which is not committed; a sample build copies them to `dist/films/`.
 
 ## Dependency record, checked 2026-11-28
 
@@ -57,10 +64,11 @@ Versions, dates and licences are from the npm registry; repository state is from
 | @axe-core/playwright, tests only | 4.14.1 (2026-11-24) | 2026-11-24 | MPL-2.0 |
 | @types/react; @types/react-dom; @types/node | 19.3.3 (2026-11-25); 19.3.0 (2026-09-09); 24.19.4 (2026-11-25) | 2026-11-28 | MIT |
 | react-router | 8.5.3 (2026-11-24) | 2026-11-27 | MIT |
+| hls.js, checked 2026-11-29 | 1.7.4 (2026-10-28) | 2026-11-23 | Apache-2.0 |
 | pnpm | 12.23.0 (2026-11-22) | 2026-11-28 | MIT |
 | `actions/setup-node`, CI only | v7.1.0 (2026-10-08) | 2026-11-19 | MIT |
 
 - TypeScript stays on 6.0: typescript-eslint 8.74.0 requires `typescript <6.1.0`.
-- Of these, only react, react-dom and react-aria-components can ship; the shell imports the first two. All 16 production packages are MIT, Apache-2.0 or 0BSD (`pnpm licenses list --prod`); licences of development tools' own dependencies have not been checked.
+- Of these, only react, react-dom, react-aria-components and hls.js can ship; hls.js only in the player's stream chunk. All 16 production packages are MIT, Apache-2.0 or 0BSD (`pnpm licenses list --prod`); licences of development tools' own dependencies have not been checked.
 - react-router 8.5.3 was checked at adoption on 2026-11-28 against the npm registry (MIT, published 2026-11-24) and the GitHub API (`remix-run/react-router`, not archived, pushed 2026-11-27); its declarative `HashRouter`, `Routes`, `Link` and `NavLink` come from `react-router`.
-- Not added: hls.js (the player adds it), Vitest and Testing Library (nothing to unit test).
+- Not added: Vitest and Testing Library (nothing to unit test).
