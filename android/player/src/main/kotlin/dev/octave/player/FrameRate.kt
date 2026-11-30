@@ -8,6 +8,12 @@ import android.view.SurfaceView
 private const val NO_RATE = 0f
 
 /**
+ * The rate to ask the display for: the film's while it moves, none while paused, ended or failed, as
+ * Android advises for a picture left on screen unused.
+ */
+internal fun frameRateToAsk(filmFps: Float?, moving: Boolean): Float? = filmFps?.takeIf { moving && it > 0f }
+
+/**
  * Asks the display to run at the film's frame rate while it plays. From Android 12 the display may switch
  * even with a moment of black, but only where the viewer's own "match content frame rate" setting allows.
  * On Android 11 the platform decides alone; before it nothing is asked. Main thread only.
