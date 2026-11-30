@@ -89,6 +89,28 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
 });
 
+test("a failed sort save keeps the current list and explains why", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("Storage is full", "QuotaExceededError"); };
+  });
+  await page.goto(films);
+  const firstTitle = page.getByRole("grid", { name: "Films" }).getByRole("link").first();
+  await expect(firstTitle).toHaveAccessibleName(/^7 Days South/);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("menuitemradio", { name: "Newest added" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Something went wrong in Octave. Try again.");
+  await expect(page).toHaveURL(/#\/films$/);
+  await expect(firstTitle).toHaveAccessibleName(/^7 Days South/);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await page.goto(films);
+  await expect(firstTitle).toHaveAccessibleName(/^7 Days South/);
+  expect(errors).toEqual([]);
+});
+
 test("Films and Shows remember separate sorts after a reload without a sort in the address", async ({ page }) => {
   await page.goto(films);
   await page.getByRole("button", { name: "Sort" }).click();
