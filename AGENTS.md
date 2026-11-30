@@ -170,6 +170,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - To save usage, choose a free model first, then a lower effort; never use maximum effort.
 - After two failed Opus attempts, stop and ask the owner.
 - Use Fable only when the owner asks for it; do not re-check its sourced claims, and verify only what it marks unverified.
+- Run Claude models through Claude Agent; never use the Anthropic API.
 - Never put anything private in a prompt to a free model.
 
 ## Pull requests
