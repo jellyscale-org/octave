@@ -204,6 +204,8 @@
     "search.fieldLabel": "Search films and shows",
     "search.recentHint": "Right from the letters reaches these.",
     "search.filmsAndShows": "Films and shows",
+    "kind.film": "Film",
+    "kind.show": "Show",
 
     "signIn.whereIsServer": "Where is your server?",
     "signIn.addressLabel": "Server address",

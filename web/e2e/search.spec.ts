@@ -9,7 +9,10 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   const suggestions = page.getByRole("listbox", { name: "Suggestions" });
-  await expect(suggestions.getByRole("option").first()).toHaveAccessibleName("Glasshouse 2022");
+  const firstSuggestion = suggestions.getByRole("option").first();
+  await expect(firstSuggestion.locator(".search-suggestion__title")).toHaveText("Glasshouse");
+  await expect(firstSuggestion.locator(".search-suggestion__meta")).toHaveText("Film 2022");
+  await expect(firstSuggestion).toHaveAccessibleName("Glasshouse 2022");
   expect(await field.getAttribute("aria-activedescendant")).toBeNull();
   await field.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
