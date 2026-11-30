@@ -318,7 +318,7 @@
   --art-line: var(--ref-color-amber-700);
 }
 
-@media (max-width: 700px) {
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .featured {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sys-space-l);
@@ -341,7 +341,7 @@
 }
 
 /* A short, narrow window makes the picture smaller, so Resume stays on the first screen. */
-@media (max-width: 700px) and (max-height: 700px) {
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) and (max-height: @breakpoint(ref.breakpoint.height.short)) {
   .featured {
     gap: var(--sys-space-s);
   }

@@ -164,7 +164,7 @@ a {
   margin-inline: var(--page-inset);
 }
 
-@media (min-width: 1200px) {
+@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
   .main {
     --page-padding: var(--sys-space-inset-x);
   }
@@ -271,7 +271,7 @@ a {
 }
 
 /* One line for the wordmark and links down to 320 px. */
-@media (max-width: 400px) {
+@media (max-width: @breakpoint(ref.breakpoint.width.header-compact-max)) {
   .header {
     column-gap: var(--sys-space-s);
     padding-inline: var(--sys-space-m);
