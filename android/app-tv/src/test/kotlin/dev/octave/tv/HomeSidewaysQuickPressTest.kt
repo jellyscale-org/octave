@@ -7,17 +7,16 @@ import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.random.Random
 
-// Quick Left and Right along Home's rows, at default text only: from 130%, quick presses can still leave a card
-// cut off or land beside it, as Compose's own scrolling of a row does.
-@RunWith(RobolectricTestRunner::class)
+// Quick Left and Right along Home's rows, at default text and where one card fills the row.
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P)
-class HomeSidewaysQuickPressTest : HomeQuickPresses(textScale = 1f) {
+class HomeSidewaysQuickPressTest(textScale: Float) : HomeQuickPresses(textScale) {
     @Test
     fun quickRightThenLeft() {
         slow(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT)
@@ -56,5 +55,25 @@ class HomeSidewaysQuickPressTest : HomeQuickPresses(textScale = 1f) {
             compose.pressTogether(*pressed.toIntArray())
             assertSettled("burst $burst ${pressed.map(KeyEvent::keyCodeToString)}")
         }
+    }
+
+    @Test
+    fun rightThenLeftAFrameApart() = frameApart(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT)
+
+    @Test
+    fun fourRightsAFrameApartReachTheEnd() =
+        frameApart(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT)
+
+    @Test
+    fun aRowKeepsItsPlaceAfterRightsAndDownAFrameApart() {
+        frameApart(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN)
+        slow(KEYCODE_DPAD_UP)
+        assertSettled("back up")
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "text at {0}")
+        fun textScales(): List<Array<Any>> = listOf(arrayOf<Any>(1f), arrayOf<Any>(1.3f), arrayOf<Any>(2f))
     }
 }

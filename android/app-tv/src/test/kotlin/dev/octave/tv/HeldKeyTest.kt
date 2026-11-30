@@ -18,14 +18,14 @@ import kotlin.math.abs
 private const val CARDS = 40
 private const val PRESSES = 25
 
-// What Compose's own bring-into-view scrolling does with this row, measured frame by frame: the most it moves
-// in one frame, and how many frames it leaves the focused card off screen. Holding a key must do no worse.
+// The most the row moves in one frame, measured frame by frame. Holding a key must do no worse. At default text
+// these are what Compose's own bring-into-view scrolling did; where one card fills the row, that left the focused
+// card off screen, so they are what keeping it in sight takes.
 data class Smoothness(
     val everyMillis: Int,
     val textScale: Float,
     val stride: Int,
     val largestStep: Int,
-    val framesOffScreen: Int,
 ) {
     override fun toString() = "a repeat every $everyMillis ms, text at $textScale"
 }
@@ -54,8 +54,9 @@ class HeldKeyTest(private val smooth: Smoothness) {
         val steps = frames.zipWithNext { before, after -> abs(after.scroll - before.scroll) }
         val largest = steps.max()
         assertTrue("$way moved $largest px in a frame", largest <= smooth.largestStep)
-        val offScreen = frames.count { it.visible == 0 }
-        assertTrue("$way left focus off screen for $offScreen frames", offScreen <= smooth.framesOffScreen)
+        // Never so little of the focused card that its ring does not show.
+        val outOfSight = frames.count { it.visible < RING_REACH }
+        assertEquals("$way frames with focus out of sight", 0, outOfSight)
 
         // From the first frame that scrolls to the last while the key is held, the row never stands still.
         val held = steps.take(frames.count { it.held } - 1)
@@ -69,6 +70,7 @@ class HeldKeyTest(private val smooth: Smoothness) {
 
     companion object {
         private const val GUTTER = 32
+        private const val RING_REACH = 8
         private const val POSTER_STRIDE = 248
 
         // One large card and its gutter.
@@ -77,10 +79,11 @@ class HeldKeyTest(private val smooth: Smoothness) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun measured(): List<Smoothness> = listOf(
-            Smoothness(50, 1f, POSTER_STRIDE, largestStep = 90, framesOffScreen = 18),
-            Smoothness(100, 1f, POSTER_STRIDE, largestStep = 63, framesOffScreen = 0),
-            Smoothness(50, 2f, LARGE_STRIDE, largestStep = 678, framesOffScreen = 48),
-            Smoothness(100, 2f, LARGE_STRIDE, largestStep = 444, framesOffScreen = 24),
+            Smoothness(50, 1f, POSTER_STRIDE, largestStep = 90),
+            Smoothness(83, 1f, POSTER_STRIDE, largestStep = 68),
+            Smoothness(100, 1f, POSTER_STRIDE, largestStep = 63),
+            Smoothness(50, 2f, LARGE_STRIDE, largestStep = 1085),
+            Smoothness(100, 2f, LARGE_STRIDE, largestStep = 549),
         )
     }
 }
