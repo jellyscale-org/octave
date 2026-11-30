@@ -27,6 +27,13 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - Sign-in stays its own change (#435).
   - B is split out so A is not held up by B's open questions.
 - **The examples are the evidence, not the text.** The designer writes the exact document text from them. Critic round 3 (privacy menu) is the last critic round on the examples. Its unfixed findings go into A or B, or to the owner as known gaps.
+- **Round 3's findings, all going to B and fixed before the owner sees it:**
+  - **Back and Forward:** they must never replay an earlier choice's pages (high).
+  - **Personal device:** asks first, with going straight's warning, and turns itself off when a second person signs in.
+  - **One way to watch with others:** remove the top bar's "Hide my history" button. Watch with others stays in the profile menu, with the banner's link and the account menu to show the history again.
+  - **Fix press and hold on touch.**
+  - **Name the person in "Go straight to {name}'s library".**
+  - Tell the owner that anyone, a child included, can sign a parent out of a shared screen. Preventing that needs a PIN.
 - **Save the neutral research report** in the proposal folder (`checks/research.md`). Today it exists only in a session's temporary folder. Together with the owner's choices, it is the research that comes before changing an approved design.
 - **Sample features never show in a release build.** Genres, moods, age ratings, picks and "more like this" stay in the design, marked Sample. They are built only when jellyscale serves their data.
 - **The first releases' viewer wins** are what the server already gives:
@@ -97,7 +104,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 
 | # | Step | Owner of the work | Model | Gate |
 |---|---|---|---|---|
-| 1 | Critic round 3 lands. The designer fixes it once, and saves the research report. | Web (designer) | Opus 5.5 | No critical or high finding left unlisted |
+| 1 | Critic round 3 has landed. The designer fixes it once, as listed above, and saves the research report. | Web (designer) | Opus 5.5 | The designer's own browser checks show Back and Forward fixed. No further critic round on the examples. |
 | 2 | The owner answers the questions below. | Product Owner asks | — | Answers recorded on octave#401 |
 | 3 | Shield look check: the existing TV sample Home in the candidate colours, font and art size, as a signed, non-debuggable build. | TV | Opus 5.5 | **Only with the owner's word for that run.** The owner judges it at couch distance; findings are written down. |
 | 4 | Proposal A: exact text, then a fresh review, then the owner's explicit approval, then its own pull request. | Web | Opus 5.5 (design and review) | Owner approves A after step 3, or knowingly without it |
