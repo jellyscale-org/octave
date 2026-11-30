@@ -6,6 +6,7 @@ import { Home } from "./pages/Home.tsx";
 import { Browse } from "./pages/Browse.tsx";
 import { Placeholder } from "./pages/Placeholder.tsx";
 import { Search } from "./pages/Search.tsx";
+import { Settings } from "./pages/Settings.tsx";
 import { TitlePage } from "./pages/TitlePage.tsx";
 
 function Screens() {
@@ -20,7 +21,7 @@ function Screens() {
         <Route path="/films" element={<Browse key="films" kind="films" />} />
         <Route path="/shows" element={<Browse key="shows" kind="shows" />} />
         <Route path="/search" element={<Search />} />
-        <Route path="/settings" element={<Placeholder heading="heading.settings" />} />
+        <Route path="/settings/:group?" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>

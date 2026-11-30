@@ -3,7 +3,7 @@
 // The one network client gets its own narrow exception in eslint.config.js when it is written.
 
 const network = "Only the one client may use the network (same origin, redirect: 'error').";
-const storage = "Octave persists nothing from page scripts.";
+const storage = "Only the preferences module may store its fixed non-secret preferences.";
 const markup = "No string becomes markup or code.";
 
 const banned = [
@@ -53,6 +53,15 @@ function propertySelectors(names) {
     `ObjectPattern > Property > Literal.key[value=${pattern}]`,
   ];
 }
+
+export const preferenceStorageRules = {
+  "no-restricted-globals": [
+    "error",
+    ...banned.flatMap(({ message, globals }) => globals
+      .filter((name) => name !== "localStorage")
+      .map((name) => ({ name, message }))),
+  ],
+};
 
 export const boundaryRules = {
   "no-eval": "error",

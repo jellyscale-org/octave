@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { loadPreferences, savePreferences, type Preferences } from "./preferences.ts";
 import { words } from "../words.ts";
 
 export interface ViewerValue {
@@ -11,14 +12,16 @@ export interface ViewerValue {
   notify: (message: string) => void;
   recentSearches: readonly string[];
   rememberSearch: (query: string) => void;
-  // The Settings toggle is not built yet; letter keys are on until it is.
+  preferences: Readonly<Preferences>;
+  setPreference: <Key extends keyof Preferences>(key: Key, value: Preferences[Key]) => void;
   singleKeys: boolean;
 }
 
 const ViewerContext = createContext<ViewerValue | null>(null);
 
-// Nothing is stored: sample data is an invented view, and page scripts keep no state of their own.
+// Only the fixed viewing preferences survive a reload; sample viewing and searches stay in memory.
 export function ViewerProvider({ children }: { children: ReactNode }) {
+  const [preferences, setPreferences] = useState<Preferences>(loadPreferences);
   const [watched, setWatched] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [cleared, setCleared] = useState<Record<string, boolean>>({});
@@ -52,8 +55,16 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
     rememberSearch: (query) => {
       setRecentSearches((current) => [query, ...current.filter((item) => item !== query)].slice(0, 5));
     },
-    singleKeys: true,
-  }), [watched, removed, cleared, recentSearches]);
+    preferences,
+    setPreference: (key, value) => {
+      setPreferences((current) => {
+        const next = { ...current, [key]: value };
+        savePreferences(next);
+        return next;
+      });
+    },
+    singleKeys: preferences.singleKeys,
+  }), [preferences, watched, removed, cleared, recentSearches]);
 
   return (
     <ViewerContext.Provider value={value}>

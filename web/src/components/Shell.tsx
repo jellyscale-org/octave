@@ -1,6 +1,8 @@
 import type { ReactNode, RefObject } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { lastSort, stateSearch, type BrowseKind } from "../data/browse.ts";
+import { stateSearch, type BrowseKind } from "../data/browse.ts";
+import type { Preferences } from "../data/preferences.ts";
+import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 import { SearchBox } from "./SearchBox.tsx";
@@ -10,11 +12,12 @@ interface ShellProps {
   mainRef: RefObject<HTMLElement | null>;
 }
 
-function browseAddress(kind: BrowseKind) {
-  return { pathname: `/${kind}`, search: stateSearch({ sort: lastSort(kind), filters: [] }) };
+function browseAddress(kind: BrowseKind, preferences: Readonly<Preferences>) {
+  return { pathname: `/${kind}`, search: stateSearch({ sort: preferences[`${kind}Sort`], filters: [] }) };
 }
 
 export function Shell({ children, mainRef }: ShellProps) {
+  const viewer = useViewer();
   const { pathname } = useLocation();
   let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
   if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
@@ -50,16 +53,16 @@ export function Shell({ children, mainRef }: ShellProps) {
           <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>
             {words["nav.home"]()}
           </NavLink>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("films")}>
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("films", viewer.preferences)}>
             {words["nav.films"]()}
           </NavLink>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("shows")}>
+          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("shows", viewer.preferences)}>
             {words["nav.shows"]()}
           </NavLink>
         </nav>
         <div className="header__end">
           {!pathname.startsWith("/watch/") && <SearchBox />}
-          <Link className="icon-button header__account" to="/settings" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
+          <Link className="icon-button header__account" to="/settings/keyboard" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
             <Icon name="account" />
           </Link>
         </div>
