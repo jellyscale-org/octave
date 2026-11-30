@@ -1,7 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
 import { NavLink, Navigate, useParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
-import { isPlainSingleKey } from "../components/singleKey.ts";
+import { ShortcutList } from "../components/Shortcuts.tsx";
 import type { SkipStep } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -40,43 +39,6 @@ function SwitchSetting({ label, help, checked, onChange }: SwitchSettingProps) {
   );
 }
 
-function ShortcutList() {
-  const viewer = useViewer();
-  const details = useRef<HTMLDetailsElement>(null);
-  useLayoutEffect(() => {
-    if (!viewer.preferences.singleKeys) return;
-    function showList(event: KeyboardEvent) {
-      if (!isPlainSingleKey(event, "?")) return;
-      event.preventDefault();
-      if (details.current) details.current.open = true;
-      details.current?.querySelector("summary")?.focus();
-    }
-    document.addEventListener("keydown", showList);
-    return () => document.removeEventListener("keydown", showList);
-  }, [viewer.preferences.singleKeys]);
-  return (
-    <details className="shortcuts" ref={details}>
-      <summary>
-        <span>{words["settings.everyShortcut"]()}</span>
-        <span className="shortcuts__action">{words["action.showShortcuts"]()}</span>
-      </summary>
-      <dl className="shortcuts__list">
-        {viewer.preferences.singleKeys && (
-          <>
-            <div><dt><kbd>/</kbd></dt><dd>{words["search.fieldLabel"]()}</dd></div>
-            <div><dt><kbd>?</kbd></dt><dd>{words["shortcut.list"]()}</dd></div>
-            <div><dt><kbd>Shift+N</kbd></dt><dd>{words["action.nextEpisode"]()}</dd></div>
-            <div><dt><kbd>C</kbd></dt><dd>{words["shortcut.subtitles"]()}</dd></div>
-          </>
-        )}
-        <div><dt><kbd>{words["action.space"]()}</kbd></dt><dd>{words["shortcut.playPause"]()}</dd></div>
-        <div><dt><kbd>← →</kbd></dt><dd>{words["shortcut.skip"]()}</dd></div>
-        <div><dt><kbd>Escape</kbd></dt><dd>{words["shortcut.escape"]()}</dd></div>
-      </dl>
-    </details>
-  );
-}
-
 function KeyboardSettings() {
   const viewer = useViewer();
   return (
@@ -89,7 +51,14 @@ function KeyboardSettings() {
           onChange={() => viewer.setPreference("singleKeys", !viewer.preferences.singleKeys)}
         />
       </ul>
-      <ShortcutList />
+      {viewer.preferenceError && <p className="settings__message" role="alert">{viewer.preferenceError}</p>}
+      <details className="shortcuts">
+        <summary>
+          <span>{words["settings.everyShortcut"]()}</span>
+          <span className="shortcuts__action">{words["action.showShortcuts"]()}</span>
+        </summary>
+        <ShortcutList />
+      </details>
     </>
   );
 }
@@ -122,6 +91,7 @@ function PlaybackSettings() {
           </select>
         </li>
       </ul>
+      {viewer.preferenceError && <p className="settings__message" role="alert">{viewer.preferenceError}</p>}
     </>
   );
 }

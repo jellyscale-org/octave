@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { loadPreferences, savePreferences, type Preferences } from "./preferences.ts";
+import { loadPreferences, savePreferences, subscribePreferences, type Preferences } from "./preferences.ts";
 import { words } from "../words.ts";
 
 export interface ViewerValue {
@@ -13,7 +13,8 @@ export interface ViewerValue {
   recentSearches: readonly string[];
   rememberSearch: (query: string) => void;
   preferences: Readonly<Preferences>;
-  setPreference: <Key extends keyof Preferences>(key: Key, value: Preferences[Key]) => void;
+  preferenceError: string | null;
+  setPreference: <Key extends keyof Preferences>(key: Key, value: Preferences[Key]) => boolean;
   singleKeys: boolean;
 }
 
@@ -22,6 +23,7 @@ const ViewerContext = createContext<ViewerValue | null>(null);
 // Only the fixed viewing preferences survive a reload; sample viewing and searches stay in memory.
 export function ViewerProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(loadPreferences);
+  const [preferenceError, setPreferenceError] = useState<string | null>(null);
   const [watched, setWatched] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [cleared, setCleared] = useState<Record<string, boolean>>({});
@@ -33,6 +35,11 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => subscribePreferences((latest) => {
+    setPreferences(latest);
+    setPreferenceError(null);
+  }), []);
 
   const value = useMemo<ViewerValue>(() => ({
     isWatched: (key, initial) => watched[key] ?? initial ?? false,
@@ -56,15 +63,19 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       setRecentSearches((current) => [query, ...current.filter((item) => item !== query)].slice(0, 5));
     },
     preferences,
+    preferenceError,
     setPreference: (key, value) => {
-      setPreferences((current) => {
-        const next = { ...current, [key]: value };
-        savePreferences(next);
-        return next;
-      });
+      const next = { ...loadPreferences(), [key]: value };
+      if (!savePreferences(next)) {
+        setPreferenceError(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
+        return false;
+      }
+      setPreferences(next);
+      setPreferenceError(null);
+      return true;
     },
     singleKeys: preferences.singleKeys,
-  }), [preferences, watched, removed, cleared, recentSearches]);
+  }), [preferences, preferenceError, watched, removed, cleared, recentSearches]);
 
   return (
     <ViewerContext.Provider value={value}>

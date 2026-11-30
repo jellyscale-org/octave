@@ -3,6 +3,7 @@ import { letters } from "../data/browse.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { ChoiceMenu, type Choice } from "./ChoiceMenu.tsx";
+import { isPlainSingleKey } from "./singleKey.ts";
 
 interface LetterIndexProps {
   available: readonly string[];
@@ -58,7 +59,7 @@ export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const index = available.indexOf(current);
-    if (event.key.length === 1 && viewer.singleKeys && /^[a-z0-9#]$/i.test(event.key)) {
+    if (viewer.singleKeys && isPlainSingleKey(event.nativeEvent, event.key) && /^[a-z0-9#]$/i.test(event.key)) {
       event.preventDefault();
       step(event.key, false);
       return;
