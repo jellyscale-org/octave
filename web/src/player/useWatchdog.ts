@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from "react";
 
 // duration.patience: "Buffering…" shows only after this long.
 const patienceMs = 500;
-// Playback that makes no progress this long, while it should be playing, has stalled.
+// Playback that makes no progress this long, while it should be playing or waiting for a source, has stalled.
 export const stallLimitMs = 15_000;
 
-// Says when to show "Buffering…", and calls onStall once when playback stops moving.
+function hasSource(video: HTMLVideoElement): boolean {
+  return video.src !== "" || video.currentSrc !== "" || video.srcObject !== null;
+}
+
+// Says when to show "Buffering…", and calls onStall once when playback stops moving or never gets a source.
 export function useWatchdog(video: HTMLVideoElement | null, onStall: () => void): boolean {
   const [buffering, setBuffering] = useState(false);
   const stalled = useRef(onStall);
@@ -28,7 +32,7 @@ export function useWatchdog(video: HTMLVideoElement | null, onStall: () => void)
     const check = () => {
       const moved = video.currentTime !== lastTime;
       lastTime = video.currentTime;
-      if (moved || video.paused || video.ended) {
+      if (hasSource(video) && (moved || video.paused || video.ended)) {
         lastProgress = performance.now();
         return;
       }

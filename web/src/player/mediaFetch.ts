@@ -14,13 +14,15 @@ export function mediaRequest(scope: MediaScope, address: string, init: RequestIn
 }
 
 // The body as text, or undefined when the server answers without it. Rejects on a refused address,
-// a redirect or a lost connection; the error never carries the address.
-export async function fetchMediaText(scope: MediaScope, address: string): Promise<string | undefined> {
-  const request = mediaRequest(scope, address);
+// a redirect, an abort or a lost connection; the error never carries the address.
+export async function fetchMediaText(scope: MediaScope, address: string, signal?: AbortSignal): Promise<string | undefined> {
+  const request = mediaRequest(scope, address, signal ? { signal } : {});
   if (!request) throw new Error("refused");
   const response = await fetch(request).catch(() => {
     throw new Error("failed");
   });
   if (!response.ok) return undefined;
-  return response.text();
+  return response.text().catch(() => {
+    throw new Error("failed");
+  });
 }
