@@ -1,6 +1,6 @@
 # 004: The design pivot to "dark room" Shelves
 
-Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Product Owner plan (provisional; the owner can veto, octave#401). It approves no design and no guiding-document change.
+Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Product Owner plan (provisional; the owner can veto, octave#401). Tracked in octave#478. It approves no design and no guiding-document change.
 
 ## In plain words
 
