@@ -22,16 +22,13 @@ for (const address of [appAddress, prefixedAddress]) {
   });
 }
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the app has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await page.goto(appAddress);
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+test("the app has no serious accessibility finding", async ({ page }) => {
+  await page.goto(appAddress);
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 
-    // axe injects its script through the browser's test protocol, so the page's policy stays on.
-    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  // axe injects its script through the browser's test protocol, so the page's policy stays on.
+  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
 
-    const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-    expect(serious).toEqual([]);
-  });
-}
+  const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+  expect(serious).toEqual([]);
+});

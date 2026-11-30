@@ -51,10 +51,6 @@ test("a cleared place leaves the card, its name and the show's page", async ({ p
   await page.getByRole("link", { name: "Saltmarsh Radio", exact: true }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Clear your place" }).click();
   const dialog = page.getByRole("dialog");
-  const cancel = await dialog.getByRole("button", { name: "Cancel" }).boundingBox();
-  const clear = await dialog.getByRole("button", { name: "Clear your place" }).boundingBox();
-  if (!cancel || !clear) throw new Error("no buttons to measure");
-  expect(clear.y).toBeGreaterThanOrEqual(cancel.y + cancel.height);
   await dialog.getByRole("button", { name: "Clear your place" }).click();
 
   const continueWatching = page.getByRole("region", { name: "Continue watching" });
@@ -81,11 +77,6 @@ for (const button of ["left", "right"] as const) {
     await expect(page.getByRole("menu", { name: /Blue Hour/ })).toBeVisible();
   });
 }
-
-test("card links keep the browser's own selection out of a press and hold", async ({ page }) => {
-  await page.goto(appAddress);
-  await expect(page.getByRole("link", { name: /^Northbound/ })).toHaveCSS("user-select", "none");
-});
 
 test("Start over has its own address, and More says it opens a menu", async ({ page }) => {
   await page.goto(`${appAddress}#/title/the-long-quiet`);

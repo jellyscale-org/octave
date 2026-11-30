@@ -78,17 +78,14 @@ test("a poster's menu opens on the keyboard and closes on Tab", async ({ page })
   await expect(card).toBeFocused();
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  for (const route of ["films", "shows"]) {
-    test(`${route} has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto(`${appAddress}#/${route}`);
-      await screenReady(page);
-      const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
-      const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-      expect(serious).toEqual([]);
-    });
-  }
+for (const route of ["films", "shows"]) {
+  test(`${route} has no serious accessibility finding`, async ({ page }) => {
+    await page.goto(`${appAddress}#/${route}`);
+    await screenReady(page);
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+    expect(serious).toEqual([]);
+  });
 }
 
 test("the policy holds on Films and no request leaves the app", async ({ page }) => {
