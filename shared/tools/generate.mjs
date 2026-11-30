@@ -14,13 +14,20 @@ import { readPairs, resolveFor, root } from "./token-source.mjs";
 import { wordEntries } from "./word-source.mjs";
 
 const contrastConfigs = [
-  { label: "phone dark", formFactor: "phone", appearance: "dark" },
-  { label: "phone light", formFactor: "phone", appearance: "light" },
-  { label: "tablet dark", formFactor: "tablet", appearance: "dark" },
-  { label: "tablet light", formFactor: "tablet", appearance: "light" },
-  { label: "tv dark", formFactor: "tv", appearance: "dark" },
-  { label: "desktop dark", formFactor: "desktop", appearance: "dark" },
-  { label: "desktop light", formFactor: "desktop", appearance: "light" },
+  { label: "phone dark standard", formFactor: "phone", appearance: "dark", contrast: "standard" },
+  { label: "phone dark more", formFactor: "phone", appearance: "dark", contrast: "more" },
+  { label: "phone light standard", formFactor: "phone", appearance: "light", contrast: "standard" },
+  { label: "phone light more", formFactor: "phone", appearance: "light", contrast: "more" },
+  { label: "tablet dark standard", formFactor: "tablet", appearance: "dark", contrast: "standard" },
+  { label: "tablet dark more", formFactor: "tablet", appearance: "dark", contrast: "more" },
+  { label: "tablet light standard", formFactor: "tablet", appearance: "light", contrast: "standard" },
+  { label: "tablet light more", formFactor: "tablet", appearance: "light", contrast: "more" },
+  { label: "tv dark standard", formFactor: "tv", appearance: "dark", contrast: "standard" },
+  { label: "tv dark more", formFactor: "tv", appearance: "dark", contrast: "more" },
+  { label: "desktop dark standard", formFactor: "desktop", appearance: "dark", contrast: "standard" },
+  { label: "desktop dark more", formFactor: "desktop", appearance: "dark", contrast: "more" },
+  { label: "desktop light standard", formFactor: "desktop", appearance: "light", contrast: "standard" },
+  { label: "desktop light more", formFactor: "desktop", appearance: "light", contrast: "more" },
 ];
 
 export function buildOutputs() {
@@ -40,13 +47,17 @@ export function findStale(outputs, read) {
   return outputs.filter(({ path, content }) => read(join(root, path)) !== content).map(({ path }) => path);
 }
 
-function checkPairs() {
+export function findContrastFailures(pairs = readPairs()) {
   const configs = contrastConfigs.map((config) => ({
     label: config.label,
     formFactor: config.formFactor,
-    tokens: resolveFor({ ...config, contrast: "standard", motion: "full" }),
+    tokens: resolveFor({ ...config, motion: "full" }),
   }));
-  const failures = checkColorPairs(readPairs(), configs);
+  return checkColorPairs(pairs, configs);
+}
+
+function checkPairs() {
+  const failures = findContrastFailures();
   if (failures.length === 0) return true;
   for (const failure of failures) console.error(`contrast: ${failure}`);
   return false;

@@ -139,6 +139,62 @@
         }
       }
     },
+    "breakpoint": {
+      "$type": "dimension",
+      "$description": "Viewport edges used by responsive layouts, in CSS px and Android dp.",
+      "width": {
+        "header-compact-max": {
+          "$value": {
+            "value": 400,
+            "unit": "px"
+          }
+        },
+        "content-narrow-max": {
+          "$value": {
+            "value": 700,
+            "unit": "px"
+          }
+        },
+        "browse-compact-max": {
+          "$value": {
+            "value": 899,
+            "unit": "px"
+          }
+        },
+        "browse-vertical-min": {
+          "$value": {
+            "value": 900,
+            "unit": "px"
+          }
+        },
+        "title-stacked-max": {
+          "$value": {
+            "value": 1000,
+            "unit": "px"
+          }
+        },
+        "page-roomy-min": {
+          "$value": {
+            "value": 1200,
+            "unit": "px"
+          }
+        }
+      },
+      "height": {
+        "browse-compact-max": {
+          "$value": {
+            "value": 699,
+            "unit": "px"
+          }
+        },
+        "short": {
+          "$value": {
+            "value": 700,
+            "unit": "px"
+          }
+        }
+      }
+    },
     "radius": {
       "$type": "dimension",
       "$description": "Programme is printed matter: corners are square.",
