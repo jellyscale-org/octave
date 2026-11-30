@@ -34,6 +34,12 @@ internal fun pictureWidth(wide: Boolean): Dp =
 
 internal fun pictureHeight(width: Dp, wide: Boolean): Dp = if (wide) width * 9 / 16 else width * 3 / 2
 
+// The picture a row's card shows at its start: narrower once the row's pictures give way to their words.
+internal fun shownPictureWidth(wide: Boolean, smallPicture: Boolean): Dp {
+    val width = pictureWidth(wide)
+    return if (smallPicture) width * 3 / 4 else width
+}
+
 // Card and plate titles take a third line above the default text size.
 @Composable
 internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 else 2
@@ -54,7 +60,7 @@ internal fun HomeCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val width = pictureWidth(wide)
-    val pictureWidth = if (smallPicture) width * 3 / 4 else width
+    val pictureWidth = shownPictureWidth(wide, smallPicture)
     val name = spokenName(card)
     // shortcut: the ring and fill change at once; fade them over duration.focus with the design's motion pass.
     Column(

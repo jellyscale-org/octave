@@ -28,7 +28,14 @@ private const val UNSET = -1L
 private const val ARRIVED = 0.01f
 
 // A row laid out, in pixels along it. A row's cards are all one width.
-private class RowGeometry(val position: Float, val width: Int, val stride: Int, val inset: Int, val safeWidth: Int) {
+private class RowGeometry(
+    val position: Float,
+    val width: Int,
+    val stride: Int,
+    val insetBefore: Int,
+    val insetAfter: Int,
+    val safeWidth: Int,
+) {
     // Where the row rests to show the card wholly inside the safe area, moving as little as it can from `from`.
     fun restFor(card: Int, from: Float): Float =
         from.coerceAtLeast((card * stride + width - safeWidth).toFloat()).coerceAtMost((card * stride).toFloat())
@@ -44,18 +51,20 @@ private fun LazyListState.geometry(): RowGeometry? {
     val stride = width + info.mainAxisItemSpacing
     val position = (firstVisibleItemIndex * stride + firstVisibleItemScrollOffset).toFloat()
     val safeWidth = info.viewportEndOffset - info.afterContentPadding
-    return RowGeometry(position, width, stride, info.afterContentPadding, safeWidth)
+    return RowGeometry(position, width, stride, info.beforeContentPadding, info.afterContentPadding, safeWidth)
 }
 
 // Scrolls a row after its focused card, as Compose's bring-into-view does: on every frame, with the same spring,
 // and only as far as shows the card wholly inside the safe area, so the next card peeks past it. Compose's own
 // scrolling keeps heading for a card focus has left whenever the card focused next is already in view, and lets
 // a held key run ahead of it off the screen. This one always heads for the focused card, and never draws a frame
-// with less than `leastInView` pixels of it in sight.
+// with less than `leastInView` pixels of its picture, which carries the ring and is `pictureWidth` wide at the
+// card's start, in sight.
 internal class FocusFollower(
     private val scroll: LazyListState,
     private val scope: CoroutineScope,
     private val leastInView: Float,
+    private val pictureWidth: Float,
 ) {
     private var heading = 0
 
@@ -87,7 +96,7 @@ internal class FocusFollower(
         if (row.isWhole(card, row.position)) return
         heading = card
         val distance = row.distanceTo(card)
-        val kept = distance.coerceIn(-row.furthest(), row.furthest())
+        val kept = row.keptInView(distance)
         if (kept != distance) {
             scroll.dispatchRawDelta(distance - kept)
             remaining = kept
@@ -100,8 +109,10 @@ internal class FocusFollower(
         glide = scope.launch(start = CoroutineStart.UNDISPATCHED) { glide() }
     }
 
-    // How far the row can trail the card it heads for and still show `leastInView` of it.
-    private fun RowGeometry.furthest() = inset + width - leastInView
+    // The distance, or the nearest to it at which the row still shows `leastInView` of the card's picture. A card
+    // ahead comes in picture first; a card behind comes in by its far end, where a large card has its words.
+    private fun RowGeometry.keptInView(distance: Float): Float =
+        distance.coerceIn(-(insetBefore + pictureWidth - leastInView), insetAfter + width - leastInView)
 
     // As Compose moves bring-into-view: each frame steps the spring towards where the row headed after the last.
     private suspend fun glide() = scroll.scroll {
@@ -137,12 +148,14 @@ internal class FocusFollower(
         }
     }
 
-    // The step, or as much more as keeps `leastInView` of the card the row heads for in the frame it draws.
+    // The step, or as much more as keeps `leastInView` of the picture of the card the row heads for in the frame
+    // it draws.
     private fun keepInView(step: Float): Float {
         val row = scroll.geometry() ?: return step
         val distance = row.distanceTo(heading)
         val left = distance - step
-        if (abs(left) <= row.furthest()) return step
-        return distance - left.coerceIn(-row.furthest(), row.furthest())
+        val kept = row.keptInView(left)
+        if (kept == left) return step
+        return distance - kept
     }
 }

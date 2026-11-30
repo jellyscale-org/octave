@@ -70,8 +70,16 @@ internal fun LazyItemScope.HomeRow(
     val cards = state.row.cards
     val inset = Tokens.sysSpaceInsetX.tvDp
     val scope = rememberCoroutineScope()
-    val leastInView = with(LocalDensity.current) { ringReach.toPx() }
-    val follower = remember(state, scope, leastInView) { FocusFollower(state.scroll, scope, leastInView) }
+    // The picture at a card's start carries its ring.
+    val picture = if (large) {
+        Tokens.sysLargeTextPlateWidth.tvDp
+    } else {
+        shownPictureWidth(state.row.wide, state.smallPictures)
+    }
+    val (leastInView, pictureWidth) = with(LocalDensity.current) { ringReach.toPx() to picture.toPx() }
+    val follower = remember(state, scope, leastInView, pictureWidth) {
+        FocusFollower(state.scroll, scope, leastInView, pictureWidth)
+    }
     Column(modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocus() }) {
         Row(
             Modifier.padding(horizontal = inset),
