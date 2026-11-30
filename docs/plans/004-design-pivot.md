@@ -8,16 +8,28 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 - Nothing seen on a TV yet. Nothing chosen from examples is approved until the owner approves the exact design-document change.
 - The old approved design stays in force until its replacement merges. Until then no new visible screen work starts on any client; non-visual work carries on.
 
-## Decided by the owner (octave#401, 2026-11-30)
+## The owner's direction (octave#401, 2026-11-30), at its true strength
 
-- **Shelves:** rows that scroll sideways, without scrollbars.
-- Near-black background, rose accent, Atkinson Hyperlegible Next type, large artwork.
-- **Dark only.** No light mode; revisit if viewers ask for one.
+**Chosen by the owner.** These are their six choices, listed by them from the browser examples:
+1. Shelves (rows that scroll sideways, without scrollbars);
+2. near-black;
+3. rose;
+4. Atkinson Hyperlegible Next;
+5. large artwork;
+6. the profile menu on "Who's watching?" for "Watch with others", with an option for a single user to skip the question.
+
+**Also from the owner:**
 - Privacy comes before anything personal: on a shared screen, no history shows until the viewer chooses.
-- "Who's watching?" has a menu on each name: Watch with others, a way for a single user to skip the question, and Sign out.
-- Quick filters and a Mood selector.
 - Opus designs and builds what a viewer sees.
 - Never test styling.
+- The owner's answers and device defaults below.
+
+**Not decided by the owner; my decisions, provisional:**
+- **Dark only, no light mode.** This is the web session's reading of the owner saying they saw little use for light mode. They were told it was recorded as dark only and could object, and did not. Revisit if viewers ask. The owner approves it as part of change A.
+- **Sign out in the profile menu.** The owner suggested it ("the menu may hold other things too, such as sign out"). I include it in B; the owner approves it there.
+- **Quick filters and moods.** These were wishes: "some quick filters, too"; a Mood selector "would be amazing". I scope them below and in my earlier scope on octave#401; the owner approves them in A.
+
+**The owner's answers and device defaults:**
 - **While watching with others, viewing is saved as usual.** The place and watched marks update; the history is hidden only on screen. Nothing is needed from the server.
 - **A shared screen asks "Who's watching?" even when one person is signed in.** "Go straight to my library" is that person's opt-out. This replaces "ask unless only one" (#407).
 - **One Shield look-check run comes before the owner approves change A.** The time is still to be agreed with the owner.
@@ -51,13 +63,20 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - Tell the owner that anyone, a child included, can sign a parent out of a shared screen. Preventing that needs a PIN.
 - **Save the neutral research report** in the proposal folder (`checks/research.md`). Today it exists only in a session's temporary folder. Together with the owner's choices, it is the research that comes before changing an approved design.
 - **Sample features never show in a release build.** Genres, moods, age ratings, picks and "more like this" stay in the design, marked Sample. They are built only when jellyscale serves their data.
-- **The first releases' viewer wins** are what the server already gives:
-  - Ends at;
+- **The pinned contract (`shared/contract/`) holds only these operations:**
+  - identity and contract;
+  - me;
+  - sign-in, its return, and sign-out;
+  - adding a device.
+
+  Browsing, running times, the viewer's place and tracks are jellyscale's first-stage plans (JS-306, JS-309 and others). They are not served yet.
+- **The first releases' viewer wins,** each built only once its data is in the pinned contract and served:
+  - Ends at (running time and place);
   - quick filters Not watched yet, In progress, Under 1 h 40 and Finish by;
-  - Tonight on a show with "Stop after";
-  - Before you press play, showing only facts that are served.
+  - Tonight on a show with "Stop after" (episode running times);
+  - Before you press play, showing only facts that are served (tracks).
 - **Moods stay rules over title facts, not AI.** Personal picks wait for "more like this" (my earlier scope on octave#401). Before moods are built, test whether genre tags make moods feel right, on the dogfood collection.
-- **Correction for the designer:** "New in your library, newest first" is not Sample. Sorting by date added is in jellyscale's first stage (JS-306); confirm it in the pinned contract.
+- **Correction for the designer:** "New in your library, newest first" is a first-stage plan (JS-306, sorting by date added), not a later one. Like every first-stage feature, it is gated on the pinned contract.
 
 ## What changes in `docs/design` (by proposal A or B only)
 
@@ -104,10 +123,10 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - the sample artwork;
   - every light-theme path.
 - **Tests:**
-  - Keep the behaviour specs: browse, home, search, settings, title-menu, player, policy, release, shell.
-  - Remove the styling-only specs under the new testing rule. Likely `*-layout.spec.ts`, `breakpoints.spec.ts` and `variants.spec.ts`; the web session confirms each.
-  - Keep checks that every control works with the keyboard, at 390 wide and at 200% zoom.
-  - Run axe once per screen.
+  - Keep the behaviour specs: browse, home, search, settings, title-menu, titles, player, policy, release, shell.
+  - Keep the keyboard, 390-wide and 200%-zoom journeys in the layout specs.
+  - Remove the remaining CSS assertions and the per-theme axe duplicates; run axe once per screen.
+  - This cleanup is in progress on `test/drop-styling-tests`.
 - **TV app (`android/app-tv/`, the TV session's):**
   - The shell and Home on sample data are built.
   - `HomeState`, focus handling and words stay.
@@ -152,9 +171,16 @@ Carrying on meanwhile:
   - "Who's watching?" gains the menu, opened by holding Select or by a visible Options control, and Go straight. Moods become a row with an Adjust side sheet.
   - Its Models line ("Sonnet 5.5 for screens") breaks the owner's rule. Screens are Opus 5.5.
   - The answer on #407 ("ask unless only one") is superseded: a TV is shared and asks even when one person is signed in, with "Go straight" as the opt-out.
+  - Screenshot validation becomes behaviour and accessibility checks: the gallery's screenshot tests (line 44), and the screenshots for text size and contrast and for 200% text (lines 177 and 180). Examples:
+    - focus and key tests;
+    - every control reachable at 115%, 130% and 200% text;
+    - the generator's contrast gate.
+
+    The owner's sofa view and spot checks stay.
 - **Plan 003 (Apple TV):**
   - C1 waits for A and B, not #433 or #442.
   - C1 and C2 move from Sonnet 5.5 to Opus 5.5.
+  - C2's "UI tests and screenshots" (line 57) becomes UI behaviour, focus and accessibility tests, with no screenshots.
   - Swift tokens come from the regenerated sources.
 
 ## jellyscale
@@ -185,4 +211,4 @@ Searched both boards and jellyscale's `main` (`bc2ca60`).
 
 ## Progress
 
-- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10
+- [ ] 1 · [x] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10
