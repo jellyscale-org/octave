@@ -29,8 +29,11 @@ interface VideoPlayer {
 
     fun selectSubtitles(choice: SubtitleChoice)
 
-    /** 1 is normal; the pitch stays. Kept across loads until this player is released. */
-    // shortcut: sound passed through to a sound system keeps normal speed; decode it at other speeds when surround lands.
+    /**
+     * 1 is normal; the pitch stays. Kept across loads until this player is released. Sound passed through to a
+     * sound system is decoded here at other speeds, and passed through again at normal speed. Where this device
+     * cannot decode it, the speed stays normal until the sound changes: see [PlayerState.speedChangeable].
+     */
     fun setSpeed(speed: Float)
 
     /** Replaces whatever was playing and starts playing. */
@@ -93,6 +96,18 @@ data class PlayerState(
     val speed: Float = 1f,
     /** The index in [Media.chapters] of the one playing; null before the first, or without chapters. */
     val chapter: Int? = null,
+    /** Null until a picture plays. */
+    val picture: PictureFacts? = null,
+    /** Null until sound plays. */
+    val sound: SoundFacts? = null,
+    /** False while the sound passes to a sound system that this device cannot decode: the speed stays normal. */
+    val speedChangeable: Boolean = true,
+    /** The sound passes to a sound system at normal speed; at other speeds it is decoded here, losing Dolby Atmos and DTS. */
+    val speedLosesSurround: Boolean = false,
+    /** A chosen sound or subtitle track, or a change of speed that changes the sound output, is still being applied. */
+    val switchingTrack: Boolean = false,
+    /** The last such change failed; the track and speed from before it play on. */
+    val trackSwitchFailed: Boolean = false,
 ) {
     /** Whether the media is moving now. */
     val isPlaying get() = phase == PlayerPhase.READY && playWhenReady && !suppressed

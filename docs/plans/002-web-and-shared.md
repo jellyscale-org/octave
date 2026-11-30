@@ -43,7 +43,7 @@ There is no password sign-in at either stop, nor in any debug build (#435). The 
 
 ## Order
 
-Milestones 1–4 are done; 5a, 5b and 6a are on `main`. The rest follow what they wait on.
+Milestones 1–4 are done; 5a, 5b, 5c and 6a are on `main`. The rest follow what they wait on.
 
 | # | Milestone | Waits on | Issues |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Milestones 1–4 are done; 5a, 5b and 6a are on `main`. The rest follow what the
 | 2 | Design files become code | done | #409.4 |
 | 3 | Design approved and merged | done: language, screens, title menu and sign-in words (#433, #442, #446) | #409.1, .2, .5, #435 |
 | 4 | Web shell and gates | done (#422) | |
-| 5 | Android Player library | 5a, 5b on main; 5c–d next | #410 |
+| 5 | Android Player library | 5a–c on main; 5d next | #410 |
 | 6 | Android Session, first half | 6a on main; 6b next; no password path | #411, #435 |
 | 7 | Web player on local films | 4, 6 | |
 | 8 | Web components and screens on sample data | 2, 4; the approved web design and title menu; place actions on jellyscale#336 | |
@@ -106,14 +106,14 @@ Check: `node shared/tools/generate.mjs --check` in CI fails on a hand edit; both
 **4. Web shell and gates (done, #422).** `web/` (React, React Aria Components, Vite, TypeScript), `.github/workflows/web.yml`, an npm Dependabot entry, `web/README.md`. Single-page app, relative asset addresses so one build serves `/` or a prefix, hashed assets, no service worker. Lint forbids HTML injection, storage APIs and any network call outside the one client (same origin, `redirect: "error"`). Content-Security-Policy starting `default-src 'none'` with `'self'` sources, `frame-ancestors 'none'`, Trusted Types; prove it in the browser (the earlier spike's findings on hls.js's worker and React Aria's inline styles are unverified on today's versions). Size check: 200 kB of scripts and styles for signed-out and Home, player code separate. Lab Core Web Vitals and axe runs in installed Chrome. A release build holds no debug page.
 Check: `pnpm check`, `pnpm e2e`, `pnpm budgets` in `web/`; a test page under the policy blocks an inline script and an other-origin request.
 
-**5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests; 5a and 5b are on `main`.
+**5. Player library** (`android/player/`). Media3 behind an interface: capabilities, HDR10 and Dolby Vision, surround passthrough, frame-rate matching, picture shape, audio and subtitle tracks, subtitle style from the TV's caption settings, speed, given chapter positions, load errors and stalls as events, "Unknown" for anything unreported, buffers within the low-memory limit. HLS too. Takes an injected HTTP client (Session's, without the credential); follows no redirect; replaces Media3's logger; no media cache. Copy the engine and tests from `react-native-final` without the old bridge or Session imports, and the two vector files into `shared/`. Land it in small pull requests, original-file playback first so the TV session can start its picture and sound tests; 5a to 5c are on `main`.
 Check: `./gradlew :player:check`; instrumented tests on our own emulator play generated films; a redirect and a canary link in the log both fail. Hardware runs are the TV session's, each with the owner's word.
 
 Landing order (#410):
 
 - 5a (done): original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
 - 5b (done): audio and subtitle choices at load and while playing, subtitle drawing, size, style and sample, speed, chapter positions, audio-focus suppression. Picture subtitles, timings and caption settings are unproven on a device.
-- 5c: capabilities, HDR and Dolby Vision, surround, frame rate, "Unknown" facts (decoder and formats included). With surround: decode at speeds other than normal (screen 07, B22; today passed-through sound stays at normal speed), and say when sound passes through or cannot change speed. A switch of track reported as in progress or failed, the old one playing on.
+- 5c (done): device capabilities (video decoders and named profiles, display HDR, passthrough formats); picture and sound facts from the player's own events (decoder, format, decoded size, pixel shape, frame rate, Dolby Vision profile, range shown, sound output), each Unknown when unreported, HDR named only when the display reports it; Dolby Vision decoders hidden from a display without Dolby Vision, so profiles 8.1 and 8.4 play their base layer and others are refused; frame-rate matching with the exact rate (non-seamless only from Android 12, within the viewer's setting), cleared on end, failure and release; passed-through sound decoded at other speeds and passed through again at normal speed, normal speed kept where the device cannot decode it, and a fresh output after a receiver or TV changes; a track or speed switch reported in progress and, on failure, undone with the old one playing on. No new dependency. Unproven on a device: everything with a picture, HDR and Dolby Vision, real passthrough, receiver changes, and frame-rate switching (Android 11 may need the window's display mode).
 - 5d: HLS, held to its link, with the vector files in `shared/`.
 - Emulator tests with generated films, before milestone 5 is ticked.
 

@@ -1,0 +1,93 @@
+package dev.octave.player
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.MediaCodecInfo.CodecCapabilities
+import android.media.MediaCodecInfo.CodecProfileLevel
+import android.media.MediaFormat
+import android.os.Build
+import android.view.Display
+import android.view.Display.HdrCapabilities
+import androidx.annotation.OptIn
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.MediaCodecInfoBuilder
+import org.robolectric.shadows.ShadowDisplay
+import org.robolectric.shadows.ShadowMediaCodecList
+
+@RunWith(RobolectricTestRunner::class)
+@OptIn(UnstableApi::class)
+class CapabilitiesTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+
+    @After
+    fun stop() {
+        ShadowMediaCodecList.reset()
+        MediaCodecUtil.clearDecoderInfoCache()
+    }
+
+    @Test
+    @Config(sdk = [24, 36])
+    fun reportsTheDecodersTheDisplaysHdrAndTheSoundSystemsFormats() {
+        addHevcDecoder()
+        shadowOf(ShadowDisplay.getDefaultDisplay()).setDisplayHdrCapabilities(
+            Display.DEFAULT_DISPLAY, 1000f, 500f, 0.1f, HdrCapabilities.HDR_TYPE_HDR10, HdrCapabilities.HDR_TYPE_HLG,
+        )
+        plugReceiver(AudioFormat.ENCODING_AC3, AudioFormat.ENCODING_DTS)
+
+        val capabilities = deviceCapabilities(context)
+
+        val hevc = capabilities.videoDecoders.single()
+        assertEquals(listOf(MimeTypes.VIDEO_H265, "test.hevc.decoder"), listOf(hevc.format, hevc.name))
+        assertEquals(listOf(VideoProfile("Main"), VideoProfile("Main 10")), hevc.profiles)
+        val hardwareKnown = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        assertEquals(true.takeIf { hardwareKnown }, hevc.hardware)
+        assertEquals(listOf(DynamicRange.HDR10, DynamicRange.HLG), capabilities.displayRanges)
+        assertEquals(listOf(MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_DTS), capabilities.passthrough)
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun reportsNoHdrAndNoPassthroughWhereNoneIsReported() {
+        val capabilities = deviceCapabilities(context)
+
+        assertEquals(emptyList<DynamicRange>(), capabilities.displayRanges)
+        assertEquals(emptyList<String>(), capabilities.passthrough)
+    }
+
+    private fun addHevcDecoder() {
+        val profiles = listOf(CodecProfileLevel.HEVCProfileMain, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCProfileMain10HDR10)
+            .map { profile -> CodecProfileLevel().apply { this.profile = profile; level = CodecProfileLevel.HEVCMainTierLevel51 } }
+        val capabilities = MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder()
+            .setMediaFormat(MediaFormat.createVideoFormat(MimeTypes.VIDEO_H265, 3840, 2160))
+            .setProfileLevels(profiles.toTypedArray())
+            .setColorFormats(intArrayOf(CodecCapabilities.COLOR_FormatYUV420Flexible))
+            .build()
+        val decoder = MediaCodecInfoBuilder.newBuilder()
+            .setName("test.hevc.decoder")
+            .setIsHardwareAccelerated(true)
+            .setCapabilities(capabilities)
+            .build()
+        ShadowMediaCodecList.addCodec(decoder)
+        MediaCodecUtil.clearDecoderInfoCache()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun plugReceiver(vararg encodings: Int) {
+        val plug = Intent(AudioManager.ACTION_HDMI_AUDIO_PLUG)
+            .putExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, 1)
+            .putExtra(AudioManager.EXTRA_ENCODINGS, encodings)
+        context.sendStickyBroadcast(plug)
+    }
+}
