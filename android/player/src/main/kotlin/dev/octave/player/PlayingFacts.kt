@@ -15,6 +15,7 @@ internal class PlayingFacts(
     private val decoders: Decoders,
     private val screen: Screen,
     private val onChange: () -> Unit,
+    private val onSoundStarts: () -> Unit,
     private val onSoundPlays: () -> Unit,
 ) : AnalyticsListener {
     private var videoDecoder: String? = null
@@ -89,5 +90,9 @@ internal class PlayingFacts(
 
     override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) = onChange()
 
-    override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) = onChange()
+    // Media3 reports the format only once its decoder, if any, has started.
+    override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
+        onChange()
+        onSoundStarts()
+    }
 }
