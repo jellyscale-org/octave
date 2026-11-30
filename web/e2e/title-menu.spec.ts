@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 
 async function expectInsideWindow(page: Page) {
@@ -35,6 +36,7 @@ test("removing on an episode row takes the show off Continue watching everywhere
   await page.getByRole("menuitem", { name: "Remove from Continue watching" }).click();
   await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Home", exact: true }).click();
+  await screenReady(page, "Home");
   await expect(page.getByRole("region", { name: "Continue watching" }).getByRole("link", { name: /Saltmarsh Radio/ })).toHaveCount(0);
 });
 
@@ -112,6 +114,7 @@ test("a show's Continue watching card marks its episode, as the show's page does
   await page.getByRole("button", { name: "More, Storm Signal" }).click();
   await page.getByRole("menuitem", { name: "Mark as not watched" }).click();
   await page.getByRole("link", { name: "Home", exact: true }).click();
+  await screenReady(page, "Home");
   await card.click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Mark as watched" })).toBeVisible();
 });

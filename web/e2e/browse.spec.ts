@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { initialScreenReady, screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 
 const films = `${appAddress}#/films`;
@@ -6,6 +7,7 @@ const shows = `${appAddress}#/shows`;
 
 test("five keys from page load reach the first film", async ({ page }) => {
   await page.goto(films);
+  await initialScreenReady(page, "Films");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -61,6 +63,7 @@ test("full filters and their sheet stay unavailable before server filtering", as
 
 test("sorting has its own address, one Back leaves the list, and each kind keeps its sort", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   await page.getByRole("link", { name: "Films", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeFocused();
   await page.getByRole("button", { name: "Sort" }).click();
@@ -72,6 +75,7 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/sort=newest/);
+  await screenReady(page, "Films");
   await page.getByRole("link", { name: "Shows", exact: true }).click();
   await expect(page).toHaveURL(/#\/shows$/);
   await page.getByRole("button", { name: "Sort" }).click();

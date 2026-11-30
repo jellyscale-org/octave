@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
@@ -11,6 +12,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       const violations = await watchPolicy(page);
       await page.goto(`${appAddress}#/settings/${group}`, { waitUntil: "networkidle" });
+      await screenReady(page, "Settings");
       const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
       const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
       expect(serious).toEqual([]);

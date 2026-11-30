@@ -1,11 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { initialScreenReady, screenReady } from "./ready.ts";
 import { appAddress, releaseAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
 const fieldName = "Search films and shows";
 
+async function announcementTimes(page: Page) {
+  return page.evaluate(() => {
+    const root = window as typeof window & { announcementTimes?: number[] };
+    return root.announcementTimes ?? [];
+  });
+}
+
 test("a suggestion is chosen only after Down and Enter opens its title", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   const suggestions = page.getByRole("listbox", { name: "Suggestions" });
@@ -18,6 +27,7 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
   await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
   await page.goBack();
+  await screenReady(page, "Home");
 
   await field.fill("glass");
   await field.press("ArrowDown");
@@ -29,6 +39,7 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
 
 test("results rank title starts first and keep kind and watched filters in the address", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   await page.getByRole("combobox", { name: fieldName }).fill("winter");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const grid = page.getByRole("grid", { name: "Search" });
@@ -50,6 +61,7 @@ test("results rank title starts first and keep kind and watched filters in the a
 
 test("Escape closes suggestions before it empties the box, and leaving closes them", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   await expect(page.getByRole("listbox")).toBeVisible();
@@ -65,6 +77,7 @@ test("Escape closes suggestions before it empties the box, and leaving closes th
 
 test("recent searches reopen from the empty field", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   await field.press("Enter");
@@ -79,6 +92,7 @@ test("recent searches reopen from the empty field", async ({ page }) => {
 
 test("IME composition never submits early", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.focus();
   await field.fill("glass");
@@ -151,6 +165,7 @@ test("a result reuses the title menu and keeps focus when it closes", async ({ p
 
 test("the crowded collection finds the last title and mounts only the visible grid", async ({ page }) => {
   await page.goto(`${appAddress}?crowd=12400#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("Crowded Film 12399");
   const grid = page.getByRole("grid", { name: "Search" });
@@ -163,8 +178,7 @@ test("the crowded collection finds the last title and mounts only the visible gr
 
 test("the skip link stays first on Search", async ({ page }) => {
   await page.goto(`${appAddress}#/search`);
-  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeVisible();
-  await expect(page.locator("body")).toBeFocused();
+  await initialScreenReady(page, "Search");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -173,9 +187,11 @@ test("the skip link stays first on Search", async ({ page }) => {
 
 test("clicking the popup's heading keeps the field focused and its list controlled", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   await field.press("Enter");
+  await screenReady(page, "Search");
   await field.fill("");
   await expect(field).toHaveAttribute("aria-controls", "search-suggestions");
   await page.getByRole("heading", { name: "Recent searches" }).click();
@@ -198,17 +214,18 @@ test("result announcements advance once a second during continuous typing", asyn
     observer.observe(target, { childList: true, subtree: true, characterData: true });
   });
   const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("winter c");
+  await expect(status).toHaveText("1 title");
+  await field.fill("winter");
+  await expect(status).toHaveText("3 titles");
 
   for (let step = 0; step < 24; step += 1) {
     await field.fill(step % 3 === 0 ? "winter c" : "winter c ");
     if (step % 4 === 3) await field.fill("winter");
     await page.waitForTimeout(100);
   }
-  const times = await page.evaluate(() => {
-    const root = window as typeof window & { announcementTimes?: number[] };
-    return root.announcementTimes ?? [];
-  });
-  expect(times.length).toBeGreaterThan(0);
+  await expect.poll(async () => (await announcementTimes(page)).length).toBeGreaterThan(1);
+  const times = await announcementTimes(page);
   for (let index = 1; index < times.length; index += 1) {
     expect((times[index] ?? 0) - (times[index - 1] ?? 0)).toBeGreaterThanOrEqual(900);
   }

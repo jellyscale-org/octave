@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { initialScreenReady, screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
@@ -38,6 +39,7 @@ async function wrongCards(track: Locator) {
 test("a keyboard-only journey reaches Resume, then a title's page", async ({ page }) => {
   const violations = await watchPolicy(page);
   await page.goto(appAddress, { waitUntil: "networkidle" });
+  await initialScreenReady(page, "Home");
 
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to content" });
@@ -137,6 +139,7 @@ test("refreshing Home keeps the focused card and both scroll positions, also aft
   await page.goForward();
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
   await page.reload();
+  await screenReady(page, "Films");
   await page.goBack();
   await expect(card).toBeFocused();
   await expect.poll(() => scrollOffsets(track)).toEqual(before);
@@ -150,6 +153,7 @@ test("a poster opens its title's page", async ({ page }) => {
 
 test("the search box takes a query to the search page", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const box = page.getByRole("combobox", { name: "Search films and shows" });
   await box.fill("low tide");
   await box.press("Enter");
@@ -213,6 +217,7 @@ for (const width of [320, 640]) {
   test(`at ${width} px the page never scrolls sideways and keeps every header control`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await page.goto(appAddress);
+    await screenReady(page, "Home");
     const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(pageOverflow).toBeLessThanOrEqual(0);
     await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });
@@ -238,6 +243,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`Home has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto(appAddress);
+    await screenReady(page, "Home");
     const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
     const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
     expect(serious).toEqual([]);

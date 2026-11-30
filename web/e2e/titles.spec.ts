@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
@@ -187,6 +188,7 @@ for (const address of [titleAddress("the-long-quiet"), titleAddress("saltmarsh-r
     test(`${new URL(address).hash} has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(address);
+      await screenReady(page);
       const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
       expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
     });
@@ -196,6 +198,7 @@ for (const address of [titleAddress("the-long-quiet"), titleAddress("saltmarsh-r
     test(`${new URL(address).hash} never scrolls sideways at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 640 });
       await page.goto(address);
+      await screenReady(page);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     });
