@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
@@ -25,6 +26,7 @@ for (const size of sizes) {
   test(`suggestions fit a ${size.width} by ${size.height} window and resizing keeps focus`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto(appAddress);
+    await screenReady(page, "Home");
     const field = page.getByRole("combobox", { name: "Search films and shows" });
     await field.fill("a");
     await field.press("ArrowDown");
@@ -47,6 +49,7 @@ for (const size of sizes) {
 test("a long unbroken query wraps inside a 320 px window", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const query = "x".repeat(240);
   await page.getByRole("combobox", { name: "Search films and shows" }).fill(query);
   const message = page.locator(".search__empty-message");
@@ -64,6 +67,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const violations = await watchPolicy(page);
     await page.goto(`${appAddress}#/search?q=winter`, { waitUntil: "networkidle" });
+    await screenReady(page, "Search");
     await page.getByRole("combobox", { name: "Search films and shows" }).focus();
     const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
     const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");

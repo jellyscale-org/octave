@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 
 const settings = `${appAddress}#/settings/keyboard`;
@@ -80,6 +81,7 @@ test("preference writes keep another tab's changes and follow them without a rel
 
 test("the search shortcut leaves typing, IME and modified keys alone", async ({ page }) => {
   await page.goto(appAddress);
+  await screenReady(page, "Home");
   const field = page.getByRole("combobox", { name: searchName });
   await field.focus();
   await page.keyboard.press("/");
@@ -198,6 +200,7 @@ test("? opens the shortcut sheet outside Keyboard settings and returns focus", a
   await expect(heading).toBeFocused();
 
   await page.goto(`${appAddress}#/settings/playback`);
+  await screenReady(page, "Settings");
   await page.keyboard.press("?");
   await expect(sheet).toBeVisible();
 });

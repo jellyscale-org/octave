@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
@@ -55,6 +56,7 @@ for (const width of [320, 390, 720]) {
   test(`at ${width} px the page never scrolls sideways and keeps every control`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await page.goto(films);
+    await screenReady(page, "Films");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     for (const name of ["Sort", "Jump to a letter", "Clear all", "Not watched yet", "Search"]) {
@@ -81,6 +83,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test(`${route} has no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(`${appAddress}#/${route}`);
+      await screenReady(page);
       const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
       const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
       expect(serious).toEqual([]);
