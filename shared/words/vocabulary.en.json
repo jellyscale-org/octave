@@ -203,10 +203,7 @@
     "search.allResults": "{count, plural, one {The one result} other {All # results}}",
     "search.fieldLabel": "Search films and shows",
     "search.recentHint": "Right from the letters reaches these.",
-    "search.webPrompt": "Type a title to find it in your collection.",
     "search.filmsAndShows": "Films and shows",
-    "kind.film": "Film",
-    "kind.show": "Show",
 
     "signIn.whereIsServer": "Where is your server?",
     "signIn.addressLabel": "Server address",

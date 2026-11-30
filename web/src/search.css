@@ -102,9 +102,18 @@
   margin-block-end: var(--sys-space-l);
 }
 
-.search__empty {
+.search__empty,
+.browse__empty {
+  min-inline-size: 0;
   max-inline-size: 65ch;
+}
+
+.search__empty {
   margin-block: var(--sys-space-l);
+}
+
+.search__empty-message {
+  overflow-wrap: anywhere;
 }
 
 .search__empty-title,

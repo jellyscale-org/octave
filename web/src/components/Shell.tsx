@@ -58,7 +58,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           </NavLink>
         </nav>
         <div className="header__end">
-          <SearchBox />
+          {!pathname.startsWith("/watch/") && <SearchBox />}
           <Link className="icon-button header__account" to="/settings" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
             <Icon name="account" />
           </Link>

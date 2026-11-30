@@ -10,7 +10,9 @@ import { useLocation, useNavigate } from "react-router";
 import type { DisplayTitle } from "../data/display.ts";
 import {
   filterSearchTitles,
+  lastSearchNotWatched,
   readSearchState,
+  rememberSearchNotWatched,
   searchAddress,
   searchTitles,
 } from "../data/search.ts";
@@ -22,7 +24,7 @@ import { Icon } from "./Icons.tsx";
 const suggestionLimit = 6;
 
 function kindWord(title: DisplayTitle): string {
-  return words[title.kind === "film" ? "kind.film" : "kind.show"]();
+  return words[title.kind === "film" ? "nav.films" : "nav.shows"]();
 }
 
 export function SearchBox() {
@@ -37,7 +39,7 @@ export function SearchBox() {
   const [closed, setClosed] = useState(false);
   const [active, setActive] = useState(-1);
   const routeState = readSearchState(location.search);
-  const filters = onResults ? routeState : { kind: "all" as const, notWatched: false };
+  const filters = onResults ? routeState : { kind: "all" as const, notWatched: lastSearchNotWatched() };
   const matches = useMemo(
     () => filterSearchTitles(searchTitles(query), filters, viewer),
     [query, filters.kind, filters.notWatched, viewer],
@@ -51,6 +53,10 @@ export function SearchBox() {
   useEffect(() => {
     if (onResults) setQuery(routeState.query);
   }, [onResults, routeState.query]);
+
+  useEffect(() => {
+    if (onResults) rememberSearchNotWatched(routeState.notWatched);
+  }, [onResults, routeState.notWatched]);
 
   useEffect(() => setActive(-1), [query]);
 
@@ -152,7 +158,7 @@ export function SearchBox() {
         value={query}
         aria-autocomplete="list"
         aria-expanded={popupOpen}
-        aria-controls="search-suggestions"
+        aria-controls={popupOpen ? "search-suggestions" : undefined}
         aria-activedescendant={popupOpen && active >= 0 ? optionId(active) : undefined}
         onFocus={() => {
           setFocused(true);
@@ -171,7 +177,7 @@ export function SearchBox() {
         <Icon name="search" />
       </button>
       {popupOpen && (
-        <div className="search-popup">
+        <div className="search-popup" onPointerDown={(event) => event.preventDefault()}>
           {!hasQuery && <h2 className="search-popup__heading" id="recent-searches">{words["heading.recentSearches"]()}</h2>}
           <ul
             className="search-popup__list"
@@ -196,7 +202,9 @@ export function SearchBox() {
                     <Artwork seed={title.seed} shape="poster" />
                     <span className="search-suggestion__words">
                       <span className="search-suggestion__title">{title.name}</span>
-                      <span className="search-suggestion__meta">{kindWord(title)} {title.year}</span>
+                      <span className="search-suggestion__meta">
+                        <span aria-hidden="true">{kindWord(title)} </span>{title.year}
+                      </span>
                     </span>
                   </li>
                 ))}

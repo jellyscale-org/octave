@@ -114,7 +114,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
   if (titles.length === 0) {
     return (
       <div className="browse__empty" id="browse-grid" tabIndex={-1}>
-        <p>{emptyMessage}</p>
+        <p className="search__empty-message">{emptyMessage}</p>
         {emptyBody && <p className="search__empty-body">{emptyBody}</p>}
       </div>
     );

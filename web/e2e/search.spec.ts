@@ -9,7 +9,7 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   const suggestions = page.getByRole("listbox", { name: "Suggestions" });
-  await expect(suggestions.getByRole("option").first()).toHaveAccessibleName("Glasshouse Film 2022");
+  await expect(suggestions.getByRole("option").first()).toHaveAccessibleName("Glasshouse 2022");
   expect(await field.getAttribute("aria-activedescendant")).toBeNull();
   await field.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
@@ -104,7 +104,7 @@ test("no results and empty libraries explain what happens next", async ({ page }
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${appAddress}#/search`);
-  await expect(page.getByText("Type a title to find it in your collection.")).toBeVisible();
+  await expect(page.locator(".search__empty-title")).toHaveText("Search films and shows");
 
   const query = `<img src=x onerror="window.failed=true">`;
   const field = page.getByRole("combobox", { name: fieldName });
@@ -164,4 +164,73 @@ test("the skip link stays first on Search", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("clicking the popup's heading keeps the field focused and its list controlled", async ({ page }) => {
+  await page.goto(appAddress);
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("glass");
+  await field.press("Enter");
+  await field.fill("");
+  await expect(field).toHaveAttribute("aria-controls", "search-suggestions");
+  await page.getByRole("heading", { name: "Recent searches" }).click();
+  await expect(field).toBeFocused();
+  await expect(page.getByRole("listbox", { name: "Recent searches" })).toBeVisible();
+  await field.press("Escape");
+  expect(await field.getAttribute("aria-controls")).toBeNull();
+});
+
+test("result announcements advance once a second during continuous typing", async ({ page }) => {
+  await page.goto(`${appAddress}#/search?q=winter`);
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("3 titles");
+  await page.evaluate(() => {
+    const root = window as typeof window & { announcementTimes?: number[] };
+    root.announcementTimes = [];
+    const target = document.querySelector("[role='status']");
+    if (!target) throw new Error("no result announcement");
+    const observer = new MutationObserver(() => root.announcementTimes?.push(Date.now()));
+    observer.observe(target, { childList: true, subtree: true, characterData: true });
+  });
+  const field = page.getByRole("combobox", { name: fieldName });
+
+  for (let step = 0; step < 24; step += 1) {
+    await field.fill(step % 3 === 0 ? "winter c" : "winter c ");
+    if (step % 4 === 3) await field.fill("winter");
+    await page.waitForTimeout(100);
+  }
+  const times = await page.evaluate(() => {
+    const root = window as typeof window & { announcementTimes?: number[] };
+    return root.announcementTimes ?? [];
+  });
+  expect(times.length).toBeGreaterThan(0);
+  for (let index = 1; index < times.length; index += 1) {
+    expect((times[index] ?? 0) - (times[index - 1] ?? 0)).toBeGreaterThanOrEqual(900);
+  }
+  await expect(status).toHaveText("3 titles");
+});
+
+test("Not watched yet stays on for the next search after leaving Search", async ({ page }) => {
+  await page.goto(`${appAddress}#/search?q=winter&filter=not-watched`);
+  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  const field = page.getByRole("combobox", { name: fieldName });
+  await field.fill("winter");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/filter=not-watched/);
+  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Not watched yet" }).click();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await field.fill("winter");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/#\/search\?q=winter$/);
+  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(3);
+});
+
+test("the player route has no search box", async ({ page }) => {
+  await page.goto(`${appAddress}#/watch/the-long-quiet`);
+  await expect(page.getByRole("heading", { level: 1, name: "Playback" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: fieldName })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Account" })).toBeVisible();
 });
