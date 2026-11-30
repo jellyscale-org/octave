@@ -4,7 +4,6 @@ import { ViewerProvider } from "./data/viewer.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Browse } from "./pages/Browse.tsx";
-import { Placeholder } from "./pages/Placeholder.tsx";
 import { Search } from "./pages/Search.tsx";
 import { Settings } from "./pages/Settings.tsx";
 import { TitlePage } from "./pages/TitlePage.tsx";

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { words } from "../src/words.ts";
+import { screenReady } from "./ready.ts";
 import { appAddress, probeAddress, releaseAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
@@ -103,6 +104,38 @@ test("an original file plays with WebVTT subtitles and the keyboard", async ({ p
   // A file in Chrome or Firefox reports no audio track, frame rate or connection.
   await expect(facts.getByText(words["info.unknown"](), { exact: true })).toHaveCount(3);
   expect(await violations()).toEqual([]);
+});
+
+test("? on the player opens only the player's own shortcut list", async ({ page }) => {
+  await page.goto(film);
+  await startPlaying(page);
+
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: words["heading.shortcuts"]() })).toContainText(words["shortcut.mute"]());
+});
+
+test("switching single-key shortcuts off in Settings turns off the player's letter keys and stays off", async ({ page }) => {
+  await page.goto(`${appAddress}#/settings/keyboard`);
+  await screenReady(page);
+  const singleKeys = page.getByRole("switch", { name: "Single-key shortcuts" });
+  await singleKeys.click();
+  await expect(singleKeys).not.toBeChecked();
+
+  await page.goto(film);
+  await startPlaying(page);
+  await page.reload();
+  await startPlaying(page);
+
+  for (const key of ["k", "m", "c", "?"]) await page.keyboard.press(key);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await isPaused(page)).toBe(false);
+  await expect(page.getByRole("button", { name: words["action.mute"]() })).toBeVisible();
+  expect(await shownCue(page)).toBe("");
+
+  // Keys that type no character still work.
+  await page.keyboard.press("Space");
+  await expect.poll(() => isPaused(page)).toBe(true);
 });
 
 const hostile = [
@@ -221,7 +254,7 @@ test("player code loads only when a title is opened, and hls.js only for a strea
   const requested = requestedPaths(page);
   const loaded = (name: string) => requested.some((address) => address.includes(`/assets/${name}`));
   await page.goto(appAddress);
-  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await screenReady(page);
   expect(loaded("PlayerPage")).toBe(false);
 
   await page.goto(film);
@@ -242,14 +275,30 @@ test("the player has no serious or critical accessibility finding", async ({ pag
   expect(results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""))).toEqual([]);
 });
 
-test("a subtitle request that never answers fails playback instead of leaving the player dead", async ({ page }) => {
-  test.setTimeout(40_000);
+test("a subtitle request that never answers is cancelled at 10 s, before the stall watchdog", async ({ page }) => {
+  const aborted: string[] = [];
+  page.on("requestfailed", (request) => aborted.push(request.url()));
+  const subtitleAborted = () => aborted.some((address) => address.endsWith("/films/file/en.vtt"));
+  await page.clock.install();
+  const subtitleRequested = page.waitForRequest("**/films/file/en.vtt");
   await page.route("**/films/file/en.vtt", () => undefined);
   await page.goto(film);
+  await subtitleRequested;
+  // From here page time moves only by runFor, never by real waiting.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 100);
 
-  await expect(page.getByRole("alert")).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }), { timeout: 20_000 });
+  await page.clock.runFor(9_000);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(subtitleAborted()).toBe(false);
+
+  // Well short of the 15 s watchdog: only the subtitle timeout can fail playback here.
+  await page.clock.runFor(1_500);
+  await expect(page.getByRole("alert")).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
   await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
+  await expect.poll(subtitleAborted).toBe(true);
 
+  await page.clock.resume();
   await page.unroute("**/films/file/en.vtt");
   await page.getByRole("button", { name: words["action.tryAgain"]() }).click();
   await startPlaying(page);
@@ -265,6 +314,7 @@ test("leaving the player cancels a pending subtitle request", async ({ page }) =
 
   await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
   await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
+  await screenReady(page);
   await expect.poll(() => aborted.some((address) => address.endsWith("/films/file/en.vtt"))).toBe(true);
 });
 
@@ -291,6 +341,7 @@ test("a stream that never gets a video source stalls with the player's words", a
 test("a media link at the server root is refused and never traps Back", async ({ page }) => {
   const requested = requestedPaths(page);
   await page.goto(`${probeAddress}#/title`);
+  await screenReady(page, "Glasshouse");
   await page.getByRole("link", { name: "Watch" }).click();
   await expect(page).toHaveURL(`${probeAddress}#/watch`);
 
@@ -299,7 +350,7 @@ test("a media link at the server root is refused and never traps Back", async ({
 
   await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
   await expect(page).toHaveURL(`${probeAddress}#/title`);
-  await expect(page.getByRole("heading", { name: "Glasshouse" })).toBeVisible();
+  await screenReady(page, "Glasshouse");
 });
 
 test("document.open and right-clicking a media link cannot open the private address", async ({ page }) => {

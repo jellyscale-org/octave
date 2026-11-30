@@ -45,7 +45,7 @@ export function Player({ title, kind, back, source }: PlayerProps) {
   const lastSubtitle = useRef<string | undefined>(undefined);
   // On touch a tap shows or hides the band; with a mouse a click plays or pauses.
   const pointer = useRef("mouse");
-  const { singleKeys } = useViewer();
+  const { singleKeys } = useViewer().preferences;
 
   const state = useVideoState(video);
   const controls = useControls(video, container);
