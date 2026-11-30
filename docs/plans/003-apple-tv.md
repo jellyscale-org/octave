@@ -5,7 +5,7 @@
 ## For the owner
 
 - **What can be finished now:** the groundwork. A placeholder app that shows its name, safety defaults, release checks, automated builds on a simulator, and notes on how to run them. It is not a client: nothing signs in, browses or plays.
-- **What holds the client back:** an Apple TV design that you approve (the shared design language is on `main`, #433); each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
+- **What holds the client back:** the shared design is being replaced ([plan 004](004-design-pivot.md)), and after that an Apple TV design needs your approval; each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
 - **No dates.** Apple TV still reaches viewers later ([PRODUCT.md](../../PRODUCT.md)), and jellyscale has promised it nothing.
 
 ## Done when
@@ -24,21 +24,23 @@
 
 - [ ] On a real Apple TV, a viewer signs it in by approving it from another device (it never asks for a name or password), browses, finds a title, resumes, and watches with their audio and subtitles, converted films included.
 - [ ] Every sign-in state that [the sign-in screen](../design/screens/01-sign-in.md) gives a TV shows its words. The identity provider not answering is never shown as being signed out, and signs nobody out.
-- [ ] Every app behaviour has an integration test that fails without it.
+- [ ] Every app behaviour has an integration test that fails without it. No test covers styling or compares screenshots. Every control can be reached and used with the remote at large text, and each screen has one accessibility check.
 - [ ] TMDB's logo and notice show when the server says its data is in use, and a person with no photo has a placeholder (#400).
 - [ ] Every binding gate below passes, with its output.
 - [ ] A dogfood week passes with no crash.
 - [ ] It is distributed by a route the owner has approved.
 
-**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. "Who's watching?" is ruled for Android TV only (#401), so it is not in this plan unless ruled again.
+**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. Earlier rulings kept "Who's watching?" to Android TV (#401). [Plan 004](004-design-pivot.md) treats TVs as shared screens; what that means for Apple TV is read from its design change B once approved, and ruled on if unclear.
 
 **Sign-in and administration (#435):** sign-in is only through the operator's identity provider, which the TV's approval rests on. No password, sign-up or invitation sign-in is built, debug builds included. Apple TV has no admin area. Genres and, later, hand-made collections come after jellyscale's first stage; they join only once Android TV and the web have proved them.
 
 ## Milestones
 
-**Validation:** there is no Mac on the development machine, so CI is the evidence: `gh pr checks <number>` shows every `apple-tv-…` job green. From the first test, the job also runs `xcodebuild test` on the "Apple TV 4K (3rd generation) (at 1080p)" simulator. Every pull request is reviewed in a fresh context (`change-review`, Sonnet 5.5) and shipped with `ship`. UI work, the placeholder included, loads `frontend-design`, then `impeccable`.
+**Validation:** there is no Mac on the development machine, so CI is the evidence: `gh pr checks <number>` shows every `apple-tv-…` job green. From the first test, the job also runs `xcodebuild test` on the "Apple TV 4K (3rd generation) (at 1080p)" simulator. Every pull request is reviewed in a fresh context (`change-review`, on the model `AGENTS.md` sets for that work) and shipped with `ship`. Pull requests with visible changes still show screenshots to people; no check compares them. UI work, the placeholder included, loads `frontend-design`, then `impeccable`.
 
-**Models** ([AGENTS.md](../../AGENTS.md)): Opus 5.5 for sign-in, playback and player code, and at high effort for critical decision points; Sonnet 5.5 or Opus 5.5 for other security code; the free Hy4 Flash and Beam models may write other app code, and do tests and other work that writes no app code wherever possible, with Sonnet 5.5 fixing what they fail.
+**Models** follow [AGENTS.md](../../AGENTS.md), which wins over this plan. Opus 5.5 or better for design, design review and building what a viewer sees; Opus 5.5 for all sensitive work (sign-in, playback, the player and security code), its final review included; free models first for everything else, in the order `AGENTS.md` gives. Claude models run through Claude Agent. The models in the groundwork table are what was planned when it was built.
+
+**No new visible screens are designed or built from the old design** while it is being replaced ([plan 004](004-design-pivot.md)). Work with nothing to see carries on.
 
 ### Groundwork
 
@@ -53,13 +55,13 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | Nothing: the design language (#433), the [title menu](../design/title-menu.md) (#442) and the identity-provider sign-in design (#446) are on `main`. Not started | `design-critic` reports no critical or high finding; owner approves | Sonnet 5.5 |
-| C2 | Look and feel on sample data | C1; Swift tokens and words (after milestone 2 of [plan 002](002-web-and-shared.md)) | UI tests and screenshots; focus runs | Sonnet 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | The owner's approval and merge of design changes A and B ([plan 004](004-design-pivot.md)). The identity-provider [sign-in design](../design/screens/01-sign-in.md) is its own change, already on `main`. Not started | `design-critic` reports no critical or high finding; owner approves | Opus 5.5 |
+| C2 | Look and feel on sample data | C1; Swift tokens and words, generated from the sources as remade after design change A ([plan 004](004-design-pivot.md)) | UI behaviour, focus and accessibility tests, with no screenshot checks; focus runs | Opus 5.5 |
 | C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); C1 for the [sign-in screen](../design/screens/01-sign-in.md); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
-| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Sonnet 5.5; Opus 5.5 for the network path |
+| C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Opus 5.5 for screens and the network path; else free models first |
 | C5 | Playback and its reports | First, the player check in Risks; proof; Swift Player and Playback; JS-311 | Tests against the test server; report timing recorded | Opus 5.5 |
-| C6 | Converted playback, subtitles, languages, next episode | Proof; JS-312 to JS-316; jellyscale#331 answered | As C5 | Opus 5.5 for playback and player, else Sonnet 5.5 |
-| C7 | Artwork, people, TMDB credit (#400), accessibility, release, dogfood week | JS-317, JS-330, JS-331; owner's device, account, publishing permission, app id | Gates below; dogfood log | Sonnet 5.5; Opus 5.5 for playback |
+| C6 | Converted playback, subtitles, languages, next episode | Proof; JS-312 to JS-316; jellyscale#331 answered | As C5 | Opus 5.5 for playback, the player and what a viewer sees; else free models first |
+| C7 | Artwork, people, TMDB credit (#400), accessibility, release, dogfood week | JS-317, JS-330, JS-331; owner's device, account, publishing permission, app id | Gates below; dogfood log | Opus 5.5 for sensitive work and what a viewer sees; else free models first |
 
 jellyscale gives its two stops no date (#397). A TV cannot sign in at the first (JS-307), so until TV approval (JS-311) it builds against the contract's examples (#435). Reason codes and operations come with the contract. #435 rests on jellyscale-org/jellyscale#334, since merged with the same files the ruling read; it changes no contract. Nothing is built against the earlier contract.
 
