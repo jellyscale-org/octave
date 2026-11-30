@@ -57,8 +57,21 @@ export function guardNavigation(scope: MediaScope): () => void {
   };
   navigation?.addEventListener("navigate", onNavigate);
 
+  // A link with target, download or a modifier opens elsewhere, where this page's navigate event never fires:
+  // every activation of one is stopped before it starts. Enter on a link arrives here as a click.
+  const onActivate = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    const anchor = event.target.closest("a[href], area[href]");
+    if (!anchor || !isSecret(anchor.getAttribute("href") ?? "")) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const activations = ["click", "auxclick", "mousedown", "dragstart"];
+  activations.forEach((name) => document.addEventListener(name, onActivate, true));
+
   return () => {
     window.open = open;
     navigation?.removeEventListener("navigate", onNavigate);
+    activations.forEach((name) => document.removeEventListener(name, onActivate, true));
   };
 }

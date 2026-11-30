@@ -211,7 +211,7 @@
 }
 
 .player-choices__heading {
-  margin-block-end: var(--sys-space-s);
+  margin: 0 0 var(--sys-space-s);
   font-weight: 700;
 }
 
@@ -220,8 +220,27 @@
   align-items: center;
   gap: var(--sys-space-s);
   min-block-size: var(--sys-size-control);
+  padding: 0 var(--sys-space-s);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
   cursor: pointer;
-  accent-color: var(--sys-color-player-fill);
+}
+
+/* The track in use: a pink check before its name. */
+.player-choice::before {
+  inline-size: var(--sys-size-icon);
+  block-size: var(--sys-size-icon);
+  flex: none;
+  content: "";
+}
+
+.player-choice[aria-checked="true"]::before {
+  background-color: var(--sys-color-player-fill);
+  -webkit-mask: url("../../public/icons/check.svg") center / contain no-repeat;
+  mask: url("../../public/icons/check.svg") center / contain no-repeat;
 }
 
 .player-facts {

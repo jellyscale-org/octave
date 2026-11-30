@@ -1,7 +1,8 @@
 import Hls, { FetchLoader, type MediaPlaylist } from "hls.js";
 import type { Engine, EngineListener } from "./engine.ts";
 import { trackLabel } from "./labels.ts";
-import { isInScope, type MediaScope } from "./linkGuard.ts";
+import type { MediaScope } from "./linkGuard.ts";
+import { mediaRequest } from "./mediaFetch.ts";
 import { SubtitleCues } from "./subtitleCues.ts";
 
 const forDeaf = "public.accessibility.describes-music-and-sound";
@@ -21,8 +22,7 @@ function asTracks(playlists: readonly MediaPlaylist[]) {
   return playlists.map((playlist, index) => ({ id: String(index), label: label(playlist) }));
 }
 
-// A converted stream through hls.js: every request is checked against the link, sent with fetch,
-// never redirected and never cached. No worker, so the policy needs no worker-src.
+// A converted stream through hls.js: every request goes through the media client. No worker, so the policy needs no worker-src.
 export function startStream(
   video: HTMLVideoElement,
   scope: MediaScope,
@@ -39,11 +39,10 @@ export function startStream(
     renderTextTracksNatively: false,
     loader: FetchLoader,
     fetchSetup: (context, init: RequestInit) => {
-      if (!isInScope(scope, context.url)) {
-        refused = true;
-        return Promise.reject(new Error("refused"));
-      }
-      return new Request(context.url, { ...init, redirect: "error", cache: "no-store", referrerPolicy: "no-referrer" });
+      const request = mediaRequest(scope, context.url, init);
+      if (request) return request;
+      refused = true;
+      return Promise.reject(new Error("refused"));
     },
   });
 

@@ -43,6 +43,8 @@ export function Player({ title, kind, back, source }: PlayerProps) {
   const [shortcuts, setShortcuts] = useState(false);
   const [bandHeld, setBandHeld] = useState(false);
   const lastSubtitle = useRef<string | undefined>(undefined);
+  // On touch a tap shows or hides the band; with a mouse a click plays or pauses.
+  const pointer = useRef("mouse");
   const { singleKeys } = useViewer();
 
   const state = useVideoState(video);
@@ -77,7 +79,9 @@ export function Player({ title, kind, back, source }: PlayerProps) {
       ref={setContainer}
       className="player"
       data-band={band.shown ? "shown" : "hidden"}
-      onPointerMove={band.show}
+      onPointerMove={(event) => {
+        if (event.pointerType !== "touch") band.show();
+      }}
     >
       <video
         ref={setVideo}
@@ -87,8 +91,17 @@ export function Player({ title, kind, back, source }: PlayerProps) {
         disableRemotePlayback
         controlsList="nodownload noremoteplayback"
         onContextMenu={(event) => event.preventDefault()}
-        onClick={controls.playPause}
-        onDoubleClick={controls.toggleFullScreen}
+        onPointerDown={(event) => {
+          pointer.current = event.pointerType;
+        }}
+        onClick={() => {
+          if (pointer.current !== "touch") return controls.playPause();
+          if (band.shown) band.hide();
+          else band.show();
+        }}
+        onDoubleClick={() => {
+          if (pointer.current !== "touch") controls.toggleFullScreen();
+        }}
       />
       {engine.failed && <CantPlay kind={kind} back={back} onRetry={engine.retry} />}
       {!engine.failed && (

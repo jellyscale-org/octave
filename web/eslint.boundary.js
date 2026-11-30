@@ -1,11 +1,12 @@
 // What app code may not touch. These catch mistakes, not a determined author:
 // a name built at run time gets past them. The Content-Security-Policy limits where the browser
 // connects and what it runs; nothing in the browser limits what app code stores.
-// The one network client gets its own narrow exception in eslint.config.js when it is written.
+// Each file allowed past one ban gets its own narrow exception in eslint.config.js.
 
 const network = "Only the one client may use the network (same origin, redirect: 'error').";
 const storage = "Only the preferences module may store its fixed non-secret preferences.";
 const markup = "No string becomes markup or code.";
+const documentOpen = "document.open rewrites the page or opens a window past the link guard.";
 
 const banned = [
   {
@@ -56,41 +57,51 @@ function propertySelectors(names) {
   ];
 }
 
-export const preferenceStorageRules = {
-  "no-restricted-globals": [
-    "error",
-    ...banned.flatMap(({ message, globals }) => globals
-      .filter((name) => name !== "localStorage")
-      .map((name) => ({ name, message }))),
-  ],
-};
-
-export const boundaryRules = {
-  "no-eval": "error",
-  "no-implied-eval": "error",
-  "no-new-func": "error",
-  "no-script-url": "error",
-  "no-restricted-globals": [
-    "error",
-    ...banned.flatMap(({ message, globals }) => globals.map((name) => ({ name, message }))),
-  ],
-  "no-restricted-properties": [
-    "error",
+// Lifts only the bare global `allowedGlobal`; every property route to it stays banned.
+function rulesWithout({ allowedGlobal = "", allowDocumentOpen = false } = {}) {
+  const restrictedProperties = [
     { object: "document", property: "write", message: markup },
     { object: "document", property: "writeln", message: markup },
-  ],
-  "no-restricted-syntax": [
-    "error",
-    ...banned.flatMap(({ message, globals, properties }) =>
-      propertySelectors([...globals, ...properties]).map((selector) => ({ selector, message })),
-    ),
-    // Reading any global off the global object by reflection gets past the name checks above.
-    {
-      selector: "CallExpression[callee.object.name=/^(Reflect|Object)$/][callee.property.name=/^(get|getOwnPropertyDescriptors?)$/][arguments.0.name=/^(window|globalThis|self)$/]",
-      message: "Read globals by name, not by reflection on the global object.",
-    },
-    { selector: "JSXAttribute[name.name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
-    // The same props built as an object and spread in.
-    { selector: "Property > Identifier.key[name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
-  ],
-};
+  ];
+  if (!allowDocumentOpen) {
+    restrictedProperties.push({ object: "document", property: "open", message: documentOpen });
+  }
+  return {
+    "no-eval": "error",
+    "no-implied-eval": "error",
+    "no-new-func": "error",
+    "no-script-url": "error",
+    "no-restricted-globals": [
+      "error",
+      ...banned.flatMap(({ message, globals }) => globals
+        .filter((name) => name !== allowedGlobal)
+        .map((name) => ({ name, message }))),
+    ],
+    "no-restricted-properties": ["error", ...restrictedProperties],
+    "no-restricted-syntax": [
+      "error",
+      ...banned.flatMap(({ message, globals, properties }) =>
+        propertySelectors([...globals, ...properties]).map((selector) => ({ selector, message })),
+      ),
+      // Reading any global off the global object by reflection gets past the name checks above.
+      {
+        selector: "CallExpression[callee.object.name=/^(Reflect|Object)$/][callee.property.name=/^(get|getOwnPropertyDescriptors?)$/][arguments.0.name=/^(window|globalThis|self)$/]",
+        message: "Read globals by name, not by reflection on the global object.",
+      },
+      { selector: "JSXAttribute[name.name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
+      // The same props built as an object and spread in.
+      { selector: "Property > Identifier.key[name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
+    ],
+  };
+}
+
+export const boundaryRules = rulesWithout();
+
+// The preferences module: the one place that stores the fixed, non-secret preferences.
+export const preferenceStorageRules = rulesWithout({ allowedGlobal: "localStorage" });
+
+// The player's media client: the one place media and subtitles are fetched (same origin, no redirect, no credential).
+export const mediaClientRules = rulesWithout({ allowedGlobal: "fetch" });
+
+// The link guard: wraps document.open while a media link is held so three-argument calls cannot bypass window.open.
+export const linkGuardRules = rulesWithout({ allowDocumentOpen: true });
