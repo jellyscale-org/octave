@@ -135,6 +135,7 @@ Unproven: address classification and the cleartext setting on a device.
 **7. Web player on local films.** From `docs/design/web/player.md` and screen 07: `<video>`, with hls.js loaded only when needed; seek, audio switch, WebVTT, stall watchdog, keyboard controls, "Unknown" facts. A link guard (shared vectors) refuses any address outside the media link, so a link is never logged, stored or put in the address bar. Fixtures are made by script.
 Check: `pnpm e2e` plays, seeks and switches tracks in Chrome and Firefox; a hostile playlist is refused.
 Note: the link guard must also stop `window.open` and location navigation, which the Content-Security-Policy does not.
+Built on local films: `<video>` for an original file with WebVTT `<track>`s; hls.js only for a stream where Media Source Extensions exist, every request checked by the guard (`shared/cases/media-links.json`), sent with fetch, `redirect: "error"`, no cache, no worker. The guard also refuses `window.open` and Navigation API navigations to the link while it is held. Policy change: `media-src 'self' blob:` only (hls.js's MediaSource); hls.js's own `<track src="data:,WEBVTT">` is avoided by drawing its cues on tracks made with `addTextTrack`. Single-key shortcuts read `useViewer().singleKeys`, which the Settings switch sets. Unproven: redirects on the original-file path (the element follows a same-origin one), audio choice for an original file (Chrome and Firefox expose one track), HDR, speed (no web design draws it), resume position, picture in picture in Firefox (no API).
 
 **8. Components and screens on sample data.** From `docs/design/web/` and `docs/design/title-menu.md`: Home, Films and Shows, film and show pages, search, player controls, settings, sign-in on the provider's page, approve a TV. The title menu's Mark as watched or not, Clear your place and Remove from Continue watching show only once jellyscale#336 says what the server does. Screens take small display types we own, filled from sample data in a dev build; the contract is mapped onto them in 10–12.
 Check: keyboard-only journeys, axe with no serious or critical finding, 200% zoom, reduced motion, light and dark; design review of screenshots.
@@ -187,7 +188,7 @@ Checked 2026-11-28 against the npm registry and GitHub API (none archived; all p
 | eslint, typescript-eslint | 10.16.0 (11-27), 8.74.0 (11-23) | MIT | |
 | vitest, @testing-library/react, jsdom | 5.1.2, 16.3.3 (08-27), 31.0.1 | MIT | testing-library last pushed 08-27 |
 | @playwright/test, @axe-core/playwright | 1.65.1, 4.14.1 | Apache-2.0, MPL-2.0 | test only |
-| hls.js | 1.7.4 (10-28) | Apache-2.0 | lazy chunk |
+| hls.js | 1.7.4 (10-28) | Apache-2.0 | lazy chunk; adopted 2026-11-29: npm latest 1.7.4 (published 2026-10-28), package and LICENSE Apache-2.0, `video-dev/hls.js` pushed 2026-11-23, not archived (GitHub API) |
 | @tanstack/react-query | 5.108.4 (11-23) | MIT | add only when browsing needs it |
 | openapi-typescript | 7.13.0 (02-11) | MIT | dev only; wants TypeScript 5; repository last pushed 09-25 |
 | style-dictionary | 5.8.0 (11-03) | Apache-2.0 | only if it handles the design's resolver file (unverified); else a small script |

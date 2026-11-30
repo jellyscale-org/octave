@@ -35,8 +35,11 @@ export function Shell({ children, mainRef }: ShellProps) {
   if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
   if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
 
+  // The player fills the window and answers its own single keys.
+  const onPlayer = pathname.startsWith("/watch/");
+
   useLayoutEffect(() => {
-    if (!viewer.preferences.singleKeys) return;
+    if (!viewer.preferences.singleKeys || onPlayer) return;
     function showShortcuts(event: KeyboardEvent) {
       if (!isPlainSingleKey(event, "?")) return;
       event.preventDefault();
@@ -45,7 +48,7 @@ export function Shell({ children, mainRef }: ShellProps) {
     }
     document.addEventListener("keydown", showShortcuts);
     return () => document.removeEventListener("keydown", showShortcuts);
-  }, [viewer.preferences.singleKeys]);
+  }, [viewer.preferences.singleKeys, onPlayer]);
 
   useLayoutEffect(() => {
     if (shortcutsOpen) shortcutDone.current?.focus();
@@ -65,6 +68,11 @@ export function Shell({ children, mainRef }: ShellProps) {
     if (event.key !== "Tab") return;
     event.preventDefault();
     shortcutDone.current?.focus();
+  }
+
+  // The player fills the window with its own Back; a header behind it would only take focus out of sight.
+  if (onPlayer) {
+    return <main className="main" id="content" tabIndex={-1} ref={mainRef}>{children}</main>;
   }
 
   return (
@@ -105,7 +113,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           </NavLink>
         </nav>
         <div className="header__end">
-          {!pathname.startsWith("/watch/") && <SearchBox />}
+          <SearchBox />
           <Link className="icon-button header__account" to="/settings/keyboard" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
             <Icon name="account" />
           </Link>

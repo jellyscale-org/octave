@@ -10,7 +10,8 @@ export const contentSecurityPolicy = [
   "img-src 'self'",
   "font-src 'self'",
   "connect-src 'self'",
-  "media-src 'self'",
+  // hls.js hands the picture to <video> through a MediaSource blob: address.
+  "media-src 'self' blob:",
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",

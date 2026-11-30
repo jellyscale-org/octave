@@ -13,11 +13,14 @@
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc",
-    "check": "pnpm typecheck && pnpm lint && pnpm build",
-    "e2e": "vite build --outDir dist-release && VITE_SAMPLE_DATA=true pnpm build && vite build --config e2e/probe/vite.config.ts && playwright test",
-    "budgets": "VITE_SAMPLE_DATA=true pnpm build && node budgets/size.ts && playwright test --config budgets/playwright.config.ts"
+    "test": "node --test 'src/**/*.test.ts'",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "films": "node e2e/films/make.ts",
+    "e2e": "pnpm films && vite build --outDir dist-release && VITE_SAMPLE_DATA=true pnpm build && vite build --config e2e/probe/vite.config.ts && playwright test",
+    "budgets": "pnpm films && VITE_SAMPLE_DATA=true pnpm build && node budgets/size.ts && playwright test --config budgets/playwright.config.ts"
   },
   "dependencies": {
+    "hls.js": "1.7.4",
     "react": "19.3.1",
     "react-aria-components": "1.22.1",
     "react-dom": "19.3.1",

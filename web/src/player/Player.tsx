@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from "react";
+import { useViewer } from "../data/viewer.tsx";
+import { Band, type PlayerMenu } from "./Band.tsx";
+import { CantPlay } from "./CantPlay.tsx";
+import type { PlayerSource } from "./engine.ts";
+import { actionFor, type PlayerAction } from "./keys.ts";
+import { ShortcutList } from "./ShortcutList.tsx";
+import { useBand } from "./useBand.ts";
+import { useControls, type Controls } from "./useControls.ts";
+import { useEngine, type EngineHandle } from "./useEngine.ts";
+import { useVideoState } from "./useVideoState.ts";
+import { useWatchdog } from "./useWatchdog.ts";
+
+export interface PlayerProps {
+  title: string;
+  kind: string;
+  back: { to: string; word: string };
+  source: PlayerSource;
+}
+
+function toggleSubtitles(engine: EngineHandle, lastChosen: string | undefined) {
+  if (engine.tracks.subtitleId !== undefined) return engine.chooseSubtitles(undefined);
+  engine.chooseSubtitles(lastChosen ?? engine.tracks.subtitles[0]?.id);
+}
+
+function perform(action: PlayerAction, controls: Controls) {
+  const actions: Partial<Record<PlayerAction, () => void>> = {
+    playPause: controls.playPause,
+    back: () => controls.skip(-1),
+    forward: () => controls.skip(1),
+    volumeUp: () => controls.stepVolume(1),
+    volumeDown: () => controls.stepVolume(-1),
+    mute: controls.toggleMute,
+    fullScreen: controls.toggleFullScreen,
+  };
+  actions[action]?.();
+}
+
+export function Player({ title, kind, back, source }: PlayerProps) {
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const [menu, setMenu] = useState<PlayerMenu>(undefined);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [bandHeld, setBandHeld] = useState(false);
+  const lastSubtitle = useRef<string | undefined>(undefined);
+  const { singleKeys } = useViewer();
+
+  const state = useVideoState(video);
+  const controls = useControls(video, container);
+  const engine = useEngine(video, source);
+  const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
+  const band = useBand(state.paused || menu !== undefined || bandHeld);
+
+  const chooseSubtitles = (id: string | undefined) => {
+    if (id !== undefined) lastSubtitle.current = id;
+    engine.chooseSubtitles(id);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (shortcuts || engine.failed) return;
+      const action = actionFor(event, singleKeys);
+      if (!action) return;
+      event.preventDefault();
+      band.show();
+      if (action === "hideBand") return band.hide();
+      if (action === "shortcuts") return setShortcuts(true);
+      if (action === "subtitles") return toggleSubtitles(engine, lastSubtitle.current);
+      perform(action, controls);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [shortcuts, singleKeys, engine, band, controls]);
+
+  return (
+    <div
+      ref={setContainer}
+      className="player"
+      data-band={band.shown ? "shown" : "hidden"}
+      onPointerMove={band.show}
+    >
+      <video
+        ref={setVideo}
+        className="player__picture"
+        hidden={engine.failed}
+        playsInline
+        disableRemotePlayback
+        controlsList="nodownload noremoteplayback"
+        onContextMenu={(event) => event.preventDefault()}
+        onClick={controls.playPause}
+        onDoubleClick={controls.toggleFullScreen}
+      />
+      {engine.failed && <CantPlay kind={kind} back={back} onRetry={engine.retry} />}
+      {!engine.failed && (
+        <div
+          className="player__band"
+          onPointerEnter={() => setBandHeld(true)}
+          onPointerLeave={() => setBandHeld(false)}
+          onFocus={(event) => setBandHeld(event.target.matches(":focus-visible"))}
+          onBlur={() => setBandHeld(false)}
+        >
+          <Band
+            title={title}
+            back={back}
+            state={state}
+            controls={controls}
+            tracks={engine.tracks}
+            facts={engine.facts}
+            asItIs={source.asItIs}
+            buffering={buffering}
+            menu={menu}
+            onMenu={setMenu}
+            onSubtitles={chooseSubtitles}
+            onAudio={engine.chooseAudio}
+          />
+        </div>
+      )}
+      {shortcuts && <ShortcutList singleKeysOn={singleKeys} onClose={() => setShortcuts(false)} />}
+    </div>
+  );
+}

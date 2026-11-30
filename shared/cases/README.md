@@ -17,6 +17,18 @@ For apps that ask the viewer for a server address. Cases: `host-classes.json`, `
 
 In `https-hosts.json`: `refused` addresses are not accepted; `accepted` ones reach the host in `serverUrl`; `invalidPunycode` ones are refused or keep the host as written, in lower case.
 
+## Media links
+
+For players. Cases: `media-links.json`.
+
+1. A media link is an absolute `http` or `https` address with no user name, password or fragment. Anything else is refused.
+2. Its folder is its path up to and including the last `/`.
+3. Every address the player loads (the link, playlists, segments, keys, subtitles) is first resolved against the link and judged as the client will request it, dot segments and escaped dots included.
+4. An address is allowed only when it is `http` or `https` with no user info, has the link's origin (scheme, host and port), and its path starts with the folder.
+5. An escaped slash or backslash (`%2F`, `%5C`, any case) after the folder is refused: a server may decode it into another folder.
+6. A refused address is never requested; playback stops with the player's failure words.
+7. The link and every address it allows are secret: never logged, stored, shown, put in an address bar, opened in a window or sent to another device.
+
 ## Answers and refusals
 
 For apps that read jellyscale's contract, pinned in `../contract/contract.json`. Cases: `contract-tolerance.json`.
