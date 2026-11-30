@@ -35,12 +35,14 @@ interface KeyPress {
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
   readonly altKey: boolean;
+  readonly shiftKey: boolean;
   readonly target: EventTarget | null;
 }
 
 function ownsKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  if (key === " " || key === "Enter") return target.matches("button, a, select, input, [role=menuitemradio]");
+  // Space on a slider plays or pauses: a slider has no use for it.
+  if (key === " " || key === "Enter") return target.matches("button, a, select, input:not([type=range]), textarea");
   if (key.startsWith("Arrow")) return target.closest("[data-own-arrows]") !== null;
   return target.matches("input:not([type=range]), select, textarea");
 }
@@ -51,5 +53,7 @@ export function actionFor(press: KeyPress, singleKeysOn: boolean): PlayerAction 
   const always = alwaysOn[press.key];
   if (always) return always;
   if (!singleKeysOn) return undefined;
-  return singleKeys[press.key.length === 1 ? press.key.toLowerCase() : press.key];
+  // Shift with a letter is another shortcut (Shift+N is Next episode), never the letter's own.
+  if (press.shiftKey && /^[a-z]$/i.test(press.key)) return undefined;
+  return singleKeys[press.key.toLowerCase()];
 }

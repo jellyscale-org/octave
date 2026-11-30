@@ -1,30 +1,44 @@
-import type { Engine, EngineListener, PlayerSource } from "./engine.ts";
+import type { Engine, EngineListener, PlayerSource, SubtitleLink } from "./engine.ts";
 import { trackLabel } from "./labels.ts";
-import { isInScope, type MediaScope } from "./linkGuard.ts";
+import type { MediaScope } from "./linkGuard.ts";
+import { fetchMediaText } from "./mediaFetch.ts";
 
-// An original file in <video>, its subtitles as WebVTT <track>s. Chrome and Firefox expose one audio track.
-// shortcut: the element follows a same-origin redirect and the policy only bounds the origin; a fetched stream refuses redirects.
-export function startFile(
+const idle: Engine = { chooseAudio: () => undefined, chooseSubtitles: () => undefined, facts: () => ({}), destroy: () => undefined };
+
+// A subtitle is fetched through the media client and handed to <track> as a blob: address, revoked once read,
+// so its link never sits in the page and a redirect is refused. One the server does not have is left out.
+async function subtitleTrack(scope: MediaScope, subtitle: SubtitleLink): Promise<HTMLTrackElement | undefined> {
+  const text = await fetchMediaText(scope, subtitle.link);
+  if (text === undefined) return undefined;
+  const address = URL.createObjectURL(new Blob([text], { type: "text/vtt" }));
+  const element = document.createElement("track");
+  element.kind = "subtitles";
+  element.srclang = subtitle.language;
+  element.label = trackLabel({ language: subtitle.language });
+  const revoke = () => URL.revokeObjectURL(address);
+  element.addEventListener("load", revoke, { once: true });
+  element.addEventListener("error", revoke, { once: true });
+  element.src = address;
+  return element;
+}
+
+// An original file in <video>. Chrome and Firefox expose one audio track.
+// The element itself follows a same-origin redirect and holds the link in its src: no page can stop either,
+// so the server must answer media without a redirect (jellyscale#326).
+export async function startFile(
   video: HTMLVideoElement,
   source: PlayerSource,
   scope: MediaScope,
   startAt: number,
   listener: EngineListener,
-): Engine {
-  if (!source.subtitles.every((subtitle) => isInScope(scope, subtitle.link))) {
+): Promise<Engine> {
+  const loaded = await Promise.all(source.subtitles.map((subtitle) => subtitleTrack(scope, subtitle))).catch(() => undefined);
+  if (!loaded) {
     listener.failed();
-    return { chooseAudio: () => undefined, chooseSubtitles: () => undefined, facts: () => ({}), destroy: () => undefined };
+    return idle;
   }
-
-  const elements = source.subtitles.map((subtitle) => {
-    const element = document.createElement("track");
-    element.kind = "subtitles";
-    element.srclang = subtitle.language;
-    element.label = trackLabel({ language: subtitle.language });
-    element.src = subtitle.link;
-    video.append(element);
-    return element;
-  });
+  const elements = loaded.filter((element) => element !== undefined);
+  elements.forEach((element) => video.append(element));
   const subtitles = elements.map((element, index) => ({ id: String(index), label: element.label }));
 
   const choose = (id: string | undefined) => {
@@ -52,7 +66,10 @@ export function startFile(
       video.removeEventListener("error", onError);
       video.removeEventListener("loadedmetadata", onMetadata);
       video.removeAttribute("src");
-      elements.forEach((element) => element.remove());
+      elements.forEach((element) => {
+        URL.revokeObjectURL(element.src);
+        element.remove();
+      });
       video.load();
     },
   };

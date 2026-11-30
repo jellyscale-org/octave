@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
-import { boundaryRules, preferenceStorageRules } from "./eslint.boundary.js";
+import { boundaryRules, linkGuardRules, mediaClientRules, preferenceStorageRules } from "./eslint.boundary.js";
 
 export default defineConfig(
   globalIgnores(["dist", "dist-probe", "dist-release", "test-results", "playwright-report"]),
@@ -22,8 +22,7 @@ export default defineConfig(
     languageOptions: { globals: { window: "readonly", setTimeout: "readonly", setInterval: "readonly" } },
     rules: boundaryRules,
   },
-  {
-    files: ["src/data/preferences.ts"],
-    rules: preferenceStorageRules,
-  },
+  { files: ["src/data/preferences.ts"], rules: preferenceStorageRules },
+  { files: ["src/player/mediaFetch.ts"], rules: mediaClientRules },
+  { files: ["src/player/linkGuard.ts"], rules: linkGuardRules },
 );

@@ -43,19 +43,27 @@ test("a converted stream plays, seeks and switches audio and subtitles without p
   await page.getByRole("slider", { name: words["player.timeline"]() }).fill("20");
   await expect.poll(() => currentTime(page)).toBeGreaterThanOrEqual(20);
 
-  await page.getByRole("button", { name: words["action.subtitlesAndAudio"]() }).click();
-  const menu = page.getByRole("dialog", { name: words["heading.subtitlesAndAudio"]() });
-  await expect(menu.getByRole("radio", { name: words["tracks.off"]() })).toBeFocused();
-
-  await menu.getByRole("group", { name: words["heading.audio"]() }).getByRole("radio", { name: "French" }).check();
+  const tracksButton = page.getByRole("button", { name: words["action.subtitlesAndAudio"]() });
+  const menu = page.getByRole("menu", { name: words["heading.subtitlesAndAudio"]() });
+  await tracksButton.click();
+  await expect(menu.getByRole("menuitemradio", { name: words["tracks.off"]() })).toBeFocused();
+  await menu.getByRole("group", { name: words["heading.audio"]() }).getByRole("menuitemradio", { name: "French" }).click();
+  await expect(menu).toBeHidden();
+  await expect(tracksButton).toBeFocused();
   await expect.poll(() => requested.some((address) => address.includes("/hls/audio-fr/"))).toBe(true);
-  await menu.getByRole("group", { name: words["heading.subtitles"]() }).getByRole("radio", { name: "English" }).check();
+
+  await page.keyboard.press("Enter");
+  await expect(menu.getByRole("menuitemradio", { name: words["tracks.off"]() })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeHidden();
   await expect.poll(() => shownCue(page)).toContain("English subtitle");
   expect(await isPaused(page)).toBe(false);
 
+  await tracksButton.click();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  await expect(page.getByRole("button", { name: words["action.subtitlesAndAudio"]() })).toBeFocused();
+  await expect(tracksButton).toBeFocused();
   expect(await violations()).toEqual([]);
 });
 
@@ -75,8 +83,19 @@ test("an original file plays with WebVTT subtitles and the keyboard", async ({ p
   await page.keyboard.press("ArrowLeft");
   await expect.poll(() => currentTime(page)).toBeLessThan(before + 1);
 
+  await page.keyboard.press("Shift+M");
+  await expect(page.getByRole("button", { name: words["action.mute"]() })).toBeVisible();
   await page.keyboard.press("m");
   await expect(page.getByRole("button", { name: words["action.unmute"]() })).toBeVisible();
+
+  await page.getByRole("slider", { name: words["player.volume"]() }).focus();
+  await page.keyboard.press("Space");
+  await expect.poll(() => isPaused(page)).toBe(false);
+
+  // Subtitles reach <track> only as blob: addresses: no subtitle link sits in the page.
+  const trackSources = await page.locator("video track").evaluateAll((tracks) => tracks.map((track) => track.getAttribute("src") ?? ""));
+  expect(trackSources.length).toBe(2);
+  expect(trackSources.every((source) => source.startsWith("blob:"))).toBe(true);
 
   await page.getByRole("button", { name: words["action.howItPlays"]() }).click();
   const facts = page.getByRole("dialog", { name: words["heading.howItPlays"]() });
@@ -109,6 +128,43 @@ for (const { name, child } of hostile) {
   });
 }
 
+test("a subtitle that redirects stops playback without following it", async ({ page }) => {
+  const requested = requestedPaths(page);
+  await page.route("**/films/file/en.vtt", (route) => route.fulfill({ status: 302, headers: { Location: "fr.vtt" } }));
+  await page.goto(film);
+
+  await expect(page.getByRole("alert")).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
+  expect(requested.some((address) => address.endsWith("/films/file/film.webm"))).toBe(false);
+});
+
+test("a stream does not play where only the browser's own HLS could play it", async ({ page }) => {
+  const requested = requestedPaths(page);
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "MediaSource");
+    Reflect.deleteProperty(window, "ManagedMediaSource");
+  });
+  await page.goto(stream);
+
+  await expect(page.getByRole("alert")).toContainText(failedWords);
+  expect(requested.filter((address) => address.includes("/films/"))).toEqual([]);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap on the picture shows or hides the band without pausing", async ({ page }) => {
+    await page.goto(film);
+    await startPlaying(page);
+    const band = page.locator(".player");
+    const shown = () => band.getAttribute("data-band");
+    const before = await shown();
+
+    await page.locator("video").tap({ position: { x: 20, y: 20 } });
+    await expect.poll(shown).not.toBe(before);
+    expect(await isPaused(page)).toBe(false);
+  });
+});
+
 test("the media link never reaches the address bar or a window", async ({ page }) => {
   const requested = requestedPaths(page);
   await page.goto(stream);
@@ -122,6 +178,25 @@ test("the media link never reaches the address bar or a window", async ({ page }
     window.location.href = address;
   }, link);
   await page.waitForTimeout(500);
+
+  // A link to it opens nothing, however it is activated.
+  await page.evaluate((address) => {
+    const anchor = document.createElement("a");
+    anchor.href = address;
+    anchor.target = "_blank";
+    anchor.textContent = "link";
+    anchor.id = "planted";
+    anchor.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:99";
+    document.body.append(anchor);
+  }, link);
+  const planted = page.locator("#planted");
+  await planted.click();
+  await planted.click({ button: "middle" });
+  await planted.click({ modifiers: ["ControlOrMeta"] });
+  await planted.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  expect(page.context().pages()).toHaveLength(1);
 
   // A download would leave the address alone too, so the proof is that nothing asked for the link.
   expect(asked()).toBe(before);

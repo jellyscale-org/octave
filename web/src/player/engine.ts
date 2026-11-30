@@ -56,8 +56,8 @@ function hasMediaSource(): boolean {
   return "MediaSource" in window || "ManagedMediaSource" in window;
 }
 
-// hls.js is fetched only for a stream, and only where the browser has Media Source Extensions;
-// without them the browser's own HLS plays it, bounded by the policy's media-src alone.
+// hls.js is fetched only for a stream. Without Media Source Extensions the browser's own HLS would ask for
+// every playlist and segment unchecked, so such a browser does not play a stream at all.
 export async function startEngine(
   video: HTMLVideoElement,
   source: PlayerSource,
@@ -69,7 +69,11 @@ export async function startEngine(
     listener.failed();
     return idle;
   }
-  if (source.kind === "stream" && hasMediaSource()) {
+  if (source.kind === "stream" && !hasMediaSource()) {
+    listener.failed();
+    return idle;
+  }
+  if (source.kind === "stream") {
     const { startStream } = await import("./streamEngine.ts");
     return startStream(video, scope, startAt, listener);
   }

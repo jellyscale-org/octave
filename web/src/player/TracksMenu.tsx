@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from "react";
 import { words } from "../words.ts";
 import type { PlayerTrack, Tracks } from "./engine.ts";
 import { Popover } from "./Popover.tsx";
@@ -12,25 +13,50 @@ function Choices({ name, heading, options, chosen, onChoose }: {
   onChoose: (id: string) => void;
 }) {
   return (
-    <fieldset className="player-choices">
-      <legend className="player-choices__heading">{heading}</legend>
+    <div className="player-choices" role="group" aria-labelledby={`player-${name}`} data-list={name}>
+      <p className="player-choices__heading" id={`player-${name}`}>{heading}</p>
       {options.map((option) => (
-        <label key={option.id} className="player-choice">
-          <input
-            type="radio"
-            name={name}
-            value={option.id}
-            checked={option.id === chosen}
-            onChange={() => onChoose(option.id)}
-          />
-          <span>{option.label}</span>
-        </label>
+        <button
+          key={option.id}
+          className="player-choice"
+          type="button"
+          role="menuitemradio"
+          aria-checked={option.id === chosen}
+          tabIndex={-1}
+          onClick={() => onChoose(option.id)}
+        >
+          {option.label}
+        </button>
       ))}
-    </fieldset>
+    </div>
   );
 }
 
-// Subtitles and audio: opens on the subtitle in use; a choice applies at once and never pauses the picture.
+// Down and Up move in a list; Right reaches Audio and Left returns to Subtitles, on the track in use.
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const item = event.target instanceof HTMLElement ? event.target.closest("[role=menuitemradio]") : null;
+  const list = item?.closest("[data-list]");
+  if (!item || !list) return;
+  const items = [...list.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
+  const index = items.indexOf(item as HTMLElement);
+  const lists = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-list]")];
+  const other = lists[event.key === "ArrowRight" ? 1 : 0];
+  const targets: Record<string, HTMLElement | null | undefined> = {
+    ArrowDown: items[Math.min(items.length - 1, index + 1)],
+    ArrowUp: items[Math.max(0, index - 1)],
+    Home: items[0],
+    End: items[items.length - 1],
+    ArrowRight: other?.querySelector<HTMLElement>("[aria-checked=true]") ?? other?.querySelector<HTMLElement>("[role=menuitemradio]"),
+    ArrowLeft: other?.querySelector<HTMLElement>("[aria-checked=true]") ?? other?.querySelector<HTMLElement>("[role=menuitemradio]"),
+  };
+  const target = targets[event.key];
+  if (!target) return;
+  event.preventDefault();
+  target.focus();
+}
+
+// Subtitles and audio (screen 07, B6): opens on the subtitle in use; a choice applies, closes the menu and
+// returns focus to its button, and never pauses or restarts the picture.
 export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
   tracks: Tracks;
   onSubtitles: (id: string | undefined) => void;
@@ -39,14 +65,27 @@ export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
 }) {
   const subtitles = [{ id: off, label: words["tracks.off"]() }, ...tracks.subtitles];
   return (
-    <Popover label={words["heading.subtitlesAndAudio"]()} onClose={onClose} initialFocus="input[name=subtitles]:checked">
-      <div className="player-tracks">
+    <Popover label={words["heading.subtitlesAndAudio"]()} onClose={onClose} initialFocus="[data-list=subtitles] [aria-checked=true]">
+      <div
+        className="player-tracks"
+        role="menu"
+        aria-label={words["heading.subtitlesAndAudio"]()}
+        onKeyDown={(event) => {
+          // Tab closes it, as it closes the title menu.
+          if (event.key !== "Tab") return moveFocus(event);
+          event.preventDefault();
+          onClose();
+        }}
+      >
         <Choices
           name="subtitles"
           heading={words["heading.subtitles"]()}
           options={subtitles}
           chosen={tracks.subtitleId ?? off}
-          onChoose={(id) => onSubtitles(id === off ? undefined : id)}
+          onChoose={(id) => {
+            onSubtitles(id === off ? undefined : id);
+            onClose();
+          }}
         />
         {tracks.audio.length > 0 && (
           <Choices
@@ -54,7 +93,10 @@ export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
             heading={words["heading.audio"]()}
             options={tracks.audio}
             chosen={tracks.audioId ?? ""}
-            onChoose={onAudio}
+            onChoose={(id) => {
+              onAudio(id);
+              onClose();
+            }}
           />
         )}
       </div>
