@@ -25,10 +25,9 @@ import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
-// Down from the top bar goes to the first row even before the scroll back to it has been drawn, so that row
-// is never let go.
+// Keeps the lazy list's item this is in composed while it is off screen, so that focus can still be asked for in it.
 @Composable
-private fun KeepComposed() {
+internal fun KeepComposed() {
     val container = LocalPinnableContainer.current
     DisposableEffect(container) {
         val pin = container?.pin()
@@ -56,7 +55,6 @@ private fun ShrinkPicturesToFit(list: LazyListState, row: RowState) {
 @Composable
 internal fun HomeScreen(home: HomeState) {
     val large = isLargeText()
-    val rowScrollSpec = LocalBringIntoViewSpec.current
 
     // Opening focus: Continue watching's first card.
     LaunchedEffect(home) { home.focusTopRow() }
@@ -79,24 +77,23 @@ internal fun HomeScreen(home: HomeState) {
                     val isLast = rowIndex == home.rows.lastIndex
                     val size = if (isLast) Modifier.fillParentMaxHeight() else Modifier
                     val captioned = remember(home) { { rowIndex <= home.topRow } }
+                    // Down from the top bar goes to the first row even before the scroll back to it is drawn.
                     if (rowIndex == 0) {
                         KeepComposed()
                     }
                     if (!large) {
                         ShrinkPicturesToFit(home.list, rowState)
                     }
-                    CompositionLocalProvider(LocalBringIntoViewSpec provides rowScrollSpec) {
-                        // The box is stretched for the last row; the row inside it keeps its own height.
-                        Box(size) {
-                            HomeRow(
-                                state = rowState,
-                                large = large,
-                                captioned = captioned,
-                                onFocus = { home.showRow(rowIndex) },
-                                onFocusCard = { home.focused = rowState.row.cards[it] },
-                                modifier = Modifier.onSizeChanged { rowState.height = it.height },
-                            )
-                        }
+                    // The box is stretched for the last row; the row inside it keeps its own height.
+                    Box(size) {
+                        HomeRow(
+                            state = rowState,
+                            large = large,
+                            captioned = captioned,
+                            onFocus = { home.showRow(rowIndex) },
+                            onFocusCard = { home.focused = rowState.row.cards[it] },
+                            modifier = Modifier.onSizeChanged { rowState.height = it.height },
+                        )
                     }
                 }
             }

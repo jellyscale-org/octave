@@ -2,7 +2,6 @@ package dev.octave.tv.home
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,11 +18,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
+import dev.octave.tv.NoChasing
 import dev.octave.tv.sharedWords
 import dev.octave.tv.showsWhole
 import dev.octave.tv.ui.theme.OctaveColors
@@ -38,16 +45,8 @@ import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.tvDp
 
-// A row scrolls only as far as keeps the focused card inside the safe area, so the next card peeks past it.
-@OptIn(ExperimentalFoundationApi::class)
-private class SafeAreaScroll(private val inset: Float) : BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val pastStart = offset - inset
-        if (pastStart < 0) return pastStart
-        val pastEnd = offset + size - (containerSize - inset)
-        return pastEnd.coerceIn(0f, pastStart)
-    }
-}
+private fun KeyEvent.isSidewaysPress(): Boolean =
+    type == KeyEventType.KeyDown && (key == Key.DirectionLeft || key == Key.DirectionRight)
 
 // Whether the screen's far edge (the right, or the left right to left) cuts an item that starts in the safe area.
 private fun LazyListState.cutByFarEdge(index: Int): Boolean {
@@ -70,7 +69,9 @@ internal fun LazyItemScope.HomeRow(
     val heading = stringResource(state.row.heading)
     val cards = state.row.cards
     val inset = Tokens.sysSpaceInsetX.tvDp
-    val rowScroll = SafeAreaScroll(with(LocalDensity.current) { inset.toPx() })
+    val scope = rememberCoroutineScope()
+    val leastInView = with(LocalDensity.current) { ringReach.toPx() }
+    val follower = remember(state, scope, leastInView) { FocusFollower(state.scroll, scope, leastInView) }
     Column(modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocus() }) {
         Row(
             Modifier.padding(horizontal = inset),
@@ -84,7 +85,8 @@ internal fun LazyItemScope.HomeRow(
             }
             OctaveText(count, OctaveType.meta, Modifier.alignByBaseline(), OctaveColors.textSecondary)
         }
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rowScroll) {
+        // The follower scrolls the row, not Compose's own bring-into-view.
+        CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
             LazyRow(
                 state = state.scroll,
                 // Full width, so that a short row is still the one below a card far to the right.
@@ -101,6 +103,10 @@ internal fun LazyItemScope.HomeRow(
                         }
                     }
                     .focusGroup()
+                    .onPreviewKeyEvent {
+                        if (it.isSidewaysPress()) follower.catchUp(state.place)
+                        false
+                    }
                     .semantics { contentDescription = heading },
                 contentPadding = PaddingValues(
                     start = inset,
@@ -110,6 +116,8 @@ internal fun LazyItemScope.HomeRow(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
             ) {
                 itemsIndexed(cards) { index, card ->
+                    // Up or Down can come back to the row's place before the row has scrolled to it.
+                    if (index == state.place) KeepComposed()
                     // Keyed by the row's state: choosing Home again brings a new one to the same item.
                     val whole by remember(state) { derivedStateOf { state.scroll.showsWhole(index) } }
                     val cut by remember(state) { derivedStateOf { state.scroll.cutByFarEdge(index) } }
@@ -121,6 +129,7 @@ internal fun LazyItemScope.HomeRow(
                         .onFocusChanged {
                             if (!it.isFocused) return@onFocusChanged
                             state.place = index
+                            follower.follow(index)
                             onFocusCard(index)
                         }
                     if (large) {
