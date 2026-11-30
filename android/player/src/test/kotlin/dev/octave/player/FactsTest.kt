@@ -25,6 +25,14 @@ class FactsTest {
     }
 
     @Test
+    fun asksForTheFilmsFrameRateOnlyWhileItMoves() {
+        assertEquals(23.976f, frameRateToAsk(23.976f, moving = true))
+        assertEquals(null, frameRateToAsk(23.976f, moving = false))
+        assertEquals(null, frameRateToAsk(-1f, moving = true))
+        assertEquals(null, frameRateToAsk(null, moving = true))
+    }
+
+    @Test
     fun namesHdrOnlyWhenTheDisplayReportsIt() {
         val hdr10 = picture(C.COLOR_TRANSFER_ST2084)
         val hlg = picture(C.COLOR_TRANSFER_HLG)

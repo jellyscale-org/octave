@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.MediaCrypto
 import android.media.MediaFormat
 import android.net.Uri
+import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -27,6 +29,7 @@ import org.robolectric.shadows.MediaCodecInfoBuilder
 import org.robolectric.shadows.ShadowAudioTrack
 import org.robolectric.shadows.ShadowMediaCodec
 import org.robolectric.shadows.ShadowMediaCodecList
+import java.nio.ByteBuffer
 
 private const val AC3_DECODER = "test.ac3.decoder"
 
@@ -105,6 +108,19 @@ class SurroundTest {
     }
 
     @Test
+    fun goesBackToNormalSpeedAndPassthroughWhenDecodingForAnotherSpeedFails() {
+        addAc3Decoder(starts = false)
+        play()
+
+        player.setSpeed(1.5f)
+        waitUntil(player) { player.state.trackSwitchFailed }
+        waitUntil(player) { player.state.sound?.output == SoundOutput.PASSED_THROUGH && player.state.isPlaying }
+
+        assertEquals(1f, player.state.speed)
+        assertNull(player.state.failure)
+    }
+
+    @Test
     fun keepsPlayingOnTheTvWhenTheReceiverIsSwitchedOff() {
         addAc3Decoder()
         play()
@@ -136,18 +152,24 @@ class SurroundTest {
         context.sendStickyBroadcast(plug)
     }
 
-    // A decoder that turns each AC-3 frame into the same length of silence.
-    private fun addAc3Decoder() {
+    // A decoder that turns each AC-3 frame into the same length of silence, or one that cannot start.
+    private fun addAc3Decoder(starts: Boolean = true) {
         val format = MediaFormat.createAudioFormat(MimeTypes.AUDIO_AC3, 48_000, 6)
         val capabilities = MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder().setMediaFormat(format).build()
         ShadowMediaCodecList.addCodec(MediaCodecInfoBuilder.newBuilder().setName(AC3_DECODER).setCapabilities(capabilities).build())
         ShadowMediaCodec.addDecoder(
             AC3_DECODER,
-            ShadowMediaCodec.CodecConfig(64 * 1024, DECODED_FRAME_BYTES) { input, output ->
-                input.position(input.limit())
-                while (output.hasRemaining()) output.put(0)
-            },
+            ShadowMediaCodec.CodecConfig(64 * 1024, DECODED_FRAME_BYTES, Silence(starts)),
         )
         MediaCodecUtil.clearDecoderInfoCache()
+    }
+}
+
+private class Silence(private val starts: Boolean) : ShadowMediaCodec.CodecConfig.Codec {
+    override fun onConfigured(format: MediaFormat?, surface: Surface?, crypto: MediaCrypto?, flags: Int) = check(starts)
+
+    override fun process(input: ByteBuffer, output: ByteBuffer) {
+        input.position(input.limit())
+        while (output.hasRemaining()) output.put(0)
     }
 }

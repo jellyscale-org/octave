@@ -9,11 +9,13 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
+import androidx.media3.exoplayer.video.VideoRendererEventListener
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -79,11 +81,11 @@ internal class SurroundSink(sink: AudioSink, private val onOutputChanged: () -> 
 
 /**
  * Finds decoders and remembers what it found. Hides Dolby Vision decoders from a screen that does not
- * report Dolby Vision, which could show wrong colours: Media3 then plays the base layer where the profile
- * has one (8.1 as HDR10, 8.4 as HLG) and refuses the others, such as profile 5.
+ * report Dolby Vision, which could show wrong colours: Media3 1.11.1 then plays the base layer where the
+ * profile has one (8.1 as HDR10, 8.4 as HLG) and refuses the others, such as profiles 5 and 7.
  */
 @OptIn(UnstableApi::class)
-internal class Decoders(private val screen: Screen) : MediaCodecSelector {
+internal class Decoders(private val context: Context, private val screen: Screen) : MediaCodecSelector {
     private val found = ConcurrentHashMap<String, MediaCodecInfo>()
 
     override fun getDecoderInfos(mimeType: String, requiresSecureDecoder: Boolean, requiresTunnelingDecoder: Boolean): List<MediaCodecInfo> {
@@ -102,18 +104,30 @@ internal class Decoders(private val screen: Screen) : MediaCodecSelector {
 
     fun isDolbyVision(name: String?): Boolean = name?.let(found::get)?.mimeType == MimeTypes.VIDEO_DOLBY_VISION
 
+    /**
+     * Whether a Dolby Vision picture would reach only decoders that do not list its profile, which can show
+     * wrong colours: profile 7 on a Dolby Vision decoder made for profile 5, say. Media3 picks one anyway.
+     */
+    fun wouldMiscolour(format: Format): Boolean {
+        if (format.sampleMimeType != MimeTypes.VIDEO_DOLBY_VISION) return false
+        val candidates = softMatch(format)
+        return candidates.isNotEmpty() && candidates.none { it.isFormatFunctionallySupported(context, format) }
+    }
+
     /** Whether this device can decode [format] itself. Any thread. */
-    fun canDecode(format: Format): Boolean = try {
-        MediaCodecUtil.getDecoderInfosSoftMatch(this, format, false, false).isNotEmpty()
+    fun canDecode(format: Format): Boolean = softMatch(format).isNotEmpty()
+
+    private fun softMatch(format: Format): List<MediaCodecInfo> = try {
+        MediaCodecUtil.getDecoderInfosSoftMatch(this, format, false, false)
     } catch (_: MediaCodecUtil.DecoderQueryException) {
-        false
+        emptyList()
     }
 }
 
 @OptIn(UnstableApi::class)
 internal class SurroundRenderers(
     context: Context,
-    decoders: Decoders,
+    private val decoders: Decoders,
     private val onOutputChanged: () -> Unit,
 ) : DefaultRenderersFactory(context) {
     var sink: SurroundSink? = null
@@ -121,6 +135,23 @@ internal class SurroundRenderers(
 
     init {
         setMediaCodecSelector(decoders)
+    }
+
+    override fun buildVideoRenderers(
+        context: Context,
+        extensionRendererMode: Int,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        eventHandler: Handler,
+        eventListener: VideoRendererEventListener,
+        allowedVideoJoiningTimeMs: Long,
+        out: ArrayList<Renderer>,
+    ) {
+        val built = ArrayList<Renderer>()
+        super.buildVideoRenderers(
+            context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, allowedVideoJoiningTimeMs, built,
+        )
+        built.mapTo(out) { DolbyVisionGuard(it, decoders) }
     }
 
     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? {
