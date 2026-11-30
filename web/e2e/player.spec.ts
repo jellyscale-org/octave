@@ -138,6 +138,28 @@ test("switching single-key shortcuts off in Settings turns off the player's lett
   await expect.poll(() => isPaused(page)).toBe(true);
 });
 
+test("the skip step chosen in Settings moves the keys and buttons and names them", async ({ page }) => {
+  await page.goto(`${appAddress}#/settings/playback`);
+  await screenReady(page);
+  await page.getByLabel(words["settings.skipStep"]()).selectOption("5");
+
+  await page.goto(film);
+  await startPlaying(page);
+  await page.keyboard.press("k");
+  await expect.poll(() => isPaused(page)).toBe(true);
+  const start = await currentTime(page);
+
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => currentTime(page)).toBeCloseTo(start + 5, 0);
+  await page.getByRole("button", { name: words["action.skipForward"]({ count: 5 }), exact: true }).click();
+  await expect.poll(() => currentTime(page)).toBeCloseTo(start + 10, 0);
+  await page.getByRole("button", { name: words["action.skipBack"]({ count: 5 }), exact: true }).click();
+  await expect.poll(() => currentTime(page)).toBeCloseTo(start + 5, 0);
+
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog", { name: words["heading.shortcuts"]() })).toContainText(words["shortcut.skip"]({ count: 5 }));
+});
+
 const hostile = [
   { name: "another origin", child: "http://localhost:4173/films/hls/video/index.m3u8" },
   { name: "a path outside the link", child: "../file/film.m3u8" },

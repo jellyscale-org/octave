@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 
-const skipSeconds = 10;
 const volumeStep = 0.1;
 
 function clampVolume(value: number): number {
@@ -11,6 +10,7 @@ export interface Controls {
   readonly fullScreen: boolean;
   readonly pictureInPicture: boolean;
   readonly hasPictureInPicture: boolean;
+  readonly skipSeconds: number;
   playPause(): void;
   skip(direction: 1 | -1): void;
   seek(time: number): void;
@@ -26,7 +26,8 @@ function play(video: HTMLVideoElement) {
   video.play().catch(() => undefined);
 }
 
-export function useControls(video: HTMLVideoElement | null, container: HTMLElement | null): Controls {
+// skipSeconds is the viewer's stored skip step.
+export function useControls(video: HTMLVideoElement | null, container: HTMLElement | null, skipSeconds: number): Controls {
   const [fullScreen, setFullScreen] = useState(false);
   const [pictureInPicture, setPictureInPicture] = useState(false);
 
@@ -52,6 +53,7 @@ export function useControls(video: HTMLVideoElement | null, container: HTMLEleme
     fullScreen,
     pictureInPicture,
     hasPictureInPicture: document.pictureInPictureEnabled === true,
+    skipSeconds,
     playPause: () => {
       // Before the engine gives the element its source, play() would leave it stuck at the start.
       if (!video?.src) return;
@@ -88,5 +90,5 @@ export function useControls(video: HTMLVideoElement | null, container: HTMLEleme
       if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => undefined);
       else video.requestPictureInPicture().catch(() => undefined);
     },
-  }), [video, container, fullScreen, pictureInPicture]);
+  }), [video, container, fullScreen, pictureInPicture, skipSeconds]);
 }

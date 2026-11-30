@@ -14,7 +14,7 @@ export function ShortcutList() {
         </>
       )}
       <div><dt><kbd>{words["action.space"]()}</kbd></dt><dd>{words["shortcut.playPause"]()}</dd></div>
-      <div><dt><kbd>← →</kbd></dt><dd>{words["shortcut.skip"]()}</dd></div>
+      <div><dt><kbd>← →</kbd></dt><dd>{words["shortcut.skip"]({ count: viewer.preferences.skipStep })}</dd></div>
       <div><dt><kbd>Escape</kbd></dt><dd>{words["shortcut.escape"]()}</dd></div>
     </dl>
   );
