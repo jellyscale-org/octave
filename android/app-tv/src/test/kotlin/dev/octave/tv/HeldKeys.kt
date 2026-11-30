@@ -4,7 +4,11 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,14 +18,15 @@ import dev.octave.tv.home.RowState
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.sample.SampleRow
+import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.design.R as SharedR
 
 private const val FRAME_MILLIS = 16
 private const val SETTLE_FRAMES = 90
 
 // One drawn frame of a row while a key is held and after: where it has scrolled to, in pixels, which card has
-// focus, and how many pixels of that card are on screen.
-internal data class Frame(val held: Boolean, val scroll: Int, val card: Int, val visible: Int)
+// focus, how many pixels of that card are on screen, and how many pixels of its focus ring are drawn.
+internal data class Frame(val held: Boolean, val scroll: Int, val card: Int, val visible: Int, val ring: Int)
 
 // Home as one row of posters, long enough to hold a key along. Rows are as Home's sample ones.
 internal fun longRowHome(cards: Int): HomeState {
@@ -71,5 +76,14 @@ private fun AndroidComposeTestRule<*, ComponentActivity>.frame(home: HomeState, 
     val row = home.rows.first()
     val node = onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull()
     val scroll = row.scroll.firstVisibleItemIndex * stride + row.scroll.firstVisibleItemScrollOffset
-    return Frame(held, scroll, row.place, node?.boundsInRoot?.width?.toInt() ?: 0)
+    return Frame(held, scroll, row.place, node?.boundsInRoot?.width?.toInt() ?: 0, ringPixels())
+}
+
+// The focus ring is the only thing drawn in its colour on this Home.
+private fun AndroidComposeTestRule<*, ComponentActivity>.ringPixels(): Int {
+    val screen = onRoot().captureToImage().asAndroidBitmap()
+    val pixels = IntArray(screen.width * screen.height)
+    screen.getPixels(pixels, 0, screen.width, 0, 0, screen.width, screen.height)
+    val ring = OctaveColors.focusRing.toArgb()
+    return pixels.count { it == ring }
 }
