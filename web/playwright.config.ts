@@ -12,6 +12,8 @@ const servers = [
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: Boolean(process.env.CI),
+  // The app is going dark only, so its screens are checked as a viewer in a dark room sees them.
+  use: { colorScheme: "dark" },
   webServer: servers.map((server) => ({ ...server, reuseExistingServer: false })),
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } },

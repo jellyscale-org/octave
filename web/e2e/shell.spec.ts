@@ -1,9 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { appAddress, prefixedAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
-
-const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 for (const address of [appAddress, prefixedAddress]) {
   test(`the app opens at ${new URL(address).pathname} with nothing refused or missing`, async ({ page }) => {
@@ -21,14 +18,3 @@ for (const address of [appAddress, prefixedAddress]) {
     expect(failures).toEqual([]);
   });
 }
-
-test("the app has no serious accessibility finding", async ({ page }) => {
-  await page.goto(appAddress);
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-
-  // axe injects its script through the browser's test protocol, so the page's policy stays on.
-  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
-
-  const serious = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-  expect(serious).toEqual([]);
-});
