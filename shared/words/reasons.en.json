@@ -1,6 +1,6 @@
 {
-  "$description": "Awaiting jellyscale's new contract. What Octave says when the server refuses and when something fails on the device, in ICU MessageFormat. The keys under 'server' are Octave's working names, matched to jellyscale's codes and actions when the contract is published; 'octave' entries are Octave's own. docs/design/voice.md says how the server is named.",
-  "status": "awaiting-jellyscale-contract",
+  "$description": "What Octave says when the server refuses and when something fails on the device, in ICU MessageFormat. Contract reasons and actions use their names in shared/contract/contract.json. A server entry marked 'workingName' serves an approved design state whose contract name is not known. An entry with 'use' reuses another entry's approved words; 'octave.unknown-reason' is the design's general message. docs/design/voice.md says how the server is named.",
+  "status": "pinned-contract-covered",
   "locale": "en",
   "arguments": {
     "serverNamed": "‘yes’ when the server’s name is usable; ‘address’ before the name is known, during a first sign-in; anything else selects the general words",
@@ -21,13 +21,15 @@
   "actions": {
     "retry": {"label": "action.tryAgain", "withCountdown": "action.tryNow", "meaning": "The same request may work later; with a retry time, Octave counts down and tries again by itself."},
     "sign-in": {"label": "action.signIn", "meaning": "The device must sign in again."},
-    "choose-another": {"label": "action.back", "meaning": "Pick something else; each reason names a better label where it can."},
+    "choose-another": {"label": "action.back", "meaning": "Pick something else; each reason names a better label where it can.", "workingName": true},
     "ask-operator": {"label": "action.ok", "sentence": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}", "meaning": "Only whoever runs the server can change this."},
-    "none": {"label": "action.ok", "meaning": "Nothing to do; the viewer goes on."},
-    "unknown": {"label": "action.ok", "meaning": "An action Octave does not know: treated as none."}
+    "check-address": {"label": "action.ok", "sentence": "Check the address with whoever runs it.", "meaning": "The viewer needs the server’s correct address."},
+    "update-app": {"label": "action.ok", "sentence": "Updating Octave may fix it.", "meaning": "This server will not accept the request as sent."},
+    "none": {"label": "action.ok", "meaning": "Nothing to do; the viewer goes on.", "workingName": true},
+    "unknown": {"label": "action.tryAgain", "meaning": "An action Octave does not know: treated as retry."}
   },
   "server": {
-    "unauthorized": {
+    "not-signed-in": {
       "when": "The device’s sign-in has ended: it was signed out on another device or by whoever runs the server, the account was turned off or removed, the person is no longer let in, or the sign-in reached its time limit.",
       "shown": "screen",
       "title": "{serverNamed, select, yes {You’ve been signed out of {serverName}.} other {You’ve been signed out.}}",
@@ -36,6 +38,7 @@
       "behaviour": ["Never says why the sign-in ended.", "Never retries by itself.", "During playback the picture stops first."]
     },
     "forbidden": {
+      "workingName": true,
       "when": "This account may not do what was asked.",
       "shown": "inline",
       "title": "This account can’t do that.",
@@ -44,6 +47,7 @@
       "behaviour": ["Never names a title, so it reveals nothing that is hidden from the viewer."]
     },
     "not-found": {
+      "workingName": true,
       "when": "The title, or the version asked for, is no longer on the server, or a link pointed to something that is not there.",
       "shown": "screen",
       "title": "{kind, select, film {This film isn’t available any more.} show {This show isn’t available any more.} episode {This episode isn’t available any more.} other {This isn’t available any more.}}",
@@ -51,7 +55,7 @@
       "actions": [{"key": "action.back", "role": "primary", "does": "Returns to where the viewer came from."}],
       "behaviour": ["Removes the title from Continue watching and the lists on this device until they next refresh.", "About a title, so it never names the server."]
     },
-    "invalid-body": {
+    "invalid-request": {
       "when": "Octave sent something the server could not read: Octave’s own fault.",
       "shown": "inline",
       "title": "Octave couldn’t do that.",
@@ -60,6 +64,7 @@
       "behaviour": ["A setting goes back to its saved value.", "The server’s detail goes to the diagnostics, never to the screen."]
     },
     "no-capacity": {
+      "workingName": true,
       "when": "Starting a film or an episode while the server has no room to prepare it.",
       "shown": "start",
       "title": "{repeated, select, yes {{serverNamed, select, yes {{serverName} is still busy.} other {The server is still busy.}}} other {{kind, select, show {This episode can’t start yet.} episode {This episode can’t start yet.} other {This film can’t start yet.}}}}",
@@ -68,6 +73,7 @@
       "behaviour": ["With a retry time, a countdown runs and Octave asks again when it ends, at most three times; the page announces the countdown when it starts and at 10 seconds, never every second.", "After the third refusal in a row the countdown stops and the ‘still busy’ words show; Try again stays.", "Without a retry time there is no countdown.", "The viewer’s place is never lost."]
     },
     "nothing-to-play": {
+      "workingName": true,
       "when": "Play asked for something with no file of its own, such as a whole show.",
       "shown": "start",
       "title": "{kind, select, show {This show has nothing to play by itself.} other {This has nothing to play.}}",
@@ -75,7 +81,7 @@
       "actions": [{"key": "action.chooseEpisode", "role": "primary", "does": "Opens the show’s episodes (for a show); otherwise the label is Back."}],
       "behaviour": ["For anything but a show, the button is action.back."]
     },
-    "server-failure": {
+    "failed": {
       "when": "Something failed inside the server.",
       "shown": "inline",
       "title": "{serverNamed, select, yes {Something went wrong on {serverName}.} other {Something went wrong on the server.}}",
@@ -90,15 +96,71 @@
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page, which asks who the person is."}],
       "behaviour": []
+    },
+    "no-access": {
+      "when": "The sign-in service knows the person, but they may not use this server.",
+      "shown": "inline",
+      "title": "{serverNamed, select, yes {You don’t have access to {serverName}} other {You don’t have access to this server}}",
+      "body": "{serverNamed, select, yes {Ask whoever runs {serverName} for access.} other {Ask whoever runs the server for access.}}",
+      "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page, which asks who the person is."}],
+      "behaviour": []
+    },
+    "not-offered": {
+      "when": "This release does not offer the operation or method asked for.",
+      "use": "octave.unknown-reason"
+    },
+    "permission-left-out": {
+      "when": "A permission the sign-in service needs was left out.",
+      "use": "octave.sign-in-failed"
+    },
+    "provider-cannot-renew": {
+      "when": "The sign-in service cannot keep this sign-in.",
+      "use": "octave.sign-in-failed"
+    },
+    "provider-refused": {
+      "when": "The sign-in service refused the server’s connection.",
+      "use": "octave.sign-in-failed"
+    },
+    "provider-unavailable": {
+      "when": "The sign-in service cannot be reached or its answer cannot be checked.",
+      "shown": "inline",
+      "title": "{serverNamed, select, yes {The sign-in service for {serverName} isn’t answering} other {The sign-in service isn’t answering}}",
+      "body": "Try again in a moment.",
+      "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page again."}],
+      "behaviour": ["Never shown as being signed out, shut out or turned off."]
+    },
+    "sign-in-ended": {
+      "when": "The sign-in took too long, was already used or does not match.",
+      "use": "octave.sign-in-failed"
+    },
+    "unavailable": {
+      "when": "The server has not passed its start-up checks or a database did not answer.",
+      "use": "octave.unknown-reason"
+    },
+    "unknown-address": {
+      "when": "Nothing is at this address outside the server’s published operations.",
+      "use": "octave.unknown-reason"
+    },
+    "version-not-served": {
+      "when": "The server does not serve the contract version asked for.",
+      "use": "octave.unknown-reason"
     }
   },
   "octave": {
     "unknown-reason": {
-      "when": "A reason this version of Octave does not know.",
+      "when": "A reason or next action this version of Octave does not know.",
       "shown": "inline",
       "title": "{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}",
       "actions": [{"key": "action.ok", "role": "primary", "does": "As the action says."}],
-      "behaviour": ["The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, ask-operator adds its sentence, anything else shows OK.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
+      "behaviour": ["An unknown action shows this general message and follows retry.", "Otherwise the button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, and ask-operator, check-address and update-app add their sentences.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
+    },
+    "sign-in-failed": {
+      "when": "A sign-in answer is neither success nor one of the sign-in states with specific approved words.",
+      "shown": "inline",
+      "title": "Sign-in didn’t finish",
+      "body": "{serverNamed, select, yes {Try again. If it keeps happening, tell whoever runs {serverName}.} other {Try again. If it keeps happening, tell whoever runs the server.}}",
+      "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page again."}],
+      "behaviour": []
     },
     "no-answer": {
       "when": "The server does not answer: refused, timed out or unreachable.",
