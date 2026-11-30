@@ -18,6 +18,21 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 - Quick filters and a Mood selector.
 - Opus designs and builds what a viewer sees.
 - Never test styling.
+- **While watching with others, viewing is saved as usual.** The place and watched marks update; the history is hidden only on screen. Nothing is needed from the server.
+- **A shared screen asks "Who's watching?" even when one person is signed in.** "Go straight to my library" is that person's opt-out. This replaces "ask unless only one" (#407).
+- **One Shield look-check run comes before the owner approves change A.** The time is still to be agreed with the owner.
+- **Device defaults:**
+  - TVs are shared.
+  - Phones and tablets are personal by default, with an option to mark one shared.
+  - The web asks at first sign-in whether this is the person's own device or others use it. If the question is dismissed, or the answer can't be read, the device is shared.
+
+## Still to design for change B (not decided here)
+
+- How the web's first-sign-in question meets sign-in on the provider's page (#435): where and when it asks, and what a viewer sees before answering.
+- What happens when a second person signs in on a personal device.
+- A family tablet: how it gets marked shared, and what it shows before that.
+- Changing the answer later: on which screens, and whether a confirmation and warning are needed (round 3's finding on "Personal device").
+- How "Go straight", the personal-device default and the re-ask triggers fit together on each platform.
 
 ## Decided here (provisional)
 
@@ -29,7 +44,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 - **The examples are the evidence, not the text.** The designer writes the exact document text from them. Critic round 3 (privacy menu) is the last critic round on the examples. Its unfixed findings go into A or B, or to the owner as known gaps.
 - **Round 3's findings, all going to B and fixed before the owner sees it:**
   - **Back and Forward:** they must never replay an earlier choice's pages (high).
-  - **Personal device:** asks first, with going straight's warning, and turns itself off when a second person signs in.
+  - **Personal device:** anyone at the screen can switch it on with one click, and that shows the history at once. The fix fits the device defaults above (see "Still to design").
   - **One way to watch with others:** remove the top bar's "Hide my history" button. Watch with others stays in the profile menu, with the banner's link and the account menu to show the history again.
   - **Fix press and hold on touch.**
   - **Name the person in "Go straight to {name}'s library".**
@@ -53,7 +68,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 | `components.md` | Rows without scrollbars: paging buttons, a cut card at the edge, Shift+wheel and keys. Quick-filter chips, the mood sentence with the Adjust sheet, the profile menu on a name, the Sample mark (design only). |
 | `voice.md` | New words: Ends at, Finish by, Watch with others, Go straight to my library, the confirmations, mood sentences. |
 | Screens 02–07 | Quick filters, the lead, Continue watching, moods below it, Before you press play, Tonight, the player's "ends at" and "Stop after". |
-| Screens 08–09 (B) | The Shared screen / Personal device setting; theme setting removed; the question first; the profile menu; Go straight; when it asks again; a sign-out confirmation. |
+| Screens 08–09 (B) | Device defaults and the Shared screen / Personal device setting; the web's first-sign-in question; theme setting removed; the question first; the profile menu; Go straight; when it asks again; a sign-out confirmation. |
 | `web/*.md`, `tv/*.md` | Web in A. The TV supplement is the TV session's, after the Shield check. |
 
 ## Tokens, fonts, words, icons (web session; after A merges)
@@ -105,9 +120,9 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 | # | Step | Owner of the work | Model | Gate |
 |---|---|---|---|---|
 | 1 | Critic round 3 has landed. The designer fixes it once, as listed above, and saves the research report. | Web (designer) | Opus 5.5 | The designer's own browser checks show Back and Forward fixed. No further critic round on the examples. |
-| 2 | The owner answers the questions below. | Product Owner asks | — | Answers recorded on octave#401 |
-| 3 | Shield look check: the existing TV sample Home in the candidate colours, font and art size, as a signed, non-debuggable build. | TV | Opus 5.5 | **Only with the owner's word for that run.** The owner judges it at couch distance; findings are written down. |
-| 4 | Proposal A: exact text, then a fresh review, then the owner's explicit approval, then its own pull request. | Web | Opus 5.5 (design and review) | Owner approves A after step 3, or knowingly without it |
+| 2 | The owner's answers are recorded (done, octave#401). | Product Owner | — | — |
+| 3 | Shield look check: the existing TV sample Home in the candidate colours, font and art size, as a signed, non-debuggable build. | TV | Opus 5.5 | **One run, at a time agreed with the owner.** The owner judges it at couch distance; findings are written down. |
+| 4 | Proposal A: exact text, then a fresh review, then the owner's explicit approval, then its own pull request. | Web | Opus 5.5 (design and review) | The owner approves A only after step 3 |
 | 5 | Tokens, fonts, words and icons are generated. | Web | Opus 5.5 for values; free models for generator and font-script code | `node shared/tools/generate.mjs --check`, the contrast gate, CI, the font dependency record |
 | 6 | **One web screen: Home (Shelves) on sample data,** with real components. | Web | Opus 5.5 | `pnpm check`, `pnpm e2e`, axe, `pnpm budgets`, lab Core Web Vitals (median of five, throttled); **the owner approves it running in a browser, never from pictures** |
 | 7 | Proposal B goes through the same process as A. | Web | Opus 5.5 | Owner's explicit approval |
@@ -136,7 +151,7 @@ Carrying on meanwhile:
   - Add the Shield look check (step 3) before stage A.
   - "Who's watching?" gains the menu, opened by holding Select or by a visible Options control, and Go straight. Moods become a row with an Adjust side sheet.
   - Its Models line ("Sonnet 5.5 for screens") breaks the owner's rule. Screens are Opus 5.5.
-  - The answer on #407 ("ask unless only one") is superseded if the owner confirms question 2.
+  - The answer on #407 ("ask unless only one") is superseded: a TV is shared and asks even when one person is signed in, with "Go straight" as the opt-out.
 - **Plan 003 (Apple TV):**
   - C1 waits for A and B, not #433 or #442.
   - C1 and C2 move from Sonnet 5.5 to Opus 5.5.
@@ -156,16 +171,9 @@ Searched both boards and jellyscale's `main` (`bc2ca60`).
 - Saved filters and Home rows (jellyscale#319, requested).
 
 **Nothing filed now. File these only when their trigger comes:**
-- **Playing without recording history.** File only if the owner chooses "save nothing" while watching with others.
 - **"Any of these genres", running time and age rating in one server filter.** File only if the dogfood test shows moods work and filtering on the device doesn't scale.
 - **A PIN that also guards a profile's history on a shared screen,** beyond JS-326's parental gate. File only if the owner asks for a lock.
 - **Several people signed in to one browser.** Unverified; the web cookie session suggests one person per browser. Proposal B must state how the web question works with one sign-in until this is known.
-
-## Questions for the owner
-
-1. **While watching with others, what is saved?** Recommended: save as usual, so the person's place and watched marks update and only the screen hides them. It needs nothing from the server, and tomorrow's Resume still works.
-2. **On a shared screen, ask even when only one person is signed in,** with "Go straight to my library" as their opt-out. This replaces the earlier "ask unless only one" (#407). Recommended: yes. Personal devices skip the question.
-3. **Your word for one Shield run** of the look-check build (step 3) before you approve A. Recommended: yes. Otherwise you would approve TV colours you have not seen on a TV.
 
 ## Risks and unverified
 
