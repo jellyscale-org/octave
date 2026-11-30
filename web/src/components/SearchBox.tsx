@@ -24,7 +24,7 @@ import { Icon } from "./Icons.tsx";
 const suggestionLimit = 6;
 
 function kindWord(title: DisplayTitle): string {
-  return words[title.kind === "film" ? "nav.films" : "nav.shows"]();
+  return words[title.kind === "film" ? "kind.film" : "kind.show"]();
 }
 
 export function SearchBox() {

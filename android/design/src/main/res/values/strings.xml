@@ -196,6 +196,8 @@
   <string name="search_field_label">Search films and shows</string>
   <string name="search_recent_hint">Right from the letters reaches these.</string>
   <string name="search_films_and_shows">Films and shows</string>
+  <string name="kind_film">Film</string>
+  <string name="kind_show">Show</string>
   <string name="sign_in_where_is_server">Where is your server?</string>
   <string name="sign_in_address_label">Server address</string>
   <string name="sign_in_address_hint">The address you were given, such as media.example.com</string>
