@@ -39,7 +39,7 @@ internal fun pictureHeight(width: Dp, wide: Boolean): Dp = if (wide) width * 9 /
 internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 else 2
 
 // How far the ring reaches past a picture. The caption starts below it.
-private val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
+internal val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
 // A card in a row: the picture, then its caption. A caption may show where the screen's edge cuts it; words on
 // the picture, shown by `showPictureWords`, are never cut.
