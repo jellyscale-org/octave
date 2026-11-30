@@ -29,6 +29,10 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - **Test how the application works for a viewer.**
 - **Test application code ONLY.**
 - **NEVER test static assets, documentation, prose or templates.**
+- **NEVER test styling: no tests of CSS values, colours, spacing, fonts, breakpoints, themes or screenshots.**
+- **Test business logic and how the app behaves.**
+- Test that every control can still be reached and used with the keyboard, on narrow screens and at 200% zoom.
+- Run the automated accessibility check once per screen, never once per theme.
 - Cover every behaviour change with a test.
 - Never skip, weaken or delete a test to pass a check.
 - Never stub a function to make a build pass.
