@@ -4,6 +4,7 @@ description: Implement one specified Octave milestone. Use when the spec and its
 model: sonnet
 ---
 
+- Build what a viewer sees only on Opus 5.5 or better.
 - Follow `AGENTS.md`.
 - Implement exactly one milestone.
 - Read the approved spec, the plan, and the milestone's validation command first.
