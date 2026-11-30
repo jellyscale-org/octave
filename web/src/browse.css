@@ -18,6 +18,11 @@
   line-height: var(--sys-type-meta-line-height);
 }
 
+.browse__message {
+  margin-block-end: var(--sys-space-m);
+  color: var(--sys-color-state-danger);
+}
+
 .browse__tools {
   display: flex;
   flex-wrap: wrap;

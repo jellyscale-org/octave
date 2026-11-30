@@ -84,13 +84,15 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             button={words["action.sortBy"]()}
             choices={sorts.map((sort) => ({ id: sort, label: sortWord(sort), selected: sort === state.sort }))}
             onPick={(sort) => {
-              viewer.setPreference(`${kind}Sort`, sort as SortId);
-              write({ sort: sort as SortId });
+              const nextSort = sort as SortId;
+              if (!viewer.setPreference(`${kind}Sort`, nextSort)) return;
+              write({ sort: nextSort });
             }}
           />
           {byTitle && <div className="browse__jump">{letterIndex}</div>}
         </div>
       </div>
+      {viewer.preferenceError && <p className="browse__message" role="alert">{viewer.preferenceError}</p>}
       <FilterBar
         options={options}
         selected={filters}
