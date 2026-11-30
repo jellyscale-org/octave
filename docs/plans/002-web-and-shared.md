@@ -43,12 +43,12 @@ There is no password sign-in at either stop, nor in any debug build (#435). The 
 
 ## Order
 
-Milestones 1, 3 and 4 are done; the token slice of 2, 5a, 5b and 6a are on `main`. The rest follow what they wait on.
+Milestones 1–4 are done; 5a, 5b and 6a are on `main`. The rest follow what they wait on.
 
 | # | Milestone | Waits on | Issues |
 |---|---|---|---|
 | 1 | Android dependencies | done (#416) | #408 |
-| 2 | Design files become code | token generator done; fonts, words and wordmark remain | #409.4 |
+| 2 | Design files become code | done | #409.4 |
 | 3 | Design approved and merged | done: language, screens, title menu and sign-in words (#433, #442, #446) | #409.1, .2, .5, #435 |
 | 4 | Web shell and gates | done (#422) | |
 | 5 | Android Player library | 5a, 5b on main; 5c–d next | #410 |
@@ -97,7 +97,7 @@ The Product Owner also stays on Opus 5.5 high, as `AGENTS.md` says.
 **1. Android dependencies (done, #416).** The work on `chore/tv-dependencies`, with its dependency record; reconcile the open Dependabot pull request #406.
 Check: `./gradlew check assembleDebug assembleRelease` in `android/`, and CI.
 
-**2. Design files become code.** Tokens, words, fonts, icons and the wordmark are generated into both clients; breakpoints and contrast and reduced-motion variants remain. The generator refuses a colour pair below its contrast threshold. Reason keys are marked working names until 9. Nothing published shows the wordmark before the owner approves it. No Swift output until the Apple app's first code.
+**2. Design files become code (done).** Tokens, words, fonts, icons and the wordmark are generated into both clients. Breakpoints preserve the web's existing layout edges. Contrast and reduced-motion variants are generated for web CSS and Android Kotlin, and the contrast gate checks standard and more. The generator refuses a colour pair below its contrast threshold. Reason keys are marked working names until 9. Nothing published shows the wordmark before the owner approves it. No Swift output until the Apple app's first code.
 Font check, 2026-11-28: the upstream `notofonts/latin-greek-cyrillic` was active (pushed 2026-11-12) and publishes its fonts under OFL-1.1; the distribution repository `google/fonts` was active (pushed 2026-11-26). Pinned at `google/fonts` commit `5026800714d07231937d92eb4cceabf06e05d74e`, with each source's SHA-256 in `shared/fonts/sources.json`. Only the design's four faces ship: Noto Serif Display 700, Noto Serif 400, Noto Sans 400 and 700. `shared/tools/subset-fonts.py` (fonttools 4.62.0, brotli 1.2.0) downloads into a fresh empty temporary directory, verifies the hashes and emits three `unicode-range` woff2 subsets per face (157,128 bytes total) and one combined TTF per face for Android (377,980 bytes total). The OFL text sits beside each family's files and in both clients; no font host is used at run time. First load is 70.5 kB gzip of scripts and styles, with CLS 0.000 in the lab.
 Check: `node shared/tools/generate.mjs --check` in CI fails on a hand edit; both outputs compile.
 
@@ -249,4 +249,4 @@ Provisional; the owner can veto.
 
 ## Progress
 
-- [x] 1 · [ ] 2 (tokens only) · [x] 3 · [x] 4 · [ ] 5 (5a) · [ ] 6 (6a) · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14
+- [x] 1 · [x] 2 · [x] 3 · [x] 4 · [ ] 5 (5a) · [ ] 6 (6a) · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10 · [ ] 11 · [ ] 12 · [ ] 13 · [ ] 14

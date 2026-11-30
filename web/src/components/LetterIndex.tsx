@@ -11,24 +11,30 @@ interface LetterIndexProps {
   onJump: (letter: string, focusCard: boolean) => void;
 }
 
-const roomy = "(min-width: 900px) and (min-height: 700px)";
+function letterIndexQuery() {
+  const tokens = getComputedStyle(document.documentElement);
+  const width = tokens.getPropertyValue("--ref-breakpoint-width-browse-vertical-min").trim();
+  const height = tokens.getPropertyValue("--ref-breakpoint-height-short").trim();
+  return `(min-width: ${width}) and (min-height: ${height})`;
+}
+
 const label = (letter: string) => `${words["action.jumpToLetter"]()} ${letter}`;
 
 export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
   const viewer = useViewer();
-  const [vertical, setVertical] = useState(() => window.matchMedia(roomy).matches);
+  const [vertical, setVertical] = useState(() => window.matchMedia(letterIndexQuery()).matches);
   const list = useRef<HTMLElement>(null);
   const restoreFocus = useRef(false);
 
   useEffect(() => {
-    const query = window.matchMedia(roomy);
+    const query = window.matchMedia(letterIndexQuery());
     const update = () => setVertical(query.matches);
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
 
   function onBlur(event: FocusEvent<HTMLElement>) {
-    if (!event.relatedTarget && window.matchMedia(roomy).matches !== vertical) return;
+    if (!event.relatedTarget && window.matchMedia(letterIndexQuery()).matches !== vertical) return;
     restoreFocus.current = false;
   }
 

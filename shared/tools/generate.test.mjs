@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { checkColorPairs, contrastRatio } from "./contrast.mjs";
 import { renderAndroidStrings } from "./emit-words-android.mjs";
-import { findStale } from "./generate.mjs";
+import { findContrastFailures, findStale } from "./generate.mjs";
 import { readJson, resolveFor } from "./token-source.mjs";
 import { wordEntries } from "./word-source.mjs";
 import { words } from "../../web/src/words.ts";
@@ -18,6 +18,16 @@ test("resolves aliases and modifiers from the one source", () => {
 
   const highContrast = resolveFor({ ...base, contrast: "more" });
   assert.equal(highContrast.get("sys.color.text.secondary").hex, highContrast.get("sys.color.text.primary").hex);
+  assert.equal(highContrast.get("sys.color.text.tertiary").hex, highContrast.get("sys.color.text.primary").hex);
+  assert.equal(highContrast.get("sys.color.line.subtle").hex, highContrast.get("sys.color.line.strong").hex);
+
+  const reduced = resolveFor({ ...base, motion: "reduced" });
+  for (const role of ["focus", "enter", "exit", "crossfade"]) {
+    assert.equal(reduced.get(`sys.motion.duration.${role}`).value, 0);
+  }
+  for (const role of ["dwell", "patience", "linger"]) {
+    assert.deepEqual(reduced.get(`sys.motion.duration.${role}`), dark.get(`sys.motion.duration.${role}`));
+  }
 
   const tv = resolveFor({ ...base, formFactor: "tv", appearance: "light" });
   assert.equal(tv.get("sys.color.ground").hex, "#101010");
@@ -39,6 +49,15 @@ test("a colour pair below its threshold is refused", () => {
   const failures = checkColorPairs(pairs, [{ label: "test", formFactor: "phone", tokens }]);
   assert.equal(failures.length, 1);
   assert.match(failures[0], /below 4.5:1/);
+});
+
+test("the contrast gate checks the higher-contrast variants", () => {
+  const pairs = {
+    thresholds: { text: 22 },
+    pairs: [{ kind: "text", foreground: "sys.color.text.primary", background: "sys.color.ground", where: "an impossible threshold" }],
+  };
+  const failures = findContrastFailures(pairs);
+  assert.ok(failures.some((failure) => failure.includes(" more)")));
 });
 
 test("a hand edit makes the generated file stale", () => {
