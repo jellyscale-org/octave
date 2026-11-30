@@ -23,8 +23,18 @@ const kinds: readonly { id: SearchKind; word: "search.filmsAndShows" | "heading.
 
 function ResultAnnouncement({ count, query }: { count: number; query: string }) {
   const [message, setMessage] = useState("");
+  const lastAnnouncement = useRef(0);
   useEffect(() => {
-    const timer = window.setTimeout(() => setMessage(words["filter.titleCount"]({ count })), 1000);
+    const announce = () => {
+      lastAnnouncement.current = Date.now();
+      setMessage(words["filter.titleCount"]({ count }));
+    };
+    const remaining = 1000 - (Date.now() - lastAnnouncement.current);
+    if (remaining <= 0) {
+      announce();
+      return;
+    }
+    const timer = window.setTimeout(announce, remaining);
     return () => window.clearTimeout(timer);
   }, [count, query]);
   return <span className="visually-hidden" role="status">{message}</span>;
@@ -46,7 +56,7 @@ export function Search() {
     navigate({ pathname: "/search", search: searchAddress({ ...state, ...next }) }, { replace: true });
   }
 
-  let emptyMessage = words["search.webPrompt"]();
+  let emptyMessage = words["search.fieldLabel"]();
   let emptyBody: string | undefined;
   if (library.length === 0) {
     emptyMessage = words["empty.libraryTitle"]();

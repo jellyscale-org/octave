@@ -20,6 +20,7 @@ interface SearchEntry {
 
 const collator = new Intl.Collator();
 let cachedEntries: readonly SearchEntry[] | undefined;
+let rememberedNotWatched = false;
 
 function normalize(value: string): string {
   return value.toLocaleLowerCase();
@@ -76,6 +77,14 @@ export function filterSearchTitles(
     if (!filterWatched) return true;
     return !viewer.isWatched(placeKey(title), title.watched);
   });
+}
+
+export function lastSearchNotWatched(): boolean {
+  return rememberedNotWatched;
+}
+
+export function rememberSearchNotWatched(notWatched: boolean): void {
+  rememberedNotWatched = notWatched;
 }
 
 export function readSearchState(search: string): SearchState {

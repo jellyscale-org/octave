@@ -44,6 +44,21 @@ for (const size of sizes) {
   });
 }
 
+test("a long unbroken query wraps inside a 320 px window", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`${appAddress}#/search`);
+  const query = "x".repeat(240);
+  await page.getByRole("combobox", { name: "Search films and shows" }).fill(query);
+  const message = page.locator(".search__empty-message");
+  await expect(message).toHaveText(`No titles match “${query}”.`);
+  const box = await message.boundingBox();
+  if (!box) throw new Error("no empty message to measure");
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`Search and its suggestions have no serious accessibility finding in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
