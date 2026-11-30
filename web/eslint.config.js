@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
-import { boundaryRules } from "./eslint.boundary.js";
+import { boundaryRules, preferenceStorageRules } from "./eslint.boundary.js";
 
 export default defineConfig(
   globalIgnores(["dist", "dist-probe", "dist-release", "test-results", "playwright-report"]),
@@ -21,5 +21,9 @@ export default defineConfig(
     // The eval rules only see these names when ESLint knows they are globals.
     languageOptions: { globals: { window: "readonly", setTimeout: "readonly", setInterval: "readonly" } },
     rules: boundaryRules,
+  },
+  {
+    files: ["src/data/preferences.ts"],
+    rules: preferenceStorageRules,
   },
 );

@@ -89,6 +89,28 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
 });
 
+test("Films and Shows remember separate sorts after a reload without a sort in the address", async ({ page }) => {
+  await page.goto(films);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("menuitemradio", { name: "Newest added" }).click();
+  await page.goto(films);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Newest added" })).toBeChecked();
+  await page.keyboard.press("Escape");
+
+  await page.goto(shows);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("menuitemradio", { name: "Oldest added" }).click();
+  await page.goto(shows);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Oldest added" })).toBeChecked();
+  await page.keyboard.press("Escape");
+
+  await page.goto(films);
+  await page.getByRole("button", { name: "Sort" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Newest added" })).toBeChecked();
+});
+
 test("the letter index jumps to a letter and follows the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(films);

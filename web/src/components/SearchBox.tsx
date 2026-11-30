@@ -1,10 +1,11 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { DisplayTitle } from "../data/display.ts";
@@ -20,6 +21,7 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Artwork } from "./Artwork.tsx";
 import { Icon } from "./Icons.tsx";
+import { isPlainSingleKey } from "./singleKey.ts";
 
 const suggestionLimit = 6;
 
@@ -32,6 +34,7 @@ export function SearchBox() {
   const navigate = useNavigate();
   const viewer = useViewer();
   const list = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
   const onResults = location.pathname === "/search";
   const [query, setQuery] = useState(() => onResults ? readSearchState(location.search).query : "");
@@ -49,6 +52,17 @@ export function SearchBox() {
   const recent = viewer.recentSearches;
   const optionCount = hasQuery ? suggestions.length + 1 : recent.length;
   const popupOpen = focused && !closed && optionCount > 0 && (!hasQuery || matches.length > 0);
+
+  useLayoutEffect(() => {
+    if (!viewer.preferences.singleKeys) return;
+    function focusSearch(event: KeyboardEvent) {
+      if (!isPlainSingleKey(event, "/")) return;
+      event.preventDefault();
+      field.current?.focus();
+    }
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, [viewer.preferences.singleKeys]);
 
   useEffect(() => {
     if (onResults) setQuery(routeState.query);
@@ -114,7 +128,7 @@ export function SearchBox() {
     if (recentQuery !== undefined) openResults(recentQuery);
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || composing.current) {
       if (event.key === "Enter") event.preventDefault();
       return;
@@ -150,6 +164,7 @@ export function SearchBox() {
       <label className="visually-hidden" htmlFor="search-field">{words["search.fieldLabel"]()}</label>
       <input
         id="search-field"
+        ref={field}
         type="search"
         name="q"
         role="combobox"

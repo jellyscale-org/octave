@@ -1,11 +1,12 @@
 import type { DisplayTitle, PlainWordKey } from "./display.ts";
+import type { SortId } from "./preferences.ts";
 import { placeKey } from "./display.ts";
 import { sampleLibrary } from "./home.ts";
 import type { ViewerValue } from "./viewer.tsx";
 import { words } from "../words.ts";
 
 export type BrowseKind = "films" | "shows";
-export type SortId = "titleAsc" | "titleDesc" | "newest" | "oldest";
+export type { SortId } from "./preferences.ts";
 
 export interface BrowseState {
   sort: SortId;
@@ -27,19 +28,10 @@ const sortKeys: Record<SortId, PlainWordKey> = {
   oldest: "sort.oldestAdded",
 };
 
-const remembered: Record<BrowseKind, SortId> = { films: "titleAsc", shows: "titleAsc" };
 const collator = new Intl.Collator();
 
 export function sortWord(sort: SortId): string {
   return words[sortKeys[sort]]();
-}
-
-export function lastSort(kind: BrowseKind): SortId {
-  return remembered[kind];
-}
-
-export function rememberSort(kind: BrowseKind, sort: SortId): void {
-  remembered[kind] = sort;
 }
 
 // Leading articles are ignored, as the server's own title sort does.
@@ -90,12 +82,12 @@ export function applyState(
   });
 }
 
-export function readState(search: string, kind: BrowseKind): BrowseState {
+export function readState(search: string, fallback: SortId): BrowseState {
   const params = new URLSearchParams(search);
   const sort = params.get("sort");
   const known: SortId[] = ["titleAsc", "titleDesc", "newest", "oldest"];
   return {
-    sort: known.find((item) => item === sort) ?? remembered[kind],
+    sort: known.find((item) => item === sort) ?? fallback,
     filters: params.getAll("filter").filter((value) => value === "not-watched"),
   };
 }

@@ -9,6 +9,7 @@ import "./browse.css";
 import "./search.css";
 import "./title.css";
 import "./menu.css";
+import "./settings.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html has no #root element");

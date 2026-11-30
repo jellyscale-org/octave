@@ -12,7 +12,6 @@ import {
   library,
   letters,
   readState,
-  rememberSort,
   sortWord,
   stateSearch,
   type BrowseKind,
@@ -35,12 +34,12 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const allTitles = useMemo(() => library(kind), [kind]);
   const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
   const { state, filters } = useMemo(() => {
-    const parsed = readState(location.search, kind);
+    const parsed = readState(location.search, viewer.preferences[`${kind}Sort`]);
     return {
       state: parsed,
       filters: parsed.filters.filter((id) => options.some((option) => option.id === id)),
     };
-  }, [location.search, kind, options]);
+  }, [location.search, kind, options, viewer.preferences]);
   const shown = useMemo(() => applyState(allTitles, options, { ...state, filters }), [allTitles, options, state, filters]);
   const byTitle = state.sort === "titleAsc" || state.sort === "titleDesc";
   const available = useMemo(() => {
@@ -85,7 +84,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             button={words["action.sortBy"]()}
             choices={sorts.map((sort) => ({ id: sort, label: sortWord(sort), selected: sort === state.sort }))}
             onPick={(sort) => {
-              rememberSort(kind, sort as SortId);
+              viewer.setPreference(`${kind}Sort`, sort as SortId);
               write({ sort: sort as SortId });
             }}
           />
