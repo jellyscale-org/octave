@@ -63,6 +63,7 @@ export async function startEngine(
   source: PlayerSource,
   startAt: number,
   listener: EngineListener,
+  signal: AbortSignal,
 ): Promise<Engine> {
   const scope = mediaScope(source.link);
   if (!scope) {
@@ -75,7 +76,8 @@ export async function startEngine(
   }
   if (source.kind === "stream") {
     const { startStream } = await import("./streamEngine.ts");
+    if (signal.aborted) return idle;
     return startStream(video, scope, startAt, listener);
   }
-  return startFile(video, source, scope, startAt, listener);
+  return startFile(video, source, scope, startAt, listener, signal);
 }

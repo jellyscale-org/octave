@@ -3,14 +3,49 @@ import { trackLabel } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { fetchMediaText } from "./mediaFetch.ts";
 
+const subtitleTimeoutMs = 10_000;
 const idle: Engine = { chooseAudio: () => undefined, chooseSubtitles: () => undefined, facts: () => ({}), destroy: () => undefined };
 
-// A subtitle is fetched through the media client and handed to <track> as a blob: address, revoked once read,
-// so its link never sits in the page and a redirect is refused. One the server does not have is left out.
-async function subtitleTrack(scope: MediaScope, subtitle: SubtitleLink): Promise<HTMLTrackElement | undefined> {
-  const text = await fetchMediaText(scope, subtitle.link);
+interface LoadedSubtitle {
+  readonly language: string;
+  readonly text: string;
+}
+
+// Cancels subtitle fetches if the player closes or the server stops answering.
+function withTimeout(parent: AbortSignal, limitMs: number): { signal: AbortSignal; stop: () => void } {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (parent.aborted) {
+    controller.abort();
+    return { signal: controller.signal, stop: () => undefined };
+  }
+  parent.addEventListener("abort", cancel, { once: true });
+  const timer = window.setTimeout(cancel, limitMs);
+  return {
+    signal: controller.signal,
+    stop: () => {
+      window.clearTimeout(timer);
+      parent.removeEventListener("abort", cancel);
+      controller.abort();
+    },
+  };
+}
+
+// A subtitle is fetched through the media client so its link never sits in the page and a redirect is refused.
+// One the server does not have is left out.
+async function loadSubtitle(
+  scope: MediaScope,
+  subtitle: SubtitleLink,
+  signal: AbortSignal,
+): Promise<LoadedSubtitle | undefined> {
+  const text = await fetchMediaText(scope, subtitle.link, signal);
   if (text === undefined) return undefined;
-  const address = URL.createObjectURL(new Blob([text], { type: "text/vtt" }));
+  return { language: subtitle.language, text };
+}
+
+// Hands loaded subtitle text to <track> as a blob: address, revoked once read.
+function subtitleTrack(subtitle: LoadedSubtitle): HTMLTrackElement {
+  const address = URL.createObjectURL(new Blob([subtitle.text], { type: "text/vtt" }));
   const element = document.createElement("track");
   element.kind = "subtitles";
   element.srclang = subtitle.language;
@@ -31,13 +66,24 @@ export async function startFile(
   scope: MediaScope,
   startAt: number,
   listener: EngineListener,
+  signal: AbortSignal,
 ): Promise<Engine> {
-  const loaded = await Promise.all(source.subtitles.map((subtitle) => subtitleTrack(scope, subtitle))).catch(() => undefined);
+  const pending = withTimeout(signal, subtitleTimeoutMs);
+  let loaded: (LoadedSubtitle | undefined)[] | undefined;
+  try {
+    loaded = await Promise.all(source.subtitles.map((subtitle) => loadSubtitle(scope, subtitle, pending.signal)));
+  } catch {
+    loaded = undefined;
+  } finally {
+    pending.stop();
+  }
+  if (signal.aborted) return idle;
   if (!loaded) {
     listener.failed();
     return idle;
   }
-  const elements = loaded.filter((element) => element !== undefined);
+
+  const elements = loaded.filter((subtitle) => subtitle !== undefined).map(subtitleTrack);
   elements.forEach((element) => video.append(element));
   const subtitles = elements.map((element, index) => ({ id: String(index), label: element.label }));
 

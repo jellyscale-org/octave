@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { words } from "../src/words.ts";
-import { appAddress, releaseAddress } from "./servers.ts";
+import { appAddress, probeAddress, releaseAddress } from "./servers.ts";
 import { watchPolicy } from "./violations.ts";
 
 const film = `${appAddress}#/watch/glasshouse`;
@@ -240,6 +240,127 @@ test("the player has no serious or critical accessibility finding", async ({ pag
   await page.getByRole("button", { name: words["action.subtitlesAndAudio"]() }).click();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""))).toEqual([]);
+});
+
+test("a subtitle request that never answers fails playback instead of leaving the player dead", async ({ page }) => {
+  test.setTimeout(40_000);
+  await page.route("**/films/file/en.vtt", () => undefined);
+  await page.goto(film);
+
+  await expect(page.getByRole("alert")).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }), { timeout: 20_000 });
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
+
+  await page.unroute("**/films/file/en.vtt");
+  await page.getByRole("button", { name: words["action.tryAgain"]() }).click();
+  await startPlaying(page);
+});
+
+test("leaving the player cancels a pending subtitle request", async ({ page }) => {
+  const aborted: string[] = [];
+  page.on("requestfailed", (request) => aborted.push(request.url()));
+  const subtitleRequested = page.waitForRequest("**/films/file/en.vtt");
+  await page.route("**/films/file/en.vtt", () => undefined);
+  await page.goto(film);
+  await subtitleRequested;
+
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
+  await expect.poll(() => aborted.some((address) => address.endsWith("/films/file/en.vtt"))).toBe(true);
+});
+
+test("a failed stream engine load reports playback failure with no uncaught error", async ({ page }) => {
+  const uncaught: Error[] = [];
+  page.on("pageerror", (error) => uncaught.push(error));
+  await page.route("**/assets/streamEngine-*.js", (route) => route.abort());
+  await page.goto(stream);
+
+  await expect(page.getByRole("alert")).toContainText(failedWords);
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
+  expect(uncaught).toEqual([]);
+});
+
+test("a stream that never gets a video source stalls with the player's words", async ({ page }) => {
+  test.setTimeout(35_000);
+  await page.route("**/assets/streamEngine-*.js", () => undefined);
+  await page.goto(stream);
+
+  await expect(page.getByRole("alert")).toContainText(failedWords, { timeout: 25_000 });
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
+});
+
+test("a media link at the server root is refused and never traps Back", async ({ page }) => {
+  const requested = requestedPaths(page);
+  await page.goto(`${probeAddress}#/title`);
+  await page.getByRole("link", { name: "Watch" }).click();
+  await expect(page).toHaveURL(`${probeAddress}#/watch`);
+
+  await expect(page.getByRole("alert")).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
+  expect(requested.some((address) => address.endsWith("/film.webm"))).toBe(false);
+
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await expect(page).toHaveURL(`${probeAddress}#/title`);
+  await expect(page.getByRole("heading", { name: "Glasshouse" })).toBeVisible();
+});
+
+test("document.open and right-clicking a media link cannot open the private address", async ({ page }) => {
+  const requested = requestedPaths(page);
+  await page.goto(stream);
+  await startPlaying(page);
+  const link = new URL("films/hls/master.m3u8", appAddress).href;
+  const asked = () => requested.filter((address) => address === link).length;
+  const before = asked();
+
+  await page.evaluate((address) => {
+    const button = document.createElement("button");
+    button.id = "planted-open";
+    button.textContent = "open";
+    button.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:99";
+    button.addEventListener("click", () => {
+      const opened = document.open(address, "_blank", "");
+      button.dataset.opened = String(opened !== null);
+    });
+    document.body.append(button);
+  }, link);
+  await page.locator("#planted-open").click();
+  await expect(page.locator("#planted-open")).toHaveAttribute("data-opened", "false");
+  await page.locator("#planted-open").evaluate((element) => element.remove());
+
+  await page.evaluate((address) => {
+    const anchor = document.createElement("a");
+    anchor.href = address;
+    anchor.textContent = "link";
+    anchor.id = "planted-context";
+    anchor.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:99";
+    document.body.append(anchor);
+  }, link);
+
+  const watchContextMenu = () =>
+    page.evaluate(() => {
+      let prevented: boolean | undefined;
+      document.addEventListener("contextmenu", (event) => {
+        prevented = event.defaultPrevented;
+        event.preventDefault();
+      }, { capture: true, once: true });
+      (window as unknown as { lastContextPrevented?: () => boolean | undefined }).lastContextPrevented = () => prevented;
+    });
+
+  await watchContextMenu();
+  await page.locator("#planted-context").click({ button: "right" });
+  const mediaMenuPrevented = await page.evaluate(
+    () => (window as unknown as { lastContextPrevented?: () => boolean | undefined }).lastContextPrevented?.(),
+  );
+  expect(mediaMenuPrevented).toBe(true);
+
+  await watchContextMenu();
+  await page.getByRole("link", { name: words["action.backToShow"]() }).click({ button: "right" });
+  const backMenuPrevented = await page.evaluate(
+    () => (window as unknown as { lastContextPrevented?: () => boolean | undefined }).lastContextPrevented?.(),
+  );
+  expect(backMenuPrevented).toBe(false);
+
+  await page.waitForTimeout(300);
+  expect(page.context().pages()).toHaveLength(1);
+  expect(asked()).toBe(before);
 });
 
 test("a release build has nothing to play yet and says so", async ({ page }) => {

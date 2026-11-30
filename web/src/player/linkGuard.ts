@@ -27,6 +27,7 @@ export function mediaScope(link: string): MediaScope | undefined {
   if (!url || !isPlainHttp(url)) return undefined;
   if (link.includes("#")) return undefined;
   const folder = url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
+  if (folder === "/") return undefined;
   return { link: url.href, origin: url.origin, folder };
 }
 
@@ -38,18 +39,38 @@ export function isInScope(scope: MediaScope, address: string): boolean {
   return !escapedSeparator.test(url.pathname.slice(scope.folder.length));
 }
 
+function targetElement(target: EventTarget | null): Element | null {
+  if (target instanceof Element) return target;
+  if (target instanceof Node) return target.parentElement;
+  return null;
+}
+
+function isSamePage(url: URL, page: URL | undefined): boolean {
+  if (!page) return false;
+  return url.origin === page.origin && url.pathname === page.pathname && url.search === page.search;
+}
+
 // The policy bounds where the page loads from, not where it navigates: while a link is held, no window
 // opens on it and no navigation goes to it. Returns the function that lifts the guard.
 export function guardNavigation(scope: MediaScope): () => void {
+  const page = parse(window.location.href);
   const isSecret = (address: string | URL | undefined) => {
     if (address === undefined || String(address) === "") return false;
     const url = parse(String(address), document.baseURI);
     if (!url) return true;
+    if (isSamePage(url, page)) return false;
     return url.protocol === "blob:" || isInScope(scope, url.href);
   };
 
   const open = window.open;
   window.open = (address, ...rest) => (isSecret(address) ? null : open.call(window, address, ...rest));
+
+  // Three-argument document.open(url, name, features) opens a window without going through window.open.
+  const openDocument = document.open;
+  document.open = ((...args: [string | URL, string, string] | [string?, string?]) => {
+    if (args.length >= 3 && isSecret(args[0])) return null;
+    return Reflect.apply(openDocument, document, args);
+  }) as typeof document.open;
 
   const navigation = "navigation" in window ? window.navigation : undefined;
   const onNavigate = (event: NavigateEvent) => {
@@ -57,20 +78,20 @@ export function guardNavigation(scope: MediaScope): () => void {
   };
   navigation?.addEventListener("navigate", onNavigate);
 
-  // A link with target, download or a modifier opens elsewhere, where this page's navigate event never fires:
-  // every activation of one is stopped before it starts. Enter on a link arrives here as a click.
+  // A link with target, download, a modifier or a context menu opens elsewhere, where this page's navigate
+  // event never fires: every activation of one is stopped before it starts. Enter on a link arrives here as a click.
   const onActivate = (event: Event) => {
-    if (!(event.target instanceof Element)) return;
-    const anchor = event.target.closest("a[href], area[href]");
+    const anchor = targetElement(event.target)?.closest("a[href], area[href]");
     if (!anchor || !isSecret(anchor.getAttribute("href") ?? "")) return;
     event.preventDefault();
     event.stopPropagation();
   };
-  const activations = ["click", "auxclick", "mousedown", "dragstart"];
+  const activations = ["click", "auxclick", "mousedown", "dragstart", "contextmenu"];
   activations.forEach((name) => document.addEventListener(name, onActivate, true));
 
   return () => {
     window.open = open;
+    document.open = openDocument;
     navigation?.removeEventListener("navigate", onNavigate);
     activations.forEach((name) => document.removeEventListener(name, onActivate, true));
   };

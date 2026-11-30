@@ -22,7 +22,7 @@ In `https-hosts.json`: `refused` addresses are not accepted; `accepted` ones rea
 For players. Cases: `media-links.json`.
 
 1. A media link is an absolute `http` or `https` address with no user name, password or fragment. Anything else is refused.
-2. Its folder is its path up to and including the last `/`.
+2. Its folder is its path up to and including the last `/`. A folder of `/` is refused so a media link never covers a whole server.
 3. Every address the player loads (the link, playlists, segments, keys, subtitles) is first resolved against the link and judged as the client will request it, dot segments and escaped dots included.
 4. An address is allowed only when it is `http` or `https` with no user info, has the link's origin (scheme, host and port), and its path starts with the folder.
 5. An escaped slash or backslash (`%2F`, `%5C`, any case) after the folder is refused: a server may decode it into another folder.

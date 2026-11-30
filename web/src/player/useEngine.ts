@@ -18,11 +18,14 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource):
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const engine = useRef<Engine | undefined>(undefined);
+  const startup = useRef<AbortController | undefined>(undefined);
   const resumeAt = useRef(0);
 
   useEffect(() => {
     if (!video) return;
     let cancelled = false;
+    const controller = new AbortController();
+    startup.current = controller;
     const scope = mediaScope(source.link);
     const unguard = scope ? guardNavigation(scope) : () => undefined;
     const listener = {
@@ -31,17 +34,25 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource):
       },
       failed: () => {
         if (cancelled) return;
+        controller.abort();
         video.pause();
         setFailed(true);
       },
     };
-    startEngine(video, source, resumeAt.current, listener).then((started) => {
-      if (cancelled) return started.destroy();
-      engine.current = started;
-      video.play().catch(() => undefined);
-    });
+    startEngine(video, source, resumeAt.current, listener, controller.signal).then(
+      (started) => {
+        if (cancelled || controller.signal.aborted) return started.destroy();
+        engine.current = started;
+        video.play().catch(() => undefined);
+      },
+      () => {
+        listener.failed();
+      },
+    );
     return () => {
       cancelled = true;
+      controller.abort();
+      if (startup.current === controller) startup.current = undefined;
       engine.current?.destroy();
       engine.current = undefined;
       unguard();
@@ -49,6 +60,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource):
   }, [video, source, attempt]);
 
   const fail = useCallback(() => {
+    startup.current?.abort();
     video?.pause();
     setFailed(true);
   }, [video]);

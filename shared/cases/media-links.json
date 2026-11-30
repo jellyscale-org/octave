@@ -3,7 +3,9 @@
   "links": [
     { "link": "https://media.example.test/media/abc/master.m3u8?token=t", "accepted": true },
     { "link": "http://127.0.0.1:4173/films/hls/master.m3u8", "accepted": true },
-    { "link": "https://media.example.test", "accepted": true, "why": "the folder is /" },
+    { "link": "https://media.example.test", "accepted": false, "why": "the folder is /" },
+    { "link": "https://media.example.test/", "accepted": false, "why": "the folder is /" },
+    { "link": "https://media.example.test/film.mkv", "accepted": false, "why": "the folder is /" },
     { "link": "/media/abc/master.m3u8", "accepted": false, "why": "not absolute" },
     { "link": "media/abc/master.m3u8", "accepted": false, "why": "not absolute" },
     { "link": "ftp://media.example.test/media/abc/film.mkv", "accepted": false, "why": "scheme" },
@@ -54,10 +56,6 @@
       { "address": "http://127.0.0.1:4173/films/file/en.vtt", "allowed": true, "why": "a subtitle beside the file" },
       { "address": "http://localhost:4173/films/file/en.vtt", "allowed": false, "why": "another name for the host is another origin" },
       { "address": "http://127.0.0.1:4173/films/hls/master.m3u8", "allowed": false, "why": "another folder" }
-    ] },
-    { "link": "https://media.example.test", "cases": [
-      { "address": "https://media.example.test/anything/x.m4s", "allowed": true, "why": "the folder is /" },
-      { "address": "https://media.example.test/%2F/x.m4s", "allowed": false, "why": "an escaped slash" }
     ] }
   ]
 }
