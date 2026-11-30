@@ -47,7 +47,17 @@ export function loadPreferences(): Preferences {
   }
 }
 
+function isValid(preferences: Readonly<Preferences>): boolean {
+  return typeof preferences.singleKeys === "boolean"
+    && typeof preferences.autoplay === "boolean"
+    && skipSteps.includes(preferences.skipStep)
+    && sortIds.includes(preferences.filmsSort)
+    && sortIds.includes(preferences.showsSort);
+}
+
+// Refuses, without writing, any value outside the fixed set, so a cast cannot store free text.
 export function savePreferences(preferences: Readonly<Preferences>): boolean {
+  if (!isValid(preferences)) return false;
   const fixed: Preferences = {
     singleKeys: preferences.singleKeys,
     autoplay: preferences.autoplay,
