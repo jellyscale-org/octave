@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import dev.octave.tv.keepOnScreen
 import dev.octave.tv.sample.SampleHomeData
@@ -20,9 +21,8 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     // One for each card, so that the place can be asked for before the card just reached is drawn.
     val cards = List(row.cards.size) { FocusRequester() }
 
-    fun focusPlace() {
-        cards[place].requestFocus()
-    }
+    // False if the card is not there to take focus.
+    fun focusPlace(): Boolean = cards[place].requestFocus(FocusDirection.Enter)
 
     // Set once the row's captions would pass the safe area: its pictures give way before its words.
     var smallPictures by mutableStateOf(false)
@@ -55,9 +55,13 @@ internal class HomeState(
         rowMoves++
     }
 
-    // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate.
-    fun focusTopRow() {
-        rows[topRow].focusPlace()
+    // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate. Rebuilt at
+    // another text size, the row's saved scroll may not reach that card, so the row is first brought to it.
+    suspend fun focusTopRow() {
+        val row = rows[topRow]
+        if (row.focusPlace()) return
+        row.scroll.scrollToItem(row.place)
+        row.focusPlace()
     }
 
     // Down from the top bar: the first row, at the card it last had.
