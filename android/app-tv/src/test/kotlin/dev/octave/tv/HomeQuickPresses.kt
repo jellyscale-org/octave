@@ -80,6 +80,22 @@ abstract class HomeQuickPresses(private val textScale: Float) {
         assertSettled(keys.map(KeyEvent::keyCodeToString).toString())
     }
 
+    // Presses one drawn frame apart, as from a stalled screen catching up or a very quick thumb.
+    protected fun frameApart(vararg keys: Int) {
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        keys.forEach { key ->
+            compose.runOnUiThread {
+                compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+                compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+            }
+            compose.mainClock.advanceTimeByFrame()
+            expected.press(key)
+        }
+        compose.mainClock.autoAdvance = true
+        assertSettled(keys.map(KeyEvent::keyCodeToString).toString() + " a frame apart")
+    }
+
     protected fun assertSettled(where: String) {
         compose.waitForIdle()
         compose.assertFocused(expected.card)
