@@ -1,0 +1,173 @@
+# 004: The design pivot to "dark room" Shelves
+
+Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Product Owner plan (provisional; the owner can veto, octave#401). It approves no design and no guiding-document change.
+
+## In plain words
+
+- The owner saw the built web app and found it poor, then chose a new direction from interactive browser examples (`docs/proposals/dark-room/` on branch `design/dark-room`). That direction replaces the approved "Programme" language on every client.
+- Nothing seen on a TV yet. Nothing chosen from examples is approved until the owner approves the exact design-document change.
+- The old approved design stays in force until its replacement merges. Until then no new visible screen work starts on any client; non-visual work carries on.
+
+## Decided by the owner (octave#401, 2026-11-30)
+
+- **Shelves:** rows that scroll sideways, without scrollbars.
+- Near-black background, rose accent, Atkinson Hyperlegible Next type, large artwork.
+- **Dark only.** No light mode; revisit if viewers ask for one.
+- Privacy comes before anything personal: on a shared screen, no history shows until the viewer chooses.
+- "Who's watching?" has a menu on each name: Watch with others, a way for a single user to skip the question, and Sign out.
+- Quick filters and a Mood selector.
+- Opus designs and builds what a viewer sees.
+- Never test styling.
+
+## Decided here (provisional)
+
+- **Two guiding-document changes, each through the full process.** Each gets a proposal with the exact new text, a fresh review, the owner's explicit approval, and its own pull request:
+  - **A, Language and browsing:** foundations, components, platforms, voice, principles where needed; screens 02 to 08; `web/*.md`; title-menu order if touched.
+  - **B, Shared screens and privacy:** screen 09, the Shared screen / Personal device setting in 08, the profile menu, and "Go straight to my library".
+  - Sign-in stays its own change (#435).
+  - B is split out so A is not held up by B's open questions.
+- **The examples are the evidence, not the text.** The designer writes the exact document text from them. Critic round 3 (privacy menu) is the last critic round on the examples. Its unfixed findings go into A or B, or to the owner as known gaps.
+- **Save the neutral research report** in the proposal folder (`checks/research.md`). Today it exists only in a session's temporary folder. Together with the owner's choices, it is the research that comes before changing an approved design.
+- **Sample features never show in a release build.** Genres, moods, age ratings, picks and "more like this" stay in the design, marked Sample. They are built only when jellyscale serves their data.
+- **The first releases' viewer wins** are what the server already gives:
+  - Ends at;
+  - quick filters Not watched yet, In progress, Under 1 h 40 and Finish by;
+  - Tonight on a show with "Stop after";
+  - Before you press play, showing only facts that are served.
+- **Moods stay rules over title facts, not AI.** Personal picks wait for "more like this" (my earlier scope on octave#401). Before moods are built, test whether genre tags make moods feel right, on the dogfood collection.
+- **Correction for the designer:** "New in your library, newest first" is not Sample. Sorting by date added is in jellyscale's first stage (JS-306); confirm it in the pinned contract.
+
+## What changes in `docs/design` (by proposal A or B only)
+
+| Area | Change |
+|---|---|
+| `foundations.md` | Near-black ground, rose accent, a dimmer step for large display text, tinted primary action, progress track at 3:1 or more. Atkinson Next replaces the Noto faces. Large artwork. Light theme removed. |
+| `platforms.md` | Every client is dark. Delete "phones, tablets and the web follow light or dark". |
+| `components.md` | Rows without scrollbars: paging buttons, a cut card at the edge, Shift+wheel and keys. Quick-filter chips, the mood sentence with the Adjust sheet, the profile menu on a name, the Sample mark (design only). |
+| `voice.md` | New words: Ends at, Finish by, Watch with others, Go straight to my library, the confirmations, mood sentences. |
+| Screens 02–07 | Quick filters, the lead, Continue watching, moods below it, Before you press play, Tonight, the player's "ends at" and "Stop after". |
+| Screens 08–09 (B) | The Shared screen / Personal device setting; theme setting removed; the question first; the profile menu; Go straight; when it asks again; a sign-out confirmation. |
+| `web/*.md`, `tv/*.md` | Web in A. The TV supplement is the TV session's, after the Shield check. |
+
+## Tokens, fonts, words, icons (web session; after A merges)
+
+- **Tokens** (`shared/tokens/`):
+  - new `primitive/color`;
+  - `semantic/handheld-dark` and `tv-dark` re-valued, `handheld-light` deleted;
+  - `contrast-pairs.json` updated; the generator still refuses a pair below its threshold;
+  - `primitive/typography` re-scaled;
+  - the `contrast-more` and `motion-reduced` modifiers stay.
+- **Fonts** (`shared/fonts/`, `shared/tools/subset-fonts.py`):
+  - Atkinson Hyperlegible Next Regular, SemiBold and Bold replace the four Noto faces.
+  - Record the maintenance and licence check from primary sources before adopting it. Pin the upstream by commit and hash.
+  - Make the open-zero cut with a script from the pinned source. Never copy the examples' hand-made binaries. Keep the original OFL notice and add a line for the change.
+  - Unverified: the upstream repository and its activity.
+- **Words** (`shared/words/`): the new strings above. Remove the theme words.
+- **Icons** (`shared/brand/icons/`): "more" (⋯) for the profile menu, and skip icons for 5, 10 and 30 seconds (an open follow-up). The wordmark is unchanged and still unapproved.
+- **Outputs:** all are generated (`web/src/tokens.css`, `fonts.css`, `breakpoints.generated.ts`, `words.ts`; `android/design/`). Never edit them by hand.
+
+## The built web app: keep, rework, throw away
+
+- **Keep as is:** none of this code changes with the pivot.
+  - Player logic: `web/src/player/` engine, `fileEngine`, `streamEngine`, `mediaFetch`, `linkGuard`, `keys`, `time`, `subtitleCues`, `useEngine`, `useVideoState`, `useWatchdog`, `useControls`, `labels`.
+  - `web/src/contract/`, `web/src/data/` (sample data is extended), and the security policy, lint bans and budgets.
+  - Menu behaviour: `focus.ts`, `menuDismiss.ts`, `menuItems.ts`, `menuPlacement.ts`, `singleKey.ts`, `rowWindow.ts`.
+  - Every Android library: `player/`, `session/`, `contract/`.
+- **Rework** (keep behaviour, change the look and layout):
+  - `components/`: `Shell` gets the profile menu and loses the theme; `TitleRow` and `rowFit` become Shelves rows; `PosterGrid`, `Artwork`, `TitleMenu`, `ChoiceMenu`, `SearchBox`, `LetterIndex`, `BrowseFilters` (quick filters), `PlaceLine` (ends at); `Featured` becomes the Shelves lead.
+  - `pages/`: Home, Browse, FilmPage, ShowPage, TitlePage, Search, Settings.
+  - The player's visible parts: `Band`, `Timeline`, `IconButton`, `Popover`, `TracksMenu`, `HowItPlays`, `CantPlay`, `player.css`.
+- **Throw away and rewrite:**
+  - the page styles `app.css`, `home.css`, `browse.css`, `title.css`, `search.css`, `settings.css`, `menu.css`;
+  - the sample artwork;
+  - every light-theme path.
+- **Tests:**
+  - Keep the behaviour specs: browse, home, search, settings, title-menu, player, policy, release, shell.
+  - Remove the styling-only specs under the new testing rule. Likely `*-layout.spec.ts`, `breakpoints.spec.ts` and `variants.spec.ts`; the web session confirms each.
+  - Keep checks that every control works with the keyboard, at 390 wide and at 200% zoom.
+  - Run axe once per screen.
+- **TV app (`android/app-tv/`, the TV session's):**
+  - The shell and Home on sample data are built.
+  - `HomeState`, focus handling and words stay.
+  - `ui/theme/Theme.kt` follows the regenerated tokens.
+  - `Cards`, `HomeRow`, `Plate`, `TopBar` and `Pictures` are reworked once the TV supplement is approved.
+  - The format lab and the picture and sound work are untouched.
+
+## Order and gates
+
+| # | Step | Owner of the work | Model | Gate |
+|---|---|---|---|---|
+| 1 | Critic round 3 lands. The designer fixes it once, and saves the research report. | Web (designer) | Opus 5.5 | No critical or high finding left unlisted |
+| 2 | The owner answers the questions below. | Product Owner asks | — | Answers recorded on octave#401 |
+| 3 | Shield look check: the existing TV sample Home in the candidate colours, font and art size, as a signed, non-debuggable build. | TV | Opus 5.5 | **Only with the owner's word for that run.** The owner judges it at couch distance; findings are written down. |
+| 4 | Proposal A: exact text, then a fresh review, then the owner's explicit approval, then its own pull request. | Web | Opus 5.5 (design and review) | Owner approves A after step 3, or knowingly without it |
+| 5 | Tokens, fonts, words and icons are generated. | Web | Opus 5.5 for values; free models for generator and font-script code | `node shared/tools/generate.mjs --check`, the contrast gate, CI, the font dependency record |
+| 6 | **One web screen: Home (Shelves) on sample data,** with real components. | Web | Opus 5.5 | `pnpm check`, `pnpm e2e`, axe, `pnpm budgets`, lab Core Web Vitals (median of five, throttled); **the owner approves it running in a browser, never from pictures** |
+| 7 | Proposal B goes through the same process as A. | Web | Opus 5.5 | Owner's explicit approval |
+| 8 | The rest of the web screens. Then "Who's watching?" and the menu (B), which touches Session. | Web | Opus 5.5 | As in step 6; a keyboard-only journey for each; the owner sees each in a browser |
+| 9 | TV supplement on the new language, then its critic, then the owner on the Shield. Then stage A of plan 018. | TV | Opus 5.5 | Plan 018's gates; Shield only with the owner's word |
+| 10 | Apple C1 starts from the approved language. | Apple | Opus 5.5 | Plan 003's gates |
+
+Carrying on meanwhile:
+- Player slice 5c and Session 6b.
+- Contract pinning.
+- Playback rules.
+- The TV's picture and sound tests.
+- Removing styling tests.
+
+## Effect on other plans (each session edits its own)
+
+- **Plan 002 (web):**
+  - Milestones 2 and 3 reopen for the new tokens, fonts, words, icons and the approved change.
+  - Milestone 2's font record is replaced.
+  - Milestone 8 restarts, with the Home-first gate. Its "light and dark" check becomes dark only, with no styling tests.
+  - Milestone 7's player logic stands; its look moves to 8.
+  - Add "Who's watching?" and the shared-screen setting (B) to 8 and 11.
+  - Settings in 14 loses the theme.
+- **Plan 018 (Android TV):**
+  - The design step bases the supplement on A and B, not on the old proposal.
+  - Add the Shield look check (step 3) before stage A.
+  - "Who's watching?" gains the menu, opened by holding Select or by a visible Options control, and Go straight. Moods become a row with an Adjust side sheet.
+  - Its Models line ("Sonnet 5.5 for screens") breaks the owner's rule. Screens are Opus 5.5.
+  - The answer on #407 ("ask unless only one") is superseded if the owner confirms question 2.
+- **Plan 003 (Apple TV):**
+  - C1 waits for A and B, not #433 or #442.
+  - C1 and C2 move from Sonnet 5.5 to Opus 5.5.
+  - Swift tokens come from the regenerated sources.
+
+## jellyscale
+
+Searched both boards and jellyscale's `main` (`bc2ca60`).
+
+**Already planned or answered:**
+- Genres and age ratings read from files (JS-330).
+- Browsing by genre (JS-337).
+- Filters and "more like this" with the reason (JS-327).
+- Profiles, an optional PIN, and limits by age rating (JS-326).
+- Sorting by date added (JS-306).
+- Several people's sign-ins on one TV (jellyscale#329, answered yes for TV).
+- Saved filters and Home rows (jellyscale#319, requested).
+
+**Nothing filed now. File these only when their trigger comes:**
+- **Playing without recording history.** File only if the owner chooses "save nothing" while watching with others.
+- **"Any of these genres", running time and age rating in one server filter.** File only if the dogfood test shows moods work and filtering on the device doesn't scale.
+- **A PIN that also guards a profile's history on a shared screen,** beyond JS-326's parental gate. File only if the owner asks for a lock.
+- **Several people signed in to one browser.** Unverified; the web cookie session suggests one person per browser. Proposal B must state how the web question works with one sign-in until this is known.
+
+## Questions for the owner
+
+1. **While watching with others, what is saved?** Recommended: save as usual, so the person's place and watched marks update and only the screen hides them. It needs nothing from the server, and tomorrow's Resume still works.
+2. **On a shared screen, ask even when only one person is signed in,** with "Go straight to my library" as their opt-out. This replaces the earlier "ask unless only one" (#407). Recommended: yes. Personal devices skip the question.
+3. **Your word for one Shield run** of the look-check build (step 3) before you approve A. Recommended: yes. Otherwise you would approve TV colours you have not seen on a TV.
+
+## Risks and unverified
+
+- Large, bright posters may glare in a dark room. Only the Shield check and real art can tell.
+- Whether genre tags are rich enough for moods: unproven.
+- The upstream source for Atkinson Next, and how it is maintained: unverified.
+- The TV look-check build needs the signing key (plan 018, stage 0). If there is none, step 3 waits.
+- Exceeding the two-round critic limit again would stall the work. Step 1 is the last round.
+
+## Progress
+
+- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10
