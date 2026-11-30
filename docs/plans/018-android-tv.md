@@ -13,6 +13,7 @@ Product questions go to the Product Owner, who decides them; you can veto any. Y
 | What | When | Recommendation; consequence |
 |---|---|---|
 | **Design and interaction choices:** pictures of each screen, viewed on your TV from the sofa, with at most three questions at a time. They include what large text drops, and you can say if octave#401 records you wrongly | Before stage A, then with each new screen | Nothing becomes a real screen until you approve it |
+| **A time for the look check** of the new colours, font and art size on your TV | Before you approve the new design | One run on the Shield; without it the design change waits |
 | **Whether "Who's watching?" returns after a long absence** | Once tried on the TV, stage C | Left open until then |
 | **Whether approving from an iPhone must work** in the first release (asked in octave#401) | Before stage C | Say if yours is an iPhone-only household: Octave Web does not promise Safari, so you might be unable to approve the TV |
 | **Distribution channel and permanent app id** | Before the first upload, stage E | Recommended: a Google Play internal test, under the current `cloud.jellyscale.octave.dogfood` id, keeping `cloud.jellyscale.octave` for a public release. An uploaded id cannot change; without a decision nothing is uploaded and every update needs a computer |
@@ -29,7 +30,7 @@ No guiding-document change is proposed. If the shared sign-in and playback libra
 
 ## The design is being replaced
 
-A new direction replaces the approved design language on every client ([plan 004](004-design-pivot.md), octave#478). The old design stays in force until its replacement merges; until then no new visible screen work starts. Non-visual work, focus and behaviour fixes, and the picture and sound tests carry on.
+A new direction replaces the approved design language on every client ([plan 004](004-design-pivot.md), octave#478). The old design stays in force until its replacement merges; until then no new visible screen work starts. Non-visual work, fixes to behaviour that change no styling, and the picture and sound tests carry on.
 
 ## Approved so far
 
@@ -58,7 +59,7 @@ Server tasks are jellyscale's at its commit `2479637`, all still to do; its orde
 |---|---|---|
 | Name the server; plain `http://` only on this device or the home network, after a warning | B | JS-301; App |
 | Approve the TV from another device, by typed code or a QR code that opens the server's approval page with the code filled in (it never approves by itself); stay signed in; sign out; use another server | C | JS-305, JS-311; JS-310 and JS-317 for the approving page; a QR encoder |
-| "Who's watching?": each person their own account, added by their own approval, with separate histories. It shows on a fresh start even with one person, unless they chose "Go straight to my library", last person focused; also from the account button. Each person's menu ("Watch with others" among it) opens by holding Select or from a visible Options control. No PIN or lock; on a shared screen no history shows until the viewer chooses; signing one out leaves the others | C | JS-311 once per person; that one TV may hold several sign-ins is unproven (asked, jellyscale#329). Design |
+| "Who's watching?": each person their own account, added by their own approval, with separate histories. It asks even with one person signed in, unless they chose "Go straight to my library", last person focused; also from the account button. When it asks again is for design change B. Each person's menu ("Watch with others" among it) opens by holding Select or from a visible Options control. No PIN or lock; on a shared screen no history shows until the viewer chooses; signing one out leaves the others | C | JS-311 once per person; that one TV may hold several sign-ins is unproven (asked, jellyscale#329). Design |
 | Home: Recently added, "See all" | B | JS-306 |
 | Home: Continue watching with next episodes | C | JS-309 |
 | Hold Select on a card: mark watched, remove from Continue watching | C | JS-309 |
@@ -92,10 +93,9 @@ Server tasks are jellyscale's at its commit `2479637`, all still to do; its orde
 **The TV session can do now,** in order:
 
 1. **Stage 0 packaging and safety checks** (in progress, branch `tv/foundation-checks`): manifest, backup and data-extraction rules, release checks (both ARM ABIs, 16 KB pages, permissions), release signing set-up, `android-tv.yml`.
-2. **Design supplement** (in progress, branch `design/tv-supplement`): large text with the web session (#409), focus and remote map, missing states, new controls; then `design-critic`, then the owner.
-3. Ask the web session for a **QR encoder** dependency, which no request covers yet. Android's own framework is not known to make QR codes (unverified), so one is likely needed; [ZXing's core](https://github.com/zxing/zxing) is a candidate, Apache-2.0 and in maintenance mode, to be checked before adoption. How the code is handled, server logs included, gets the sign-in security review.
-4. Test-media scripts and the install guard in `app-tv/scripts/`.
-5. The written plan for picture and sound tests on the Shield.
+2. Ask the web session for a **QR encoder** dependency, which no request covers yet. Android's own framework is not known to make QR codes (unverified), so one is likely needed; [ZXing's core](https://github.com/zxing/zxing) is a candidate, Apache-2.0 and in maintenance mode, to be checked before adoption. How the code is handled, server logs included, gets the sign-in security review.
+3. Test-media scripts and the install guard in `app-tv/scripts/`.
+4. The written plan for picture and sound tests on the Shield.
 
 **Blocked:**
 
@@ -103,6 +103,7 @@ Server tasks are jellyscale's at its commit `2479637`, all still to do; its orde
 |---|---|
 | Any test; navigation, gallery, Baseline Profile | #408 dependencies (started, not merged) |
 | The no-cleartext setting | Agreement with the web session (#411) |
+| The design supplement | Plan 004's design changes A and B, approved and merged |
 | Real screens on sample data | The owner's design approval; tokens and words (#409) |
 | Picture and sound tests on the Shield | Player library (#410, started once #408 merges); signing key; the owner's yes per run |
 | Contract models, then browsing | #412, #411, #413; jellyscale's first stop (JS-307, octave#397); browsing a real server also waits for TV approval (JS-311) |
@@ -120,7 +121,7 @@ The TV's open board notes are planned: octave#397 (stops), #398 (sign-in; Octave
 
 **What is on `main`** ([shared build plan](001-shared-android-build.md), [TV readme](../../android/app-tv/README.md)): `app-tv` with a static placeholder screen, a provisional application id, both ARM ABIs in release, Compose Foundation and Activity Compose only, building with JDK 17. It has no tests or test dependencies, library modules, release signing, baseline profile or network rules. Data-extraction rules and a no-cleartext setting must land before any network or credential code. That setting conflicts with the plain HTTP to the home network that `AGENTS.md` allows after a warning: Android's network configuration cannot express those ranges (the previous client allowed cleartext and enforced the rule in its client).
 
-**`android-tv.yml`** runs on `android/**` (except `android/app-mobile/**`), `shared/**` and itself; jobs `android-tv-…`; read-only permissions; actions pinned by commit. It runs app-tv's lint, unit tests, builds and release checks (its screenshot check goes with the screenshot tests, which are no longer allowed); it does not build android/app-mobile.
+**`android-tv.yml`** runs on `android/**` (except `android/app-mobile/**`), `shared/**` and itself; jobs `android-tv-…`; read-only permissions; actions pinned by commit. It runs app-tv's lint, unit tests, builds and release checks (the screenshot tests are no longer allowed: the next TV code change removes them, their dependencies and the workflow's screenshot check); it does not build android/app-mobile.
 
 ### Requests to the web session, in the order needed
 
@@ -140,7 +141,7 @@ Sources are at the tag `react-native-final`. **The TV copies itself,** as rules 
 
 ## Design step
 
-The TV supplement is based on plan 004's two design changes, A (language and browsing) and B (shared screens and privacy), not on the old proposal; it starts once they are approved and merged. Opus 5.5 or better designs, reviews and builds what a viewer sees. Moods, where their data is served, are a row with an Adjust side sheet. With `frontend-design` then `impeccable`, the TV owes: large text up to 200%, where from 130% (Android TV's "Largest") Home drops its large preview, the film page its picture and previews (the previews setting says so) and the show page its preview, with no words or functions lost, which the owner sees at design approval; focus, keys and Back; missing states, banner and icon; "Who's watching?"; version picker, speed, sleep timer, chapters and skip, subtitle style and the in-player settings sheet, keeping the proposal's press limits (pause and skip 1, subtitles and audio 2, all else 5 or fewer). Research and press counts for anything new, against [Android TV quality](https://developer.android.com/docs/quality-guidelines/tv-app-quality). Then a fresh `design-critic` (two fix rounds at most), then the owner at 1080p on the real TV. Design and interaction choices recorded in octave#401 are confirmed there, from the pictures.
+The TV supplement is based on plan 004's two design changes, A (language and browsing) and B (shared screens and privacy), not on the old proposal; it starts once they are approved and merged. Opus 5.5 or better designs, reviews and builds what a viewer sees. Moods are a row with an Adjust side sheet, built only once their data is served and a test on the dogfood collection shows they feel right. With `frontend-design` then `impeccable`, the TV owes: large text up to 200%, where from 130% (Android TV's "Largest") Home drops its large preview, the film page its picture and previews (the previews setting says so) and the show page its preview, with no words or functions lost, which the owner sees at design approval; focus, keys and Back; missing states, banner and icon; "Who's watching?"; version picker, speed, sleep timer, chapters and skip, subtitle style and the in-player settings sheet, keeping the press limits change A sets (today's: pause and skip 1, subtitles and audio 2, all else 5 or fewer). Research and press counts for anything new, against [Android TV quality](https://developer.android.com/docs/quality-guidelines/tv-app-quality). Then a fresh `design-critic` (two fix rounds at most), then the owner at 1080p on the real TV. Design and interaction choices recorded in octave#401 are confirmed there, from the pictures.
 
 ## Stages
 
@@ -148,7 +149,7 @@ A real TV only ever gets a non-debuggable, signed build. One agent at a time use
 
 | Stage | Built | Checked by | Waits for |
 |---|---|---|---|
-| 0 Foundation | Shell, workflow, release checks, gallery, design supplement, focus test; **TV session runs picture and sound tests on the Shield** with local files | CI green; results written down | #408, #410; signing key and the owner's word for the Shield |
+| 0 Foundation | Shell, workflow, release checks, gallery, focus test; **TV session runs picture and sound tests on the Shield** with local files | CI green; results written down | #408, #410; signing key and the owner's word for the Shield |
 | Look check | The sample Home in the candidate colours, font and art size, signed and not debuggable | **Owner on the TV,** one run at an agreed time, before they approve design change A; findings written down | Candidate values; signing key; the owner's word |
 | A Look and feel | Every screen on sample data, in a sample variant | **Owner on the TV:** Resume from Home in 1 press, Films in 3, focus never lost | Design approval, #409, signing key |
 | B Browse | Server address, Recently added, Films and Shows, search, title pages, built against jellyscale's example answers | **Agents on an emulator only.** No build signs in by password, debug builds included (octave#435), and a TV cannot sign in to jellyscale's first server (JS-307), so real browsing waits for TV approval (JS-311) | The contract's examples; #411 to #413 |
@@ -179,7 +180,7 @@ Binding from the first build ([AGENTS.md](../../AGENTS.md)). Tests are mostly in
 | Gate | Before merge | Before release |
 |---|---|---|
 | Every journey with D-pad, Select, Back | UI tests | By hand on both boxes |
-| Text 24 px or more, ring 3 px or more, contrast | Focus-visibility checks; the token generator's contrast gate | Sofa view |
+| Text 24 px or more, ring 3 px or more, contrast | The generator's contrast gate; focus-visibility checks; text and ring sizes in the design review of each screen | Sofa view |
 | No wrong, lost or invisible focus, 3 runs of 500 presses | Emulator run | Both boxes |
 | Names, reduced motion, captions, at most 3 flashes a second | UI and accessibility checks | TalkBack pass |
 | Nothing lost at 200% text (words and functions; pictures drop from 130%, seen by the owner at design approval) | Every control reached with the remote at 115%, 130% and 200% | Spot check |
@@ -224,4 +225,4 @@ The new contract's shape; that a development jellyscale runs in CI; Media3 with 
 
 ## Progress
 
-- [ ] Stage 0 (in progress: packaging and safety checks, design supplement) · [ ] A · [ ] B · [ ] C · [ ] D · [ ] E and release
+- [ ] Stage 0 (in progress: packaging and safety checks) · [ ] Look check · [ ] Design supplement · [ ] A · [ ] B · [ ] C · [ ] D · [ ] E and release
