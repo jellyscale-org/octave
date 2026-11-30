@@ -128,6 +128,31 @@ test("the letter index jumps to a letter and follows the keyboard", async ({ pag
   await expect(index).toHaveCount(0);
 });
 
+test("modified letters do not jump the letter index", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(films);
+  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  await index.focus();
+  await page.keyboard.press("Control+m");
+  await expect(page.getByRole("button", { name: "Jump to a letter #" })).toHaveAttribute("aria-current", "true");
+  await expect(index).toBeFocused();
+});
+
+test("composing letters do not jump the letter index", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(films);
+  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  await index.focus();
+  const prevented = await index.evaluate((element) => {
+    const event = new KeyboardEvent("keydown", { key: "m", isComposing: true, bubbles: true, cancelable: true });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(false);
+  await expect(page.getByRole("button", { name: "Jump to a letter #" })).toHaveAttribute("aria-current", "true");
+  await expect(index).toBeFocused();
+});
+
 test("letter index arrows follow the drawn list when titles are Z to A", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${films}?sort=titleDesc`);

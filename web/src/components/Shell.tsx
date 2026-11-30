@@ -1,4 +1,11 @@
-import type { ReactNode, RefObject } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { stateSearch, type BrowseKind } from "../data/browse.ts";
 import type { Preferences } from "../data/preferences.ts";
@@ -6,6 +13,8 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 import { SearchBox } from "./SearchBox.tsx";
+import { ShortcutList } from "./Shortcuts.tsx";
+import { isPlainSingleKey } from "./singleKey.ts";
 
 interface ShellProps {
   children: ReactNode;
@@ -19,9 +28,44 @@ function browseAddress(kind: BrowseKind, preferences: Readonly<Preferences>) {
 export function Shell({ children, mainRef }: ShellProps) {
   const viewer = useViewer();
   const { pathname } = useLocation();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const shortcutOpener = useRef<HTMLElement | null>(null);
+  const shortcutDone = useRef<HTMLButtonElement>(null);
   let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
   if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
   if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
+
+  useLayoutEffect(() => {
+    if (!viewer.preferences.singleKeys) return;
+    function showShortcuts(event: KeyboardEvent) {
+      if (!isPlainSingleKey(event, "?")) return;
+      event.preventDefault();
+      shortcutOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setShortcutsOpen(true);
+    }
+    document.addEventListener("keydown", showShortcuts);
+    return () => document.removeEventListener("keydown", showShortcuts);
+  }, [viewer.preferences.singleKeys]);
+
+  useLayoutEffect(() => {
+    if (shortcutsOpen) shortcutDone.current?.focus();
+  }, [shortcutsOpen]);
+
+  function closeShortcuts() {
+    setShortcutsOpen(false);
+    shortcutOpener.current?.focus({ preventScroll: true });
+  }
+
+  function onShortcutSheetKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeShortcuts();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    shortcutDone.current?.focus();
+  }
 
   return (
     <>
@@ -70,6 +114,30 @@ export function Shell({ children, mainRef }: ShellProps) {
       <main className="main" id="content" tabIndex={-1} ref={mainRef}>
         {children}
       </main>
+      {shortcutsOpen && (
+        <div
+          className="sheet-scrim"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeShortcuts();
+          }}
+        >
+          <div
+            className="sheet sheet--shortcuts"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shortcut-sheet-title"
+            onKeyDown={onShortcutSheetKeyDown}
+          >
+            <h2 className="sheet__title" id="shortcut-sheet-title">{words["heading.shortcuts"]()}</h2>
+            <ShortcutList />
+            <div className="sheet__actions">
+              <button className="button button--primary" type="button" ref={shortcutDone} onClick={closeShortcuts}>
+                {words["action.done"]()}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

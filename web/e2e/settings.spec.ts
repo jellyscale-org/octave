@@ -19,6 +19,7 @@ test("local playback choices save at once and survive a reload", async ({ page }
 
 test("single-key shortcuts persist and control both search and letter keys", async ({ page }) => {
   await page.goto(appAddress);
+  await expect(page.getByRole("combobox", { name: searchName })).toBeVisible();
   await page.keyboard.press("/");
   await expect(page.getByRole("combobox", { name: searchName })).toBeFocused();
 
@@ -43,6 +44,27 @@ test("single-key shortcuts persist and control both search and letter keys", asy
   await singleKeys.click();
   await page.keyboard.press("/");
   await expect(page.getByRole("combobox", { name: searchName })).toBeFocused();
+});
+
+test("preference writes keep another tab's changes and follow them without a reload", async ({ context, page }) => {
+  const otherPage = await context.newPage();
+  await Promise.all([
+    page.goto(settings),
+    otherPage.goto(`${appAddress}#/settings/playback`),
+  ]);
+  const singleKeys = page.getByRole("switch", { name: "Single-key shortcuts" });
+  await page.evaluate((key) => {
+    const stored = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
+    localStorage.setItem(key, JSON.stringify({ ...stored, autoplay: false }));
+  }, storageKey);
+  await singleKeys.click();
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null") as unknown, storageKey);
+  expect(stored).toMatchObject({ singleKeys: false, autoplay: false });
+
+  await otherPage.getByRole("switch", { name: "Play the next episode by itself" }).click();
+  await page.getByRole("link", { name: "Playback", exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Play the next episode by itself" })).toBeChecked();
+  await otherPage.close();
 });
 
 test("the search shortcut leaves typing, IME and modified keys alone", async ({ page }) => {
@@ -115,7 +137,7 @@ test("invalid and hostile stored values are ignored and unknown fields are never
   await expect(page.locator("img[src='x']")).toHaveCount(0);
 });
 
-test("unavailable storage does not prevent a choice for the open app", async ({ page }) => {
+test("blocked storage rolls settings back and explains the failure", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -127,14 +149,15 @@ test("unavailable storage does not prevent a choice for the open app", async ({ 
   await page.goto(settings);
   const singleKeys = page.getByRole("switch", { name: "Single-key shortcuts" });
   await singleKeys.click();
-  await expect(singleKeys).not.toBeChecked();
+  await expect(singleKeys).toBeChecked();
+  await expect(page.getByRole("alert")).toHaveText("Something went wrong in Octave. Try again.");
   await page.getByRole("link", { name: "Playback", exact: true }).click();
   await page.getByLabel("Skip back and forward by").selectOption("30");
-  await expect(page.getByLabel("Skip back and forward by")).toHaveValue("30");
+  await expect(page.getByLabel("Skip back and forward by")).toHaveValue("10");
   expect(errors).toEqual([]);
 });
 
-test("full storage does not prevent a choice for the open app", async ({ page }) => {
+test("full storage rolls settings back and explains the failure", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {
@@ -143,18 +166,59 @@ test("full storage does not prevent a choice for the open app", async ({ page })
   await page.goto(settings);
   const singleKeys = page.getByRole("switch", { name: "Single-key shortcuts" });
   await singleKeys.click();
-  await expect(singleKeys).not.toBeChecked();
-  await singleKeys.focus();
+  await expect(singleKeys).toBeChecked();
+  await expect(page.getByRole("alert")).toHaveText("Something went wrong in Octave. Try again.");
   await page.keyboard.press("/");
-  await expect(singleKeys).toBeFocused();
+  await expect(page.getByRole("combobox", { name: searchName })).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test("? opens the shortcut sheet outside Keyboard settings and returns focus", async ({ page }) => {
+  await page.goto(appAddress);
+  const heading = page.getByRole("heading", { level: 1, name: "Home" });
+  await heading.focus();
+  await page.keyboard.press("?");
+  const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Done" })).toBeFocused();
+  await expect(sheet.getByRole("definition").filter({ hasText: searchName })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(heading).toBeFocused();
+
+  await page.goto(`${appAddress}#/settings/playback`);
+  await page.keyboard.press("?");
+  await expect(sheet).toBeVisible();
+});
+
+test("the search shortcut stays out of an open menu", async ({ page }) => {
+  await page.goto(`${appAddress}#/films`);
+  await page.getByRole("button", { name: "Sort" }).click();
+  const menu = page.getByRole("menu", { name: "Sort" });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(page.getByRole("combobox", { name: searchName })).not.toBeFocused();
+  await expect(menu).toBeVisible();
+});
+
+test("the search shortcut stays out of an open dialog", async ({ page }) => {
+  await page.goto(`${appAddress}#/title/the-long-quiet`);
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Clear your place" }).click();
+  const dialog = page.getByRole("dialog", { name: /Clear your place in The Long Quiet/ });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(page.getByRole("combobox", { name: searchName })).not.toBeFocused();
+  await expect(dialog).toBeVisible();
 });
 
 test("Every shortcut hides character-key hints when they are off", async ({ page }) => {
   await page.goto(settings);
-  await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true, cancelable: true })));
+  await page.getByText("Every shortcut", { exact: true }).click();
   await expect(page.getByRole("definition").filter({ hasText: searchName })).toBeVisible();
   await page.getByRole("switch", { name: "Single-key shortcuts" }).click();
   await expect(page.getByRole("definition").filter({ hasText: searchName })).toHaveCount(0);
   await expect(page.getByText("Play or pause", { exact: true })).toBeVisible();
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

@@ -47,7 +47,7 @@ export function loadPreferences(): Preferences {
   }
 }
 
-export function savePreferences(preferences: Readonly<Preferences>): void {
+export function savePreferences(preferences: Readonly<Preferences>): boolean {
   const fixed: Preferences = {
     singleKeys: preferences.singleKeys,
     autoplay: preferences.autoplay,
@@ -57,7 +57,18 @@ export function savePreferences(preferences: Readonly<Preferences>): void {
   };
   try {
     localStorage.setItem(storageKey, JSON.stringify(fixed));
+    return true;
   } catch {
-    // Preferences still work for this open app when storage is blocked or full.
+    return false;
   }
+}
+
+export function subscribePreferences(onChange: (preferences: Preferences) => void): () => void {
+  function update(event: StorageEvent) {
+    if (event.key !== storageKey && event.key !== null) return;
+    if (event.storageArea !== localStorage) return;
+    onChange(loadPreferences());
+  }
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
 }

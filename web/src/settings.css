@@ -50,6 +50,11 @@
   color: var(--sys-color-text-secondary);
 }
 
+.settings__message {
+  margin-block-start: var(--sys-space-m);
+  color: var(--sys-color-state-danger);
+}
+
 .settings__list {
   padding: var(--ref-space-0);
   border-block-start: var(--ref-border-hairline) solid var(--sys-color-line-subtle);

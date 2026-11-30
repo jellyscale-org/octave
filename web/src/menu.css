@@ -90,6 +90,11 @@
   box-shadow: 0 4px 16px var(--sys-color-scrim);
 }
 
+.sheet--shortcuts {
+  max-block-size: calc(100dvh - var(--sys-space-2xl));
+  overflow-y: auto;
+}
+
 .sheet__title {
   font-family: var(--sys-type-heading-font-family);
   font-size: var(--sys-type-heading-font-size);
