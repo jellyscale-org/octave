@@ -1,5 +1,6 @@
 // What app code may not touch. These catch mistakes, not a determined author:
-// a name built at run time gets past them, and the Content-Security-Policy is what the browser enforces.
+// a name built at run time gets past them. The Content-Security-Policy limits where the browser
+// connects and what it runs; nothing in the browser limits what app code stores.
 // The one network client gets its own narrow exception in eslint.config.js when it is written.
 
 const network = "Only the one client may use the network (same origin, redirect: 'error').";
@@ -43,12 +44,13 @@ const banned = [
   },
 ];
 
-// `window.fetch`, `window["fetch"]` and `const { fetch } = window`.
+// `window.fetch`, `window["fetch"]`, window[`fetch`] and `const { fetch } = window`.
 function propertySelectors(names) {
   const pattern = `/^(${names.join("|")})$/`;
   return [
     `MemberExpression[computed=false] > Identifier.property[name=${pattern}]`,
     `MemberExpression[computed=true] > Literal.property[value=${pattern}]`,
+    `MemberExpression[computed=true] > TemplateLiteral.property[expressions.length=0] > TemplateElement[value.cooked=${pattern}]`,
     `ObjectPattern > Property > Identifier.key[name=${pattern}]`,
     `ObjectPattern > Property > Literal.key[value=${pattern}]`,
   ];
@@ -82,6 +84,11 @@ export const boundaryRules = {
     ...banned.flatMap(({ message, globals, properties }) =>
       propertySelectors([...globals, ...properties]).map((selector) => ({ selector, message })),
     ),
+    // Reading any global off the global object by reflection gets past the name checks above.
+    {
+      selector: "CallExpression[callee.object.name=/^(Reflect|Object)$/][callee.property.name=/^(get|getOwnPropertyDescriptors?)$/][arguments.0.name=/^(window|globalThis|self)$/]",
+      message: "Read globals by name, not by reflection on the global object.",
+    },
     { selector: "JSXAttribute[name.name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },
     // The same props built as an object and spread in.
     { selector: "Property > Identifier.key[name=/^(dangerouslySetInnerHTML|srcDoc)$/]", message: markup },

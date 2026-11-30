@@ -17,6 +17,17 @@ test("local playback choices save at once and survive a reload", async ({ page }
   await expect(page.getByLabel("Skip back and forward by")).toHaveValue("30");
 });
 
+test("a choice outside the fixed set is refused and nothing is stored", async ({ page }) => {
+  await page.goto(`${appAddress}#/settings/playback`);
+  const skipStep = page.getByLabel("Skip back and forward by");
+  await skipStep.selectOption("30");
+  const before = await page.evaluate((key) => localStorage.getItem(key), storageKey);
+  await skipStep.evaluate((select) => select.append(new Option("Off-list", "999")));
+  await skipStep.selectOption("999");
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBe(before);
+});
+
 test("single-key shortcuts persist and control both search and letter keys", async ({ page }) => {
   await page.goto(appAddress);
   await expect(page.getByRole("combobox", { name: searchName })).toBeVisible();
