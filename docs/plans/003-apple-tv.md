@@ -30,7 +30,7 @@
 - [ ] A dogfood week passes with no crash.
 - [ ] It is distributed by a route the owner has approved.
 
-**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. Earlier rulings kept "Who's watching?" to Android TV (#401). [Plan 004](004-design-pivot.md) treats TVs as shared screens; what that means for Apple TV is read from its design change B once approved, and ruled on if unclear.
+**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. Earlier rulings kept "Who's watching?" to Android TV (#401). [Plan 004](004-design-pivot.md) records the owner's newer default that TVs are shared; what that means for Apple TV is read from its design change B once approved, and ruled on if unclear.
 
 **Sign-in and administration (#435):** sign-in is only through the operator's identity provider, which the TV's approval rests on. No password, sign-up or invitation sign-in is built, debug builds included. Apple TV has no admin area. Genres and, later, hand-made collections come after jellyscale's first stage; they join only once Android TV and the web have proved them.
 
@@ -55,7 +55,7 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | The owner's approval and merge of design changes A and B ([plan 004](004-design-pivot.md)). The identity-provider [sign-in design](../design/screens/01-sign-in.md) is its own change, already on `main`. Not started | `design-critic` reports no critical or high finding; owner approves | Opus 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | The owner's approval and merge of design changes A and B ([plan 004](004-design-pivot.md)). The identity-provider [sign-in design](../design/screens/01-sign-in.md) is its own change, already on `main`. Plan 004's order also lists C1 after the TV supplement and the owner's check of it on the Shield; ask the Product Owner before starting ahead of that. Not started | `design-critic` reports no critical or high finding; owner approves | Opus 5.5 |
 | C2 | Look and feel on sample data | C1; Swift tokens and words, generated from the sources as remade after design change A ([plan 004](004-design-pivot.md)) | UI behaviour, focus and accessibility tests, with no screenshot checks; focus runs | Opus 5.5 |
 | C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); C1 for the [sign-in screen](../design/screens/01-sign-in.md); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
 | C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Opus 5.5 for screens and the network path; else free models first |
