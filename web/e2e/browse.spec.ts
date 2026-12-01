@@ -415,6 +415,15 @@ test.describe("Finish by", () => {
     await expect(page).toHaveURL(/#\/films$/);
   });
 
+  test("in a narrow window, Jump to a letter leaves with the grid when nothing matches", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 740 });
+    await page.goto(`${films}?filter=under&finish=22:00`);
+    await expect(page.getByText("No films match these filters")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Jump to a letter" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Clear all" }).last().click();
+    await expect(page.getByRole("button", { name: "Jump to a letter" })).toBeVisible();
+  });
+
   test("a chosen time that has passed returns to any time", async ({ page }) => {
     await page.goto(`${films}?finish=21:00`);
     await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();

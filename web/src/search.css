@@ -1,18 +1,3 @@
-/* Search's own filter line; Films and Shows use the quick filters. */
-.browse__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sys-space-s);
-  margin-block-end: var(--sys-space-l);
-}
-
-.browse__bar [aria-pressed="true"]::after {
-  content: "✓";
-  margin-inline-start: var(--sys-space-s);
-  color: var(--sys-color-text-accent);
-}
-
 .header__search {
   position: relative;
 }

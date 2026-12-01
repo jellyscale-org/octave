@@ -108,7 +108,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words[kind === "films" ? "heading.films" : "heading.shows"]()}</h1>
         <p className="browse__count" aria-live="polite">{countWords}</p>
         <div className="browse__tools">
-          {byTitle && <div className="browse__jump">{letterIndex}</div>}
+          {byTitle && shown.length > 0 && <div className="browse__jump">{letterIndex}</div>}
           <ChoiceMenu
             name={words["action.sortBy"]()}
             className="button button--secondary browse__sort"
