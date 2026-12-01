@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 import type { DisplayTitle, Episode, Season } from "../data/display.ts";
-import { episodeKey, episodesFrom, findSeason, nextEpisode, seasonName, seasonPath, titleFacts } from "../data/display.ts";
+import { episodeKey, episodesFrom, findSeason, nextEpisode, placeKey, seasonName, seasonPath, titleFacts } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -51,7 +51,8 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
   const tabs = seasonsAsTabs(seasons);
 
   function chooseSeason(chosen: Season) {
-    navigate(seasonPath(title, chosen), { state: { sameView: true } });
+    // A season replaces the page's entry, so one Back leaves the show.
+    navigate(seasonPath(title, chosen), { replace: true, state: { sameView: true } });
     setActiveEpisode(0);
     // The first change of address mounts the page afresh, so focus goes back to the season after it.
     window.requestAnimationFrame(() => {
@@ -108,7 +109,8 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
               <TitleMenu
                 target={{
                   title,
-                  key: title.id,
+                  key: placeKey(title),
+                  hasPlace: Boolean(title.place),
                   watched: viewer.isWatched(title.id, title.watched),
                   onContinue: showOnContinue,
                   showDetails: false,

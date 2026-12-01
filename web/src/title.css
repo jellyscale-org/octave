@@ -269,16 +269,18 @@
 }
 
 /* Tall enough, the picture and the words stay in view as the page scrolls; the episodes scroll past. */
-@media (min-height: @breakpoint(ref.breakpoint.height.short)) and (width > @breakpoint(ref.breakpoint.width.title-stacked-max)) {
-  .title-page--film > .title-page__picture {
-    position: sticky;
-    inset-block-start: calc(var(--header-block-size) + var(--sys-space-l));
-  }
+@media (min-height: @breakpoint(ref.breakpoint.height.short)) {
+  @container page (width > @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
+    .title-page--film > .title-page__picture {
+      position: sticky;
+      inset-block-start: calc(var(--header-block-size) + var(--sys-space-l));
+    }
 
-  /* Only while they fit the window whole, so nothing in them is ever out of reach. */
-  .title-page__side[data-stays] {
-    position: sticky;
-    inset-block-start: calc(var(--header-block-size) + var(--sys-space-l));
+    /* Only while they fit the window whole, so nothing in them is ever out of reach. */
+    .title-page__side[data-stays] {
+      position: sticky;
+      inset-block-start: calc(var(--header-block-size) + var(--sys-space-l));
+    }
   }
 }
 
@@ -354,6 +356,12 @@
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
   cursor: pointer;
+}
+
+@media (hover: none) {
+  .seasons__tab {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
 }
 
 .seasons__tab:hover,
@@ -583,8 +591,8 @@
 
 /* ---------- Narrower windows ---------- */
 
-/* The show's words go above its episodes; a film's picture goes above its words. */
-@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
+/* The show's words go above its episodes; a film's picture goes above its words. Each switch is in rem, so larger text switches sooner. */
+@container page (max-width: @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
   .title-page--film,
   .title-page--show {
     grid-template-columns: minmax(0, 1fr);
@@ -608,7 +616,7 @@
   }
 }
 
-@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
+@container page (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
   .episode__row {
     grid-template-columns: 1.75rem minmax(0, 1fr) auto;
     grid-template-areas:
@@ -635,7 +643,7 @@
 }
 
 /* A phone's width: a film's Resume takes the whole line; a show's shares it with More. */
-@media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
+@container page (max-width: @breakpoint-rem(ref.breakpoint.width.lead-stacked-max)) {
   .title-page__actions > .button {
     flex: 1 1 auto;
   }
