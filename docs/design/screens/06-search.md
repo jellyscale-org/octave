@@ -18,7 +18,7 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
 ## Layout
 
 - **TV: the letters on the left, the results on the right.**
-  - The field shows what is typed, in the display serif, with a caret.
+  - The field shows what is typed, in the display weight, with a caret.
   - Beneath it, Octave's own letter grid: six columns of a to z and 0 to 9, then Space, Delete and Voice.
   - The results: the count ("4 titles") and the quick filters All and Not watched yet, then two rows of five posters.
   - Before the first letter, the results' place holds Recent searches.

@@ -1,6 +1,6 @@
 # 07 The player
 
-**What it is for.** Watching, with every control close at hand. The player follows Android TV's playback rules; Programme changes only its look: words on a solid band, never on the picture, and the viewer's place in pink. It is always dark, on every device. Whether Apple TV uses Apple's own player is open; this screen doesn't decide it.
+**What it is for.** Watching, with every control close at hand. The player follows Android TV's playback rules; Dark room changes only its look: words on a solid band, never on the picture, and the viewer's place in rose. Whether Apple TV uses Apple's own player is open; this screen doesn't decide it.
 
 **The web** has its own layout and controls: [The player on the web](../web/player.md). This file's layout and input are the TV's and phones'.
 
@@ -11,7 +11,7 @@ On the TV, from the picture with nothing on screen. Every count includes the fin
 | Task | Presses | Limit | How |
 |---|---|---|---|
 | Pause | 1 | 1 | Select |
-| Skip 10 seconds | 1 | 1 | Left or Right |
+| Skip back or forward by the skip step | 1 | 1 | Left or Right |
 | Open Subtitles and audio | 2 | 2 | Down, Select |
 | Turn English subtitles on, start to finish | 4 | 4 | Down, Select, Down, Select |
 | Open Audio | 3 | 5 | Down, Select, Right |
@@ -25,12 +25,12 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 ## Layout
 
 - **The picture fills the screen.** Nothing is drawn on it.
-- **The band** appears on request along the bottom, in solid ink (`sys.color.player.band`), never a gradient:
-  - the title (`subheading`) and, for an episode, "Season 2, episode 4: Night Shift";
-  - the timeline: a hollow track, the buffered part, the pink fill to the place, the thumb, and the times either side (elapsed, and remaining with a minus);
-  - the transport: Back 10 seconds, Pause, Forward 10 seconds, as named icon buttons;
+- **The band** appears on request along the bottom, in the solid ground colour (`sys.color.player.band`), never a gradient:
+  - the title (`subheading`) and, for an episode, "Season 2, episode 4: Night Shift"; "Stops after E5" when the viewer set it on the show's page (screen 03, B18);
+  - the timeline: a hollow track, the buffered part, the rose fill to the place, the thumb, and the times either side (elapsed, and remaining with a minus), with "Ends at 23:14" beside the remaining time ([voice.md](../voice.md#tonights-time));
+  - the transport: Back by the skip step, Pause, Forward by the skip step, as named icon buttons, each skip icon showing the step's number ([foundations.md](../foundations.md) §7);
   - then, at the right, Subtitles and audio, Next episode (episodes only), Quality with its value ("Quality: Automatic"), and How it plays.
-- **Subtitles and audio** is one overlay in the middle of the screen, over the scrim: Subtitles on the left and Audio on the right, each a list with a pink check on the track in use.
+- **Subtitles and audio** is one overlay in the middle of the screen, over the scrim: Subtitles on the left and Audio on the right, each a list with a rose check on the track in use.
 - **How it plays** is a side sheet from the right: the facts in words, then Quality.
 - **Phone:** the picture turns to landscape with the phone; one tap shows the controls. The same controls in the same order; menus are bottom sheets.
 - **Room for what follows.** The band and its sheets leave room for a version picker, playback speed, a sleep timer, chapters, Skip intro and Skip credits, subtitle size and style, and a settings sheet inside the player. The TV's design draws them, within the press limits above.
@@ -57,7 +57,7 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 |---|---|---|---|
 | B1 | **Starting.** A title starts at the viewer's place with their saved subtitles and audio, and says "Resumed at 1:02:15" on the band for `duration.linger`. Octave never asks whether to resume | — | — |
 | B2 | **Select pauses** and shows the band with focus on Play; Select again plays | Select | Tap the picture, then Pause |
-| B3 | **Left and Right skip 10 seconds** back and forward, playing or paused, and keep that state. Holding moves faster. The band shows the timeline while skipping | Left, Right; hold | Double-tap a side |
+| B3 | **Left and Right skip by the skip step** back and forward (10 seconds, or 5 or 30 as chosen in Settings), playing or paused, and keep that state. Holding moves faster. The band shows the timeline while skipping | Left, Right; hold | Double-tap a side |
 | B4 | **Down shows the band with focus on Subtitles and audio; Up shows it on the timeline.** Neither pauses (Android TV) | Down, Up | — |
 | B5 | **Moving in the band.** Left and Right move along the transport and the buttons; Up reaches the timeline (from the buttons' first line, where large text wraps them); on the timeline, Left and Right seek and Select plays from there, with the old place marked until then | D-pad | Taps |
 | B6 | **Subtitles and audio** opens on the subtitle in use. Down and Up move; Select applies the choice and closes; Right reaches Audio; Back closes unchanged. Either way focus returns to the button that opened it. A switch never pauses or restarts the picture | Select on the button | A bottom sheet |
@@ -67,9 +67,9 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 | B10 | **Next episode** in the band plays it at once | Select; the Next key | Tap |
 | B11 | **The remote's own keys** work in one press: Captions turns subtitles on (the viewer's saved language, or the last one used) or off; Audio opens the overlay on Audio; Info opens How it plays; Next plays the next episode; Play/Pause, Rewind and Fast-forward do what they say | The keys | — |
 | B12 | **The band hides** after 5 s without a press, never while paused or while a menu is open. Back hides it at once | Back | Tap the picture |
-| B13 | **The countdown.** With "Play the next episode by itself" on, when an episode's credits start (or 20 s before its end where jellyscale doesn't mark them), the band shows "Next: S2 E5, The Long Wave" and "Next episode in 10", the number in pink, with Play now focused and Watch the credits beside it. At zero the next episode plays. One press stops it: Back or Watch the credits; the credits play on | Back stops; Select plays now | Watch the credits |
+| B13 | **The countdown.** With "Play the next episode by itself" on, when an episode's credits start (or 20 s before its end where jellyscale doesn't mark them), the band shows "Next: S2 E5, The Long Wave" and "Next episode in 10", the number in rose, with Play now focused and Watch the credits beside it. At zero the next episode plays. One press stops it: Back or Watch the credits; the credits play on | Back stops; Select plays now | Watch the credits |
 | B14 | **Still watching?** When the next episode would start by itself and nothing was pressed through the last three episodes, it doesn't start. A dialog asks "Still watching?" with Play S2 E7 focused and Back to the show beside it. The place is kept | Select or Back | Tap |
-| B15 | **The end.** At the end of a film, or of an episode with nothing next or the countdown stopped, Octave returns to the title's page with the next thing to play focused | — | — |
+| B15 | **The end.** At the end of a film, or of an episode with nothing next, the countdown stopped, or Stop after reached (screen 03, B18, with no countdown), Octave returns to the title's page with the next thing to play focused | — | — |
 | B16 | **Back with nothing on screen** stops playback and returns to the title's page, focused on Resume at the new place. Octave doesn't ask first | Back | System Back |
 | B17 | **Telling the server.** Octave reports the place every 10 s (±2) while playing and every 30 s (±5) while paused, with no gap over 45 s while the app is in front | — | — |
 | B18 | **When it can't play,** the reason's words replace the picture on the dark ground, with the reason's action focused ([reasons.en.json](../../../shared/words/reasons.en.json)). An unknown reason, action or field gets the general words; the screen never goes blank | The action is focused | The action |
@@ -82,7 +82,7 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 
 | Group | Keys |
 |---|---|
-| The band | `action.subtitlesAndAudio`, `action.nextEpisode`, `action.quality`, `action.qualityWithValue`, `action.howItPlays`, `player.remaining`, `player.resumedAt`, `player.holdToScrub`, `player.toggleSubtitlesKey`, `state.buffering`, `state.seeking`, `state.switchingTrack` |
+| The band | `action.subtitlesAndAudio`, `action.nextEpisode`, `action.quality`, `action.qualityWithValue`, `action.howItPlays`, `action.skipBack`, `action.skipForward`, `player.endsAt`, `player.stopsAfter`, `player.remaining`, `player.resumedAt`, `player.holdToScrub`, `player.toggleSubtitlesKey`, `state.buffering`, `state.seeking`, `state.switchingTrack` |
 | Subtitles and audio | `heading.subtitlesAndAudio`, `heading.subtitles`, `heading.audio`, `player.tracksHintTv`, `player.captionSettings`, `tracks.off`, `tracks.originalLanguage`, `tracks.forDeaf`, `tracks.forced`, `tracks.audioDescription`, `tracks.channels`, `tracks.hiddenCount`, `action.showAllTracks`, `action.showFewerTracks` |
 | How it plays | `heading.howItPlays`, `heading.quality`, `info.picture`, `info.frameRate`, `info.connection`, `info.hdr`, `info.unknown`, `info.asItIs`, `info.steady`, `player.playingAsItIs`, `player.convertedFor`, `quality.automatic`, `quality.original` |
 | Chapters, skipping, subtitles and speed | `heading.chapters`, `player.chapter`, `format.chapterUntitled`, `action.skipIntro`, `action.skipCredits`, `player.subtitleSizeAndStyle`, `player.sameAsTv`, `player.speedSurroundWarning` |
@@ -103,7 +103,7 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 
 ## Accessibility
 
-- Every control has a name; the transport's icons are named "Back 10 seconds", "Pause", "Forward 10 seconds", with tooltips on the web.
+- Every control has a name; the transport's icons are named by the step in use ("Back 10 seconds", "Pause", "Forward 10 seconds"), with tooltips on the web.
 - The timeline is a slider whose value is read as time ("12 minutes 45 seconds of 51 minutes").
 - Subtitles follow the device's caption settings, which "How subtitles look" in Settings opens, unless a viewer chose their own size and style on the TV (B21).
 - The countdown is announced when it starts and when it ends, never every second; with reduced motion it still counts.

@@ -17,8 +17,8 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 
 - **Header:** the wordmark; Home, Films and Shows; the search box; the account button. A narrow window puts the wordmark and links on one line, then search and the account button.
 - **Skip links** come first: "Skip to content", and on Films and Shows "Skip to films" or "Skip to shows".
-- **Colour** follows the device's light or dark setting. The player is dark.
-- **The primary action** is filled pink.
+- **Colour** is dark on every device, whatever its light or dark setting ([foundations.md](../foundations.md) §2). Where the window is tall enough, the header stays in view as the page scrolls, on the ground colour; in a short or zoomed window it scrolls away with the page.
+- **The primary action** is tinted rose, never filled.
 - **Nothing needs hover,** and nothing plays, opens or moves because the pointer is over it.
 
 ## Addresses and Back
@@ -30,7 +30,7 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 
 ## Keyboard
 
-- **Focus** is a pink ring, shown for the keyboard only. Sticky parts never cover what has focus.
+- **Focus** is the rose ring, shown for the keyboard only. Sticky parts never cover what has focus, and focusing something in the header never scrolls the page.
 - **When Octave loads,** no content button is focused, and the first Tab reaches the skip links. The exception is sign-in, which opens with Sign in focused ([account.md](account.md#signing-in-and-approving-a-tv)).
 - **Moving to a page inside Octave** puts focus on the page's heading; on a title's or a show's page, Tab then reaches the primary action first. Going back restores the focused title.
 - **Page Up and Page Down** stay the browser's own.

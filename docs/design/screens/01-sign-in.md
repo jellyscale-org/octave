@@ -26,7 +26,7 @@ Counts are presses in Octave; scanning and opening the scanned link aren't count
 - **TV: two panes.** The question, or the server's name and address, on the left; the fields and buttons, or the code, on the right (Android TV's [actions layout](https://developer.android.com/design/ui/tv/guides/styles/layouts)). The wordmark is at the top left inside the safe area.
 - **The TV's code screen:**
   - left: "Sign in to Fernhill", the address beneath, three numbered steps (scan, check the code, Approve), a line for a phone or computer without a camera, then New code (focused) and Use another server (quiet);
-  - right: the code in the display serif, a QR code of it, and "The code works for a few minutes. When it runs out, a new one appears by itself."
+  - right: the code in the display weight, a QR code of it, and "The code works for a few minutes. When it runs out, a new one appears by itself."
 - **Phone: one column.** The wordmark, the heading, the address line, Sign in, and under it that signing in happens on the sign-in page.
 - **A sign-in that didn't work** keeps that page, with the words above Sign in (pattern: Message, in place).
 - **Approving on a phone or computer:** "Approve a TV?", the server and account with the address beneath (B6), the code to match, the device and its kind, the warning that approving signs that TV in as this account (`approve.warn`), and Approve and Decline as the same kind of button, the same size, side by side, with a line under them that the viewer may be asked to prove it's them. Whether the network is the same as the phone's or different (in the notice colour) shows only if jellyscale says so.
