@@ -1,14 +1,12 @@
 import type { DisplayTitle, PlainWordKey } from "./display.ts";
-import { sortIds, type SortId } from "./preferences.ts";
+import { filterIds, sortIds, type FilterId, type SortId } from "./preferences.ts";
 import { durationWord, nextEpisode, placeKey } from "./display.ts";
 import { sampleLibrary } from "./home.ts";
 import type { ViewerValue } from "./viewer.tsx";
 import { words } from "../words.ts";
 
 export type BrowseKind = "films" | "shows";
-export type { SortId } from "./preferences.ts";
-
-export type FilterId = "not-watched" | "in-progress" | "under";
+export type { FilterId, SortId } from "./preferences.ts";
 
 export interface BrowseState {
   sort: SortId;
@@ -25,7 +23,6 @@ export interface FilterOption {
 
 export const letters = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")] as const;
 
-const filterIds: readonly FilterId[] = ["not-watched", "in-progress", "under"];
 const minute = 60_000;
 const day = 24 * 60;
 // The quick filter's length: Under 1 h 40 min.
@@ -102,7 +99,7 @@ export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerVal
   return options;
 }
 
-function minutesOfDay(now: number): number {
+export function minutesOfDay(now: number): number {
   const date = new Date(now);
   return date.getHours() * 60 + date.getMinutes();
 }
@@ -161,11 +158,13 @@ function writeFinish(finishBy: number): string {
   return `${pad(Math.floor(finishBy / 60))}:${pad(finishBy % 60)}`;
 }
 
-export function readState(search: string, fallback: SortId): BrowseState {
+// The address wins where it names a sort or filters; otherwise what this device kept.
+export function readState(search: string, kept: BrowseState): BrowseState {
   const params = new URLSearchParams(search);
-  const sort = params.get("sort");
+  const sort = sortIds.find((item) => item === params.get("sort")) ?? kept.sort;
+  if (!params.has("filter") && !params.has("finish")) return { ...kept, sort };
   return {
-    sort: sortIds.find((item) => item === sort) ?? fallback,
+    sort,
     filters: filterIds.filter((id) => params.getAll("filter").includes(id)),
     finishBy: readFinish(params.get("finish")),
   };

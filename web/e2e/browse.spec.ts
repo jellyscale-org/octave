@@ -52,6 +52,27 @@ test("Not watched yet filters at once and Clear all restores the list", async ({
   await expect(page.getByText(/^40 films$/)).toBeVisible();
 });
 
+test("the filters in use are kept for Films on this device, apart from Shows", async ({ page }) => {
+  await page.goto(films);
+  const unwatched = page.getByRole("button", { name: "Not watched yet" });
+  await unwatched.click();
+  const counted = await page.getByText(/^\d+ of 40 films$/).textContent();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await screenReady(page, "Home");
+  await page.getByRole("link", { name: "Shows", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("link", { name: "Films", exact: true }).click();
+  await expect(page).toHaveURL(/#\/films$/);
+  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(counted ?? "")).toBeVisible();
+  await page.reload();
+  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await page.reload();
+  await expect(unwatched).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
+});
+
 test("In progress keeps only started titles with their place, and combines with Under 1 h 40 min", async ({ page }) => {
   await page.goto(films);
   const filters = page.getByRole("group", { name: "Filters" });
