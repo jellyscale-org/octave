@@ -48,11 +48,11 @@ import dev.octave.tv.ui.theme.tvDp
 private fun KeyEvent.isSidewaysPress(): Boolean =
     type == KeyEventType.KeyDown && (key == Key.DirectionLeft || key == Key.DirectionRight)
 
-// Whether the screen's far edge (the right, or the left right to left) cuts an item that starts in the safe area.
-private fun LazyListState.cutByFarEdge(index: Int): Boolean {
-    val info = layoutInfo
-    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
-    return item.offset >= 0 && item.offset + item.size > info.viewportEndOffset
+// Whether an item on screen starts inside the safe area, however far into the far margin or past the far edge
+// (the right, or the left right to left) it reaches.
+private fun LazyListState.startsInSafeArea(index: Int): Boolean {
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+    return item.offset >= 0
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -128,10 +128,11 @@ internal fun LazyItemScope.HomeRow(
                     if (index == state.place) KeepComposed()
                     // Keyed by the row's state: choosing Home again brings a new one to the same item.
                     val whole by remember(state) { derivedStateOf { state.scroll.showsWhole(index) } }
-                    val cut by remember(state) { derivedStateOf { state.scroll.cutByFarEdge(index) } }
+                    val started by remember(state) { derivedStateOf { state.scroll.startsInSafeArea(index) } }
                     val showWords = { captioned() && whole }
-                    // Below large text, the far edge may cut a caption in the row under the plate.
-                    val showCaption = { captioned() && (whole || cut) }
+                    // Below large text, a caption in the row under the plate may reach into the far margin or be cut
+                    // by the far edge, so it stays shown as the row moves under it.
+                    val showCaption = { captioned() && started }
                     val cardModifier = Modifier
                         .focusRequester(state.cards[index])
                         .onFocusChanged {
