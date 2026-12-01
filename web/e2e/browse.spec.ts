@@ -22,12 +22,12 @@ test("five keys from page load reach the first film", async ({ page }) => {
 
 test("Films opens on a count, a poster grid and no buttons on the posters", async ({ page }) => {
   await page.goto(films);
-  await expect(page.getByText(/^\d+ of \d+ films$/)).toBeVisible();
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
   const grid = page.getByRole("grid", { name: "Films" });
   await expect(grid.getByRole("link")).toHaveCount(40);
   expect(await grid.locator("button").count()).toBe(0);
   await expect(grid.getByRole("gridcell")).toHaveCount(40);
-  await expect(page.getByRole("link", { name: "Ash and Amber, 2024", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ash and Amber, 2024, no picture", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /^7 Days South/ })).toBeVisible();
 });
 
@@ -37,28 +37,49 @@ test("Not watched yet filters at once and Clear all restores the list", async ({
   const clear = filters.getByRole("button", { name: "Clear all" });
   const unwatched = filters.getByRole("button", { name: "Not watched yet" });
   await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveCount(0);
-  await expect(clear).toBeDisabled();
+  await expect(clear).toHaveCount(0);
   await expect(unwatched).toHaveAttribute("aria-pressed", "false");
   await unwatched.click();
   await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(clear).toBeEnabled();
   await expect(page).toHaveURL(/filter=not-watched/);
   const counted = await page.getByText(/^\d+ of 40 films$/).textContent();
   expect(counted).not.toMatch(/^40 of/);
+  await expect(page.getByRole("link", { name: /^Borrowed Time/ })).toHaveCount(0);
   await clear.click();
-  await expect(clear).toBeDisabled();
+  await expect(clear).toHaveCount(0);
+  await expect(unwatched).toBeFocused();
   await expect(unwatched).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByText(/^40 of 40 films$/)).toBeVisible();
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
 });
 
-test("full filters and their sheet stay unavailable before server filtering", async ({ page }) => {
-  await page.goto(`${films}?filter=in-progress&filter=audio:Spanish&sheet=filters`);
-  await expect(page.getByText(/^40 of 40 films$/)).toBeVisible();
+test("In progress keeps only started titles with their place, and combines with Under 1 h 40 min", async ({ page }) => {
+  await page.goto(films);
+  const filters = page.getByRole("group", { name: "Filters" });
+  await filters.getByRole("button", { name: "In progress" }).click();
+  await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
+  const grid = page.getByRole("grid", { name: "Films" });
+  await expect(grid.getByRole("link", { name: /^7 Days South, 2026, 37 min left/ })).toBeVisible();
+  await expect(grid.getByText(/^\d+( h \d+)? min left$/)).toHaveCount(7);
+  await filters.getByRole("button", { name: "Under 1 h 40 min" }).click();
+  await expect(page).toHaveURL(/filter=in-progress&filter=under/);
+  await expect(page.getByText(/^1 of 40 films$/)).toBeVisible();
+  await expect(grid.getByRole("link")).toHaveAccessibleName(/^Kestrel, 2024, 1 h 1 min left/);
+});
+
+test("Under 1 h 40 min is offered on Films only", async ({ page }) => {
+  await page.goto(shows);
+  const filters = page.getByRole("group", { name: "Filters" });
+  await expect(filters.getByRole("button", { name: "In progress" })).toBeVisible();
+  await expect(filters.getByRole("button", { name: /^Under/ })).toHaveCount(0);
+});
+
+test("full filters, their sheet and the sample filters stay unavailable before server filtering", async ({ page }) => {
+  await page.goto(`${films}?filter=audio:Spanish&filter=genre:Drama&sheet=filters`);
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Filters", exact: true })).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.getByText("In progress", { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/Audio in|Subtitles in/)).toHaveCount(0);
+  await expect(page.getByText(/Audio in|Subtitles in|Genre|4K|HDR|Sample|Save as/)).toHaveCount(0);
 });
 
 test("sorting has its own address, one Back leaves the list, and each kind keeps its sort", async ({ page }) => {
@@ -212,7 +233,6 @@ test("a narrow window keeps the quick filters without a sheet", async ({ page })
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
   const unwatched = page.getByRole("button", { name: "Not watched yet" });
-  await expect(page.getByRole("button", { name: "Clear all", exact: true })).toBeInViewport({ ratio: 1 });
   await expect(unwatched).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Filters", exact: true })).toHaveCount(0);
   await unwatched.click();
@@ -275,7 +295,7 @@ test("a poster opens its page and Back restores the place and the focused card",
 
 test("Shows has its own grid and poster captions with seasons", async ({ page }) => {
   await page.goto(shows);
-  await expect(page.getByText(/^\d+ of \d+ shows$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ shows$/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^After the Flood, 1 season, 19 min left/ })).toBeVisible();
 });
 
@@ -339,7 +359,8 @@ test("quick filters work from the keyboard", async ({ page }) => {
   await expect(page).toHaveURL(/filter=not-watched/);
   await clear.focus();
   await page.keyboard.press("Enter");
-  await expect(clear).toBeDisabled();
+  await expect(clear).toHaveCount(0);
+  await expect(unwatched).toBeFocused();
   await expect(page).toHaveURL(/#\/films$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -353,4 +374,51 @@ test("a sort menu opens on the chosen sort and keeps focus on Tab", async ({ pag
   await expect(chosen).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Sort" })).toBeFocused();
+});
+
+test.describe("Finish by", () => {
+  test.use({ locale: "en-GB", timezoneId: "UTC" });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-01T21:10:00Z"));
+  });
+
+  test("offers five half hours from 45 minutes away and keeps only what ends by the chosen one", async ({ page }) => {
+    await page.goto(films);
+    const finish = page.getByRole("button", { name: "Finish by: any time" });
+    await finish.click();
+    const times = page.getByRole("menuitemradio");
+    await expect(times).toHaveText(["Finish by: any time", "22:00", "22:30", "23:00", "23:30", /^0?0:00$/]);
+    await expect(times.first()).toBeFocused();
+    await page.getByRole("menuitemradio", { name: "22:00" }).click();
+    await expect(page.getByRole("button", { name: "Finish by 22:00" })).toBeFocused();
+    await expect(page).toHaveURL(/finish=22%3A00|finish=22:00/);
+    await expect(page.getByText(/^4 of 40 films$/)).toBeVisible();
+    const grid = page.getByRole("grid", { name: "Films" });
+    await expect(grid.getByRole("link", { name: /^7 Days South, 1 h 44 min, 37 min left, ends at 21:47/ })).toBeVisible();
+    await expect(grid.getByText("37 min left, ends at 21:47")).toBeVisible();
+
+    await page.getByRole("button", { name: "Finish by 22:00" }).click();
+    await page.getByRole("menuitemradio", { name: "23:30" }).click();
+    await expect(grid.getByRole("link", { name: /^Ash and Amber, 1 h 51 min, ends at 23:01/ })).toBeVisible();
+    await expect(grid.getByText("1 h 51 min, ends at 23:01")).toBeVisible();
+  });
+
+  test("a filter that finds nothing says so, and Clear all shows everything again", async ({ page }) => {
+    await page.goto(`${films}?filter=under&finish=22:00`);
+    await expect(page.getByText("No films match these filters")).toBeVisible();
+    await expect(page.getByText(/^0 of 40 films$/)).toBeVisible();
+    await page.getByRole("button", { name: "Clear all" }).last().click();
+    await expect(page.getByText(/^40 films$/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Filters" }).getByRole("button").first()).toBeFocused();
+    await expect(page).toHaveURL(/#\/films$/);
+  });
+
+  test("a chosen time that has passed returns to any time", async ({ page }) => {
+    await page.goto(`${films}?finish=21:00`);
+    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
+    await expect(page.getByText(/^40 films$/)).toBeVisible();
+    await expect(page).toHaveURL(/#\/films$/);
+  });
 });

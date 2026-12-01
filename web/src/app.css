@@ -144,8 +144,10 @@ a {
   mask: url("../public/wordmark.svg") center / contain no-repeat;
 }
 
+/* Very large text in a narrow window wraps the links rather than push the page sideways. */
 .header__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sys-space-xs);
 }
@@ -409,6 +411,14 @@ a {
 
 .icon--play {
   --icon-source: url("../public/icons/play.svg");
+}
+
+.icon--check {
+  --icon-source: url("../public/icons/check.svg");
+}
+
+.icon--down {
+  --icon-source: url("../public/icons/down.svg");
 }
 
 /* Without hover, targets are at least twice the smallest. */

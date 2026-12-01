@@ -1,6 +1,5 @@
 /* Cards, the place line and the drawn sample art, as the pages not yet moved to Shelves use them. Home's own are in home.css. */
 
-.card__meta,
 .place__time {
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
@@ -21,55 +20,6 @@
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-lead-font-family);
   font-size: var(--sys-type-lead-font-size);
-}
-
-.card {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-
-/* The ring goes round the picture alone; a poster's caption fills instead. */
-.card:focus-visible {
-  outline: none;
-}
-
-.card:focus-visible .art {
-  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
-  outline-offset: var(--sys-focus-ring-offset);
-}
-
-.card:focus-visible > .card__caption {
-  margin-block-start: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width));
-  /* As wide as the ring, with the words left where they were. */
-  margin-inline: calc(-1 * (var(--sys-focus-ring-offset) + var(--sys-focus-ring-width)));
-  padding-inline: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width));
-  background: var(--comp-card-caption-fill-focus);
-  color: var(--comp-card-caption-text-focus);
-}
-
-.card:focus-visible .card__meta {
-  color: inherit;
-}
-
-.card__caption {
-  display: grid;
-  gap: var(--sys-space-xs);
-  padding-block: var(--sys-space-s);
-}
-
-.card__title {
-  display: -webkit-box;
-  overflow: hidden;
-  font-family: var(--sys-type-card-title-font-family);
-  font-size: var(--sys-type-card-title-font-size);
-  font-weight: var(--sys-type-card-title-font-weight);
-  line-height: var(--sys-type-card-title-line-height);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  /* Room for descenders, which the tight line height would otherwise clip. */
-  padding-block-end: 0.15em;
-  margin-block-end: -0.15em;
 }
 
 .place {

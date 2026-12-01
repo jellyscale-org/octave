@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { DisplayTitle } from "../data/display.ts";
+import { words } from "../words.ts";
 
 interface PictureProps {
   title: DisplayTitle;
@@ -37,6 +38,12 @@ export function hasPicture(title: DisplayTitle, shape: "wide" | "poster"): boole
   const art = title.art ?? {};
   if (shape === "poster") return Boolean(art.poster);
   return Boolean(art.wide ?? art.poster);
+}
+
+// A card whose slot shows a type card says so after its name.
+export function pictureName(title: DisplayTitle, shape: "wide" | "poster", name: string): string {
+  if (hasPicture(title, shape)) return name;
+  return words["a11y.typeCard"]({ title: name });
 }
 
 // Artwork in its slot: the picture whole, a poster whole in a 16:9 slot, or a type card.

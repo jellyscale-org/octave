@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { placeMenu, type MenuPoint } from "./menuPlacement.ts";
 
 export interface Choice {
@@ -10,7 +10,7 @@ export interface Choice {
 
 interface ChoiceMenuProps {
   name: string;
-  button: string;
+  button: ReactNode;
   choices: readonly Choice[];
   onPick: (id: string) => void;
   className?: string;

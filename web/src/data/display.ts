@@ -158,12 +158,6 @@ export function posterMeta(title: DisplayTitle): string {
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }
 
-export function browseName(title: DisplayTitle, hasPlace: boolean): string {
-  const parts = [title.name, posterMeta(title)];
-  if (title.place && hasPlace) parts.push(timeLeft(title.place));
-  return parts.join(", ");
-}
-
 // What a title's own card stands for: a show with a place stands for that episode.
 export function placeKey(title: DisplayTitle): string {
   const current = placeEpisode(title);

@@ -20,9 +20,7 @@ function measure(grid: HTMLElement): Measure {
   const row = grid.querySelector<HTMLElement>("[role='row']:not(:focus-within)") ?? focusedRow;
   if (!row) return unmeasured;
   const columns = Math.max(1, getComputedStyle(row).gridTemplateColumns.split(" ").filter(Boolean).length);
-  const focusedCaption = row.querySelector<HTMLElement>(".card:focus-visible > .card__caption");
-  const focusMargin = focusedCaption ? Number.parseFloat(getComputedStyle(focusedCaption).marginBlockStart) : 0;
-  const rowHeight = row.getBoundingClientRect().height - focusMargin;
+  const rowHeight = row.getBoundingClientRect().height;
   const gap = Number.parseFloat(getComputedStyle(grid).rowGap) || 0;
   const pitch = Math.max(1, rowHeight + gap);
   const top = grid.getBoundingClientRect().top;

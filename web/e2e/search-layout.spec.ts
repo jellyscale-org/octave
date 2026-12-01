@@ -52,7 +52,7 @@ test("a long unbroken query does not cause sideways scrolling", async ({ page })
   await screenReady(page, "Search");
   const query = "x".repeat(240);
   await page.getByRole("combobox", { name: "Search films and shows" }).fill(query);
-  await expect(page.locator(".search__empty-message")).toHaveText(`No titles match “${query}”.`);
+  await expect(page.getByText(`No titles match “${query}”.`)).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

@@ -3,6 +3,7 @@ import { letters } from "../data/browse.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { ChoiceMenu, type Choice } from "./ChoiceMenu.tsx";
+import { Icon } from "./Icons.tsx";
 import { isPlainSingleKey } from "./singleKey.ts";
 
 interface LetterIndexProps {
@@ -97,7 +98,13 @@ export function LetterIndex({ available, current, onJump }: LetterIndexProps) {
         onFocusCapture={() => { restoreFocus.current = true; }}
         onBlurCapture={onBlur}
       >
-        <ChoiceMenu name={words["action.jumpToLetter"]()} button={words["action.jumpToLetter"]()} choices={choices} onPick={(letter) => step(letter, true)} />
+        <ChoiceMenu
+          name={words["action.jumpToLetter"]()}
+          className="button button--secondary"
+          button={<><span>{words["action.jumpToLetter"]()}</span><Icon name="down" /></>}
+          choices={choices}
+          onPick={(letter) => step(letter, true)}
+        />
       </div>
     );
   }
