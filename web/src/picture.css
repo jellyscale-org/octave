@@ -65,7 +65,8 @@
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--sys-type-heading-font-family);
-  font-size: max(var(--sys-type-card-title-font-size), 11cqi);
+  /* Part of the picture: sized by the slot, not by the text size setting, which the caption follows. */
+  font-size: 11cqi;
   font-weight: var(--sys-type-heading-font-weight);
   line-height: var(--sys-type-heading-line-height);
   letter-spacing: var(--sys-type-heading-letter-spacing);
@@ -81,5 +82,5 @@
 
 .picture--wide.type-card .type-card__title {
   max-inline-size: 22ch;
-  font-size: max(var(--sys-type-card-title-font-size), 6.5cqi);
+  font-size: 6.5cqi;
 }

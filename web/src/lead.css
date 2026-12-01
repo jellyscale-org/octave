@@ -23,11 +23,14 @@
   grid-area: title;
   color: var(--sys-color-text-display);
   font-family: var(--sys-type-title-font-family);
-  font-size: var(--sys-type-title-font-size);
+  /* A long title is set smaller rather than split: never wider than its column allows for one long word. */
+  font-size: min(var(--lead-title-size, var(--sys-type-title-font-size)), var(--lead-title-cap, 7cqi));
   font-weight: var(--sys-type-title-font-weight);
   line-height: var(--sys-type-title-line-height);
   letter-spacing: var(--sys-type-title-letter-spacing);
   overflow-wrap: break-word;
+  /* A word too long for its line is hyphenated, never split anywhere. */
+  hyphens: auto;
   text-wrap: balance;
 }
 
@@ -95,7 +98,7 @@
   }
 
   .lead__title {
-    font-size: var(--sys-type-display-font-size);
+    --lead-title-size: var(--sys-type-display-font-size);
     line-height: var(--sys-type-display-line-height);
     letter-spacing: var(--sys-type-display-letter-spacing);
   }
@@ -120,7 +123,7 @@
 
 @media (max-height: @breakpoint(ref.breakpoint.height.short)) {
   .lead__title {
-    font-size: var(--sys-type-heading-font-size);
+    --lead-title-size: var(--sys-type-heading-font-size);
     line-height: var(--sys-type-heading-line-height);
   }
 
@@ -136,6 +139,10 @@
 
 /* Below 600 px the picture goes above the words, capped in height so Resume stays on the first screen. */
 @media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
+  .lead__title {
+    --lead-title-cap: 17cqi;
+  }
+
   .lead {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
@@ -150,7 +157,8 @@
 
   .lead__picture {
     justify-self: start;
-    max-inline-size: calc(30vh * 16 / 9);
+    /* The picture gives way first: at larger text it leaves the words, Resume and the header about 22rem. */
+    max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(30vh * 16 / 9), calc((100svh - 22rem) * 16 / 9)));
     margin-block-end: var(--sys-space-m);
   }
 
