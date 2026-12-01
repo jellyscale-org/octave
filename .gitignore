@@ -35,6 +35,7 @@ xcuserdata/
 /web/dist/
 /web/dist-probe/
 /web/dist-release/
+/web/dist-preview/
 /web/coverage/
 test-results/
 playwright-report/
