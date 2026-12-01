@@ -32,6 +32,13 @@ function Image({ source, shape, priority }: { source: string; shape: "wide" | "p
   );
 }
 
+// Whether the slot shows a picture rather than a type card.
+export function hasPicture(title: DisplayTitle, shape: "wide" | "poster"): boolean {
+  const art = title.art ?? {};
+  if (shape === "poster") return Boolean(art.poster);
+  return Boolean(art.wide ?? art.poster);
+}
+
 // Artwork in its slot: the picture whole, a poster whole in a 16:9 slot, or a type card.
 export function Picture({ title, shape, priority = false }: PictureProps) {
   const art = title.art ?? {};

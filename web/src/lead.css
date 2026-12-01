@@ -1,0 +1,160 @@
+/* Home's lead: Continue watching's first title, large. */
+
+/* ---------- The lead ---------- */
+
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: 1fr repeat(5, auto) 1fr;
+  grid-template-areas:
+    ". picture"
+    "title picture"
+    "what picture"
+    "place picture"
+    "note picture"
+    "actions picture"
+    ". picture";
+  column-gap: var(--sys-space-xl);
+  margin-inline: var(--page-inset);
+  margin-block-end: var(--sys-space-xl);
+}
+
+.lead__title {
+  grid-area: title;
+  color: var(--sys-color-text-display);
+  font-family: var(--sys-type-title-font-family);
+  font-size: var(--sys-type-title-font-size);
+  font-weight: var(--sys-type-title-font-weight);
+  line-height: var(--sys-type-title-line-height);
+  letter-spacing: var(--sys-type-title-letter-spacing);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.lead__what {
+  grid-area: what;
+  margin-block-start: var(--sys-space-s);
+  font-family: var(--sys-type-lead-font-family);
+  font-size: var(--sys-type-lead-font-size);
+  line-height: var(--sys-type-lead-line-height);
+}
+
+.lead__place {
+  grid-area: place;
+  margin-block-start: var(--sys-space-m);
+}
+
+.lead__place .place {
+  margin-block-start: var(--ref-space-0);
+  flex-wrap: wrap;
+  column-gap: var(--sys-space-m);
+}
+
+.lead__place .place__bar {
+  flex: 0 1 var(--sys-size-row-poster-width);
+}
+
+.lead__place .place__time {
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.lead__note {
+  grid-area: note;
+  max-inline-size: 46ch;
+  margin-block-start: var(--sys-space-m);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.lead__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-m);
+  margin-block-start: var(--sys-space-l);
+}
+
+.lead__picture {
+  grid-area: picture;
+  align-self: center;
+  justify-self: end;
+  inline-size: 100%;
+  max-inline-size: calc(60vh * 16 / 9);
+}
+
+.lead__picture .picture {
+  border-radius: var(--ref-radius-large);
+}
+
+@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
+  .lead {
+    column-gap: var(--sys-space-2xl);
+  }
+
+  .lead__title {
+    font-size: var(--sys-type-display-font-size);
+    line-height: var(--sys-type-display-line-height);
+    letter-spacing: var(--sys-type-display-letter-spacing);
+  }
+}
+
+/* Narrower or shorter, the note moves under the picture, so Resume stays near the top. */
+@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)), (max-height: @breakpoint(ref.breakpoint.height.short)) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(4, auto) 1fr auto;
+    grid-template-areas:
+      ". picture"
+      "title picture"
+      "what picture"
+      "place picture"
+      "actions picture"
+      ". picture"
+      ". note";
+    column-gap: var(--sys-space-l);
+  }
+}
+
+@media (max-height: @breakpoint(ref.breakpoint.height.short)) {
+  .lead__title {
+    font-size: var(--sys-type-heading-font-size);
+    line-height: var(--sys-type-heading-line-height);
+  }
+
+  .lead__what,
+  .lead__place {
+    margin-block-start: var(--sys-space-s);
+  }
+
+  .lead__actions {
+    margin-block-start: var(--sys-space-m);
+  }
+}
+
+/* Below 600 px the picture goes above the words, capped in height so Resume stays on the first screen. */
+@media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "picture"
+      "title"
+      "what"
+      "place"
+      "actions"
+      "note";
+  }
+
+  .lead__picture {
+    justify-self: start;
+    max-inline-size: calc(30vh * 16 / 9);
+    margin-block-end: var(--sys-space-m);
+  }
+
+  .lead__actions > .button {
+    flex: 1 1 auto;
+  }
+}

@@ -253,7 +253,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 640, height: 400 }]) {
     await initialScreenReady(page, "Home");
     await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
 
-    const last = "Northbound 1 h 38 min";
+    const last = "Northbound 1 h 38 min, no picture";
     const reached: string[] = [];
     while (!reached.includes(last) && reached.length < 30) {
       await page.keyboard.press("Tab");
@@ -276,7 +276,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 640, height: 400 }]) {
       "Home", "Films", "Shows", "Search films and shows", "Search", "Account",
       "Resume Saltmarsh Radio", "Details",
       "Scroll Continue watching forward", "Resume The Long Quiet 1 h 56 min, 24 min left", "The Long Quiet",
-      "See all Recently added", "Scroll Recently added forward", "Northbound 1 h 38 min",
+      "See all Recently added", "Scroll Recently added forward", last,
     ]));
     const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(pageOverflow).toBeLessThanOrEqual(0);
@@ -307,6 +307,47 @@ test("with reduced motion a row jumps instead of sliding", async ({ page }) => {
     return button.closest("section")?.querySelector("ul")?.scrollLeft ?? 0;
   });
   expect(moved).toBeGreaterThan(200);
+});
+
+test("paging to a row's end with the keyboard keeps focus on the dimmed arrow", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(appAddress);
+  const continueWatching = row(page, "Continue watching");
+  const track = continueWatching.getByRole("list");
+  const forward = continueWatching.getByRole("button", { name: "Scroll Continue watching forward" });
+  await forward.focus();
+  for (let press = 0; press < 10 && (await forward.getAttribute("aria-disabled")) !== "true"; press += 1) {
+    await page.keyboard.press("Enter");
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  }
+  await expect(forward).toHaveAttribute("aria-disabled", "true");
+  await expect(forward).toBeFocused();
+
+  // A dimmed arrow does nothing.
+  const atEnd = await scrollOffsets(track);
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await scrollOffsets(track)).toEqual(atEnd);
+  await expect(forward).toBeFocused();
+});
+
+test("a card with no picture says so in its name", async ({ page }) => {
+  await page.goto(appAddress);
+  const recent = row(page, "Recently added");
+  await expect(recent.getByRole("link", { name: "Northbound 1 h 38 min, no picture", exact: true })).toHaveCount(1);
+  await expect(recent.getByRole("link", { name: "Paper Lanterns 1 h 47 min", exact: true })).toHaveCount(1);
+  await expect(row(page, "Continue watching").getByRole("link", { name: "Resume Under the Same Roof S3 E1, 21 min left, no picture", exact: true })).toHaveCount(1);
+});
+
+test("removing every title from Continue watching through the lead keeps focus on the page", async ({ page }) => {
+  await page.goto(appAddress);
+  for (let removed = 0; removed < 8; removed += 1) {
+    await page.getByRole("button", { name: /^Resume / }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Remove from Continue watching" }).click();
+    if (removed < 7) await expect(page.locator(":focus")).toHaveAccessibleName(/^Resume /);
+  }
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  await expect(row(page, "Recently added").getByRole("link", { name: /^Northbound/ })).toBeFocused();
 });
 
 test("Home has no serious accessibility finding", async ({ page }) => {

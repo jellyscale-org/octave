@@ -6,7 +6,7 @@ import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
-import { Picture } from "./Picture.tsx";
+import { hasPicture, Picture } from "./Picture.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { moveFocusVertically } from "./focus.ts";
@@ -168,8 +168,11 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
               key={arrow.icon}
               aria-label={arrow.name}
               title={arrow.name}
-              disabled={arrow.disabled}
-              onClick={() => page(arrow.direction)}
+              // Dimmed, not disabled: a disabled button would drop the focus of whoever paged to the end.
+              aria-disabled={arrow.disabled}
+              onClick={() => {
+                if (!arrow.disabled) page(arrow.direction);
+              }}
             >
               <Icon name={arrow.icon} />
             </button>
@@ -212,11 +215,17 @@ interface CardBinding {
   onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
 }
 
+// A card whose slot shows a type card says so after its name.
+function pictureName(title: DisplayTitle, shape: "wide" | "poster", name: string): string {
+  if (hasPicture(title, shape)) return name;
+  return words["a11y.typeCard"]({ title: name });
+}
+
 function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding }) {
   const viewer = useViewer();
   const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
   return (
-    <Link className="poster-card" to={`/title/${title.id}`} aria-label={cardName(title, hasPlace)} {...bind}>
+    <Link className="poster-card" to={`/title/${title.id}`} aria-label={pictureName(title, "poster", cardName(title, hasPlace))} {...bind}>
       <Picture title={title} shape="poster" />
       <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
       <span className="poster-card__meta">{titleMeta(title, hasPlace)}</span>
@@ -231,7 +240,7 @@ function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardB
   const play = hasPlace ? words["action.resume"]() : words["action.play"]();
   return (
     <div className="wide-card">
-      <Link className="wide-card__picture" to={`/watch/${title.id}`} aria-label={`${play} ${cardName(title, hasPlace)}`} {...bind}>
+      <Link className="wide-card__picture" to={`/watch/${title.id}`} aria-label={`${play} ${pictureName(title, "wide", cardName(title, hasPlace))}`} {...bind}>
         <Picture title={title} shape="wide" />
         <span className="wide-card__play" aria-hidden="true"><Icon name="play" /></span>
       </Link>
