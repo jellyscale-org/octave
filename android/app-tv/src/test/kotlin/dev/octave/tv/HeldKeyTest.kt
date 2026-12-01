@@ -18,11 +18,14 @@ import kotlin.math.abs
 private const val CARDS = 40
 private const val PRESSES = 25
 
-// The most the row moves in one frame holding Right (ahead) and Left (behind), measured frame by frame. Holding a
-// key must do no worse. At default text these are what Compose's own bring-into-view scrolling did. Where one
-// card fills the row, they are what keeping the focused card's ring in sight takes: a card behind trails by its
-// words, and may trail by no more than the inset and its picture less 8 px, 536 px, so the frame after each Left
-// moves a card's stride less that, 1224 px, plus however far the row still lagged the card before.
+// The most the row moves in one frame holding Right (ahead) and Left (behind), measured frame by frame, for a hold
+// that starts with the row at rest. Holding a key must do no worse. At default text these are what Compose's own
+// bring-into-view scrolling did. Where one card fills the row, a card behind trails by its words, and may trail by
+// no more than the inset and its picture less 8 px, 536 px, before its ring leaves: the frame after each Left moves
+// a card's stride less that, 1224 px, plus however far the row still lagged the card before. A hold that starts
+// while the row still glides the other way adds that glide, so these bounds are for holds from rest. Ahead at 83
+// and 100 ms the bounds are not forced by the ring: they are the most today's motion moves, because once the row
+// has had to hurry it glides on twice as stiff, which keeps a 50 ms hold at default text moving as it did.
 data class Smoothness(
     val everyMillis: Int,
     val textScale: Float,
