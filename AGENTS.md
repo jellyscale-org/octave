@@ -184,6 +184,9 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 - Never review your own change; have each change reviewed in a fresh context with the `change-review` skill before it ships.
 - Fix critical, high and medium review findings in the same pull request.
+- Make a modest fix yourself or with the `implementer`, prove it with a test or check, and don't repeat the review or earlier steps.
+- Treat a fix as modest when it is small, contained and changes nothing the owner approved; never treat a sign-in or security fix as modest.
+- A modest fix to playback or the video player is still written by Opus 5.5, and needs no second final review.
 - Ship a finished branch with the `ship` skill, and merge only with green CI.
 - Fill in every section of the pull-request template; link the plan or issue.
 - State the security implications, list every device and server you did not test, and include screenshots for visible UI changes.
