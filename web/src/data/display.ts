@@ -25,9 +25,16 @@ export interface Episode {
   note?: string;
   minutes: number;
   seed: number;
+  // A 16:9 still's address; without one the row keeps the placeholder tone.
+  still?: string;
   place?: Place;
   watched?: boolean;
   isNew?: boolean;
+}
+
+export interface EpisodeAt {
+  season: Season;
+  episode: Episode;
 }
 
 export interface Season {
@@ -87,6 +94,21 @@ export function titleMeta(title: DisplayTitle, hasPlace = true): string {
   }
   if (title.kind === "film") return durationWord(title.minutes);
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
+}
+
+// A title page's one meta line: the year, then a film's running time or a show's seasons.
+export function titleFacts(title: DisplayTitle): string {
+  const detail = title.kind === "film"
+    ? durationWord(title.minutes)
+    : words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
+  return words["format.titleMeta"]({ year: title.year, detail });
+}
+
+// This episode and every one after it, in the order the player plays them.
+export function episodesFrom(title: DisplayTitle, from: EpisodeAt): EpisodeAt[] {
+  const all = (title.seasons ?? []).flatMap((season) => season.episodes.map((episode) => ({ season, episode })));
+  const start = all.findIndex((entry) => entry.episode === from.episode);
+  return start < 0 ? [] : all.slice(start);
 }
 
 export function cardName(title: DisplayTitle, hasPlace = true): string {

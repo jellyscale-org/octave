@@ -1,16 +1,17 @@
 import { useNavigate } from "react-router";
 import type { DisplayTitle } from "../data/display.ts";
-import { durationWord, timeLeft } from "../data/display.ts";
+import { titleFacts } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Artwork } from "../components/Artwork.tsx";
+import { BeforeYouPlay } from "../components/BeforeYouPlay.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { People } from "../components/People.tsx";
+import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
-import { TrackSelects } from "../components/TrackSelects.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
+import { TitleName } from "../components/TitleName.tsx";
 
 export function FilmPage({ title }: { title: DisplayTitle }) {
   const heading = useFocusOnNavigate();
@@ -18,31 +19,30 @@ export function FilmPage({ title }: { title: DisplayTitle }) {
   const viewer = useViewer();
   const watched = viewer.isWatched(title.id, title.watched);
   const hasPlace = viewer.hasPlace(title.id, Boolean(title.place));
+  const place = hasPlace ? title.place : undefined;
   const canMark = serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !hasPlace);
-  const resumeLabel = hasPlace && title.place ? timeLeft(title.place) : "";
+  const play = place ? words["action.resume"]() : words["action.play"]();
 
   return (
-    <div className="detail">
-      <div className="detail__art">
-        <Artwork seed={title.seed} shape="wide" />
+    <article className="title-page title-page--film">
+      <div className="title-page__picture">
+        <Picture title={title} shape="wide" priority initialOnly />
       </div>
-      <div className="detail__words">
-        <h1 className="detail__title" tabIndex={-1} ref={heading}>{title.name}</h1>
-        <p className="detail__meta">{title.year} · {durationWord(title.minutes)}</p>
-        {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
-        {title.note && <p className="detail__note">{title.note}</p>}
-        <div className="detail__actions">
+      <div className="title-page__words">
+        <TitleName title={title} headingRef={heading} />
+        <p className="title-page__meta">{titleFacts(title)}</p>
+        {place && <div className="title-page__place"><PlaceLine title={title} place={place} /></div>}
+        <div className="title-page__actions">
           <button
             className="button button--primary"
             type="button"
             data-focus-key="title/primary"
             onClick={() => navigate(`/watch/${title.id}`)}
           >
-            <span className="visually-hidden">{title.name}, </span>
-            {hasPlace ? words["action.resume"]() : words["action.play"]()}
-            {resumeLabel && <> <span className="button__time">{resumeLabel}</span></>}
+            <Icon name="play" />
+            <span><span className="visually-hidden">{title.name}, </span>{play}</span>
           </button>
-          {hasPlace && (
+          {place && (
             <button className="button button--secondary" type="button" onClick={() => navigate(`/watch/${title.id}?start=beginning`)}>
               {words["action.startOver"]()}
             </button>
@@ -62,16 +62,15 @@ export function FilmPage({ title }: { title: DisplayTitle }) {
               showDetails: false,
             }}
           >
-            <button className="button button--secondary detail__more" type="button" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
+            <button className="icon-button title-page__more" type="button" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
               <Icon name="more" />
             </button>
           </TitleMenu>
         </div>
-        <TrackSelects title={title} />
-        {title.originalTitle && <p className="detail__fact">{words["details.originalTitle"]({ originalTitle: title.originalTitle })}</p>}
+        <BeforeYouPlay title={title} minutesLeft={place?.leftMinutes ?? title.minutes} fromPlace={Boolean(place)} />
+        {title.note && <p className="title-page__note">{title.note}</p>}
         {title.people && <People people={title.people} />}
       </div>
-    </div>
+    </article>
   );
 }
-

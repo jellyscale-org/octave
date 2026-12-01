@@ -114,6 +114,7 @@
   <string name="heading_episodes">Episodes</string>
   <string name="heading_audio">Audio</string>
   <string name="heading_subtitles">Subtitles</string>
+  <string name="heading_original_title">Original title</string>
   <string name="heading_chapters">Chapters</string>
   <string name="heading_picked_for_today">Picked for today</string>
   <string name="heading_highly_rated">Highly rated, not watched yet</string>
@@ -156,6 +157,7 @@
   <string name="format_and_more">{list} and {count, plural, one {one more} other {# more}}</string>
   <string name="format_position">{elapsed} of {total}</string>
   <string name="format_ends_at">{length}, ends at {time}</string>
+  <string name="format_title_meta">{year}, {detail}</string>
   <string name="format_episode_list">{count, plural, one {{first}} =2 {{first} and {last}} other {{first}, {middle} and {last}}}</string>
   <string name="sort_title_ascending">Title, A to Z</string>
   <string name="sort_title_descending">Title, Z to A</string>

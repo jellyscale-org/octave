@@ -4,6 +4,8 @@ import { placeMenu, type MenuPoint } from "./menuPlacement.ts";
 export interface Choice {
   id: string;
   label: string;
+  // Said after the label in secondary text, such as a season's state.
+  detail?: string;
   selected?: boolean;
   disabled?: boolean;
 }
@@ -14,10 +16,12 @@ interface ChoiceMenuProps {
   choices: readonly Choice[];
   onPick: (id: string) => void;
   className?: string;
+  // Where the button's words alone don't say what it chooses.
+  buttonName?: string;
 }
 
 // A button with a small menu: Sort and Jump to a letter use the same opening, focus and placement rules.
-export function ChoiceMenu({ name, button, choices, onPick, className }: ChoiceMenuProps) {
+export function ChoiceMenu({ name, button, choices, onPick, className, buttonName }: ChoiceMenuProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -93,6 +97,7 @@ export function ChoiceMenu({ name, button, choices, onPick, className }: ChoiceM
         className={className ?? "button button--quiet"}
         type="button"
         ref={trigger}
+        aria-label={buttonName}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
@@ -110,11 +115,13 @@ export function ChoiceMenu({ name, button, choices, onPick, className }: ChoiceM
                   role="menuitemradio"
                   aria-checked={choice.selected ?? false}
                   aria-disabled={choice.disabled ?? false}
+                  aria-label={choice.detail ? `${choice.label}, ${choice.detail}` : undefined}
                   onClick={() => {
                     if (!choice.disabled) pick(choice.id);
                   }}
                 >
                   {choice.label}
+                  {choice.detail && <span className="menu__detail">{choice.detail}</span>}
                 </button>
               </li>
             ))}

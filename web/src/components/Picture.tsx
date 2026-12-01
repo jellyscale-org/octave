@@ -7,6 +7,8 @@ interface PictureProps {
   shape: "wide" | "poster";
   // The lead's picture is the first screen's largest: fetch it at once and first.
   priority?: boolean;
+  // On a title's own page the heading already names it, so a type card shows only the initial.
+  initialOnly?: boolean;
 }
 
 // The sizes the sample pictures are stored at; a real server's pictures will carry their own.
@@ -47,7 +49,7 @@ export function pictureName(title: DisplayTitle, shape: "wide" | "poster", name:
 }
 
 // Artwork in its slot: the picture whole, a poster whole in a 16:9 slot, or a type card.
-export function Picture({ title, shape, priority = false }: PictureProps) {
+export function Picture({ title, shape, priority = false, initialOnly = false }: PictureProps) {
   const art = title.art ?? {};
   const source = shape === "wide" ? art.wide : art.poster;
   if (source) {
@@ -61,7 +63,7 @@ export function Picture({ title, shape, priority = false }: PictureProps) {
   return (
     <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true">
       <span className="type-card__initial" data-words={Array.from(title.name)[0]} />
-      <span className="type-card__title" data-words={title.name} />
+      {!initialOnly && <span className="type-card__title" data-words={title.name} />}
     </span>
   );
 }
