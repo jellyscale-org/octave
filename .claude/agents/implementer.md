@@ -13,3 +13,4 @@ model: sonnet
 - Stop and report when the work needs security code, sign-in, playback, the video player or a scope change, or after two failed attempts.
 - For a changed screen, show the approved mockup beside the native screenshot in the pull request and list every visible difference; once approved, the native screenshot becomes the reference and the mockup is retired.
 - Keep the lasting component gallery in a debug build of the Android TV app.
+- For a web screen, have a `ux-reviewer` check it in a fresh session before the owner tries it; fix its in-scope bugs and send design changes to the designer.
