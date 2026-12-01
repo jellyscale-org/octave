@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { Icon } from "../components/Icons.tsx";
 import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import {
@@ -70,26 +71,28 @@ export function Search() {
     <>
       <h1 className="page-title search__heading" tabIndex={-1} ref={heading}>{words["nav.search"]()}</h1>
       {library.length > 0 && (
-        <div className="browse__bar search__filters" role="group" aria-label={words["heading.filters"]()}>
+        <div className="quick-filters search__filters" role="group" aria-label={words["heading.filters"]()}>
           {kinds.map((kind) => (
             <button
-              className="button button--quiet"
+              className="chip"
               type="button"
               key={kind.id}
               aria-pressed={state.kind === kind.id}
               onClick={() => write({ kind: kind.id })}
             >
-              {words[kind.word]()}
+              {state.kind === kind.id && <Icon name="check" />}
+              <span>{words[kind.word]()}</span>
             </button>
           ))}
           {canFilterUnwatched() && (
             <button
-              className="button button--quiet"
+              className="chip"
               type="button"
               aria-pressed={state.notWatched}
               onClick={() => write({ notWatched: !state.notWatched })}
             >
-              {words["filter.notWatched"]()}
+              {state.notWatched && <Icon name="check" />}
+              <span>{words["filter.notWatched"]()}</span>
             </button>
           )}
         </div>

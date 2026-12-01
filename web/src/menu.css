@@ -148,3 +148,10 @@
     border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
   }
 }
+
+/* Without hover, every menu item is a 48 px target. */
+@media (hover: none) {
+  .menu__item {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+}

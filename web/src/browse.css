@@ -83,6 +83,13 @@
   transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
+/* A chip's or button's check and chevron grow with its words at larger text sizes. */
+.chip .icon,
+.button .icon {
+  inline-size: max(var(--sys-size-icon), 1.15em);
+  block-size: max(var(--sys-size-icon), 1.15em);
+}
+
 .chip:has(.icon--check) {
   padding-inline-start: var(--sys-space-s);
 }
