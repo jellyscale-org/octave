@@ -51,6 +51,8 @@
     {"kind": "non-text", "foreground": "sys.color.focus.ring", "background": "sys.color.surface.raised", "where": "The focus ring inside a sheet"},
     {"kind": "non-text", "foreground": "sys.color.place.fill", "background": "sys.color.ground", "where": "Your place: the place line's rose part"},
     {"kind": "non-text", "foreground": "sys.color.place.track", "background": "sys.color.ground", "where": "The place line's track, with a gap of ground before the rose part"},
+    {"kind": "non-text", "foreground": "sys.color.place.fill", "background": "comp.row.fill-current", "where": "Your place in the current episode's row, whose gap takes the row's tone"},
+    {"kind": "non-text", "foreground": "sys.color.place.track", "background": "comp.row.fill-current", "where": "The place line's track in the current episode's row"},
     {"kind": "non-text", "foreground": "sys.color.accent.mark", "background": "sys.color.ground", "where": "The selected tab's bar and the current page's mark"},
     {"kind": "non-text", "foreground": "sys.color.accent.mark", "background": "sys.color.surface.raised", "where": "The check beside the chosen track"},
     {"kind": "non-text", "foreground": "sys.color.line.strong", "background": "sys.color.ground", "where": "Outlines of buttons, quick filters and fields; a switch's outline"},

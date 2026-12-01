@@ -223,12 +223,25 @@
   background: var(--sys-color-place-track);
 }
 
+/* A gap in the colour behind the line separates the rose fill from the track, which it doesn't reach 3:1 against. */
 .place__bar::-webkit-progress-value {
+  box-sizing: content-box;
+  border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));
   background: var(--sys-color-place-fill);
 }
 
 .place__bar::-moz-progress-bar {
+  box-sizing: content-box;
+  border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));
   background: var(--sys-color-place-fill);
+}
+
+.place__bar[value="0"]::-webkit-progress-value {
+  border-inline-end-width: var(--ref-space-0);
+}
+
+.place__bar[value="0"]::-moz-progress-bar {
+  border-inline-end-width: var(--ref-space-0);
 }
 
 .place__time {

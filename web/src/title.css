@@ -226,6 +226,7 @@
 }
 
 .episode--current {
+  --place-gap: var(--comp-row-fill-current);
   background: var(--comp-row-fill-current);
 }
 

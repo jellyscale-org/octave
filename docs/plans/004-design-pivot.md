@@ -104,6 +104,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - Make the open-zero cut with a script from the pinned source. Never copy the examples' hand-made binaries. Keep the original OFL notice and add a line for the change.
   - Unverified: the upstream repository and its activity.
 - **Words** (`shared/words/`): the new strings above. Remove the theme words.
+  - Deferred until moods are built, because jellyscale serves no genres yet: the mood words (`heading.whatKindOfNight`, `mood.*`, `mood.rule`, `mood.fitCount`, `mood.noneFit`), Adjust's words (`action.adjust`, `action.showTitles`, `adjust.genres`, `adjust.length`, `adjust.ages`), "Over {length}" (only Adjust's length uses it; the quick filter is Under only) and the moods' rules as shared data.
 - **Icons** (`shared/brand/icons/`): "more" (⋯) for the profile menu, and skip icons for 5, 10 and 30 seconds (an open follow-up). The wordmark is unchanged and still unapproved.
 - **Outputs:** all are generated (`web/src/tokens.css`, `fonts.css`, `breakpoints.generated.ts`, `words.ts`; `android/design/`). Never edit them by hand.
 
