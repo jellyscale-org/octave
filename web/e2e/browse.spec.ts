@@ -73,6 +73,23 @@ test("the filters in use are kept for Films on this device, apart from Shows", a
   await expect(page.getByText(/^40 films$/)).toBeVisible();
 });
 
+test("with storage blocked, filters still filter and only remembering them fails, quietly", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("Storage is full", "QuotaExceededError"); };
+  });
+  await page.goto(films);
+  const unwatched = page.getByRole("button", { name: "Not watched yet" });
+  await unwatched.click();
+  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/filter=not-watched/);
+  await expect(page.getByText(/^\d+ of 40 films$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Borrowed Time/ })).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("In progress keeps only started titles with their place, and combines with Under 1 h 40 min", async ({ page }) => {
   await page.goto(films);
   const filters = page.getByRole("group", { name: "Filters" });

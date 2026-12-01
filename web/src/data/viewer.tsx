@@ -15,6 +15,8 @@ export interface ViewerValue {
   preferences: Readonly<Preferences>;
   preferenceError: string | null;
   setPreference: <Key extends keyof Preferences>(key: Key, value: Preferences[Key]) => boolean;
+  // For what the page already carries: used at once, kept on this device where storage allows, with no error when it can't be.
+  rememberPreference: <Key extends keyof Preferences>(key: Key, value: Preferences[Key]) => void;
   singleKeys: boolean;
 }
 
@@ -73,6 +75,11 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       setPreferences(next);
       setPreferenceError(null);
       return true;
+    },
+    rememberPreference: (key, value) => {
+      const next = { ...loadPreferences(), [key]: value };
+      savePreferences(next);
+      setPreferences((current) => ({ ...current, [key]: value }));
     },
     singleKeys: preferences.singleKeys,
   }), [preferences, preferenceError, watched, removed, cleared, recentSearches]);
