@@ -19,18 +19,34 @@ from fontTools.varLib.instancer import instantiateVariableFont
 root = Path(__file__).resolve().parents[2]
 sources = json.loads((root / "shared/fonts/sources.json").read_text(encoding="utf-8"))
 
-# Ranges from the Google Fonts CSS response for these families, limited to the three scripts the design bundles.
+# Basic Latin, Latin-1 Supplement, Latin Extended-A and common punctuation.
 ranges = {
-    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
-    "greek": "U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF",
-    "cyrillic": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116",
+    "latin": "U+0000-017F,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
 }
 
 faces = [
-    {"id": "serif-display-bold", "family": "notoserifdisplay", "name": "Noto Serif Display", "weight": 700},
-    {"id": "serif-regular", "family": "notoserif", "name": "Noto Serif", "weight": 400},
-    {"id": "sans-regular", "family": "notosans", "name": "Noto Sans", "weight": 400},
-    {"id": "sans-bold", "family": "notosans", "name": "Noto Sans", "weight": 700},
+    {
+        "id": "geist",
+        "family": "geist",
+        "name": "Geist",
+        "weight": "400 700",
+        "webAxes": {"wght": (400.0, 700.0)},
+        "androidInstances": [
+            {"id": "regular", "weight": 400, "axes": {"wght": 400.0}},
+            {"id": "semibold", "weight": 600, "axes": {"wght": 600.0}},
+            {"id": "bold", "weight": 700, "axes": {"wght": 700.0}},
+        ],
+    },
+    {
+        "id": "geist-serif",
+        "family": "geistserif",
+        "name": "Geist Serif",
+        "weight": 400,
+        "webAxes": {"ELSH": 0.0},
+        "androidInstances": [
+            {"id": "regular", "weight": 400, "axes": {"ELSH": 0.0}},
+        ],
+    },
 ]
 
 # Arial is the fallback face; its metrics are the CSS metrics of the font on the target platforms.
@@ -65,20 +81,26 @@ def unicodes(text):
     return codepoints
 
 
-def reduce_font(font, codepoints, flavor):
+def reduce_font(font, codepoints):
     font.recalcTimestamp = False
     options = subset.Options()
-    options.flavor = flavor
     options.layout_features = ["*"]
     options.name_IDs = ["*"]
+    options.notdef_glyph = True
     options.notdef_outline = True
     options.recommended_glyphs = True
     subsetter = subset.Subsetter(options=options)
     subsetter.populate(unicodes=codepoints)
     subsetter.subset(font)
-    if flavor:
-        font.flavor = flavor
     return font
+
+
+def build_font(source_path, codepoints, axes, flavor):
+    # Subset before instancing to preserve the source's sparse metric variation mapping.
+    font = reduce_font(TTFont(source_path), codepoints)
+    instance = instantiateVariableFont(font, axes, inplace=False, optimize=True)
+    instance.flavor = flavor
+    return instance
 
 
 def record(path):
@@ -117,9 +139,14 @@ def main():
     manifest = {
         "source": {
             "repository": sources["repository"],
-            "commit": sources["commit"],
             "upstream": sources["upstream"],
-            "upstreamCommit": sources["upstreamCommit"],
+            "commits": {
+                family: {
+                    "distribution": entry["commit"],
+                    "upstream": entry["upstreamCommit"],
+                }
+                for family, entry in sources["families"].items()
+            },
             "license": sources["license"],
             "tools": sources["tools"],
         },
@@ -132,42 +159,54 @@ def main():
         source_path = work / f"{family}.ttf"
         files = {}
         for name, wanted in codepoints.items():
-            instance = instantiateVariableFont(
-                TTFont(source_path),
-                {"wght": float(face["weight"]), "wdth": 100.0},
-                inplace=False,
-                optimize=True,
-            )
+            instance = build_font(source_path, wanted, face["webAxes"], "woff2")
+            metrics = fallback_metrics(instance)
             destination = root / "web/public/fonts" / face["id"] / f"{name}.woff2"
             destination.parent.mkdir(parents=True, exist_ok=True)
-            reduce_font(instance, wanted, "woff2").save(destination)
+            instance.save(destination)
             files[name] = record(destination)
 
-        instance = instantiateVariableFont(
-            TTFont(source_path),
-            {"wght": float(face["weight"]), "wdth": 100.0},
-            inplace=False,
-            optimize=True,
+        android_files = {}
+        for android_instance in face["androidInstances"]:
+            instance = build_font(source_path, all_codepoints, android_instance["axes"], None)
+            filename = f"{face['id'].replace('-', '_')}_{android_instance['id']}.ttf"
+            destination = root / "android/design/src/main/res/font" / filename
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            instance.save(destination)
+            android_files[android_instance["id"]] = {
+                "weight": android_instance["weight"],
+                **record(destination),
+            }
+
+        manifest["faces"].append(
+            {
+                "id": face["id"],
+                "family": family,
+                "name": face["name"],
+                "weight": face["weight"],
+                "fallback": metrics,
+                "files": files,
+                "android": android_files,
+            }
         )
-        metrics = fallback_metrics(instance)
-        destination = root / "android/design/src/main/res/font" / f"noto_{face['id'].replace('-', '_')}.ttf"
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        reduce_font(instance, all_codepoints, None).save(destination)
-        manifest["faces"].append({**face, "fallback": metrics, "files": files, "android": record(destination)})
 
     for family, files in downloaded.items():
-        for directory in ("shared/fonts", "web/public/fonts", "android/design/src/main/assets/fonts"):
+        for directory in ("shared/fonts", "android/design/src/main/assets/fonts"):
             destination = root / directory / family
             destination.mkdir(parents=True, exist_ok=True)
             (destination / "OFL.txt").write_bytes(files["license"])
+    for face in faces:
+        destination = root / "web/public/fonts" / face["id"]
+        (destination / "OFL.txt").write_bytes(downloaded[face["family"]]["license"])
 
     out = root / "shared/fonts/manifest.json"
     out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     shutil.rmtree(work)
     web_bytes = sum(item["bytes"] for face in manifest["faces"] for item in face["files"].values())
-    android_bytes = sum(face["android"]["bytes"] for face in manifest["faces"])
+    android_bytes = sum(item["bytes"] for face in manifest["faces"] for item in face["android"].values())
+    android_count = sum(len(face["android"]) for face in manifest["faces"])
     print(f"web: {web_bytes} bytes in {len(manifest['faces']) * len(ranges)} woff2 files")
-    print(f"android: {android_bytes} bytes in {len(manifest['faces'])} ttf files")
+    print(f"android: {android_bytes} bytes in {android_count} ttf files")
 
 
 if __name__ == "__main__":

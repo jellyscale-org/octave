@@ -1,31 +1,27 @@
 {
   "repository": "https://github.com/google/fonts",
-  "commit": "5026800714d07231937d92eb4cceabf06e05d74e",
-  "upstream": "https://github.com/notofonts/latin-greek-cyrillic",
-  "upstreamCommit": "ffaec0a756877220dbf718ce08b8479a0be82479",
+  "upstream": "https://github.com/vercel/geist-font",
   "license": "OFL-1.1",
   "tools": {
     "fonttools": "4.62.0",
     "brotli": "1.2.0"
   },
   "families": {
-    "notosans": {
-      "font": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf",
-      "fontSha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
-      "license": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosans/OFL.txt",
-      "licenseSha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a"
+    "geist": {
+      "commit": "121c8e30e20960139d24d1e93f350745205dd680",
+      "upstreamCommit": "a6d260e6cbc07eafdfad438f33601fe3c38b1e6f",
+      "font": "https://raw.githubusercontent.com/google/fonts/121c8e30e20960139d24d1e93f350745205dd680/ofl/geist/Geist%5Bwght%5D.ttf",
+      "fontSha256": "73894e0448cae90a92b6c2f8732b7bb9acb7b94c418bff559dad4a18e1de9659",
+      "license": "https://raw.githubusercontent.com/google/fonts/121c8e30e20960139d24d1e93f350745205dd680/ofl/geist/OFL.txt",
+      "licenseSha256": "1781d2806a07d91c4edf4740b88449fab7d0eadad53f7c351b94cd4d4eb8c00f"
     },
-    "notoserif": {
-      "font": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf",
-      "fontSha256": "4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713",
-      "license": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoserif/OFL.txt",
-      "licenseSha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a"
-    },
-    "notoserifdisplay": {
-      "font": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoserifdisplay/NotoSerifDisplay%5Bwdth%2Cwght%5D.ttf",
-      "fontSha256": "4b661adcf6a5d38bf5befdc4d976e8a7238a4aeb57e62c1c1a67775380a09df9",
-      "license": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notoserifdisplay/OFL.txt",
-      "licenseSha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
+    "geistserif": {
+      "commit": "5e0102e8ac5ead51ebb11e0964f1d1fea2f0b185",
+      "upstreamCommit": "a2026e99b3f1b36ffb6c0473fdf383e97d3f9d5a",
+      "font": "https://raw.githubusercontent.com/google/fonts/5e0102e8ac5ead51ebb11e0964f1d1fea2f0b185/ofl/geistserif/GeistSerif%5BELSH%5D.ttf",
+      "fontSha256": "fd2039ee75e966b3672dd61fa75dcc5395b3c7c296c1dbb1863ddcdfcafaf91b",
+      "license": "https://raw.githubusercontent.com/google/fonts/5e0102e8ac5ead51ebb11e0964f1d1fea2f0b185/ofl/geistserif/OFL.txt",
+      "licenseSha256": "055f91395bbf674dc6e1ef4a06ca5bd43d6080eb34dfb53be0831aa950457722"
     }
   }
 }

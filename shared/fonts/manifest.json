@@ -1,9 +1,17 @@
 {
   "source": {
     "repository": "https://github.com/google/fonts",
-    "commit": "5026800714d07231937d92eb4cceabf06e05d74e",
-    "upstream": "https://github.com/notofonts/latin-greek-cyrillic",
-    "upstreamCommit": "ffaec0a756877220dbf718ce08b8479a0be82479",
+    "upstream": "https://github.com/vercel/geist-font",
+    "commits": {
+      "geist": {
+        "distribution": "121c8e30e20960139d24d1e93f350745205dd680",
+        "upstream": "a6d260e6cbc07eafdfad438f33601fe3c38b1e6f"
+      },
+      "geistserif": {
+        "distribution": "5e0102e8ac5ead51ebb11e0964f1d1fea2f0b185",
+        "upstream": "a2026e99b3f1b36ffb6c0473fdf383e97d3f9d5a"
+      }
+    },
     "license": "OFL-1.1",
     "tools": {
       "fonttools": "4.62.0",
@@ -11,145 +19,73 @@
     }
   },
   "ranges": {
-    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
-    "greek": "U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF",
-    "cyrillic": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116"
+    "latin": "U+0000-017F,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
   },
   "faces": [
     {
-      "id": "serif-display-bold",
-      "family": "notoserifdisplay",
-      "name": "Noto Serif Display",
-      "weight": 700,
+      "id": "geist",
+      "family": "geist",
+      "name": "Geist",
+      "weight": "400 700",
       "fallback": {
-        "sizeAdjust": 82.03,
-        "ascentOverride": 130.33,
-        "descentOverride": 35.72,
+        "sizeAdjust": 85.94,
+        "ascentOverride": 116.95,
+        "descentOverride": 34.33,
         "lineGapOverride": 0.0
       },
       "files": {
         "latin": {
-          "path": "web/public/fonts/serif-display-bold/latin.woff2",
-          "sha256": "9e6ff88f2a4859020984a49da70ff806982e208b34a975e8d65c63b3b338f891",
-          "bytes": 21448
-        },
-        "greek": {
-          "path": "web/public/fonts/serif-display-bold/greek.woff2",
-          "sha256": "90a35fade9d21045a38278c24cb874a2a0486c27825afb9ac1f181d7205b9a0e",
-          "bytes": 9852
-        },
-        "cyrillic": {
-          "path": "web/public/fonts/serif-display-bold/cyrillic.woff2",
-          "sha256": "898f92a769e104ae9c99e50e71198ed66b0e1a04fb7a0a5d4923ef54798bf012",
-          "bytes": 8596
+          "path": "web/public/fonts/geist/latin.woff2",
+          "sha256": "8d84cc7d7aa6d87510f422f661ac545a84eb043edbd97a2dce29211938427939",
+          "bytes": 27292
         }
       },
       "android": {
-        "path": "android/design/src/main/res/font/noto_serif_display_bold.ttf",
-        "sha256": "89ec731ea6df51d609685ebf8ed6057f32c731d880a49687d5f40a72d7a394cc",
-        "bytes": 93524
+        "regular": {
+          "weight": 400,
+          "path": "android/design/src/main/res/font/geist_regular.ttf",
+          "sha256": "5986e7b9ca8040470a114c62e2803eb7d142f4dcef3e2ff37126d03d90f8ece1",
+          "bytes": 45644
+        },
+        "semibold": {
+          "weight": 600,
+          "path": "android/design/src/main/res/font/geist_semibold.ttf",
+          "sha256": "2e165d96e8585d4ee9106e7fb73a832191b18528f67f04d745f0c05598c779d6",
+          "bytes": 45680
+        },
+        "bold": {
+          "weight": 700,
+          "path": "android/design/src/main/res/font/geist_bold.ttf",
+          "sha256": "ba3b1c9680992a73d6ed10c79aea4f2f190b85e64a1b556e0c39df1f46097c57",
+          "bytes": 45672
+        }
       }
     },
     {
-      "id": "serif-regular",
-      "family": "notoserif",
-      "name": "Noto Serif",
+      "id": "geist-serif",
+      "family": "geistserif",
+      "name": "Geist Serif",
       "weight": 400,
       "fallback": {
-        "sizeAdjust": 82.03,
-        "ascentOverride": 130.33,
-        "descentOverride": 35.72,
+        "sizeAdjust": 85.94,
+        "ascentOverride": 116.95,
+        "descentOverride": 34.33,
         "lineGapOverride": 0.0
       },
       "files": {
         "latin": {
-          "path": "web/public/fonts/serif-regular/latin.woff2",
-          "sha256": "e66ee016e186c80877334db256c7844dcb46f782a2f502baf6f90ebc0287d369",
-          "bytes": 21976
-        },
-        "greek": {
-          "path": "web/public/fonts/serif-regular/greek.woff2",
-          "sha256": "6a7e7da15fcef43e4f0bbeb43e2bdeaa478d03269527847c6e9c0c3eb69cfa71",
-          "bytes": 11644
-        },
-        "cyrillic": {
-          "path": "web/public/fonts/serif-regular/cyrillic.woff2",
-          "sha256": "59970c5b66dc02b10661f4e2626e48c6897ded41446a58e652585660d3d3e601",
-          "bytes": 7696
+          "path": "web/public/fonts/geist-serif/latin.woff2",
+          "sha256": "351485f6e452fa56a9af4bb68cf8ccd24a548be79ab58a66c43592510d879dc3",
+          "bytes": 37064
         }
       },
       "android": {
-        "path": "android/design/src/main/res/font/noto_serif_regular.ttf",
-        "sha256": "eea4de15cce64085c063a4c444330712b78f85a06124f11cb328353adaa7d3ea",
-        "bytes": 100084
-      }
-    },
-    {
-      "id": "sans-regular",
-      "family": "notosans",
-      "name": "Noto Sans",
-      "weight": 400,
-      "fallback": {
-        "sizeAdjust": 82.03,
-        "ascentOverride": 130.33,
-        "descentOverride": 35.72,
-        "lineGapOverride": 0.0
-      },
-      "files": {
-        "latin": {
-          "path": "web/public/fonts/sans-regular/latin.woff2",
-          "sha256": "7603728d89b5c77ed88bcd686edac94051c5fee5fab840a3475465d99591dee7",
-          "bytes": 20588
-        },
-        "greek": {
-          "path": "web/public/fonts/sans-regular/greek.woff2",
-          "sha256": "2681281e474d2cd0353b38e47e49540209b6bf84007ad2691adfacdf032e2720",
-          "bytes": 9716
-        },
-        "cyrillic": {
-          "path": "web/public/fonts/sans-regular/cyrillic.woff2",
-          "sha256": "c8d498044b85daf0cac97a5b50b8f532a1830474db17030c90ea5f6daf950625",
-          "bytes": 7304
+        "regular": {
+          "weight": 400,
+          "path": "android/design/src/main/res/font/geist_serif_regular.ttf",
+          "sha256": "8ebeaee0320b18b7056a96f222c412830c7fa2c355bf29f4ac89c56f397c3c02",
+          "bytes": 112488
         }
-      },
-      "android": {
-        "path": "android/design/src/main/res/font/noto_sans_regular.ttf",
-        "sha256": "7d041db85430735c0f19233109cf53d747a57152071236bdf92934abd9cdf7da",
-        "bytes": 92012
-      }
-    },
-    {
-      "id": "sans-bold",
-      "family": "notosans",
-      "name": "Noto Sans",
-      "weight": 700,
-      "fallback": {
-        "sizeAdjust": 82.03,
-        "ascentOverride": 130.33,
-        "descentOverride": 35.72,
-        "lineGapOverride": 0.0
-      },
-      "files": {
-        "latin": {
-          "path": "web/public/fonts/sans-bold/latin.woff2",
-          "sha256": "1e8f3d197271121ba5d1d87967649916605b3d7501c94ecf51c6e2caf9e0e1fa",
-          "bytes": 20904
-        },
-        "greek": {
-          "path": "web/public/fonts/sans-bold/greek.woff2",
-          "sha256": "6dec8d59873f12ef57dabaf4ea56aa8a9e9a0e7b3622fa540154637015ca0834",
-          "bytes": 9892
-        },
-        "cyrillic": {
-          "path": "web/public/fonts/sans-bold/cyrillic.woff2",
-          "sha256": "3083d63ca94ed46773a3c29e665145077fa2730f25f2f7afcb3a4d017aa47409",
-          "bytes": 7512
-        }
-      },
-      "android": {
-        "path": "android/design/src/main/res/font/noto_sans_bold.ttf",
-        "sha256": "538c4f4917c74faeea851a391fc32a1e44122b8db868c5ff63b492c56b3a090d",
-        "bytes": 92360
       }
     }
   ]

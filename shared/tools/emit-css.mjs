@@ -27,9 +27,8 @@ function fontName(name) {
 
 // The metric-matched local face is used while a bundled face swaps in, on the web only.
 const fallbackFaces = {
-  "Noto Sans": "Noto Sans Fallback",
-  "Noto Serif": "Noto Serif Fallback",
-  "Noto Serif Display": "Noto Serif Display Fallback",
+  Geist: "Geist Fallback",
+  "Geist Serif": "Geist Serif Fallback",
 };
 
 function fontStack(names) {
