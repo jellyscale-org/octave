@@ -92,9 +92,12 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
     if (count === 0) return;
     const next = Math.max(0, Math.min(index, count - 1));
     setActive(next);
-    const card = cards.current[next];
-    card?.focus();
-    card?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    cards.current[next]?.focus();
+  }
+
+  // The whole card, caption included, not just the link that has focus.
+  function revealCard(link: HTMLElement) {
+    (link.closest("li") ?? link).scrollIntoView({ inline: "nearest", block: "nearest" });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
@@ -116,7 +119,7 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
     setActive(index);
     // Keyboard only: scrolling under a pressed pointer would lose its click.
     if (!event.currentTarget.matches(":focus-visible")) return;
-    event.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" });
+    revealCard(event.currentTarget);
   }
 
   function bindCard(index: number, part: "picture" | "title" = "picture"): CardBinding {

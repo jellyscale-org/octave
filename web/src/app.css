@@ -217,6 +217,8 @@ a {
   border: var(--ref-space-0);
   outline: none;
   caret-color: var(--sys-color-accent-mark);
+  /* A narrow window cuts the hint with an ellipsis, not mid-word; the field's label keeps its name. */
+  text-overflow: ellipsis;
 }
 
 .header__search input::placeholder {

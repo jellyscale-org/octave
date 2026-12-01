@@ -147,7 +147,9 @@
   flex: 0 0 var(--card-width, calc(var(--card-token) * var(--card-scale, 1)));
   min-inline-size: 0;
   scroll-snap-align: start;
+  container-type: inline-size;
 }
+
 
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .shelf__heading {
@@ -199,7 +201,9 @@
   font-size: var(--sys-type-card-title-font-size);
   font-weight: var(--sys-type-card-title-font-weight);
   line-height: var(--sys-type-label-line-height);
+  min-inline-size: 0;
   overflow-wrap: break-word;
+  hyphens: auto;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -315,9 +319,18 @@
   }
 }
 
+/* Without hover the words stay close to the details, and the link's target reaches 48 px around them. */
 @media (hover: none) {
   .wide-card__title {
-    min-block-size: calc(var(--sys-size-target-min) * 2);
+    position: relative;
+  }
+
+  .wide-card__title::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-inline: var(--ref-space-0);
+    inset-block: min(var(--ref-space-0), calc((100% - var(--sys-size-target-min) * 2) / 2));
   }
 }
 
@@ -325,5 +338,15 @@
   .picture,
   .wide-card__play {
     transition: none;
+  }
+}
+
+/* Text large for its card (larger text, or a zoomed window): captions wrap to more lines and nothing is cut. */
+@container (max-width: 12em) {
+  .poster-card__title,
+  .wide-card__title-words {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
   }
 }

@@ -47,6 +47,11 @@ function emitValue(name, value, lines) {
     lines.push([name, cssColor(value)]);
     return;
   }
+  // Type sizes follow the browser's text size setting: rem against its 16 px default.
+  if (isDimension(value) && value.unit === "px" && name.endsWith("-font-size")) {
+    lines.push([name, `${value.value / 16}rem`]);
+    return;
+  }
   if (isDimension(value)) {
     const suffix = value.unit === "px" || value.unit === "ms" ? value.unit : "";
     lines.push([name, `${value.value}${suffix}`]);
