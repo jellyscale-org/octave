@@ -1,10 +1,10 @@
 # Design language
 
-Octave's one design language, Programme, for every client. The web session owns it and `shared/` ([architecture](../architecture.md)); each platform may add a design supplement.
+Octave's one design language, Dark room, for every client. It is made for watching with the lights down, so the pictures stay the brightest thing on screen. The web session owns it and `shared/` ([architecture](../architecture.md)); each platform may add a design supplement.
 
 | Document | Holds |
 |---|---|
-| [principles.md](principles.md) | What every screen must achieve, and what makes it Programme |
+| [principles.md](principles.md) | What every screen must achieve, and what makes it Dark room |
 | [voice.md](voice.md) | Words, names, formats, and how the server is named |
 | [foundations.md](foundations.md) | Tokens, colour, type, large text, space, shape, artwork, icons |
 | [motion.md](motion.md) | What moves, and when |

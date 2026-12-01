@@ -4,12 +4,12 @@ How things change on screen, on every client. The durations and easings are toke
 
 ## The rule
 
-Only scrolling moves anything across the screen: to keep focus in view, or because the viewer asked, as with a row's arrows on the web. Everything else changes in place:
-- **fills change** when focus moves (`sys.motion.duration.focus`);
+Only scrolling moves anything across the screen: to keep focus in view, or because the viewer asked, as with a row's arrows on the web. What scrolls moves as one piece: a card's caption moves with its picture and never fades, hides or is redrawn on the way. Everything else changes in place:
+- **rings and fills change** when focus moves (`sys.motion.duration.focus`);
 - **plates and season lists crossfade** once focus has rested (`duration.dwell`, then `duration.crossfade`);
 - **sheets, dialogs and the player's band fade in and out** (`duration.enter`, `duration.exit`).
 
-Nothing scales, slides, bounces or tilts when focus moves.
+Nothing scales, slides, bounces or tilts when focus moves, and results never fly or rise into place: a quick filter's or a mood's titles appear at once.
 
 ## Where each duration is used
 
@@ -24,7 +24,7 @@ Nothing scales, slides, bounces or tilts when focus moves.
 
 ## Scrolling
 
-- **Rows, grids and lists scroll to keep focus in view,** a whole row at a time on the TV, using the platform's own scrolling.
+- **Rows, grids and lists scroll to keep focus in view,** a whole row at a time on the TV, using the platform's own scrolling. On the web a row's sideways scroll stops with a card at its leading edge.
 - **A row's or list's next item stays in view** past the focused one, so the viewer sees where the next press goes.
 - **Moving focus never waits** for a scroll, a picture or the server.
 
