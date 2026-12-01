@@ -2,7 +2,7 @@
 
 **Platform: Android TV.** Working status, never part of a guiding document. The [rules](README.md) and the [player](player.md) carry none; if they become guiding, remove the README's one sentence that links here. Delete entries as they close. Nothing has run on a TV, emulator or receiver.
 
-## Approved by the owner
+## Approved decisions
 
 **Only these choices** (octave#407, #401). Everything else in the supplement is **proposed**. The supplement as a whole is not approved.
 
@@ -11,11 +11,11 @@
 | The shared design, Who's watching as tiles in a row | [Design language](../README.md) |
 | Ask who's watching unless only one person is on the TV; still ask when the last viewer must sign in again, marked "Sign in again" | [Screen 09](../screens/09-whos-watching.md), B1 |
 | From 130% text, Home shows one title without the large preview, the film page loses its picture, and the show page its preview and episode pictures, its title and Resume scrolling away in the episode list | [Foundations](../foundations.md#larger-text-on-the-tv), screens 03 to 05 |
-| Speed works while Dolby Atmos or DTS plays, with a warning. The owner had been told speed may be unavailable for some audio | Screen 07, B22 |
+| Speed works while Dolby Atmos or DTS plays, with a warning. The choice recorded the caveat that speed may be unavailable for some audio | Screen 07, B22 |
 | Chapters above the timeline (Up, Up, Select); speed and sleep timer under "Playback"; subtitle size and style as more columns in "Subtitles and audio", where a language or audio pick closes it and a size or style change keeps it open | Chapters above the timeline; Playback in the band; the Size and Style columns (not L1's focus rules); L2's close-or-stay-open |
 | When Skip intro appears, Select pauses as usual: the button is not focused, and Up, then Select, skips | K1: unfocused, Select pauses; Up focuses Skip and Select skips (those parts of K2 and K6 only) |
-| Speed: 0.75×, Normal, 1.25×, 1.5×, 2×. Sleep timer: Off, Stop after this episode, 15, 30 and 60 minutes. The owner had been told that the times are the designer's guess, that Stop after this episode takes 7 presses and that films don't offer it | The player's two Playback choice lists |
-| Subtitle styles: Same as the TV (default), White with outline, White on black, Yellow on black. Sizes: Same as the TV (default), Small, Normal, Large, Very large. With a preview. The owner dropped Very small (about 14 px, under the 24 px floor for TV text) | The player's Size and Style lists; that there is a preview (L3) |
+| Speed: 0.75×, Normal, 1.25×, 1.5×, 2×. Sleep timer: Off, Stop after this episode, 15, 30 and 60 minutes. The choice recorded these caveats: the times are design guesses, Stop after this episode takes 7 presses and films don't offer it | The player's two Playback choice lists |
+| Subtitle styles: Same as the TV (default), White with outline, White on black, Yellow on black. Sizes: Same as the TV (default), Small, Normal, Large, Very large. With a preview. Very small was dropped (about 14 px, under the 24 px floor for TV text) | The player's Size and Style lists; that there is a preview (L3) |
 
 Not approved, among the rest: the chapter list, when the surround warning shows (R4), speed with sound the TV cannot decode (R5), the focus moves in Size and Style (L1), where the skip button sits and its other keys, the words on screen that are not in `shared/words/`, Skip credits, how the sleep timer behaves, and how the preview is drawn.
 

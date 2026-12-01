@@ -1,6 +1,6 @@
 # 003: Octave for Apple TV
 
-**Platform: Apple TV.** A native Swift and SwiftUI app on jellyscale's own API. iPhone and iPad are only the fallback, which is not triggered. Tracked in octave#428; rests on the [Product Owner's ruling](https://github.com/jellyscale-org/octave/issues/401#issuecomment-7246224230) (provisional; the owner can veto), and for sign-in and administration on the [ruling on #435](https://github.com/jellyscale-org/octave/issues/435#issuecomment-7247898753) (also provisional). Date: 2026-11-28. It approves no design, release or guiding document.
+**Platform: Apple TV.** A native Swift and SwiftUI app on jellyscale's own API. iPhone and iPad are only the fallback, which is not triggered. Tracked in octave#428; rests on the [provisional ruling](https://github.com/jellyscale-org/octave/issues/401#issuecomment-7246224230) (the owner can veto), and for sign-in and administration on the [ruling on #435](https://github.com/jellyscale-org/octave/issues/435#issuecomment-7247898753) (also provisional). Date: 2026-11-28. It approves no design, release or guiding document.
 
 ## For the owner
 
@@ -30,7 +30,7 @@
 - [ ] A dogfood week passes with no crash.
 - [ ] It is distributed by a route the owner has approved.
 
-**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. Earlier rulings kept "Who's watching?" to Android TV (#401). [Plan 004](004-design-pivot.md) records the owner's newer default that TVs are shared; what that means for Apple TV is read from its design change B once approved, and ruled on if unclear.
+**Scope** is what Android TV and the web have proved and an approved Apple TV design draws. Earlier rulings kept "Who's watching?" to Android TV (#401). [Plan 004](004-design-pivot.md) records the newer default that TVs are shared; what that means for Apple TV is read from its design change B once approved, and ruled on if unclear.
 
 **Sign-in and administration (#435):** sign-in is only through the operator's identity provider, which the TV's approval rests on. No password, sign-up or invitation sign-in is built, debug builds included. Apple TV has no admin area. Genres and, later, hand-made collections come after jellyscale's first stage; they join only once Android TV and the web have proved them. A feature the design marks Sample, or its mark, never appears in a release build.
 
@@ -106,7 +106,7 @@ The groundwork adopts **no third-party code**. It pins only tools and CI steps; 
 
 ## Open questions for the owner
 
-1. Is "unable", as read above, what you meant by the fallback?
+1. Does the fallback trigger only under the conditions above?
 2. Is there a Mac you can use? There is no Apple TV for now (#401), so device stages wait.
 3. When there is an Apple Developer Program account (none for now, #401), where do signing keys live?
 4. May GPL code be published through Apple's stores (#401)? As copyright holder, only you can say; settle it before any upload, TestFlight included.

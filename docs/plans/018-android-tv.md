@@ -19,14 +19,14 @@ Product questions go to the Product Owner, who decides them; you can veto any. Y
 | **Distribution channel and permanent app id** | Before the first upload, stage E | Recommended: a Google Play internal test, under the current `cloud.jellyscale.octave.dogfood` id, keeping `cloud.jellyscale.octave` for a public release. An uploaded id cannot change; without a decision nothing is uploaded and every update needs a computer |
 | **Where the signing key lives** | Before the first install on your TV | A key on your own machine, outside every copy of the code; without one nothing installs |
 | **Your yes for each run on the Shield,** our picture and sound tests included | Stage 0 onwards | Give it per run; otherwise picture and sound stay unproven |
-| **The low-memory Google TV box** (you agreed to buy it) | Before stage A's speed checks | Without it the memory gate cannot be met |
+| **The low-memory Google TV box** (purchase agreed) | Before stage A's speed checks | Without it the memory gate cannot be met |
 | **Try the real app** with the remote at stages A, C, D and E, ending in a dogfood week | As each stage is ready | This is the real-world test; agents' checks do not replace it |
 | **Judge HDR and surround** on your TV and receiver, with your own Atmos and Dolby Vision files | Stages C, D | Without them TrueHD Atmos and Dolby Vision profile 7 stay unproven |
 | **A Google Play developer account** ([US$25 once and an identity check](https://support.google.com/googleplay/android-developer/answer/6112435)) | Before stage E | Open it; without it every update needs a computer |
 | **Which server you dogfood against:** is jellyscale's test installation your household's server? | Before stage E | If it is, replacing it needs your approval and signs every device out, so wait until the TV and web apps are ready |
 | **Agree speed and memory targets** | After stage C's measurements | Until then they block nothing |
 
-No guiding-document change is proposed. If the shared sign-in and playback libraries have not started when stage A is ready to try, you agreed to look again, which could lead to one.
+No guiding-document change is proposed. If the shared sign-in and playback libraries have not started when stage A is ready to try, a second look is agreed, which could lead to one.
 
 ## The design is being replaced
 
@@ -34,7 +34,7 @@ A new direction replaces the approved design language on every client ([plan 004
 
 ## Approved so far
 
-- **App development.** The owner's goal for the TV session is "Complete the Android TV Octave app", which octave#407 reads as covering the shared libraries that development needs (#410 among them). The owner also confirmed TV development approval directly to the web session, as that session records (octave#401, #410). Neither approves a screen design, guiding-document change or run on a household device.
+- **App development.** The TV session's goal is to complete the Android TV Octave app, which octave#407 reads as covering the shared libraries that development needs (#410 among them). TV development is approved, as the web session records (octave#401, #410). Neither approves a screen design, guiding-document change or run on a household device.
 - **"Who's watching?"** with separate histories (octave#407, #401). A TV is a shared screen: it asks even when one person is signed in, and "Go straight to my library" is that person's opt-out (plan 004; this replaces asking only with two or more). The exact design awaits the owner's approval.
 - **Sign-in by approving the TV,** with no password on it; settled. The release waits for Octave Web's approval page, which has no date (octave#398, #401, #407).
 - **The web session writes the Android libraries,** to be looked at again as above (octave#407).
@@ -194,9 +194,9 @@ Binding from the first build ([AGENTS.md](../../AGENTS.md)). Tests are mostly in
 
 **Speed targets** are provisional until measured and agreed: on the Shield and the box, focus, cold start and janky frames from stage A, 150 MB after scrolling Home from B, playback and switching medians from C.
 
-## Product Owner calls, open to the owner's veto
+## Provisional product decisions, open to the owner's veto
 
-Already recorded in octave#401, so not repeated here: matching search on the TV, the first Home, leaving out "Change Home" and Fire TV, in-player subtitle size and style, and accepting jellyscale's "no" on home-network discovery.
+Already recorded in octave#401, so not repeated here: matching search on the TV, the first Home, leaving out "Change Home" and Fire TV, in-player subtitle size and style, and accepting jellyscale's refusal of home-network discovery.
 
 - The scope above.
 - A public store release is not part of this plan.

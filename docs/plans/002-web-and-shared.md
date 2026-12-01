@@ -1,6 +1,6 @@
 # 002: Octave Web and the shared files, to completion
 
-Platforms: web and shared (including the Android libraries the TV app uses). Not the TV, phone or Apple apps. Date: 2026-11-28; updated for #435. Approved by the Product Owner (provisional; the owner can veto, #401, #435). It approves no design, release or guiding document.
+Platforms: web and shared (including the Android libraries the TV app uses). Not the TV, phone or Apple apps. Date: 2026-11-28; updated for #435. Plan approved (provisional; the owner can veto, #401, #435). It approves no design, release or guiding document.
 
 ## In plain words
 
@@ -66,7 +66,7 @@ Every pull request is reviewed in a fresh context (`change-review`) and shipped 
 
 ## Models
 
-The owner's rule, to spare usage limits: free models wherever no application code is written; Sonnet 5.5 writes application code, Opus 5.5 for sign-in, playback and the video player; otherwise Opus only at the decision points below.
+The model rule, to spare usage limits: free models wherever no application code is written; Sonnet 5.5 writes application code, Opus 5.5 for sign-in, playback and the video player; otherwise Opus only at the decision points below.
 
 **Free** means `opencode/hy4-flash-free` or `opencode/beam-free`: tests (except security, sign-in, playback and player tests), test films and cases, CI and build files, scripts that run checks, documents, research, logs.
 
@@ -213,14 +213,14 @@ Contract models, checked 2026-11-28: `kotlinx-serialization-json` 1.13.0 and its
 
 **Check at adoption** (not checked today): coroutines, a picture loader, a QR library (TV), any new CI action, styled or image subtitle renderers. The Geist fonts were checked at adoption in milestone 2.
 
-Toolkit: React with React Aria Components and Vite, by Product Owner ruling on #401, resting on the architecture proposal (`stack.md` §5, unmerged). No board comment records the owner approving it: #389's numbered answers do not name it.
+Toolkit: React with React Aria Components and Vite, chosen in a provisional ruling on #401, resting on the architecture proposal (`stack.md` §5, unmerged). No board comment records final approval for it: #389's numbered answers do not name it.
 
-## Product Owner rulings
+## Provisional rulings
 
 Provisional; the owner can veto.
 
 1. "Complete" is "Done when" above: jellyscale's first stage plus #400, and default languages and the storage budget once their admin design is approved (#435). Later stages are planned as they arrive.
-2. Browsers: as under "Done when". Safari waits, on the owner's earlier remark as relayed to the Product Owner.
+2. Browsers: as under "Done when". Safari waits on an earlier relayed remark.
 3. Plain HTTP: the web's sign-in and approval pages warn above the buttons when the browser reports no secure context; the words name the sign-in service, not a password (#435, #446).
 4. No development-server sign-in proxy. It would hold the credential outside the browser's protected store and add a second signed-in path, for a gap the contract's examples cover.
 5. Swift tokens and words come with the Apple app's first code.
@@ -235,7 +235,7 @@ Provisional; the owner can veto.
 - A word for each run on a physical or household device.
 - Say if approving a TV from an iPhone must work in the first release; as planned, Safari is not promised.
 - Confirm or veto React with React Aria.
-- Confirm or veto Sonnet 5.5 where no application code is written (security, player and playback tests, `change-review`, design fixes): your rule gives that work to free models; `AGENTS.md` already bars them from security code.
+- Confirm or veto Sonnet 5.5 where no application code is written (security, player and playback tests, `change-review`, design fixes): the model rule above gives that work to free models; `AGENTS.md` already bars them from security code.
 - The signing key's place and a Google Play account (TV session).
 - To make the model rule above last beyond this plan: `AGENTS.md` still allows free models simple implementation, so changing it takes a proposal and your approval.
 - Say so before the first web release is published, and try it in real use.
