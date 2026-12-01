@@ -6,12 +6,13 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 
 ## Layout
 
-- **The heading** gives the count ("96 of 1,204 films"), with Sort.
-- **Quick filters, one line above the grid:** Not watched yet, In progress, Under 1 h 40 min (Films only) and Finish by, each once its data is served (screen 02, B14), then **Clear all** while any is on. There is no All button: Clear all shows everything. The line wraps in a narrow window.
-- **Once jellyscale filters,** the rest join: the filters sit beside the grid, every one with its count, applying as it is ticked, and scroll with the page. The quick filters' line then also holds the viewer's saved filters (pressed when what is ticked matches one), a removable tag for each other filter in use, and **Save as…**; Not watched yet and In progress stay quick filters and are not repeated as ticks.
+- **The heading** gives the count ("96 of 1,204 films"), with Sort, which shows the order in use ("Sort: Title, A to Z").
+- **Quick filters, one line above the grid:** Not watched yet, In progress and Finish by, each once its data is served (screen 02, B14); then the named filters as they exist, at most four (screen 02, B17); then **Filters**, while there are more named filters than the line holds and jellyscale doesn't yet filter; then **Clear all**. Clear all is always there and is unavailable while nothing is on, so the line never changes shape. There is no All button. The line wraps.
+- **Filters, on a wide window,** opens the filter column beside the grid: the named filters, all of them, in "Your filters" and "For everyone", each applying as it is clicked; Escape or Close shuts it, with focus back on Filters.
+- **Once jellyscale filters,** that column is always there, and Filters leaves the line: every filter sits beside the grid with its count, applying as it is ticked, and scrolls with the page; the named filters head that list, in "Your filters" and "For everyone". The quick filters' line then also holds a removable tag for each other filter in use, and **Save as…**; Not watched yet and In progress stay quick filters and are not repeated as ticks.
 - **The grid** has as many large `sys.size.poster-width` columns as fit. Each poster is a link with its caption.
-- **The letter index** runs down the right edge **only while the list is sorted by title.** Where the window is too narrow or too short for it, a Jump to a letter menu takes its place.
-- **A narrow window,** once jellyscale filters: a Filters button beside the quick filters, the saved filters, the tags and Clear all, wrapping. Filters opens a full-screen sheet whose primary button says how many titles are left ("Show 96 films"), with Save as… after it.
+- **The letter index** runs down the right edge **in every order** (screen 02, B5): choosing a letter in another order switches to title order, which is kept like any sort and undone with Sort, and Sort's label and a line under the count say so. Where the window is too short for it, a Jump to a letter menu takes its place; one of the two is always there.
+- **A narrow window** takes the phone's layout (screen 02, Layout and B21): the heading and count on one line, then one line of controls that scrolls sideways, Filters first, then Sort, Jump to a letter, the quick filters and the named filters, each at least 48 px tall; the letters down the right edge as one drag target at least 48 px wide, with Jump to a letter opening a grid of 48 px letters; and the line comes back when the viewer scrolls up. Filters opens a full-screen sheet, the named filters first, whose primary button says how many titles are left ("Show 96 films"), with Save as… and Clear all after it.
 - **Long lists** scroll continuously; returning restores the place.
 
 ## Behaviours
@@ -28,12 +29,14 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 | What finishes by the first time offered | 2: Finish by, the time | 2 |
 | Not watched yet and French audio, once jellyscale filters | 2 | 4: Filters, two ticks, Show |
 | Remove one filter | 1, its tag | 1 |
-| Jump to M, sorted by title | 1 | 2 |
-| Jump to M, sorted otherwise | 3: sort by title, then M | 4 |
+| A named filter in the line | 1 | 1 |
+| A named filter past the fourth | 2: Filters, the filter; 1 once jellyscale filters and the column is always there | 3: Filters, the filter, Show |
+| Jump to M, sorted by title | 1 | 2: Jump to a letter, M; or drag the index to M |
+| Jump to M, sorted otherwise | 1, and the order switches to title | 2, and the order switches to title |
 | Open the first film | 1 | 1 |
 
 With the keyboard, from page load: 5 keys to open the first film (Tab, Tab, Enter on Skip to films, Tab, Enter).
 
 ## Words
 
-`filter.notWatched`, `filter.inProgress`, `filter.under`, `filter.finishBy`, `filter.finishByAny`, `action.clearAll`, `action.saveAs`, `action.filters`, `action.showCount`, `action.jumpToLetter`, `action.sortBy`, `filter.remove`, `filter.moreGenresAndPeople`, `filter.ofTotal`.
+`filter.notWatched`, `filter.inProgress`, `filter.finishBy`, `filter.finishByAny`, `filter.yours`, `filter.forEveryone`, `action.filtersCount`, `sort.current`, `letters.switchedToTitle`, `action.clearAll`, `action.saveAs`, `action.filters`, `action.showCount`, `action.jumpToLetter`, `action.sortBy`, `filter.remove`, `filter.moreGenresAndPeople`, `filter.ofTotal`.
