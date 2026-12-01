@@ -2,201 +2,34 @@
   "ref": {
     "color": {
       "$type": "color",
-      "$description": "Octave's two inks and paper, the TV's near-black, plus the three state colours. Every value is OKLCH with an sRGB hex fallback.",
-      "ink": {
-        "1000": {
+      "$description": "Dark room: a neutral near-black ground, warm off-white text, rose and three state colours. Every value is OKLCH with an sRGB hex fallback.",
+      "neutral": {
+        "800": {
+          "$description": "The second raised tone: controls and the current row.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.135,
-              0.045,
-              273
+              0.26,
+              0,
+              0
             ],
-            "hex": "#04061a"
-          }
-        },
-        "950": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.165,
-              0.055,
-              273
-            ],
-            "hex": "#070b26"
-          }
-        },
-        "900": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.205,
-              0.066,
-              273
-            ],
-            "hex": "#0e1335"
+            "hex": "#242424"
           }
         },
         "850": {
+          "$description": "The first raised tone: menus, sheets, placeholders.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.245,
-              0.071,
-              273
+              0.218,
+              0,
+              0
             ],
-            "hex": "#161c42"
+            "hex": "#1a1a1a"
           }
         },
-        "800": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.285,
-              0.074,
-              273
-            ],
-            "hex": "#1f264e"
-          }
-        },
-        "750": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.32,
-              0.075,
-              273
-            ],
-            "hex": "#272f59"
-          }
-        },
-        "700": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.36,
-              0.075,
-              273
-            ],
-            "hex": "#303964"
-          }
-        },
-        "600": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.45,
-              0.07,
-              273
-            ],
-            "hex": "#48527c"
-          }
-        },
-        "550": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.5,
-              0.066,
-              273
-            ],
-            "hex": "#576189"
-          }
-        },
-        "500": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.555,
-              0.06,
-              273
-            ],
-            "hex": "#677197"
-          }
-        },
-        "450": {
-          "$description": "Inactive text: 3:1 on controls in dark and light (docs/design/review-criteria.md, C1).",
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.6,
-              0.055,
-              273
-            ],
-            "hex": "#757ea2"
-          }
-        },
-        "400": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.655,
-              0.05,
-              273
-            ],
-            "hex": "#868fb0"
-          }
-        },
-        "350": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7,
-              0.046,
-              273
-            ],
-            "hex": "#959dbc"
-          }
-        },
-        "300": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.76,
-              0.04,
-              273
-            ],
-            "hex": "#a8b0cb"
-          }
-        },
-        "200": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.855,
-              0.03,
-              273
-            ],
-            "hex": "#c9cfe4"
-          }
-        },
-        "100": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.925,
-              0.018,
-              273
-            ],
-            "hex": "#e2e6f3"
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.965,
-              0.009,
-              273
-            ],
-            "hex": "#f1f3fa"
-          }
-        },
-        "$description": "Indigo ink, from 1000 (deepest) to 50 (palest)."
-      },
-      "neutral": {
         "900": {
-          "$description": "The TV's ground: near-black with no tint.",
+          "$description": "The ground.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
@@ -206,98 +39,133 @@
             ],
             "hex": "#101010"
           }
-        }
+        },
+        "$description": "The ground and its two raised tones, with no tint."
       },
-      "paper": {
-        "$value": {
-          "colorSpace": "oklch",
-          "components": [
-            0.995,
-            0.001,
-            273
-          ],
-          "hex": "#fdfdfe"
-        }
-      },
-      "pink": {
+      "warm": {
         "50": {
+          "$description": "Primary text.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.955,
-              0.023,
-              356
+              0.932,
+              0.01,
+              82
             ],
-            "hex": "#feeaf0"
+            "hex": "#ece8e1"
           }
         },
         "100": {
+          "$description": "Display text: a step dimmer than primary, for titles set large.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.91,
-              0.05,
-              356
+              0.872,
+              0.012,
+              80
             ],
-            "hex": "#fed4e2"
+            "hex": "#d9d4cc"
           }
         },
+        "300": {
+          "$description": "Secondary text.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.724,
+              0.013,
+              80
+            ],
+            "hex": "#aaa59d"
+          }
+        },
+        "500": {
+          "$description": "Strong lines and inactive text: 3:1 on the second raised tone.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.554,
+              0.012,
+              77
+            ],
+            "hex": "#77726b"
+          }
+        },
+        "550": {
+          "$description": "The place line's track: 3:1 on the ground.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.547,
+              0.01,
+              78
+            ],
+            "hex": "#74706a"
+          }
+        },
+        "700": {
+          "$description": "The player's buffered part, a hint only.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.411,
+              0.008,
+              75
+            ],
+            "hex": "#4d4a46"
+          }
+        },
+        "800": {
+          "$description": "Subtle lines.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.318,
+              0.006,
+              78
+            ],
+            "hex": "#34322f"
+          }
+        },
+        "$description": "Warm greys for text and lines, from the palest down."
+      },
+      "rose": {
         "300": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.82,
-              0.112,
-              356
+              0.786,
+              0.114,
+              353
             ],
-            "hex": "#fea5c6"
+            "hex": "#f29ac0"
           }
         },
-        "400": {
+        "950": {
+          "$description": "Words on a rose fill.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.745,
-              0.17,
-              356
+              0.215,
+              0.051,
+              354
             ],
-            "hex": "#fd79b0"
+            "hex": "#2b0e1b"
           }
         },
-        "500": {
+        "$description": "Rose means here and now: focus, your place, what is selected, the primary action.",
+        "tint": {
+          "$description": "Rose at 16% over the ground: the primary action's fill and a selected filter's.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.64,
-              0.19,
-              357
+              0.287,
+              0.023,
+              351
             ],
-            "hex": "#e04e8e"
+            "hex": "#34262c"
           }
-        },
-        "600": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.52,
-              0.19,
-              358
-            ],
-            "hex": "#b62268"
-          }
-        },
-        "700": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.455,
-              0.17,
-              358
-            ],
-            "hex": "#991756"
-          }
-        },
-        "$description": "The second ink. 400 marks focus and your place on dark grounds; 600 does it on paper."
+        }
       },
       "amber": {
         "300": {
@@ -310,17 +178,6 @@
             ],
             "hex": "#fcc364"
           }
-        },
-        "700": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.52,
-              0.11,
-              70
-            ],
-            "hex": "#915c08"
-          }
         }
       },
       "green": {
@@ -328,22 +185,11 @@
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.83,
+              0.831,
               0.12,
               155
             ],
             "hex": "#84dfa5"
-          }
-        },
-        "700": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.5,
-              0.11,
-              155
-            ],
-            "hex": "#1e7546"
           }
         }
       },
@@ -352,61 +198,99 @@
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.76,
+              0.761,
               0.14,
               27
             ],
             "hex": "#fe8c80"
           }
-        },
-        "700": {
+        }
+      },
+      "black": {
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "hex": "#000000"
+        }
+      },
+      "white": {
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            1,
+            0,
+            0
+          ],
+          "hex": "#ffffff"
+        }
+      },
+      "type-card": {
+        "$description": "A type card's tints. Each title gives its own hue; the hex here is the hue with the least contrast against primary text, so the generator checks the worst case.",
+        "tint": {
+          "$description": "The card's ground.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.53,
-              0.17,
-              27
+              0.3,
+              0.045,
+              200
             ],
-            "hex": "#ba3630"
+            "hex": "#0a3537"
+          }
+        },
+        "initial": {
+          "$description": "The large initial behind the title: the lightest tint.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.4,
+              0.05,
+              172
+            ],
+            "hex": "#295145"
           }
         }
       },
       "veil": {
-        "$description": "Ink with transparency, for what sits between a sheet and the page, and for the player's bands over video.",
-        "scrim-dark": {
+        "$description": "See-through colours: the scrim between a sheet and the page, the player's band over video, and the play mark's disc over a picture.",
+        "scrim": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.135,
-              0.045,
-              273
+              0.173,
+              0,
+              0
             ],
-            "hex": "#04061a",
+            "hex": "#101010",
             "alpha": 0.72
-          }
-        },
-        "scrim-light": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.135,
-              0.045,
-              273
-            ],
-            "hex": "#04061a",
-            "alpha": 0.48
           }
         },
         "band": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.205,
-              0.066,
-              273
+              0.173,
+              0,
+              0
             ],
-            "hex": "#0e1335",
+            "hex": "#101010",
             "alpha": 0.94
+          }
+        },
+        "play-mark": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0,
+              0,
+              0
+            ],
+            "hex": "#000000",
+            "alpha": 0.72
           }
         }
       }

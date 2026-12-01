@@ -2,77 +2,84 @@
   "sys": {
     "color": {
       "$type": "color",
-      "$description": "Colour roles for phones, tablets and the web when the device is set to dark.",
+      "$description": "Colour roles for phones, tablets and the web. Octave is dark only.",
       "ground": {
-        "$value": "{ref.color.ink.900}"
+        "$value": "{ref.color.neutral.900}"
       },
       "surface": {
         "raised": {
-          "$value": "{ref.color.ink.800}"
+          "$value": "{ref.color.neutral.850}"
         },
         "control": {
-          "$value": "{ref.color.ink.750}"
+          "$value": "{ref.color.neutral.800}"
         },
         "highlight": {
-          "$value": "{ref.color.ink.800}"
+          "$value": "{ref.color.neutral.800}"
         },
         "placeholder": {
-          "$value": "{ref.color.ink.850}"
+          "$value": "{ref.color.neutral.850}"
         }
       },
       "line": {
         "subtle": {
-          "$value": "{ref.color.ink.750}"
+          "$value": "{ref.color.warm.800}"
         },
         "strong": {
-          "$value": "{ref.color.ink.400}"
+          "$value": "{ref.color.warm.500}"
         }
       },
       "text": {
         "primary": {
-          "$value": "{ref.color.paper}"
+          "$value": "{ref.color.warm.50}"
+        },
+        "display": {
+          "$description": "Titles set large, a step dimmer so large type never glares.",
+          "$value": "{ref.color.warm.100}"
         },
         "secondary": {
-          "$value": "{ref.color.ink.300}"
-        },
-        "tertiary": {
-          "$value": "{ref.color.ink.350}"
+          "$value": "{ref.color.warm.300}"
         },
         "disabled": {
-          "$value": "{ref.color.ink.450}"
+          "$value": "{ref.color.warm.500}"
         },
         "accent": {
-          "$value": "{ref.color.pink.400}"
+          "$value": "{ref.color.rose.300}"
         },
         "on-accent": {
-          "$value": "{ref.color.ink.900}"
+          "$value": "{ref.color.rose.950}"
         },
         "on-focus": {
-          "$value": "{ref.color.ink.900}"
+          "$value": "{ref.color.rose.950}"
         }
       },
       "accent": {
         "fill": {
-          "$value": "{ref.color.pink.400}"
+          "$description": "Rose fills only small things: the focus fill where the TV uses one, a skip link, selected text.",
+          "$value": "{ref.color.rose.300}"
+        },
+        "tint": {
+          "$description": "The primary action and a selected quick filter: tinted, never filled.",
+          "$value": "{ref.color.rose.tint}"
         },
         "mark": {
-          "$value": "{ref.color.pink.400}"
+          "$value": "{ref.color.rose.300}"
         }
       },
       "focus": {
         "fill": {
-          "$value": "{ref.color.pink.400}"
+          "$value": "{ref.color.rose.300}"
         },
         "ring": {
-          "$value": "{ref.color.pink.400}"
+          "$value": "{ref.color.rose.300}"
         }
       },
       "place": {
         "fill": {
-          "$value": "{ref.color.pink.400}"
+          "$value": "{ref.color.rose.300}"
         },
         "track": {
-          "$value": "{ref.color.ink.700}"
+          "$description": "Reaches 3:1 on the ground; a gap of ground separates it from the rose fill.",
+          "$value": "{ref.color.warm.550}"
         }
       },
       "state": {
@@ -87,29 +94,45 @@
         }
       },
       "scrim": {
-        "$value": "{ref.color.veil.scrim-dark}"
+        "$value": "{ref.color.veil.scrim}"
+      },
+      "type-card": {
+        "tint": {
+          "$value": "{ref.color.type-card.tint}"
+        },
+        "initial": {
+          "$value": "{ref.color.type-card.initial}"
+        }
+      },
+      "play-mark": {
+        "$description": "The one mark drawn on a picture: Continue watching's play symbol on a dark disc.",
+        "disc": {
+          "$value": "{ref.color.veil.play-mark}"
+        },
+        "symbol": {
+          "$value": "{ref.color.white}"
+        }
       },
       "player": {
-        "$description": "The player is dark on every device, in light mode too.",
         "band": {
           "$value": "{ref.color.veil.band}"
         },
         "text": {
           "primary": {
-            "$value": "{ref.color.paper}"
+            "$value": "{ref.color.warm.50}"
           },
           "secondary": {
-            "$value": "{ref.color.ink.200}"
+            "$value": "{ref.color.warm.300}"
           }
         },
         "track": {
-          "$value": "{ref.color.ink.600}"
+          "$value": "{ref.color.warm.700}"
         },
         "buffered": {
-          "$value": "{ref.color.ink.300}"
+          "$value": "{ref.color.warm.300}"
         },
         "fill": {
-          "$value": "{ref.color.pink.400}"
+          "$value": "{ref.color.rose.300}"
         }
       }
     }

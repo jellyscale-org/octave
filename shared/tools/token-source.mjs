@@ -68,7 +68,6 @@ export function resolveFor(config) {
   const layers = [
     ...collectSources(resolver.sets.reference),
     ...collectSources(resolver.sets.components),
-    ...collectSources(resolver.modifiers.appearance.contexts[config.appearance]),
     ...collectSources(resolver.modifiers.formFactor.contexts[config.formFactor]),
     ...collectSources(resolver.modifiers.contrast.contexts[config.contrast]),
     ...collectSources(resolver.modifiers.motion.contexts[config.motion]),

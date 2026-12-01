@@ -51,9 +51,9 @@ export function Band(props: BandProps) {
       </div>
       <Timeline time={state.time} duration={state.duration} buffered={state.buffered} onSeek={controls.seek} />
       <div className="player-band__controls">
-        <IconButton icon="rewind-10" label={words["action.skipBack"]({ count: controls.skipSeconds })} onPress={() => controls.skip(-1)} />
+        <IconButton icon={`skip-back-${controls.skipSeconds}`} label={words["action.skipBack"]({ count: controls.skipSeconds })} onPress={() => controls.skip(-1)} />
         <IconButton icon={state.paused ? "play" : "pause"} label={state.paused ? words["action.play"]() : words["action.pause"]()} onPress={controls.playPause} />
-        <IconButton icon="forward-10" label={words["action.skipForward"]({ count: controls.skipSeconds })} onPress={() => controls.skip(1)} />
+        <IconButton icon={`skip-forward-${controls.skipSeconds}`} label={words["action.skipForward"]({ count: controls.skipSeconds })} onPress={() => controls.skip(1)} />
         <IconButton icon={state.muted ? "muted" : "volume"} label={state.muted ? words["action.unmute"]() : words["action.mute"]()} onPress={controls.toggleMute} />
         <input
           className="player-band__volume"

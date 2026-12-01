@@ -271,51 +271,51 @@
 }
 
 .art--0 {
-  --art-ground: var(--ref-color-ink-900);
-  --art-sun: var(--ref-color-ink-600);
-  --art-band: var(--ref-color-ink-400);
-  --art-bar: var(--ref-color-ink-100);
-  --art-line: var(--ref-color-paper);
+  --art-ground: var(--ref-color-neutral-900);
+  --art-sun: var(--ref-color-warm-700);
+  --art-band: var(--ref-color-warm-500);
+  --art-bar: var(--ref-color-warm-100);
+  --art-line: var(--ref-color-warm-50);
 }
 
 .art--1 {
-  --art-ground: var(--ref-color-ink-800);
+  --art-ground: var(--ref-color-neutral-800);
   --art-sun: var(--ref-color-amber-300);
-  --art-band: var(--ref-color-amber-700);
-  --art-bar: var(--ref-color-paper);
-  --art-line: var(--ref-color-ink-100);
+  --art-band: var(--ref-color-warm-700);
+  --art-bar: var(--ref-color-warm-50);
+  --art-line: var(--ref-color-warm-100);
 }
 
 .art--2 {
-  --art-ground: var(--ref-color-ink-900);
+  --art-ground: var(--ref-color-neutral-900);
   --art-sun: var(--ref-color-green-300);
-  --art-band: var(--ref-color-green-700);
-  --art-bar: var(--ref-color-paper);
-  --art-line: var(--ref-color-ink-100);
+  --art-band: var(--ref-color-type-card-tint);
+  --art-bar: var(--ref-color-warm-50);
+  --art-line: var(--ref-color-warm-100);
 }
 
 .art--3 {
-  --art-ground: var(--ref-color-ink-850);
-  --art-sun: var(--ref-color-paper);
-  --art-band: var(--ref-color-ink-500);
-  --art-bar: var(--ref-color-ink-200);
+  --art-ground: var(--ref-color-neutral-850);
+  --art-sun: var(--ref-color-warm-50);
+  --art-band: var(--ref-color-warm-550);
+  --art-bar: var(--ref-color-warm-300);
   --art-line: var(--ref-color-amber-300);
 }
 
 .art--4 {
-  --art-ground: var(--ref-color-ink-900);
-  --art-sun: var(--ref-color-red-700);
-  --art-band: var(--ref-color-ink-700);
-  --art-bar: var(--ref-color-paper);
-  --art-line: var(--ref-color-ink-100);
+  --art-ground: var(--ref-color-neutral-900);
+  --art-sun: var(--ref-color-rose-tint);
+  --art-band: var(--ref-color-warm-800);
+  --art-bar: var(--ref-color-warm-50);
+  --art-line: var(--ref-color-warm-100);
 }
 
 .art--5 {
-  --art-ground: var(--ref-color-ink-700);
+  --art-ground: var(--ref-color-warm-800);
   --art-sun: var(--ref-color-amber-300);
-  --art-band: var(--ref-color-ink-900);
-  --art-bar: var(--ref-color-ink-100);
-  --art-line: var(--ref-color-amber-700);
+  --art-band: var(--ref-color-neutral-900);
+  --art-bar: var(--ref-color-warm-100);
+  --art-line: var(--ref-color-warm-700);
 }
 
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {

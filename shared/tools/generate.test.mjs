@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { renderAndroidStrings } from "./emit-words-android.mjs";
-import { findStale } from "./generate.mjs";
+import { findContrastFailures, findStale } from "./generate.mjs";
 import { readJson } from "./token-source.mjs";
 import { wordEntries } from "./word-source.mjs";
 import { words } from "../../web/src/words.ts";
@@ -11,6 +11,17 @@ test("a hand edit makes the generated file stale", () => {
   const outputs = [{ path: "web/src/tokens.css", content: "from the generator" }];
   assert.deepEqual(findStale(outputs, () => "from the generator"), []);
   assert.deepEqual(findStale(outputs, () => "hand edited"), ["web/src/tokens.css"]);
+});
+
+test("the contrast gate passes every declared pair and refuses one below its threshold", () => {
+  assert.deepEqual(findContrastFailures(), []);
+  const failing = {
+    thresholds: { text: 4.5 },
+    pairs: [{ kind: "text", foreground: "sys.color.place.track", background: "sys.color.ground", where: "track colour used as text" }],
+  };
+  const failures = findContrastFailures(failing);
+  assert.equal(failures.length, 8);
+  assert.match(failures[0], /below 4\.5:1/);
 });
 
 test("the catalog gives every word an Android name", () => {
@@ -53,6 +64,10 @@ test("web words choose plural, exact and select forms", () => {
   assert.equal(words["format.filmCount"]({ count: 1204 }), "1,204 films");
   assert.equal(words["format.filmCount"]({ count: 1 }), "1 film");
   assert.equal(words["format.duration"]({ hours: 0, minutes: 52 }), "52 min");
+  assert.equal(words["format.episodeList"]({ count: 1, first: "E4", middle: "", last: "E4" }), "E4");
+  assert.equal(words["format.episodeList"]({ count: 2, first: "E4", middle: "", last: "E5" }), "E4 and E5");
+  assert.equal(words["format.episodeList"]({ count: 3, first: "E4", middle: "E5", last: "E6" }), "E4, E5 and E6");
+  assert.equal(words["tonight.finishedBy"]({ episodes: "E4 and E5", time: "23:50" }), "E4 and E5, finished by 23:50");
   assert.equal(words["signIn.failedBody"]({ serverNamed: "yes", serverName: "Fernhill" }), "Try again. If it keeps happening, tell whoever runs Fernhill.");
   assert.equal(words["signIn.failedBody"]({ serverNamed: "other" }), "Try again. If it keeps happening, tell whoever runs the server.");
   assert.equal(words["reason.octave.unknown-reason.title"]({ serverNamed: "yes", serverName: "Fernhill" }), "Fernhill couldn’t do that.");

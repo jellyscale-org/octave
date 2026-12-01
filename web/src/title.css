@@ -90,7 +90,7 @@
   color: var(--sys-color-text-primary);
   background: var(--sys-color-surface-control);
   border: var(--ref-border-rule) solid var(--sys-color-line-strong);
-  border-radius: var(--ref-radius-none);
+  border-radius: var(--ref-radius-small);
   font: inherit;
 }
 

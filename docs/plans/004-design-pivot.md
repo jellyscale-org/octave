@@ -14,7 +14,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 1. Shelves (rows that scroll sideways, without scrollbars);
 2. near-black;
 3. rose;
-4. Atkinson Hyperlegible Next;
+4. Atkinson Hyperlegible Next (since replaced: the owner chose Geist Serif and Geist instead, in change A);
 5. large artwork;
 6. the profile menu on "Who's watching?" for "Watch with others", with an option for a single user to skip the question.
 
@@ -82,7 +82,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 
 | Area | Change |
 |---|---|
-| `foundations.md` | Near-black ground, rose accent, a dimmer step for large display text, tinted primary action, progress track at 3:1 or more. Atkinson Next replaces the Noto faces. Large artwork. Light theme removed. |
+| `foundations.md` | Near-black ground, rose accent, a dimmer step for large display text, tinted primary action, progress track at 3:1 or more. Geist Serif and Geist replace the Noto faces. Large artwork. Light theme removed. |
 | `platforms.md` | Every client is dark. Delete "phones, tablets and the web follow light or dark". |
 | `components.md` | Rows without scrollbars: paging buttons, a cut card at the edge, Shift+wheel and keys. Quick-filter chips, the mood sentence with the Adjust sheet, the profile menu on a name, the Sample mark (design only). |
 | `voice.md` | New words: Ends at, Finish by, Watch with others, Go straight to my library, the confirmations, mood sentences. |
@@ -99,7 +99,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - `primitive/typography` re-scaled;
   - the `contrast-more` and `motion-reduced` modifiers stay.
 - **Fonts** (`shared/fonts/`, `shared/tools/subset-fonts.py`):
-  - Atkinson Hyperlegible Next Regular, SemiBold and Bold replace the four Noto faces.
+  - Geist Regular, SemiBold and Bold, and Geist Serif, replace the four Noto faces.
   - Record the maintenance and licence check from primary sources before adopting it. Pin the upstream by commit and hash.
   - Make the open-zero cut with a script from the pinned source. Never copy the examples' hand-made binaries. Keep the original OFL notice and add a line for the change.
   - Unverified: the upstream repository and its activity.
@@ -205,10 +205,10 @@ Searched both boards and jellyscale's `main` (`bc2ca60`).
 
 - Large, bright posters may glare in a dark room. Only the Shield check and real art can tell.
 - Whether genre tags are rich enough for moods: unproven.
-- The upstream source for Atkinson Next, and how it is maintained: unverified.
+- How Geist Serif's thin strokes hold on a TV and at 28 px elsewhere: unproven (change A).
 - The TV look-check build needs the signing key (plan 018, stage 0). If there is none, step 3 waits.
 - Exceeding the two-round critic limit again would stall the work. Step 1 is the last round.
 
 ## Progress
 
-- [ ] 1 · [x] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10
+- [ ] 1 · [x] 2 · [x] 3 · [x] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8 · [ ] 9 · [ ] 10

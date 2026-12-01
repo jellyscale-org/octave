@@ -10,21 +10,14 @@
             "Geist",
             "serif"
           ],
-          "$description": "Large film and show titles only."
-        },
-        "text-serif": {
-          "$value": [
-            "Geist",
-            "sans-serif"
-          ],
-          "$description": "Reading text: a title's note on phones, tablets and the web."
+          "$description": "Geist Serif, for a film or show title set large and only that: never under 28 px (36 px on the TV canvas)."
         },
         "sans": {
           "$value": [
             "Geist",
             "sans-serif"
           ],
-          "$description": "Everything the interface says."
+          "$description": "Geist: everything else, never lighter than Regular. The web turns on ss05 (a serifed I) for all of it."
         }
       },
       "weight": {
@@ -33,8 +26,13 @@
         "regular": {
           "$value": 400
         },
+        "semibold": {
+          "$value": 600,
+          "$description": "Tabs, buttons, quick filters and labels."
+        },
         "bold": {
-          "$value": 700
+          "$value": 700,
+          "$description": "The display weight: card titles, headings, numerals, codes."
         }
       },
       "scale": {
