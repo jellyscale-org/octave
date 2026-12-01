@@ -11,8 +11,8 @@ export function TitlePage() {
   const title = findTitle(titleId);
   if (!title) return <MissingTitle />;
   return title.kind === "film"
-    ? <FilmPage title={title} />
-    : <ShowPage title={title} seasonId={seasonId ?? search.get("season") ?? undefined} />;
+    ? <FilmPage key={title.id} title={title} />
+    : <ShowPage key={title.id} title={title} seasonId={seasonId ?? search.get("season") ?? undefined} />;
 }
 
 function MissingTitle() {
@@ -22,7 +22,7 @@ function MissingTitle() {
       <h1 className="page-title" tabIndex={-1} ref={heading}>
         {words["reason.server.not-found.title"]({ kind: "other" })}
       </h1>
-      <p className="featured__note">{words["reason.server.not-found.body"]()}</p>
+      <p className="title-page__note title-page__message">{words["reason.server.not-found.body"]()}</p>
       <Link className="button button--quiet" to="/">{words["action.back"]()}</Link>
     </>
   );

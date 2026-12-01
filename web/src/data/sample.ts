@@ -5,6 +5,11 @@ import longQuietWide from "./sample-art/b-long-quiet.webp";
 import nineWintersWide from "./sample-art/b-nine-winters.webp";
 import saltmarshWide from "./sample-art/b-saltmarsh.webp";
 import signalFiresWide from "./sample-art/b-signal-fires.webp";
+import stillCrossing from "./sample-art/e-saltmarsh-4.webp";
+import stillNightFrequency from "./sample-art/e-saltmarsh-1.webp";
+import stillDeadAir from "./sample-art/e-saltmarsh-3.webp";
+import stillStormSignal from "./sample-art/e-saltmarsh-5.webp";
+import stillListener from "./sample-art/e-saltmarsh-2.webp";
 import cartographerPoster from "./sample-art/p-cartographer.webp";
 import harbourLightsPoster from "./sample-art/p-harbour-lights.webp";
 import humPoster from "./sample-art/p-hum.webp";
@@ -64,11 +69,11 @@ const saltmarshSeasons: readonly Season[] = [
   {
     number: 2,
     episodes: [
-      episode(1, 53, 2, "The Crossing", "A ferry brings a stranger into town."),
-      episode(2, 49, 3, "Night Frequency", undefined, undefined, true),
-      episode(3, 52, 4, "Dead Air"),
-      episode(4, 52, 5, "Storm Signal", "The storm cuts the coast road.", { durationMinutes: 52, leftMinutes: 38 }),
-      episode(5, 54, 0, "The Listener", undefined, undefined, false, true),
+      { ...episode(1, 53, 2, "The Crossing", "A ferry brings a stranger into town."), still: stillCrossing },
+      { ...episode(2, 49, 3, "Night Frequency", undefined, undefined, true), still: stillNightFrequency },
+      { ...episode(3, 52, 4, "Dead Air"), still: stillDeadAir },
+      { ...episode(4, 52, 5, "Storm Signal", "The storm cuts the coast road.", { durationMinutes: 52, leftMinutes: 38 }), still: stillStormSignal },
+      { ...episode(5, 54, 0, "The Listener", undefined, undefined, false, true), still: stillListener },
     ],
   },
   { number: 3, episodes: [episode(1, 50, 1, "After the Storm", undefined, undefined, false, true)] },
@@ -98,10 +103,14 @@ const underTheSameRoofSeasons: readonly Season[] = [
 
 const fieldInWinterSeasons: readonly Season[] = [{ number: 1, episodes: [] }];
 
-// Six seasons take the tabs past the point where a Season button takes over.
+// Six seasons take the tabs past the point where a Season button takes over; the last has a very long episode title.
+const cartographerNames: Record<number, string> = {
+  0: "The First Map",
+  5: "The Map That Was Drawn on the Back of the Last Letter Home Before the Snow Came",
+};
 const cartographerSeasons: readonly Season[] = Array.from({ length: 6 }, (_unused, index) => ({
   number: index + 1,
-  episodes: [episode(1, 50 + index, index % 6, index === 0 ? "The First Map" : undefined)],
+  episodes: [episode(1, 50 + index, index % 6, cartographerNames[index])],
 }));
 
 const winterShow = show("empty-show", "The Quiet Channel", 2026, 40, 3, "A station before its first broadcast.", undefined, [{ number: 1, episodes: [] }]);

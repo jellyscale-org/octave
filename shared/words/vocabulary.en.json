@@ -117,6 +117,7 @@
     "heading.episodes": "Episodes",
     "heading.audio": "Audio",
     "heading.subtitles": "Subtitles",
+    "heading.originalTitle": "Original title",
     "heading.chapters": "Chapters",
     "heading.pickedForToday": "Picked for today",
     "heading.highlyRated": "Highly rated, not watched yet",
@@ -160,6 +161,7 @@
     "format.andMore": "{list} and {count, plural, one {one more} other {# more}}",
     "format.position": "{elapsed} of {total}",
     "format.endsAt": "{length}, ends at {time}",
+    "format.titleMeta": "{year}, {detail}",
     "format.episodeList": "{count, plural, one {{first}} =2 {{first} and {last}} other {{first}, {middle} and {last}}}",
 
     "sort.titleAscending": "Title, A to Z",

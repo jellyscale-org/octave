@@ -1,98 +1,168 @@
-.detail {
+/* A film's or a show's own page: its title in Geist Serif, its picture whole. */
+
+.title-page {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   align-items: start;
-  gap: var(--sys-space-xl);
+  gap: var(--sys-space-l) var(--sys-space-xl);
 }
 
-.detail__art,
-.detail__words,
-.detail__side,
-.episodes {
+.title-page__words,
+.title-page__side,
+.title-page__episodes {
   min-inline-size: 0;
 }
 
-.detail__title {
+/* ---------- The title and its facts ---------- */
+
+/* The whole title, never cut: never under Geist Serif's smallest size, nor wider than its column for one long word. */
+.title-page__name {
+  color: var(--sys-color-text-display);
   font-family: var(--sys-type-title-font-family);
-  font-size: var(--sys-type-title-font-size);
+  font-size: clamp(1.75rem, 11cqi, var(--title-size, var(--sys-type-title-font-size)));
   font-weight: var(--sys-type-title-font-weight);
   line-height: var(--sys-type-title-line-height);
   letter-spacing: var(--sys-type-title-letter-spacing);
   overflow-wrap: break-word;
-  margin-block-end: var(--sys-space-s);
+  hyphens: auto;
+  text-wrap: balance;
 }
 
-.detail__meta {
+/* A title too long for three lines is set smaller, in the display weight, so the actions stay in view. */
+.title-page__name--long {
+  font-family: var(--sys-type-subheading-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
+  line-height: var(--sys-type-subheading-line-height);
+  letter-spacing: var(--sys-type-subheading-letter-spacing);
+}
+
+.title-page__meta {
+  margin-block-start: var(--sys-space-s);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-lead-font-family);
+  font-size: var(--sys-type-lead-font-size);
+  line-height: var(--sys-type-lead-line-height);
+}
+
+.title-page__place {
+  margin-block-start: var(--sys-space-m);
+}
+
+.title-page__place .place {
+  flex-wrap: wrap;
+  margin-block-start: var(--ref-space-0);
+  column-gap: var(--sys-space-m);
+}
+
+.title-page__place .place__bar {
+  flex: 0 1 var(--sys-size-row-poster-width);
+}
+
+.title-page__place .place__time {
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.title-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-m);
+  margin-block-start: var(--sys-space-l);
+}
+
+/* More sits with the buttons, outlined like them. */
+.title-page__more {
+  border: var(--ref-border-rule) solid var(--comp-button-secondary-border-rest);
+  background: var(--comp-button-secondary-fill-rest);
+}
+
+.title-page__more:hover {
+  border-color: var(--sys-color-text-primary);
+}
+
+/* The note is never cut. */
+.title-page__note {
+  max-inline-size: 65ch;
+  margin-block-start: var(--sys-space-l);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.title-page__message {
+  color: var(--sys-color-text-secondary);
+  margin-block-end: var(--sys-space-l);
+}
+
+.title-page__picture .picture {
+  border-radius: var(--ref-radius-large);
+}
+
+/* ---------- Before you press play ---------- */
+
+.facts {
+  margin-block-start: var(--sys-space-l);
+  padding-block: var(--sys-space-m);
+  border-block: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+}
+
+.facts__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--sys-space-m) var(--sys-space-l);
+  margin: var(--ref-space-0);
+}
+
+.facts__item {
+  display: grid;
+  align-content: start;
+  gap: var(--sys-space-xs);
+  min-inline-size: 0;
+}
+
+.facts__name {
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
   line-height: var(--sys-type-meta-line-height);
 }
 
-.detail__note {
-  max-inline-size: 70ch;
-  margin-block: var(--sys-space-m);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-note-font-family);
-  font-size: var(--sys-type-note-font-size);
-  line-height: var(--sys-type-note-line-height);
-}
-
-.detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sys-space-m);
-  margin-block-start: var(--sys-space-l);
-}
-
-.button__time {
-  margin-inline-start: var(--sys-space-s);
-  font-family: var(--sys-type-meta-font-family);
-  font-size: var(--sys-type-meta-font-size);
-  font-weight: var(--ref-font-weight-regular);
-}
-
-.detail__more {
-  padding-inline: var(--sys-space-s);
-}
-
-.detail__fact {
-  margin-block-start: var(--sys-space-m);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-meta-font-family);
-  font-size: var(--sys-type-meta-font-size);
-}
-
-.tracks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sys-space-m);
-  margin-block-start: var(--sys-space-l);
-}
-
-.track {
-  display: grid;
-  gap: var(--sys-space-xs);
-  min-inline-size: 0;
-}
-
-.track__name {
+.facts__value {
+  margin: var(--ref-space-0);
+  overflow-wrap: break-word;
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  font-variant-numeric: tabular-nums;
 }
 
-.track__menu {
-  inline-size: 100%;
-  min-block-size: var(--sys-size-control);
-  padding-inline: var(--sys-space-s);
-  color: var(--sys-color-text-primary);
-  background: var(--sys-color-surface-control);
-  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
-  border-radius: var(--ref-radius-small);
-  font: inherit;
+/* A track menu reads as its value: its words line up with the fact's name above. */
+.facts__menu {
+  max-inline-size: calc(100% + var(--sys-space-s));
+  min-block-size: var(--sys-size-target-min);
+  margin-inline-start: calc(-1 * var(--sys-space-s));
+  padding-block: var(--sys-space-xs);
+  justify-content: start;
+  text-align: start;
 }
+
+/* Without hover the menu stays close under its name, and its target reaches 48 px around its words. */
+@media (hover: none) {
+  .facts__menu {
+    position: relative;
+    min-block-size: var(--sys-size-target-min);
+  }
+
+  .facts__menu::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--ref-space-0);
+    inset-block: min(var(--ref-space-0), calc((100% - var(--sys-size-target-min) * 2) / 2));
+  }
+}
+
+/* ---------- People ---------- */
 
 .people {
   margin-block-start: var(--sys-space-xl);
@@ -100,8 +170,9 @@
 
 .people__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: var(--sys-space-m);
+  /* Columns widen with the text, so names keep their words whole; the pictures keep their size. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc(var(--sys-size-target-min) * 3.5), 6em)), 1fr));
+  gap: var(--sys-space-l) var(--sys-space-m);
   margin: var(--ref-space-0);
   padding: var(--ref-space-0);
   list-style: none;
@@ -109,15 +180,24 @@
 
 .person {
   min-inline-size: 0;
+  overflow-wrap: break-word;
 }
 
 .person__picture {
+  overflow: hidden;
+  max-inline-size: calc(var(--sys-size-target-min) * 5);
+  border-radius: var(--ref-radius-small);
   background: var(--comp-card-placeholder);
 }
 
 .person__art {
   inline-size: 100%;
   aspect-ratio: 1;
+}
+
+/* No photo: the initial on the placeholder tone. */
+.person__art .art__ground {
+  fill: var(--sys-color-surface-placeholder);
 }
 
 .person__head,
@@ -132,50 +212,134 @@
   font-weight: var(--sys-type-heading-font-weight);
 }
 
-.person__name,
-.person__role {
-  margin-block-start: var(--sys-space-xs);
-  font-family: var(--sys-type-meta-font-family);
+.person__name {
+  margin-block-start: var(--sys-space-s);
+  font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-meta-font-size);
+  font-weight: var(--sys-type-label-font-weight);
   line-height: var(--sys-type-meta-line-height);
 }
 
 .person__role {
   color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
 }
 
-.detail--show {
-  grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
-  gap: var(--sys-space-2xl);
+/* ---------- A film: the words, then the large picture beside them ---------- */
+
+.title-page--film {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas: "words picture";
 }
 
-.detail__side {
-  position: sticky;
-  inset-block-start: var(--sys-space-l);
+.title-page--film > .title-page__words {
+  grid-area: words;
 }
 
-.detail__title--show {
-  font-size: var(--sys-type-subheading-font-size);
-  letter-spacing: var(--sys-type-subheading-letter-spacing);
+.title-page--film > .title-page__picture {
+  grid-area: picture;
+  justify-self: end;
+  inline-size: 100%;
+  max-inline-size: calc(70vh * 16 / 9);
 }
 
-.detail__art--side {
-  margin-block-start: var(--sys-space-l);
+@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
+  .title-page--film {
+    --title-size: var(--sys-type-display-font-size);
+    column-gap: var(--sys-space-2xl);
+  }
+
+  .title-page--film .title-page__name:not(.title-page__name--long) {
+    line-height: var(--sys-type-display-line-height);
+    letter-spacing: var(--sys-type-display-letter-spacing);
+  }
 }
 
-.detail__section {
-  font-family: var(--sys-type-heading-font-family);
-  font-size: var(--sys-type-heading-font-size);
-  font-weight: var(--sys-type-heading-font-weight);
-  line-height: var(--sys-type-heading-line-height);
-  margin-block: var(--sys-space-l) var(--sys-space-s);
+/* ---------- A show: its words beside the episodes ---------- */
+
+.title-page--show {
+  grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr);
+  column-gap: var(--sys-space-2xl);
 }
+
+.title-page--show .title-page__picture {
+  margin-block-end: var(--sys-space-l);
+}
+
+/* Tall enough, the picture and the words stay in view as the page scrolls; the episodes scroll past. */
+@media (min-height: @breakpoint(ref.breakpoint.height.short)) and (width > @breakpoint(ref.breakpoint.width.title-stacked-max)) {
+  .title-page--film > .title-page__picture {
+    position: sticky;
+    inset-block-start: calc(var(--header-block-size) + var(--sys-space-l));
+  }
+
+  /* Only while they fit the window whole, so nothing in them is ever out of reach. */
+  .title-page__side[data-stays] {
+    position: sticky;
+    inset-block-start: calc(var(--header-block-size) + var(--sys-space-l));
+  }
+}
+
+/* ---------- Tonight ---------- */
+
+.tonight {
+  min-inline-size: 0;
+  margin: var(--sys-space-l) var(--ref-space-0) var(--ref-space-0);
+  padding: var(--sys-space-m);
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-large);
+  background: var(--sys-color-surface-raised);
+}
+
+/* Floated, the heading sits inside the panel rather than on its edge. */
+.tonight__heading {
+  float: inline-start;
+  inline-size: 100%;
+  padding: var(--ref-space-0);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+}
+
+.tonight__choices {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-s);
+  padding-block: var(--sys-space-m);
+}
+
+.tonight__choice {
+  position: relative;
+}
+
+.tonight__choice:has(:focus-visible) {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+.tonight__result {
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Seasons ---------- */
 
 .seasons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sys-space-xs);
   border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+}
+
+.seasons--many {
+  border: var(--ref-space-0);
 }
 
 .seasons__tab {
@@ -185,12 +349,14 @@
   color: var(--comp-tab-text-rest);
   background: transparent;
   border: var(--ref-space-0);
+  border-radius: var(--ref-radius-small) var(--ref-radius-small) var(--ref-space-0) var(--ref-space-0);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
   cursor: pointer;
 }
 
+.seasons__tab:hover,
 .seasons__tab[aria-selected="true"] {
   color: var(--comp-tab-text-selected);
 }
@@ -200,29 +366,63 @@
   position: absolute;
   inset-inline: var(--sys-space-s);
   inset-block-end: calc(var(--ref-border-hairline) * -1);
-  block-size: var(--sys-size-progress);
+  block-size: var(--ref-border-heavy);
   background: var(--comp-tab-indicator);
 }
 
-.seasons__tab:focus-visible {
-  background: var(--sys-color-focus-fill);
-  color: var(--sys-color-text-on-focus);
+.seasons--many .icon {
+  inline-size: max(var(--sys-size-icon), 1.15em);
+  block-size: max(var(--sys-size-icon), 1.15em);
 }
 
+.menu__detail {
+  display: block;
+  color: var(--sys-color-text-secondary);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+.menu__item:focus-visible .menu__detail,
+.menu__item:hover .menu__detail {
+  color: inherit;
+}
+
+/* ---------- Episodes ---------- */
+
 .episodes__count {
+  margin-block: var(--sys-space-m) var(--sys-space-s);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+.episodes__empty {
+  max-inline-size: 65ch;
+  padding-block: var(--sys-space-l);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.episodes__empty-title {
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-weight: var(--sys-type-label-font-weight);
 }
 
 .episodes__list {
+  display: grid;
+  gap: var(--sys-space-xs);
   margin: var(--ref-space-0);
   padding: var(--ref-space-0);
   list-style: none;
 }
 
+/* The viewer's place: a raised ground, a rose numeral and a rose place line. Rose means "here". */
 .episode {
-  border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+  border-radius: var(--ref-radius-large);
 }
 
 .episode--current {
@@ -230,94 +430,217 @@
   background: var(--comp-row-fill-current);
 }
 
+/* The number and still sit beside the episode's words and note. The link holds only the words, so its name stays short, but it covers the whole row. */
 .episode__row {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--sys-size-control);
+  grid-template-columns: 2.25rem var(--sys-size-thumb-width) minmax(0, 1fr) auto;
+  /* The spare height above and below centres the words, place line and note beside the still. */
+  grid-template-rows: 1fr repeat(3, auto) 1fr;
+  grid-template-areas:
+    "number still . more"
+    "number still play more"
+    "number still place more"
+    "number still note more"
+    "number still . more";
   align-items: center;
-  gap: var(--sys-space-s);
-  min-block-size: var(--sys-size-row-height);
+  column-gap: var(--sys-space-l);
+  padding: var(--sys-space-s);
+  border-radius: var(--ref-radius-large);
+}
+
+.episode__row:has(.episode__play:focus-visible) {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
 }
 
 .episode__play {
+  grid-area: play;
   display: grid;
-  grid-template-columns: auto var(--sys-size-thumb-width) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--sys-space-m);
+  gap: var(--sys-space-xs);
   min-inline-size: 0;
-  padding: var(--sys-space-s);
+  container-type: inline-size;
   color: inherit;
   text-decoration: none;
 }
 
 .episode__play:focus-visible {
-  background: var(--comp-row-fill-focus);
-  color: var(--comp-row-text-focus);
-  outline-color: var(--sys-color-text-primary);
+  outline: none;
+}
+
+.episode__play::after {
+  content: "";
+  position: absolute;
+  inset: var(--ref-space-0);
 }
 
 .episode__number {
+  grid-area: number;
+  color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-numeral-font-family);
-  font-size: var(--sys-type-numeral-font-size);
+  font-size: var(--sys-type-subheading-font-size);
   font-weight: var(--sys-type-numeral-font-weight);
   line-height: var(--sys-type-numeral-line-height);
+  letter-spacing: var(--sys-type-numeral-letter-spacing);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .episode--current .episode__number {
   color: var(--sys-color-text-accent);
 }
 
+/* Without a still of its own, the row keeps the placeholder tone: no icon, no words. */
 .episode__still {
-  min-inline-size: 0;
+  grid-area: still;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--ref-radius-small);
+  background: var(--comp-card-placeholder);
 }
 
-.episode__words {
-  display: grid;
-  gap: var(--sys-space-xs);
-  min-inline-size: 0;
+.episode__still img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 
+/* Two lines at most; the whole title is in the row's name and, when long, its tooltip. */
 .episode__name {
+  display: -webkit-box;
+  overflow: hidden;
   font-family: var(--sys-type-card-title-font-family);
   font-size: var(--sys-type-card-title-font-size);
   font-weight: var(--sys-type-card-title-font-weight);
+  line-height: var(--sys-type-label-line-height);
   overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.episode__row:hover .episode__name {
+  text-decoration: underline;
+  text-decoration-thickness: var(--ref-border-rule);
+  text-underline-offset: var(--ref-space-2);
 }
 
 .episode__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-xs);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.episode__meta .icon {
+  inline-size: max(var(--sys-size-icon), 1.15em);
+  block-size: max(var(--sys-size-icon), 1.15em);
+}
+
+.episode__place {
+  grid-area: place;
+  inline-size: 100%;
+  max-inline-size: var(--sys-size-row-poster-width);
+  margin-block: var(--sys-space-xs);
 }
 
 .episode__note {
+  grid-area: note;
+  align-self: start;
+  max-inline-size: 65ch;
+  margin-block-start: var(--sys-space-xs);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-note-font-family);
-  font-size: var(--sys-type-note-font-size);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-note-line-height);
 }
 
+.episode__more {
+  grid-area: more;
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+}
+
+.episode__more:hover {
+  border-color: var(--sys-color-line-strong);
+}
+
+/* Text large for its row (larger text, or a zoomed window): the title wraps to more lines and nothing is cut. */
+@container (max-width: 14em) {
+  .episode__name {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+  }
+}
+
+/* ---------- Narrower windows ---------- */
+
+/* The show's words go above its episodes; a film's picture goes above its words. */
 @media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
-  .detail,
-  .detail--show {
+  .title-page--film,
+  .title-page--show {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--sys-space-l);
+    grid-template-areas: none;
   }
 
-  .detail__side {
-    position: static;
+  .title-page--film > .title-page__picture,
+  .title-page--film > .title-page__words {
+    grid-area: auto;
+  }
+
+  /* Capped so the title and the primary action stay on the first screen, even at larger text. */
+  .title-page .title-page__picture {
+    justify-self: start;
+    inline-size: 100%;
+    max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(45vh * 16 / 9), calc((100svh - 22rem) * 16 / 9)));
+  }
+
+  .title-page--show .title-page__side {
+    max-inline-size: 46rem;
   }
 }
 
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
-  .episode__play {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--sys-space-s);
+  .episode__row {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "number . more"
+      "number play more"
+      "number place more"
+      "number note more"
+      "number . more";
+    column-gap: var(--sys-space-m);
+    padding-inline: var(--sys-space-xs) var(--ref-space-0);
+  }
+
+  .episode__number {
+    font-size: var(--sys-type-lead-font-size);
+  }
+
+  .seasons__tab {
+    padding-inline: var(--sys-space-s);
   }
 
   .episode__still {
     display: none;
   }
+}
 
-  .tracks {
-    grid-template-columns: minmax(0, 1fr);
+/* A phone's width: a film's Resume takes the whole line; a show's shares it with More. */
+@media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
+  .title-page__actions > .button {
+    flex: 1 1 auto;
+  }
+
+  .title-page--film .title-page__actions > .button--primary {
+    flex-basis: 100%;
   }
 }

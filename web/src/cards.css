@@ -7,21 +7,6 @@
   line-height: var(--sys-type-meta-line-height);
 }
 
-.featured__note {
-  max-inline-size: 70ch;
-  margin-block: var(--sys-space-m);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-note-font-family);
-  font-size: var(--sys-type-note-font-size);
-  line-height: var(--sys-type-note-line-height);
-}
-
-.empty {
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-lead-font-family);
-  font-size: var(--sys-type-lead-font-size);
-}
-
 .place {
   display: flex;
   align-items: center;
@@ -151,9 +136,3 @@
   --art-line: var(--ref-color-warm-700);
 }
 
-
-@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
-  .featured__note {
-    font-size: var(--sys-type-body-font-size);
-  }
-}

@@ -17,20 +17,11 @@
   aspect-ratio: 2 / 3;
 }
 
-/* Shown whole: a picture of another shape sits on the placeholder tone, never cropped. */
+/* Shown whole: a picture of another shape, such as a poster in a 16:9 slot, sits centred on the placeholder tone, never cropped. */
 .picture__image {
   inline-size: 100%;
   block-size: 100%;
   object-fit: contain;
-}
-
-.picture--poster-in-wide {
-  display: grid;
-  place-items: center;
-}
-
-.picture--poster-in-wide .picture__image {
-  inline-size: auto;
 }
 
 /* No picture at all: the title on a dark tint of its own, its initial large behind it. */
