@@ -145,6 +145,10 @@ test("invalid and hostile stored values are ignored and unknown fields are never
     skipStep: 10,
     filmsSort: "titleAsc",
     showsSort: "titleAsc",
+    filmsFilters: [],
+    showsFilters: [],
+    filmsFinishBy: null,
+    showsFinishBy: null,
   });
   expect(errors).toEqual([]);
   await expect(page.locator("img[src='x']")).toHaveCount(0);

@@ -16,6 +16,7 @@ import {
   letterOf,
   library,
   letters,
+  minutesOfDay,
   minutesToGo,
   readState,
   sortWord,
@@ -43,7 +44,12 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const options = useMemo(() => filterOptions(allTitles, viewer, kind), [allTitles, viewer, kind]);
   const offersFinish = useMemo(() => carriesRunningTimes(allTitles), [allTitles]);
   const state = useMemo(() => {
-    const parsed = readState(location.search, viewer.preferences[`${kind}Sort`]);
+    const keptFinish = viewer.preferences[`${kind}FinishBy`];
+    const parsed = readState(location.search, {
+      sort: viewer.preferences[`${kind}Sort`],
+      filters: viewer.preferences[`${kind}Filters`],
+      finishBy: keptFinish === null ? undefined : minutesOfDay(keptFinish),
+    });
     const filters = parsed.filters.filter((id) => options.some((option) => option.id === id));
     return { ...parsed, filters, finishBy: offersFinish ? parsed.finishBy : undefined };
   }, [location.search, kind, options, offersFinish, viewer.preferences]);
@@ -65,19 +71,33 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  // A chosen time that has passed returns to any time, in the address too.
+  // A chosen time that has passed returns to any time, in the address and on this device too.
   const finishPassed = state.finishBy !== undefined && finishBy === undefined;
   useEffect(() => {
     if (!finishPassed) return;
+    if (viewer.preferences[`${kind}FinishBy`] !== null) viewer.setPreference(`${kind}FinishBy`, null);
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy: undefined }) }, { replace: true });
-  }, [finishPassed, kind, navigate, state]);
+  }, [finishPassed, kind, navigate, state, viewer]);
+
+  // Kept on this device as the sort is: a choice that can't be kept isn't made, and the error says why.
+  function keep(filters: readonly FilterId[], finish: number | undefined): boolean {
+    const instant = finish === undefined ? null : finishInstant(finish, now);
+    return viewer.setPreference(`${kind}Filters`, filters) && viewer.setPreference(`${kind}FinishBy`, instant);
+  }
 
   function toggleFilter(id: FilterId) {
     const filters = state.filters.includes(id) ? state.filters.filter((item) => item !== id) : [...state.filters, id];
+    if (!keep(filters, finishBy)) return;
     write({ filters });
   }
 
+  function pickFinish(time: number | undefined) {
+    if (!keep(state.filters, time)) return;
+    write({ finishBy: time });
+  }
+
   function clearAll() {
+    if (!keep([], undefined)) return;
     write({ filters: [], finishBy: undefined });
   }
 
@@ -128,7 +148,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
           options={options}
           selected={state.filters}
           onToggle={toggleFilter}
-          finish={offersFinish ? { chosen: finishBy, now, onPick: (time) => write({ finishBy: time }) } : undefined}
+          finish={offersFinish ? { chosen: finishBy, now, onPick: pickFinish } : undefined}
           onClear={clearAll}
         />
       )}
