@@ -37,8 +37,9 @@ build() {
   ffmpeg -hide_banner -loglevel error -y -nostdin "$@" "$staging_dir/$name"
 }
 
-# The test pattern moves, so judder and dropped frames show. Arguments: size, frame rate, length.
-pattern() { echo "testsrc2=size=$1:rate=$2:duration=${3:-$seconds}"; }
+# The test pattern moves, so judder and dropped frames show. Marked BT.709, so that the player can name the
+# range SDR rather than Unknown. Arguments: size, frame rate, length.
+pattern() { echo "testsrc2=size=$1:rate=$2:duration=${3:-$seconds},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"; }
 tone="sine=frequency=440:sample_rate=48000:duration=$seconds"
 
 # One channel at a time, 3 s each: front left, front right, centre, subwoofer (60 Hz), surround left,
@@ -162,9 +163,10 @@ for entry in "${frame_rates[@]}"; do
   [[ $rate == */* ]] || rate="$rate/1"
   expect "h264-1080p-${entry%:*}.mp4" v:0 stream=codec_name h264
   expect "h264-1080p-${entry%:*}.mp4" v:0 stream=r_frame_rate "$rate"
+  expect "h264-1080p-${entry%:*}.mp4" v:0 stream=color_transfer bt709
 done
-expect hevc-1080p-sdr.mkv v:0 stream=codec_name,profile hevc,Main
-expect av1-1080p-10bit.mkv v:0 stream=codec_name,pix_fmt av1,yuv420p10le
+expect hevc-1080p-sdr.mkv v:0 stream=codec_name,profile,color_transfer hevc,Main,bt709
+expect av1-1080p-10bit.mkv v:0 stream=codec_name,pix_fmt,color_transfer av1,yuv420p10le,bt709
 expect hevc-2160p-hdr10.mkv v:0 stream=profile "Main 10"
 expect hevc-2160p-hdr10.mkv v:0 stream=width,height 3840,2160
 expect hevc-2160p-hdr10.mkv v:0 stream=color_transfer smpte2084
