@@ -1,37 +1,37 @@
 # 004: The design pivot to "dark room" Shelves
 
-Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Product Owner plan (provisional; the owner can veto, octave#401). Tracked in octave#478. It approves no design and no guiding-document change.
+Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Product plan (provisional; the owner can veto, octave#401). Tracked in octave#478. It approves no design and no guiding-document change.
 
 ## In plain words
 
-- The owner saw the built web app and found it poor, then chose a new direction from interactive browser examples (`docs/proposals/dark-room/` on branch `design/dark-room`). That direction replaces the approved "Programme" language on every client.
+- The built web app was found poor, and a new direction was chosen from interactive browser examples (`docs/proposals/dark-room/` on branch `design/dark-room`). That direction replaces the approved "Programme" language on every client.
 - Nothing seen on a TV yet. Nothing chosen from examples is approved until the owner approves the exact design-document change.
 - The old approved design stays in force until its replacement merges. Until then no new visible screen work starts on any client; non-visual work carries on.
 
-## The owner's direction (octave#401, 2026-11-30), at its true strength
+## The direction (octave#401, 2026-11-30), at its true strength
 
-**Chosen by the owner.** These are their six choices, listed by them from the browser examples:
+**Chosen from the browser examples:** six choices:
 1. Shelves (rows that scroll sideways, without scrollbars);
 2. near-black;
 3. rose;
-4. Atkinson Hyperlegible Next (since replaced: the owner chose Geist Serif and Geist instead, in change A);
+4. Atkinson Hyperlegible Next (since replaced by Geist Serif and Geist in change A);
 5. large artwork;
 6. the profile menu on "Who's watching?" for "Watch with others", with an option for a single user to skip the question.
 
-**Also from the owner:**
+**Additional decisions:**
 - Privacy comes before anything personal: on a shared screen, no history shows until the viewer chooses.
 - Opus designs and builds what a viewer sees.
 - Never test styling.
-- The owner's answers and device defaults below.
+- The answers and device defaults below.
 
-**Not decided by the owner; my decisions, provisional:**
-- **Dark only, no light mode.** This is the web session's reading of the owner saying they saw little use for light mode. They were told it was recorded as dark only and could object, and did not. Revisit if viewers ask. The owner approves it as part of change A.
-- **Sign out in the profile menu.** The owner suggested it ("the menu may hold other things too, such as sign out"). I include it in B; the owner approves it there.
-- **Quick filters and moods.** These were wishes: "some quick filters, too"; a Mood selector "would be amazing". I scope them below and in my earlier scope on octave#401; the owner approves them in A.
+**Provisional interpretations and scope, not settled direction:**
+- **Dark only, no light mode.** This interpretation came from seeing little use for light mode. It was recorded as dark only without objection. Revisit if viewers ask. Approval is part of change A.
+- **Sign out in the profile menu.** The menu may hold other things too, sign out included. It is included in B; approval is part of B.
+- **Quick filters and moods.** These remain wishes, scoped below and in the earlier scope on octave#401; approval is part of A.
 
-**The owner's answers and device defaults:**
+**Answers and device defaults:**
 - **While watching with others, viewing is saved as usual.** The place and watched marks update; the history is hidden only on screen. Nothing is needed from the server.
-- **A shared screen asks "Who's watching?" even when one person is signed in.** "Go straight to my library" is that person's opt-out. This replaces "ask unless only one" (#407).
+- **A shared screen asks "Who's watching?" even when one person is signed in.** "Go straight to my library" is that person's opt-out. This replaces the earlier default of asking only when multiple people are on the TV (#407).
 - **One Shield look-check run comes before the owner approves change A.** The time is still to be agreed with the owner.
 - **Device defaults:**
   - TVs are shared.
@@ -61,7 +61,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - **Fix press and hold on touch.**
   - **Name the person in "Go straight to {name}'s library".**
   - Tell the owner that anyone, a child included, can sign a parent out of a shared screen. Preventing that needs a PIN.
-- **Save the neutral research report** in the proposal folder (`checks/research.md`). Today it exists only in a session's temporary folder. Together with the owner's choices, it is the research that comes before changing an approved design.
+- **Save the neutral research report** in the proposal folder (`checks/research.md`). Today it exists only in a session's temporary folder. Together with the choices above, it is the research that comes before changing an approved design.
 - **Sample features never show in a release build.** Genres, moods, age ratings, picks and "more like this" stay in the design, marked Sample. They are built only when jellyscale serves their data.
 - **The pinned contract (`shared/contract/`) holds only these operations:**
   - identity and contract;
@@ -75,7 +75,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
   - quick filters Not watched yet, In progress, Under 1 h 40 and Finish by;
   - Tonight on a show with "Stop after" (episode running times);
   - Before you press play, showing only facts that are served (tracks).
-- **Moods stay rules over title facts, not AI.** Personal picks wait for "more like this" (my earlier scope on octave#401). Before moods are built, test whether genre tags make moods feel right, on the dogfood collection.
+- **Moods stay rules over title facts, not AI.** Personal picks wait for "more like this" (the earlier scope on octave#401). Before moods are built, test whether genre tags make moods feel right, on the dogfood collection.
 - **Correction for the designer:** "New in your library, newest first" is a first-stage plan (JS-306, sorting by date added), not a later one. Like every first-stage feature, it is gated on the pinned contract.
 
 ## What changes in `docs/design` (by proposal A or B only)
@@ -140,7 +140,7 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 | # | Step | Owner of the work | Model | Gate |
 |---|---|---|---|---|
 | 1 | Critic round 3 has landed. The designer fixes it once, as listed above, and saves the research report. | Web (designer) | Opus 5.5 | The designer's own browser checks show Back and Forward fixed. No further critic round on the examples. |
-| 2 | The owner's answers are recorded (done, octave#401). | Product Owner | — | — |
+| 2 | The answers and device defaults are recorded (done, octave#401). | Product Owner | — | — |
 | 3 | Shield look check: the existing TV sample Home in the candidate colours, font and art size, as a signed, non-debuggable build. | TV | Opus 5.5 | **One run, at a time agreed with the owner.** The owner judges it at couch distance; findings are written down. |
 | 4 | Proposal A: exact text, then a fresh review, then the owner's explicit approval, then its own pull request. | Web | Opus 5.5 (design and review) | The owner approves A only after step 3 |
 | 5 | Tokens, fonts, words and icons are generated. | Web | Opus 5.5 for values; free models for generator and font-script code | `node shared/tools/generate.mjs --check`, the contrast gate, CI, the font dependency record |
@@ -170,8 +170,8 @@ Carrying on meanwhile:
   - The design step bases the supplement on A and B, not on the old proposal.
   - Add the Shield look check (step 3) before stage A.
   - "Who's watching?" gains the menu, opened by holding Select or by a visible Options control, and Go straight. Moods become a row with an Adjust side sheet.
-  - Its Models line ("Sonnet 5.5 for screens") breaks the owner's rule. Screens are Opus 5.5.
-  - The answer on #407 ("ask unless only one") is superseded: a TV is shared and asks even when one person is signed in, with "Go straight" as the opt-out.
+  - Its Models line ("Sonnet 5.5 for screens") breaks the model rule. Screens are Opus 5.5.
+  - The earlier #407 default of asking only when multiple people are on the TV is superseded: a TV is shared and asks even when one person is signed in, with "Go straight" as the opt-out.
   - Screenshot validation becomes behaviour and accessibility checks: the gallery's screenshot tests (line 44), and the screenshots for text size and contrast and for 200% text (lines 177 and 180). Examples:
     - focus and key tests;
     - every control reachable at 115%, 130% and 200% text;

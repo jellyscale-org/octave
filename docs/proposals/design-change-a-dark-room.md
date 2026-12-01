@@ -1,11 +1,11 @@
 # Proposal: design change A, the Dark room language and browsing
 
-**Platform: shared** (every client; the web builds it first). Status: the owner approved change A on 2026-12-01 except its typeface, rejected Atkinson Hyperlegible Next ("Find a better font that isn't archived"; text in other scripts need not be considered for now) and chose Geist Serif and Geist. The owner then approved this revision, type text included. It changes nothing until it merges. Plan: `docs/plans/004-design-pivot.md`, step 4; tracked in octave#478.
+**Platform: shared** (every client; the web builds it first). Status: change A was approved on 2026-12-01 except its typeface; Atkinson Hyperlegible Next was rejected because a better, maintained face was required, with text in other scripts out of scope for now, and Geist Serif and Geist were chosen. This revision, type text included, was then approved. It changes nothing until it merges. Plan: `docs/plans/004-design-pivot.md`, step 4; tracked in octave#478.
 
 ## What is wrong or missing
 
 - The approved language, Programme (indigo ink, paper and pink; Noto Serif Display; square plates), was seen built on the web and found poor: a blue-black ground unlike the TV's, titles in a thin display serif that misread at small sizes ("East" read as "Last"), oversized and sparse layouts, and visible row scrollbars (octave#401).
-- The owner chose a new direction from interactive examples and saw it on their own TV. The design documents still describe Programme, so nothing can be built from the choice.
+- A new direction was chosen from interactive examples and seen on a TV. The design documents still describe Programme, so nothing can be built from the choice.
 - The look check on the TV found two faults the documents must rule out: in Home's focused row, a card wholly on screen but reaching into the right safe-area margin showed no title or year; and titles and years seemed to redraw on every Right press (octave#478).
 - The player's skip icons always show "10", though Settings lets a viewer choose another step (octave#401, the web player's follow-ups).
 
@@ -22,11 +22,11 @@ On branch `design/dark-room-a`, these four commits, each touching only `docs/des
 
 ## What it rests on, at its true strength
 
-- **Chosen by the owner** from the examples (octave#401, 2026-11-30): Shelves (rows that scroll sideways without scrollbars), near-black, rose, Atkinson Hyperlegible Next (since replaced, below), large artwork. "I love the design." The updated examples: "The preview looks good!" (octave#478).
-- **The typeface, chosen by the owner** (2026-12-01) from a comparison page of maintained faces: "Geist Serif and Geist", Geist Serif for large film and show titles only, Geist for everything else. The designer's recommendation, from a typeface research note: of 48 upstreams checked, few pass the maintenance bar and the I, l, 1 and zero checks; this pair shares one maker and is small on the web.
-- **Seen on the owner's TV** (octave#478, 2026-12-01): the look-check build of Home in these colours, the earlier face and this art size "looks phenomenal. I love it", with the two caption findings above. Only Home and its top bar were seen; nothing else has been on a TV.
-- **Wishes, scoped by the Product Owner** (provisional): quick filters and a Mood selector, as rules over titles' own facts, not AI; Sample features never in a release; first-release wins are Ends at, the quick filters Not watched yet, In progress, Under 1 h 40 and Finish by, Tonight with Stop after, and Before you press play with served facts only (plan 004).
-- **Product Owner's reading, provisional:** dark only, with no light mode. The owner was told and did not object; they approve it here or not. The evidence on it runs both ways:
+- **Chosen from the examples** (octave#401, 2026-11-30): Shelves (rows that scroll sideways without scrollbars), near-black, rose, Atkinson Hyperlegible Next (since replaced, below), large artwork. The design and updated preview were received enthusiastically (octave#478).
+- **The typeface, chosen** (2026-12-01) from a comparison page of maintained faces: Geist Serif and Geist, Geist Serif for large film and show titles only, Geist for everything else. The supporting typeface research checked 48 upstreams; few passed the maintenance bar and the I, l, 1 and zero checks. This pair shares one maker and is small on the web.
+- **Seen on a TV** (octave#478, 2026-12-01): the look-check build of Home in these colours, the earlier face and this art size was received enthusiastically, with the two caption findings above. Only Home and its top bar were seen; nothing else has been on a TV.
+- **Wishes and provisional scope:** quick filters and a Mood selector, as rules over titles' own facts, not AI; Sample features never in a release; first-release wins are Ends at, the quick filters Not watched yet, In progress, Under 1 h 40 and Finish by, Tonight with Stop after, and Before you press play with served facts only (plan 004).
+- **Provisional interpretation:** dark only, with no light mode. No objection was recorded when this was noted; it is approved here or not. The evidence on it runs both ways:
   - for: Apple allows a permanently dark appearance for apps that show immersive media; Android TV says to build from dark themes; the large streaming apps a 2023 review named had no light mode (not rechecked);
   - against: for people with normal vision, light text on dark reads worse, more so as text gets smaller, and one study found light mode better even at simulated night (second-hand); Nielsen Norman Group advises following the device's setting and offering a choice; Apple calls dark only a rare case and says people expect apps to respect their preference; YouTube and Jellyfin's web client offer a light theme;
   - no evidence either way that dark is less tiring.
@@ -55,18 +55,18 @@ On branch `design/dark-room-a`, these four commits, each touching only `docs/des
 - **Skip icons.** One pair for each step a viewer can choose (5, 10 and 30 seconds), each showing its number; the player shows the pair for the step in use. Settings offers exactly those three.
 - **The Sample mark** is design only; a release build never shows a Sample feature.
 
-## Decisions made here (the designer's; the owner's approval of A makes them binding)
+## Decisions made here (binding with change A)
 
 | Decision | Why |
 |---|---|
 | Primary action tinted, not filled | Critic round 1: filled rose buttons were the brightest thing on screen (luminance about 0.46); the tint is about 0.02 and keeps rose words at about 7:1 |
-| The play mark on Continue watching, the one thing on a picture | It is in the examples and in the TV build the owner judged; that card alone plays when chosen. No word, no other badge |
+| The play mark on Continue watching, the one thing on a picture | It is in the examples and in the TV look-check build; that card alone plays when chosen. No word, no other badge |
 | Selected quick filters are rose-tinted with a check, not filled off-white | The examples filled them with the text colour, the brightest patch on the page; rose already means "selected" |
 | Soft corners in three sizes, round icon ends | As in the examples and the TV look check (6 px cards, 10 px plates on the TV canvas); square corners belonged to Programme |
 | No shadows | The examples' shadows don't show on near-black; tone and a subtle line separate layers |
-| Captions in either side margin, cut by either edge | The owner's look-check finding; symmetric, so no right-to-left special case |
+| Captions in either side margin, cut by either edge | The TV look-check finding; symmetric, so no right-to-left special case |
 | Geist Serif only for a title set large, at 28 px (36 px on the TV) and up; smaller titles in Geist Bold | It has one weight and thin strokes; the old design's thin serif misread at 17 px |
-| Ship one Latin subset of each face (basic Latin, Latin-1, Latin Extended-A, punctuation) and nothing else | English and everyday accented Latin first, as the owner asked; everything else is the device's |
+| Ship one Latin subset of each face (basic Latin, Latin-1, Latin Extended-A, punctuation) and nothing else | English and everyday accented Latin come first; everything else is the device's |
 | The moods' age limit is called "Ages" | It sets what the titles may be rated, not who is in the room |
 | Under 1 h 40 min on Films only | Nearly every episode passes it, so on Shows it filters nothing useful |
 | All stays on the TV and phones; Clear all on the web | Keeps the approved TV counts and the approved web layout; a TV row never changes shape when a filter is chosen |
