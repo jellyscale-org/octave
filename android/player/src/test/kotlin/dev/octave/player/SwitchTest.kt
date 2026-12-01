@@ -31,7 +31,7 @@ private const val BROKEN_DECODER = "test.broken.decoder"
 
 /** `switch.mkv` is four seconds of silence: mono PCM, stereo PCM, then AC-3 5.1 sound. Made with ffmpeg. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], shadows = [PacedAudioTrack::class])
 @OptIn(UnstableApi::class)
 class SwitchTest {
     @get:Rule
