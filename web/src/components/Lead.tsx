@@ -30,9 +30,11 @@ export function Lead({ title }: { title: DisplayTitle }) {
   const place = hasPlace ? title.place : undefined;
   const episodeNote = hasPlace ? placeEpisode(title)?.episode.note : undefined;
   const note = episodeNote ?? title.note;
-  // Removing the lead from Continue watching makes the next title the lead, under the same Resume.
+  // Removing the lead makes the next title the lead, under the same Resume; with none left, the next row's first card.
   const afterRemove = () => {
-    document.querySelector<HTMLElement>("[data-focus-key='lead/resume']")?.focus();
+    const resume = document.querySelector<HTMLElement>("[data-focus-key='lead/resume']");
+    const nextRow = document.querySelector<HTMLElement>("[data-title-row] [data-title-focus][tabindex='0']");
+    (resume ?? nextRow)?.focus();
   };
 
   return (

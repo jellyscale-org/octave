@@ -2,7 +2,6 @@ import type { DisplayTitle, Episode, HomeRow, Place, Season, TitleArt } from "./
 import copperSkyWide from "./sample-art/b-copper-sky.webp";
 import glasshouseWide from "./sample-art/b-glasshouse.webp";
 import longQuietWide from "./sample-art/b-long-quiet.webp";
-import marrowBayWide from "./sample-art/b-marrow-bay.webp";
 import nineWintersWide from "./sample-art/b-nine-winters.webp";
 import saltmarshWide from "./sample-art/b-saltmarsh.webp";
 import signalFiresWide from "./sample-art/b-signal-fires.webp";
@@ -149,8 +148,8 @@ export const sampleRows: readonly HomeRow[] = [
         "A botanist inherits a greenhouse and the secrets its previous owner grew in it.",
         { durationMinutes: 103, leftMinutes: 51 }), { wide: glasshouseWide }),
       pictured(film("copper-sky", "Copper Sky", 2021, 112, 4, undefined, { durationMinutes: 112, leftMinutes: 70 }), { wide: copperSkyWide }),
-      pictured(film("the-glass-sea", "The Glass Sea", 2020, 126, 2, undefined, { durationMinutes: 126, leftMinutes: 33 }), { wide: marrowBayWide }),
-      // No picture at all: the type card.
+      // No picture at all: type cards.
+      film("the-glass-sea", "The Glass Sea", 2020, 126, 2, undefined, { durationMinutes: 126, leftMinutes: 33 }),
       show("under-the-same-roof", "Under the Same Roof", 2022, 43, 0, undefined,
         { durationMinutes: 43, leftMinutes: 21, season: 3, episode: 1 }, underTheSameRoofSeasons),
       winterLight,
