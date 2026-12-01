@@ -280,7 +280,7 @@ a {
 .main {
   --page-padding: var(--sys-space-gutter);
   --page-inset: max(var(--page-padding), calc((100cqi - var(--sys-size-plate-width) * 3) / 2 + var(--page-padding)));
-  container-type: inline-size;
+  container: page / inline-size;
   padding-block: var(--sys-space-l) var(--sys-space-2xl);
 }
 

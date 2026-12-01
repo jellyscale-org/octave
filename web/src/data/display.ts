@@ -133,7 +133,11 @@ export function findSeason(title: DisplayTitle, seasonId: string | undefined): S
   const wanted = seasonId ?? (fallback === undefined ? undefined : String(fallback));
   if (wanted === "specials") return seasons.find((season) => season.number === undefined) ?? seasons[0] ?? { episodes: [] };
   const number = Number(wanted);
-  return seasons.find((season) => season.number === number) ?? seasons[0] ?? { episodes: [] };
+  const numbered = seasons.filter((season) => season.number !== undefined);
+  if (!Number.isFinite(number) || numbered.length === 0) return seasons[0] ?? { episodes: [] };
+  // A season that isn't there shows the nearest one, so an old address still lands close.
+  const distance = (season: Season) => Math.abs((season.number ?? 0) - number);
+  return numbered.reduce((nearest, season) => (distance(season) < distance(nearest) ? season : nearest));
 }
 
 export function episodeName(episode: Episode): string {

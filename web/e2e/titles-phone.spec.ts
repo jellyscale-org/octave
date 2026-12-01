@@ -95,3 +95,33 @@ test("on a phone, a film's track menu sits close under its name and keeps a 48 p
   expect(layout.gap).toBeLessThanOrEqual(8);
   await context.close();
 });
+
+// Twice the browser's text size in a desktop window: the show's two columns give way to one before anything runs out of room.
+for (const width of [1024, 1280, 1439]) {
+  for (const address of [film, show, `${appAddress}#/title/the-cartographer`, `${appAddress}#/title/empty-show`]) {
+    test(`at ${width} px with doubled text, ${new URL(address).hash} keeps everything inside the window and its rows`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(address);
+      await screenReady(page);
+      await doubleText(page);
+      expect(await findProblems(page)).toEqual([]);
+      const covered = await page.evaluate(() => Array.from(document.querySelectorAll(".episode__row")).filter((row) => {
+        const more = row.querySelector(".episode__more")?.getBoundingClientRect();
+        const name = row.querySelector(".episode__name")?.getBoundingClientRect();
+        if (!more || !name) return false;
+        return more.left < name.right && name.left < more.right && more.top < name.bottom && name.top < more.bottom;
+      }).length);
+      expect(covered).toBe(0);
+    });
+  }
+}
+
+test("on touch, season tabs are 48 px targets", async ({ browser, browserName }) => {
+  const context = await phone(browser, browserName, 390);
+  const page = await context.newPage();
+  await page.goto(show);
+  await screenReady(page);
+  const heights = await page.getByRole("tab").evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().height));
+  expect(heights.every((height) => height >= 48)).toBe(true);
+  await context.close();
+});

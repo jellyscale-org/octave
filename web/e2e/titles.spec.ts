@@ -198,6 +198,33 @@ test("a show puts its action before the episodes and names its season and place"
   expect(await violations()).toEqual([]);
 });
 
+test("changing season keeps focus on its tab and adds no history, so one Back returns to Shows", async ({ page }) => {
+  await page.goto(`${appAddress}#/shows`);
+  await page.getByRole("link", { name: /^Saltmarsh Radio/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Saltmarsh Radio" })).toBeFocused();
+  await page.getByRole("tab", { name: "Season 3" }).click();
+  await expect(page.getByRole("tab", { name: "Season 3" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Season 2" })).toBeFocused();
+  await expect(page).toHaveURL(/#\/title\/saltmarsh-radio\/season\/2$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/shows$/);
+});
+
+test("a season that doesn't exist shows the nearest one", async ({ page }) => {
+  await page.goto(titleAddress("saltmarsh-radio", 9));
+  await expect(page.getByRole("tab", { name: "Season 3" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("link", { name: /^1, After the Storm, / })).toBeVisible();
+});
+
+test("a show's More names its episode as the main button does", async ({ page }) => {
+  await page.goto(titleAddress("saltmarsh-radio"));
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume S2 E4/ })).toBeVisible();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Resume S2 E4" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Play S2 E4" })).toHaveCount(0);
+});
+
 test("each season has its own address, and more than five use a Season menu", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio"));
   await page.getByRole("tab", { name: "Season 3" }).click();
