@@ -168,8 +168,10 @@
   text-decoration: none;
 }
 
+/* One column, never wider than the card: a caption's words wrap inside it rather than widen it. */
 .poster-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
 }
 
@@ -190,7 +192,7 @@
 }
 
 .poster-card__title,
-.wide-card__title {
+.wide-card__title-words {
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--sys-type-card-title-font-family);
@@ -204,6 +206,7 @@
 
 .poster-card__meta,
 .wide-card__meta {
+  overflow-wrap: break-word;
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
@@ -229,6 +232,7 @@
 
 .wide-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
   align-content: start;
 }
@@ -265,20 +269,50 @@
   }
 }
 
+/* The time sits beside the line while both fit, and under it when they don't. The line's basis is
+   set here because a progress element's own width would otherwise set the card's narrowest size. */
 .wide-card .place {
+  flex-wrap: wrap;
+  gap: var(--sys-space-xs) var(--sys-space-m);
   margin-block: var(--sys-space-s) var(--sys-space-xs);
-  gap: var(--sys-space-m);
+}
+
+.wide-card .place__bar {
+  flex: 1 1 calc(var(--sys-size-target-min) * 4);
 }
 
 .wide-card .place__time {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
   font-variant-numeric: tabular-nums;
 }
 
-/* A visible link, at least 24 px tall. */
+/* A visible link, at least 24 px tall, its words centred in the target. */
 .wide-card__title {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   justify-self: start;
+  align-items: center;
   min-block-size: var(--sys-size-target-min);
   border-radius: var(--ref-radius-small);
+}
+
+/* The play mark sits at the picture's bottom leading corner, so a type card's words go to the top,
+   two lines at most; a card too small for them shows only the initial. */
+.wide-card__picture .type-card {
+  align-items: flex-start;
+}
+
+.wide-card__picture .type-card__title {
+  -webkit-line-clamp: 2;
+}
+
+@container (max-width: 359px) {
+  .wide-card__picture .type-card__title {
+    display: none;
+  }
 }
 
 @media (hover: none) {
