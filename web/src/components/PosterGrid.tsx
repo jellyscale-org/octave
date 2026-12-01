@@ -2,16 +2,17 @@ import { useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { BrowseKind } from "../data/browse.ts";
-import { letterOf } from "../data/browse.ts";
+import { letterOf, minutesToGo } from "../data/browse.ts";
 import type { DisplayTitle } from "../data/display.ts";
-import { browseName, placeKey, placeWatched, posterMeta } from "../data/display.ts";
+import { durationWord, placeKey, placeWatched, posterMeta, timeLeft } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
-import { useViewer } from "../data/viewer.tsx";
+import { useViewer, type ViewerValue } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Artwork } from "./Artwork.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
+import { Picture, pictureName } from "./Picture.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { savedFocusKey } from "./focus.ts";
+import { endsAt } from "./useClock.ts";
 import { useRowWindow } from "./rowWindow.ts";
 
 export interface PosterGridHandle {
@@ -33,9 +34,11 @@ interface PosterGridProps {
   emptyMessage: string;
   emptyBody?: string;
   onActiveLetter?: (letter: string) => void;
+  // The time now while Finish by is set: each caption then says when its title ends.
+  endsFrom?: number;
 }
 
-export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter }: PosterGridProps) {
+export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom }: PosterGridProps) {
   const grid = useRef<HTMLDivElement>(null);
   const [chosen, setActive] = useState(() => {
     const key = savedFocusKey();
@@ -114,15 +117,15 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
   if (titles.length === 0) {
     return (
       <div className="browse__empty" id="browse-grid" tabIndex={-1}>
-        <p className="search__empty-message">{emptyMessage}</p>
-        {emptyBody && <p className="search__empty-body">{emptyBody}</p>}
+        <p className="browse__empty-title">{emptyMessage}</p>
+        {emptyBody && <p className="browse__empty-body">{emptyBody}</p>}
       </div>
     );
   }
 
   return (
     <div
-      className="browse__grid"
+      className={endsFrom === undefined ? "browse__grid" : "browse__grid browse__grid--ends"}
       ref={grid}
       id="browse-grid"
       role="grid"
@@ -145,6 +148,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
                   kind={kind}
                   index={first + column}
                   tabStop={active === first + column}
+                  endsFrom={endsFrom}
                   onFocus={onFocus}
                   onKeyDown={onKeyDown}
                 />
@@ -162,28 +166,53 @@ interface PosterCellProps {
   kind: PosterKind;
   index: number;
   tabStop: boolean;
+  endsFrom: number | undefined;
   onFocus: (event: FocusEvent<HTMLAnchorElement>, index: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>, index: number) => void;
 }
 
-function PosterCell({ title, kind, index, tabStop, onFocus, onKeyDown }: PosterCellProps) {
+interface Caption {
+  meta: string;
+  // When the title ends, beside the time left on the place line.
+  placeEnds?: string;
+}
+
+// The year or seasons; while Finish by is set, the running time and when it ends, which the place line says for a started title.
+function caption(title: DisplayTitle, viewer: ViewerValue, started: boolean, endsFrom: number | undefined): Caption {
+  if (endsFrom === undefined) return { meta: posterMeta(title) };
+  const ends = endsAt(endsFrom, minutesToGo(title, viewer));
+  if (started && title.place) return { meta: durationWord(title.place.durationMinutes), placeEnds: ends };
+  return { meta: words["format.endsAt"]({ length: durationWord(minutesToGo(title, viewer)), time: ends }) };
+}
+
+function cardName(title: DisplayTitle, started: boolean, { meta, placeEnds }: Caption): string {
+  const parts = [title.name, meta];
+  if (started && title.place) {
+    const left = timeLeft(title.place);
+    parts.push(placeEnds ? words["format.endsAt"]({ length: left, time: placeEnds }) : left);
+  }
+  return pictureName(title, "poster", parts.join(", "));
+}
+
+function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown }: PosterCellProps) {
   const viewer = useViewer();
-  const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
+  const started = viewer.hasPlace(placeKey(title), Boolean(title.place));
+  const lines = caption(title, viewer, started, endsFrom);
   return (
     <TitleMenu
       target={{
         title,
         key: placeKey(title),
         watched: placeWatched(title),
-        hasPlace,
+        hasPlace: started,
         onContinue: onContinue(title.id),
         showDetails: true,
       }}
     >
       <Link
-        className="card browse__card"
+        className="poster-card"
         to={`/title/${title.id}`}
-        aria-label={browseName(title, hasPlace)}
+        aria-label={cardName(title, started, lines)}
         tabIndex={tabStop ? 0 : -1}
         data-index={index}
         data-focus-key={`${kind}/${title.id}`}
@@ -191,14 +220,16 @@ function PosterCell({ title, kind, index, tabStop, onFocus, onKeyDown }: PosterC
         onFocus={(event) => onFocus(event, index)}
         onKeyDown={(event) => onKeyDown(event, index)}
       >
-        <Artwork seed={title.seed} shape="poster" />
-        <span className="card__caption">
-          <span className="card__title">{title.name}</span>{" "}
-          <span className="card__meta">{posterMeta(title)}</span>{" "}
+        <Picture title={title} shape="poster" />
+        <span className="poster-card__caption">
+          <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
+          <span className="poster-card__meta">{lines.meta}</span>{" "}
           {/* The card's name already says the time left. */}
-          <span aria-hidden="true">
-            {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
-          </span>
+          {title.place && started && (
+            <span className="poster-card__place" aria-hidden="true">
+              <PlaceLine title={title} place={title.place} endsAt={lines.placeEnds} />
+            </span>
+          )}
         </span>
       </Link>
     </TitleMenu>

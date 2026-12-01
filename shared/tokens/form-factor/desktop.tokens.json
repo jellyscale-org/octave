@@ -262,9 +262,10 @@
       },
       "poster-width": {
         "$value": {
-          "value": 132,
+          "value": 184,
           "unit": "px"
-        }
+        },
+        "$description": "Large artwork: the narrowest a grid column may be, so Films and Shows show about five across a 1280-wide window and seven at 1920, near Home's row posters."
       },
       "thumb-width": {
         "$value": {

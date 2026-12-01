@@ -6,7 +6,7 @@ import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
-import { hasPicture, Picture } from "./Picture.tsx";
+import { Picture, pictureName } from "./Picture.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { moveFocusVertically } from "./focus.ts";
@@ -216,12 +216,6 @@ interface CardBinding {
   "data-focus-key": string;
   onFocus: (event: FocusEvent<HTMLAnchorElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
-}
-
-// A card whose slot shows a type card says so after its name.
-function pictureName(title: DisplayTitle, shape: "wide" | "poster", name: string): string {
-  if (hasPicture(title, shape)) return name;
-  return words["a11y.typeCard"]({ title: name });
 }
 
 function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding }) {

@@ -1,21 +1,50 @@
-.browse__heading {
-  margin-block-end: var(--sys-space-s);
-}
+/* Films and Shows: the heading and count, the quick filters, a grid of large posters and the letter index. */
 
-.browse__toolbar {
+/* ---------- Heading ---------- */
+
+.browse__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sys-space-s) var(--sys-space-l);
+  align-items: baseline;
+  gap: var(--sys-space-xs) var(--sys-space-m);
   margin-block-end: var(--sys-space-m);
+}
+
+.browse__heading {
+  color: var(--sys-color-text-display);
+  font-family: var(--sys-type-heading-font-family);
+  font-size: var(--sys-type-heading-font-size);
+  font-weight: var(--sys-type-heading-font-weight);
+  line-height: var(--sys-type-heading-line-height);
+  letter-spacing: var(--sys-type-heading-letter-spacing);
 }
 
 .browse__count {
   color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-meta-font-family);
-  font-size: var(--sys-type-meta-font-size);
-  line-height: var(--sys-type-meta-line-height);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  line-height: var(--sys-type-label-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.browse__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: center;
+  align-items: center;
+  gap: var(--sys-space-s);
+  margin-inline-start: auto;
+}
+
+.browse__tools .button {
+  padding-inline: var(--sys-space-m) var(--sys-space-s);
+}
+
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
+  .browse__tools {
+    flex-basis: 100%;
+    margin-inline-start: var(--ref-space-0);
+  }
 }
 
 .browse__message {
@@ -23,35 +52,70 @@
   color: var(--sys-color-state-danger);
 }
 
-.browse__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sys-space-m);
-}
+/* ---------- Quick filters ---------- */
 
-.browse__jump {
-  display: none;
-}
-
-.browse__bar {
+.quick-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sys-space-s);
-  margin-block-end: var(--sys-space-l);
+  margin-block-end: var(--sys-space-xl);
 }
 
-.browse__bar .button--quiet:disabled {
-  color: var(--sys-color-text-disabled);
-  cursor: default;
+/* Outlined with full corners; selected is a check, rose words and border on a rose tint. */
+.chip {
+  display: inline-flex;
+  min-block-size: var(--sys-size-control);
+  max-inline-size: 100%;
+  align-items: center;
+  gap: var(--sys-space-xs);
+  padding-inline: var(--sys-space-m);
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-full);
+  background: transparent;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-.browse__bar [aria-pressed="true"]::after {
-  content: "✓";
-  margin-inline-start: var(--sys-space-s);
+.chip:has(.icon--check) {
+  padding-inline-start: var(--sys-space-s);
+}
+
+.chip:has(.icon--down) {
+  padding-inline-end: var(--sys-space-s);
+}
+
+.chip:hover {
+  border-color: var(--sys-color-text-primary);
+}
+
+.chip[aria-pressed="true"],
+.chip--selected {
+  border-color: var(--sys-color-accent-mark);
+  background: var(--sys-color-accent-tint);
   color: var(--sys-color-text-accent);
 }
+
+.chip:active {
+  background: var(--sys-color-surface-highlight);
+}
+
+.chip[aria-pressed="true"]:active,
+.chip--selected:active {
+  border-color: var(--sys-color-text-primary);
+}
+
+.quick-filters__clear {
+  margin-inline-start: var(--sys-space-xs);
+}
+
+/* ---------- Grid ---------- */
 
 .browse__body {
   display: grid;
@@ -65,87 +129,172 @@
 }
 
 .browse__grid {
+  --title-line: calc(var(--sys-type-card-title-font-size) * var(--sys-type-label-line-height));
+  --meta-line: calc(var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height));
+  --meta-lines: 1;
+  --place-lines: 1;
+  --column-gap: var(--sys-space-m);
   display: flex;
   flex-direction: column;
   gap: var(--sys-space-l);
 }
 
+/* While Finish by is set, the meta line and the place line's words may take two lines each. */
+.browse__grid--ends {
+  --meta-lines: 2;
+  --place-lines: 2;
+}
+
+/* As many large posters as fit, never fewer than two across while each stays 8 rem wide; larger text
+   needs wider cards, so the grid drops to fewer columns rather than cut words. */
 .browse__row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(var(--sys-size-poster-width), 100%), var(--sys-size-poster-width)));
-  column-gap: var(--sys-space-m);
-}
-
-/* Every row is the same height, which is what lets rows out of sight stay unmounted: each caption has
-   room for a two-line title, its one line of meta and a place line, with the spare room at its foot. */
-.browse__item .card__caption {
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  box-sizing: border-box;
-  block-size: calc(
-    2 * var(--sys-type-card-title-font-size) * var(--sys-type-card-title-line-height) +
-    2 * var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height) +
-    3 * var(--sys-space-xs) + 2 * var(--sys-space-s)
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(min(var(--sys-size-poster-width), (100% - var(--column-gap)) / 2), 8rem)), 1fr)
   );
-}
-
-.browse__item .card__meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.browse__grid:focus-visible {
-  outline-offset: var(--sys-space-s);
+  column-gap: var(--column-gap);
 }
 
 .browse__item {
   min-inline-size: 0;
 }
 
-.browse__empty {
-  margin-block: var(--sys-space-l);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-lead-font-family);
-  font-size: var(--sys-type-lead-font-size);
+/* Every caption reserves the same room, whatever it holds, so every row is the same height; that is
+   what lets rows out of sight stay unmounted. Its words start at the top and the spare room is at its foot. */
+.poster-card__caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sys-space-xs);
+  block-size: calc(
+    2 * var(--title-line) + var(--meta-lines) * var(--meta-line) +
+    var(--sys-size-progress) + var(--place-lines) * var(--meta-line) + 4 * var(--sys-space-xs)
+  );
 }
+
+/* Two lines at most, at any text size: the whole title is in the card's name and its tooltip. */
+.browse__grid .poster-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+}
+
+.browse__item .poster-card__meta,
+.browse__item .place__time {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--meta-lines);
+}
+
+/* The time goes under its line, which takes the card's width. */
+.browse__item .place {
+  display: grid;
+  align-content: start;
+  gap: var(--sys-space-xs);
+  margin-block-start: var(--sys-space-xs);
+}
+
+.browse__item .place__bar {
+  inline-size: 100%;
+}
+
+.browse__item .place__time {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+  -webkit-line-clamp: var(--place-lines);
+}
+
+.browse__grid:focus-visible {
+  outline-offset: var(--sys-space-s);
+}
+
+@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
+  .browse__grid {
+    --column-gap: var(--sys-space-l);
+    gap: var(--sys-space-xl);
+  }
+}
+
+/* ---------- Nothing to show ---------- */
+
+.browse__empty {
+  display: grid;
+  gap: var(--sys-space-s);
+  max-inline-size: 60ch;
+  margin-block: var(--sys-space-l);
+}
+
+.browse__empty-title {
+  font-family: var(--sys-type-subheading-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
+  line-height: var(--sys-type-subheading-line-height);
+  overflow-wrap: anywhere;
+}
+
+.browse__empty-body {
+  color: var(--sys-color-text-secondary);
+}
+
+.browse__clear {
+  margin-block-start: var(--sys-space-s);
+}
+
+/* ---------- Letter index ---------- */
 
 /* As tall as the grid, so the index has room to stay in view. */
 .browse__letters {
   align-self: stretch;
-  inline-size: var(--sys-space-2xl);
+}
+
+.browse__jump {
+  display: none;
 }
 
 .letter-index {
   position: sticky;
-  inset-block-start: var(--sys-space-s);
-  max-block-size: calc(100dvh - var(--sys-space-l));
+  inset-block-start: calc(var(--header-block-size) + var(--sys-space-s));
+  max-block-size: calc(100dvh - var(--header-block-size) - var(--sys-space-l));
   overflow-y: auto;
+  border-radius: var(--ref-radius-small);
+  scrollbar-width: none;
 }
 
 .letter-index__list {
   display: grid;
+  margin: var(--ref-space-0);
   padding: var(--ref-space-0);
   list-style: none;
 }
 
 .letter-index__letter {
+  display: block;
   inline-size: 100%;
+  min-inline-size: var(--sys-size-control);
   min-block-size: var(--sys-size-target-min);
-  padding: var(--ref-space-0);
-  color: var(--sys-color-text-secondary);
-  background: transparent;
+  padding: var(--ref-space-0) var(--sys-space-s);
   border: var(--ref-space-0);
-  border-inline-start: var(--sys-size-progress) solid transparent;
+  border-inline-start: var(--ref-border-heavy) solid transparent;
+  background: transparent;
+  color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-card-title-font-family);
   font-size: var(--sys-type-meta-font-size);
   font-weight: var(--sys-type-card-title-font-weight);
+  line-height: var(--sys-type-meta-line-height);
+  text-align: center;
   cursor: pointer;
 }
 
+.letter-index__letter:hover:not(:disabled) {
+  color: var(--sys-color-text-primary);
+}
+
 .letter-index__letter[aria-current="true"] {
-  color: var(--sys-color-text-accent);
   border-inline-start-color: var(--sys-color-accent-mark);
+  color: var(--sys-color-text-accent);
 }
 
 .letter-index__letter:disabled {
@@ -153,12 +302,14 @@
   cursor: default;
 }
 
+/* The menus' chosen item. */
 .menu__item--choice[aria-checked="true"]::after {
   content: "✓";
   margin-inline-start: var(--sys-space-m);
   color: var(--sys-color-text-accent);
 }
 
+/* Too narrow or short for the index: a Jump to a letter menu takes its place. */
 @media (max-width: @breakpoint(ref.breakpoint.width.browse-compact-max)), (max-height: @breakpoint(ref.breakpoint.height.browse-compact-max)) {
   .browse__body {
     grid-template-columns: minmax(0, 1fr);
@@ -174,7 +325,17 @@
 }
 
 @media (hover: none) {
+  .chip {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+
   .letter-index__letter {
     min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
   }
 }

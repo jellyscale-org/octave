@@ -1,6 +1,6 @@
 import type { DisplayTitle, PlainWordKey } from "./display.ts";
-import type { SortId } from "./preferences.ts";
-import { placeKey } from "./display.ts";
+import { sortIds, type SortId } from "./preferences.ts";
+import { durationWord, nextEpisode, placeKey } from "./display.ts";
 import { sampleLibrary } from "./home.ts";
 import type { ViewerValue } from "./viewer.tsx";
 import { words } from "../words.ts";
@@ -8,18 +8,28 @@ import { words } from "../words.ts";
 export type BrowseKind = "films" | "shows";
 export type { SortId } from "./preferences.ts";
 
+export type FilterId = "not-watched" | "in-progress" | "under";
+
 export interface BrowseState {
   sort: SortId;
-  filters: readonly string[];
+  filters: readonly FilterId[];
+  // Minutes since midnight of the time chosen in Finish by, if one is.
+  finishBy?: number;
 }
 
 export interface FilterOption {
-  id: string;
+  id: FilterId;
   label: string;
   matches: (title: DisplayTitle) => boolean;
 }
 
 export const letters = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")] as const;
+
+const filterIds: readonly FilterId[] = ["not-watched", "in-progress", "under"];
+const minute = 60_000;
+const day = 24 * 60;
+// The quick filter's length: Under 1 h 40 min.
+const underMinutes = 100;
 
 const sortKeys: Record<SortId, PlainWordKey> = {
   titleAsc: "sort.titleAscending",
@@ -54,24 +64,79 @@ export function library(kind: BrowseKind): readonly DisplayTitle[] {
   return [...unique.values()];
 }
 
-export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerValue): FilterOption[] {
-  if (!titles.some((title) => title.watched !== undefined)) return [];
-  return [
-    {
-      id: "not-watched",
-      label: words["filter.notWatched"](),
-      matches: (title) => !viewer.isWatched(placeKey(title), title.watched),
-    },
-  ];
+// How long the title still runs if started now: from the viewer's place, or a show's next episode.
+export function minutesToGo(title: DisplayTitle, viewer: ViewerValue): number {
+  const place = viewer.hasPlace(placeKey(title), Boolean(title.place)) ? title.place : undefined;
+  if (place) return place.leftMinutes;
+  if (title.kind === "show") return nextEpisode(title)?.episode.minutes ?? title.minutes;
+  return title.minutes;
+}
+
+const carriesWatching = (titles: readonly DisplayTitle[]) => titles.some((title) => title.watched !== undefined);
+export const carriesRunningTimes = (titles: readonly DisplayTitle[]) => titles.some((title) => title.minutes > 0);
+
+// Each quick filter appears only once the list carries what it reads.
+export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerValue, kind: BrowseKind): FilterOption[] {
+  const options: FilterOption[] = [];
+  if (carriesWatching(titles)) {
+    options.push(
+      {
+        id: "not-watched",
+        label: words["filter.notWatched"](),
+        matches: (title) => !viewer.isWatched(placeKey(title), title.watched),
+      },
+      {
+        id: "in-progress",
+        label: words["filter.inProgress"](),
+        matches: (title) => viewer.hasPlace(placeKey(title), Boolean(title.place)) && !viewer.isWatched(placeKey(title), title.watched),
+      },
+    );
+  }
+  if (kind === "films" && carriesRunningTimes(titles)) {
+    options.push({
+      id: "under",
+      label: words["filter.under"]({ length: durationWord(underMinutes) }),
+      matches: (title) => title.minutes > 0 && title.minutes < underMinutes,
+    });
+  }
+  return options;
+}
+
+function minutesOfDay(now: number): number {
+  const date = new Date(now);
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+// The chosen time as an instant: the nearest occurrence of that clock time, which may be just past.
+export function finishInstant(finishBy: number, now: number): number {
+  const ahead = (finishBy - minutesOfDay(now) + day) % day;
+  const offset = ahead > day / 2 ? ahead - day : ahead;
+  const start = new Date(now);
+  start.setSeconds(0, 0);
+  return start.getTime() + offset * minute;
+}
+
+// Five times half an hour apart, the first a whole or half hour at least 45 minutes away.
+export function finishChoices(now: number): number[] {
+  const earliest = minutesOfDay(now) + 45;
+  const first = Math.ceil(earliest / 30) * 30;
+  return [0, 1, 2, 3, 4].map((step) => (first + step * 30) % day);
+}
+
+// A chosen time that has passed returns to any time.
+export function activeFinish(finishBy: number | undefined, now: number): number | undefined {
+  if (finishBy === undefined) return undefined;
+  return finishInstant(finishBy, now) > now ? finishBy : undefined;
 }
 
 export function applyState(
   titles: readonly DisplayTitle[],
   options: readonly FilterOption[],
   state: BrowseState,
+  passesFinish: (title: DisplayTitle) => boolean = () => true,
 ): DisplayTitle[] {
   const active = options.filter((option) => state.filters.includes(option.id));
-  const found = active.length === 0 ? [...titles] : titles.filter((title) => active.every((option) => option.matches(title)));
+  const found = titles.filter((title) => passesFinish(title) && active.every((option) => option.matches(title)));
   const direction = state.sort === "titleDesc" || state.sort === "oldest" ? -1 : 1;
   return found.sort((first, second) => {
     if (state.sort === "titleAsc" || state.sort === "titleDesc") {
@@ -82,13 +147,27 @@ export function applyState(
   });
 }
 
+function readFinish(value: string | null): number | undefined {
+  const match = /^(\d{2}):(\d{2})$/.exec(value ?? "");
+  if (!match) return undefined;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return undefined;
+  return hours * 60 + minutes;
+}
+
+function writeFinish(finishBy: number): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(Math.floor(finishBy / 60))}:${pad(finishBy % 60)}`;
+}
+
 export function readState(search: string, fallback: SortId): BrowseState {
   const params = new URLSearchParams(search);
   const sort = params.get("sort");
-  const known: SortId[] = ["titleAsc", "titleDesc", "newest", "oldest"];
   return {
-    sort: known.find((item) => item === sort) ?? fallback,
-    filters: params.getAll("filter").filter((value) => value === "not-watched"),
+    sort: sortIds.find((item) => item === sort) ?? fallback,
+    filters: filterIds.filter((id) => params.getAll("filter").includes(id)),
+    finishBy: readFinish(params.get("finish")),
   };
 }
 
@@ -96,6 +175,7 @@ export function stateSearch(state: BrowseState): string {
   const params = new URLSearchParams();
   if (state.sort !== "titleAsc") params.set("sort", state.sort);
   for (const filter of state.filters) params.append("filter", filter);
+  if (state.finishBy !== undefined) params.set("finish", writeFinish(state.finishBy));
   const written = params.toString();
   return written ? `?${written}` : "";
 }

@@ -170,7 +170,7 @@ test("the crowded collection finds the last title and mounts only the visible gr
   await field.fill("Crowded Film 12399");
   const grid = page.getByRole("grid", { name: "Search" });
   await expect(grid.getByRole("link")).toHaveCount(1);
-  await expect(grid.getByRole("link")).toHaveAccessibleName("X Crowded Film 12399, 1959");
+  await expect(grid.getByRole("link")).toHaveAccessibleName("X Crowded Film 12399, 1959, no picture");
   await field.fill("Crowded Film 123");
   await expect(grid.getByRole("link").first()).toBeVisible();
   expect(await grid.getByRole("link").count()).toBeLessThan(200);
