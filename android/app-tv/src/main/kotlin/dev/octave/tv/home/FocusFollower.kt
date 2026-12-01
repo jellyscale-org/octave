@@ -54,6 +54,12 @@ private fun LazyListState.geometry(): RowGeometry? {
     return RowGeometry(position, width, stride, info.beforeContentPadding, info.afterContentPadding, safeWidth)
 }
 
+// Lays the row out at once where it rests to show the card, if it has been laid out before.
+internal fun LazyListState.jumpToRest(card: Int) {
+    val row = geometry() ?: return
+    dispatchRawDelta(row.distanceTo(card))
+}
+
 // Scrolls a row after its focused card, as Compose's bring-into-view does: on every frame, with the same spring,
 // and only as far as shows the card wholly inside the safe area, so the next card peeks past it. Compose's own
 // scrolling keeps heading for a card focus has left whenever the card focused next is already in view, and lets

@@ -56,11 +56,12 @@ internal class HomeState(
     }
 
     // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate. Rebuilt at
-    // another text size, the row's saved scroll may not reach that card, so the row is first brought to it.
-    suspend fun focusTopRow() {
+    // another text size, the row's saved scroll may not reach that card: the row is brought to it and asked again
+    // in the same step, so that nothing the viewer has done since is undone.
+    fun focusTopRow() {
         val row = rows[topRow]
         if (row.focusPlace()) return
-        row.scroll.scrollToItem(row.place)
+        row.scroll.jumpToRest(row.place)
         row.focusPlace()
     }
 
