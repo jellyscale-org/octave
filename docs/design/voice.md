@@ -12,7 +12,7 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 2. **Say what happened, then what happens next.** "This film can't start yet. Fernhill is busy right now. Octave will try again in 34 seconds."
 3. **No blame.** Never "you entered" or "invalid". Say what didn't work: "Sign-in didn’t finish."
 4. **Buttons are verbs that keep their name.** "Try now" becomes "Trying again…", "Mark as watched" becomes "Watched", "Remove" leads to "Removed from Continue watching".
-5. **No machinery in main sentences.** Never server error, admin, operator, token, transcode, worker, database, HTTP, API, codec or bitrate. Technical facts (4K, HDR, Dolby Vision, 5.1, HEVC) appear only in How it plays and in a title's facts.
+5. **No machinery in main sentences.** Never server error, admin, operator, token, transcode, worker, database, HTTP, API, codec or bitrate. Technical facts (4K, HDR, Dolby Vision, 5.1, HEVC) appear only in How it plays, in a title's facts, and in the filter that names them.
 6. **Never a code or a status number** on screen. A reason code appears only in the diagnostics a viewer can copy for whoever runs the server.
 7. **Privacy in the words.** Nothing tells one viewer what another watched. A notification never carries a title or a detail.
 
@@ -21,8 +21,12 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Say | Never |
 |---|---|
 | Home, Films, Shows | Library, Movies, Series, TV |
-| Continue watching | Recently watched, In progress |
+| Continue watching | Recently watched |
+| In progress (a quick filter and a state: titles you have a place in) | Started, Partly watched |
 | Recently added | New, Latest |
+| Ends at | Finishes at, Done at |
+| Finish by | Done by, Ends before |
+| What kind of night? (the moods); Adjust | Mood picker, Vibe; Edit, Customise |
 | Resume, Play, Start over | Continue, Watch, Restart |
 | Mark as watched / Mark as not watched | Played, Seen |
 | Remove from Continue watching | Hide, Delete |
@@ -54,9 +58,21 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Counts | Digits with the locale's grouping | 1,204 films |
 | Waiting time | Under 90 s: seconds. Under 90 min: whole minutes, rounded up. Otherwise hours | 34 seconds; 12 minutes; 2 hours |
 | Clock time | The device's locale and 12- or 24-hour setting | 07:00; 7:00 AM |
+| When it ends | "ends at" and the clock time, after the time left or running time; at the start of a line, "Ends at" | 38 min left, ends at 23:14; Ends at 23:14 |
+| A time to finish by | "Finish by" and a clock time; with none chosen, "Finish by: any time" | Finish by 23:30 |
+| A length limit | "Under" or "Over" and a running time | Under 1 h 40 min |
+| Episodes in a sentence | E and the number; "and" before the last | E4 and E5; E4, E5 and E6 |
 | Lists | Commas, and "and" before the last; long lists end "and N more" | Velvet Interval, Glasshouse Summer and three more |
 
 The middle dot is not used as a separator; lines say things in words or put facts on separate lines.
+
+## Tonight's time
+
+- **Ends at** is now plus the time left: from the viewer's place, or from the start for a title not started. It is worked out again each minute and whenever the place changes, so a paused film's end moves on. It shows only where the server serves the running time, and the place where there is one.
+- **Finish by** offers "any time", then five times half an hour apart, the first a whole or half hour at least 45 minutes away. A title passes when it would end by that time if started now; a show is judged by its next episode. A chosen time that has passed returns to "any time". The choice is shared by Films, Shows and Home's moods, and kept on this device while Octave is open.
+- **A mood's rule is one sentence**, read from its parts in order: the kinds, the length, the ages, then the finish time, and how many titles fit. "Comedy, family or animation, under 1 h 40 min, for any age. 7 titles fit." With a time: "Thriller, horror, crime or mystery, any length, for any age, finished by 23:30. 4 titles fit." Genre names are the server's, shown as untrusted words.
+- **The moods,** in this order: Any mood, Light and short, Edge of the seat, Something gentle, Big and sweeping, Strange and curious. The names are Octave's words. Each mood's rule is shared data beside the words, so every client applies the same one.
+- **A reason is plain and specific:** "Not watched yet", "Watched in 2021", "Because you watched East of the Orchard", "Also adventure". Never "Recommended" or "For you".
 
 ## Naming the server
 
@@ -118,7 +134,7 @@ The same care applies to every word the server sends: titles, original titles, n
 - Clean them as in step 1 above, isolate their direction, and show them as plain text.
 - The layout shortens long ones (lines, then "…"), never the data, and never on the TV at large text ([foundations.md](foundations.md)).
 - A line that can be cut takes its direction from its own words (the first strong character), so it is cut at its end in either interface direction; one or two lines still align with the interface.
-- A title in another script is shown in its own script, in the matching Noto face ([foundations.md](foundations.md)).
+- A title in another script is shown in its own script, in that script's face ([foundations.md](foundations.md) §3).
 
 ## Right-to-left and other languages
 
