@@ -69,11 +69,14 @@ Every component shows only the states that apply to it, always the same way:
 - **Parts:** a short label, outlined, with full corners; a check before the label when selected.
 - **States:** rest, focused, selected (the check, rose words and border on a rose tint), focused and selected.
 - **Kinds:**
-  - a toggle: selecting it applies it at once, and selecting it again takes it off;
-  - Finish by: a menu of times ([voice.md](voice.md#formats)). It reads "Finish by: any time" until a time is chosen, then "Finish by 23:30", and counts as selected while a time is set.
+  - a toggle (Not watched yet, In progress): selecting it applies it at once, and selecting it again takes it off. Its label never changes;
+  - a named filter: a toggle named by the viewer who saved it or by whoever runs the server ([screen 02](screens/02-films-and-shows.md), B17). One is on at a time;
+  - Finish by: a menu button, not a toggle, with a trailing chevron. It opens a list of times ([voice.md](voice.md#formats)) and reads "Finish by: any time" until a time is chosen, then "Finish by 23:30", with the check, while a time is set.
 - **Rules:**
   - The filters in use combine: a title shows only if it passes all of them.
-  - A way back to everything ends or starts the row, as each screen says: All on the TV and phones, Clear all on the web.
+  - No fixed bands, such as a length limit: a filter of that kind is a named filter.
+  - Shown as they exist: a filter the server can't answer, or a named filter that doesn't exist, leaves no gap and no stand-in.
+  - The way back to everything never appears or disappears: All starts the row on the TV; Clear all ends the line on the web, unavailable while nothing is on; on a phone it is in Filters.
   - Each filter appears only once the server serves what it reads ([screen 02](screens/02-films-and-shows.md)); a Sample filter never appears in a release build.
   - Where large text wraps the row, Up and Down move between its lines ([large text](foundations.md#larger-text-on-the-tv)).
 - **Used on:** Films and Shows, and Search's results.

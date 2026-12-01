@@ -26,6 +26,7 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Recently added | New, Latest |
 | Ends at | Finishes at, Done at |
 | Finish by | Done by, Ends before |
+| Your filters; For everyone (the named filters, by who made them) | Saved searches, Presets, Smart collections, Custom |
 | What kind of night? (the moods); Adjust | Mood picker, Vibe; Edit, Customise |
 | Resume, Play, Start over | Continue, Watch, Restart |
 | Mark as watched / Mark as not watched | Played, Seen |
@@ -60,7 +61,8 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Clock time | The device's locale and 12- or 24-hour setting | 07:00; 7:00 AM |
 | When it ends | "ends at" and the clock time, after the time left or running time; at the start of a line, "Ends at" | 38 min left, ends at 23:14; Ends at 23:14 |
 | A time to finish by | "Finish by" and a clock time; with none chosen, "Finish by: any time" | Finish by 23:30 |
-| A length limit | "Under" or "Over" and a running time | Under 1 h 40 min |
+| The order in use | "Sort:" and the order | Sort: Title, A to Z |
+| A length limit, in a mood's rule only | "Under" or "Over" and a running time | under 1 h 40 min |
 | Episodes in a sentence | E and the number; "and" before the last | E4 and E5; E4, E5 and E6 |
 | Lists | Commas, and "and" before the last; long lists end "and N more" | Velvet Interval, Glasshouse Summer and three more |
 
