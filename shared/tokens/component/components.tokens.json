@@ -3,11 +3,15 @@
     "button": {
       "$type": "color",
       "primary": {
+        "$description": "Tinted, never filled: rose words and a rose border on a dark rose tint, so the picture stays the brightest thing on screen.",
         "fill-rest": {
-          "$value": "{sys.color.accent.fill}"
+          "$value": "{sys.color.accent.tint}"
         },
         "text-rest": {
-          "$value": "{sys.color.text.on-accent}"
+          "$value": "{sys.color.text.accent}"
+        },
+        "border-rest": {
+          "$value": "{sys.color.accent.mark}"
         },
         "fill-focus": {
           "$value": "{sys.color.focus.fill}"
@@ -23,6 +27,9 @@
         "text-rest": {
           "$value": "{sys.color.text.primary}"
         },
+        "border-rest": {
+          "$value": "{sys.color.line.strong}"
+        },
         "fill-focus": {
           "$value": "{sys.color.focus.fill}"
         },
@@ -33,7 +40,7 @@
       "quiet": {
         "text-rest": {
           "$value": "{sys.color.text.primary}",
-          "$description": "A quiet button is underlined text, like a link in print; pink is kept for focus and place."
+          "$description": "A quiet button is underlined text in the text colour; rose is kept for here and now."
         },
         "fill-focus": {
           "$value": "{sys.color.focus.fill}"
@@ -72,11 +79,12 @@
         "$value": "{sys.color.focus.ring}"
       },
       "caption-fill-focus": {
-        "$value": "{sys.color.focus.fill}"
+        "$value": "{sys.color.ground}"
       },
       "caption-text-focus": {
-        "$value": "{sys.color.text.on-focus}"
-      }
+        "$value": "{sys.color.text.primary}"
+      },
+      "$description": "A focused card keeps its words as they are: only the ring around its picture marks focus."
     },
     "tab": {
       "$type": "color",
@@ -119,7 +127,7 @@
     },
     "scrubber": {
       "$type": "color",
-      "$description": "A hollow track that fills in: the played part is solid pink inside an outline, so shape, not a colour difference, shows it.",
+      "$description": "A hollow track that fills in: the played part is solid rose inside an outline, so shape, not a colour difference, shows it.",
       "outline": {
         "$value": "{sys.color.player.text.secondary}"
       },

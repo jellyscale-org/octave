@@ -2,7 +2,7 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "name": "Octave design language",
   "version": "2025.10",
-  "description": "Programme. Reference values, then components, then the device's appearance, its form factor (the TV forces dark), and its contrast and motion settings.",
+  "description": "Dark room. Reference values, then components, then the colours and sizes for the kind of device, then its contrast and motion settings. Octave is dark only.",
   "sets": {
     "reference": {
       "description": "Raw values with no meaning.",
@@ -34,24 +34,8 @@
     }
   },
   "modifiers": {
-    "appearance": {
-      "description": "The device's light or dark setting. The TV ignores it: tv-dark is applied after it.",
-      "contexts": {
-        "dark": [
-          {
-            "$ref": "semantic/handheld-dark.tokens.json"
-          }
-        ],
-        "light": [
-          {
-            "$ref": "semantic/handheld-light.tokens.json"
-          }
-        ]
-      },
-      "default": "dark"
-    },
     "formFactor": {
-      "description": "Sizes, spacing and type for the kind of device.",
+      "description": "The colours for the device (the TV has its own) and its sizes, spacing and type.",
       "contexts": {
         "tv": [
           {
@@ -63,15 +47,24 @@
         ],
         "phone": [
           {
+            "$ref": "semantic/handheld-dark.tokens.json"
+          },
+          {
             "$ref": "form-factor/phone.tokens.json"
           }
         ],
         "tablet": [
           {
+            "$ref": "semantic/handheld-dark.tokens.json"
+          },
+          {
             "$ref": "form-factor/tablet.tokens.json"
           }
         ],
         "desktop": [
+          {
+            "$ref": "semantic/handheld-dark.tokens.json"
+          },
           {
             "$ref": "form-factor/desktop.tokens.json"
           }
@@ -110,9 +103,6 @@
     },
     {
       "$ref": "#/sets/components"
-    },
-    {
-      "$ref": "#/modifiers/appearance"
     },
     {
       "$ref": "#/modifiers/formFactor"

@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 }
 
 *,
@@ -20,6 +20,8 @@ body {
   font-family: var(--sys-type-body-font-family);
   font-size: var(--sys-type-body-font-size);
   line-height: var(--sys-type-body-line-height);
+  /* Geist's serifed I keeps I, l and 1 apart. */
+  font-feature-settings: "ss05";
 }
 
 h1,
@@ -186,6 +188,7 @@ a {
   justify-content: center;
   padding-inline: var(--sys-space-l);
   border: var(--ref-border-rule) solid transparent;
+  background: transparent;
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
@@ -195,6 +198,7 @@ a {
 }
 
 .button--primary {
+  border-color: var(--comp-button-primary-border-rest);
   background: var(--comp-button-primary-fill-rest);
   color: var(--comp-button-primary-text-rest);
 }

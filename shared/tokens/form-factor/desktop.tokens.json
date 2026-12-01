@@ -9,7 +9,7 @@
             "value": 65,
             "unit": "px"
           },
-          "fontWeight": "{ref.font.weight.bold}",
+          "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
             "value": -0.97,
             "unit": "px"
@@ -24,7 +24,7 @@
             "value": 52,
             "unit": "px"
           },
-          "fontWeight": "{ref.font.weight.bold}",
+          "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
             "value": -0.62,
             "unit": "px"
@@ -39,7 +39,7 @@
             "value": 42,
             "unit": "px"
           },
-          "fontWeight": "{ref.font.weight.bold}",
+          "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
             "value": -0.42,
             "unit": "px"
@@ -49,7 +49,7 @@
       },
       "heading": {
         "$value": {
-          "fontFamily": "{ref.font.family.display}",
+          "fontFamily": "{ref.font.family.sans}",
           "fontSize": {
             "value": 33,
             "unit": "px"
@@ -64,7 +64,7 @@
       },
       "subheading": {
         "$value": {
-          "fontFamily": "{ref.font.family.display}",
+          "fontFamily": "{ref.font.family.sans}",
           "fontSize": {
             "value": 27,
             "unit": "px"
@@ -79,14 +79,14 @@
       },
       "card-title": {
         "$value": {
-          "fontFamily": "{ref.font.family.display}",
+          "fontFamily": "{ref.font.family.sans}",
           "fontSize": {
             "value": 17,
             "unit": "px"
           },
           "fontWeight": "{ref.font.weight.bold}",
           "letterSpacing": {
-            "value": 0.0,
+            "value": 0,
             "unit": "px"
           },
           "lineHeight": "{ref.font.line-height.heading}"
@@ -94,7 +94,7 @@
       },
       "numeral": {
         "$value": {
-          "fontFamily": "{ref.font.family.display}",
+          "fontFamily": "{ref.font.family.sans}",
           "fontSize": {
             "value": 33,
             "unit": "px"
@@ -116,7 +116,7 @@
           },
           "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
-            "value": 0.0,
+            "value": 0,
             "unit": "px"
           },
           "lineHeight": "{ref.font.line-height.ui}"
@@ -131,7 +131,7 @@
           },
           "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
-            "value": 0.0,
+            "value": 0,
             "unit": "px"
           },
           "lineHeight": "{ref.font.line-height.body}"
@@ -139,14 +139,14 @@
       },
       "note": {
         "$value": {
-          "fontFamily": "{ref.font.family.text-serif}",
+          "fontFamily": "{ref.font.family.sans}",
           "fontSize": {
             "value": 17,
             "unit": "px"
           },
           "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
-            "value": 0.0,
+            "value": 0,
             "unit": "px"
           },
           "lineHeight": "{ref.font.line-height.note}"
@@ -159,9 +159,9 @@
             "value": 17,
             "unit": "px"
           },
-          "fontWeight": "{ref.font.weight.bold}",
+          "fontWeight": "{ref.font.weight.semibold}",
           "letterSpacing": {
-            "value": 0.0,
+            "value": 0,
             "unit": "px"
           },
           "lineHeight": "{ref.font.line-height.ui}"
@@ -176,7 +176,7 @@
           },
           "fontWeight": "{ref.font.weight.regular}",
           "letterSpacing": {
-            "value": 0.0,
+            "value": 0,
             "unit": "px"
           },
           "lineHeight": "{ref.font.line-height.meta}"

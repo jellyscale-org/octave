@@ -6,11 +6,9 @@ const header = "// Generated from shared/tokens/ by shared/tools/generate.mjs. D
 const outputDirectory = "android/design/src/main/kotlin/dev/octave/design";
 
 const baseConfigurations = [
-  { name: "PhoneDark", appearance: "dark", formFactor: "phone" },
-  { name: "PhoneLight", appearance: "light", formFactor: "phone" },
-  { name: "TabletDark", appearance: "dark", formFactor: "tablet" },
-  { name: "TabletLight", appearance: "light", formFactor: "tablet" },
-  { name: "TvDark", appearance: "dark", formFactor: "tv" },
+  { name: "PhoneDark", formFactor: "phone" },
+  { name: "TabletDark", formFactor: "tablet" },
+  { name: "TvDark", formFactor: "tv" },
 ];
 
 const variants = [
@@ -110,7 +108,6 @@ function emitValue(name, value, lines, declaration) {
 
 function resolve(configuration) {
   return resolveFor({
-    appearance: configuration.appearance,
     formFactor: configuration.formFactor,
     contrast: configuration.contrast,
     motion: configuration.motion,

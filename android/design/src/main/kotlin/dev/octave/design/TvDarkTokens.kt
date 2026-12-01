@@ -6,6 +6,7 @@ package dev.octave.design
 interface TvDarkTokens {
   val compButtonDisabledFill: String
   val compButtonDisabledText: String
+  val compButtonPrimaryBorderRest: String
   val compButtonPrimaryFillFocus: String
   val compButtonPrimaryFillRest: String
   val compButtonPrimaryTextFocus: String
@@ -13,6 +14,7 @@ interface TvDarkTokens {
   val compButtonQuietFillFocus: String
   val compButtonQuietTextFocus: String
   val compButtonQuietTextRest: String
+  val compButtonSecondaryBorderRest: String
   val compButtonSecondaryFillFocus: String
   val compButtonSecondaryFillRest: String
   val compButtonSecondaryTextFocus: String
@@ -56,43 +58,31 @@ interface TvDarkTokens {
   val refBreakpointWidthPageRoomyMin: Int
   val refBreakpointWidthTitleStackedMax: Int
   val refColorAmber300: String
-  val refColorAmber700: String
+  val refColorBlack: String
   val refColorGreen300: String
-  val refColorGreen700: String
-  val refColorInk100: String
-  val refColorInk1000: String
-  val refColorInk200: String
-  val refColorInk300: String
-  val refColorInk350: String
-  val refColorInk400: String
-  val refColorInk450: String
-  val refColorInk50: String
-  val refColorInk500: String
-  val refColorInk550: String
-  val refColorInk600: String
-  val refColorInk700: String
-  val refColorInk750: String
-  val refColorInk800: String
-  val refColorInk850: String
-  val refColorInk900: String
-  val refColorInk950: String
+  val refColorNeutral800: String
+  val refColorNeutral850: String
   val refColorNeutral900: String
-  val refColorPaper: String
-  val refColorPink100: String
-  val refColorPink300: String
-  val refColorPink400: String
-  val refColorPink50: String
-  val refColorPink500: String
-  val refColorPink600: String
-  val refColorPink700: String
   val refColorRed300: String
-  val refColorRed700: String
+  val refColorRose300: String
+  val refColorRose950: String
+  val refColorRoseTint: String
+  val refColorTypeCardInitial: String
+  val refColorTypeCardTint: String
   val refColorVeilBand: String
   val refColorVeilBandAlpha: Double
-  val refColorVeilScrimDark: String
-  val refColorVeilScrimDarkAlpha: Double
-  val refColorVeilScrimLight: String
-  val refColorVeilScrimLightAlpha: Double
+  val refColorVeilPlayMark: String
+  val refColorVeilPlayMarkAlpha: Double
+  val refColorVeilScrim: String
+  val refColorVeilScrimAlpha: Double
+  val refColorWarm100: String
+  val refColorWarm300: String
+  val refColorWarm50: String
+  val refColorWarm500: String
+  val refColorWarm550: String
+  val refColorWarm700: String
+  val refColorWarm800: String
+  val refColorWhite: String
   val refDurationDwell: Int
   val refDurationInstant: Int
   val refDurationLinger: Int
@@ -107,7 +97,6 @@ interface TvDarkTokens {
   val refEasingStandard: FloatArray
   val refFontFamilyDisplay: String
   val refFontFamilySans: String
-  val refFontFamilyTextSerif: String
   val refFontLineHeightBody: Double
   val refFontLineHeightDisplay: Double
   val refFontLineHeightHeading: Double
@@ -118,7 +107,10 @@ interface TvDarkTokens {
   val refFontScaleRatio: Double
   val refFontWeightBold: Int
   val refFontWeightRegular: Int
-  val refRadiusNone: Int
+  val refFontWeightSemibold: Int
+  val refRadiusFull: Int
+  val refRadiusLarge: Int
+  val refRadiusSmall: Int
   val refSpace0: Int
   val refSpace12: Int
   val refSpace128: Int
@@ -139,6 +131,7 @@ interface TvDarkTokens {
   val refSpace96: Int
   val sysColorAccentFill: String
   val sysColorAccentMark: String
+  val sysColorAccentTint: String
   val sysColorFocusFill: String
   val sysColorFocusRing: String
   val sysColorGround: String
@@ -146,6 +139,9 @@ interface TvDarkTokens {
   val sysColorLineSubtle: String
   val sysColorPlaceFill: String
   val sysColorPlaceTrack: String
+  val sysColorPlayMarkDisc: String
+  val sysColorPlayMarkDiscAlpha: Double
+  val sysColorPlayMarkSymbol: String
   val sysColorPlayerBand: String
   val sysColorPlayerBandAlpha: Double
   val sysColorPlayerBuffered: String
@@ -164,11 +160,13 @@ interface TvDarkTokens {
   val sysColorSurfaceRaised: String
   val sysColorTextAccent: String
   val sysColorTextDisabled: String
+  val sysColorTextDisplay: String
   val sysColorTextOnAccent: String
   val sysColorTextOnFocus: String
   val sysColorTextPrimary: String
   val sysColorTextSecondary: String
-  val sysColorTextTertiary: String
+  val sysColorTypeCardInitial: String
+  val sysColorTypeCardTint: String
   val sysFocusRingOffset: Int
   val sysFocusRingWidth: Int
   val sysLargeTextAvatar: Int

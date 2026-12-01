@@ -1,8 +1,6 @@
 {
   "ref": {
     "space": {
-      "$type": "dimension",
-      "$description": "Every gap is one of these. On the TV they are pixels of the 1920 by 1080 canvas; elsewhere dp, pt or CSS px.",
       "0": {
         "$value": {
           "value": 0,
@@ -110,7 +108,9 @@
           "value": 128,
           "unit": "px"
         }
-      }
+      },
+      "$type": "dimension",
+      "$description": "Every gap is one of these. On the TV they are pixels of the 1920 by 1080 canvas; elsewhere dp, pt or CSS px."
     },
     "border": {
       "$type": "dimension",
@@ -197,10 +197,25 @@
     },
     "radius": {
       "$type": "dimension",
-      "$description": "Programme is printed matter: corners are square.",
-      "none": {
+      "$description": "Soft corners, sized to what they round. On the TV these are canvas pixels.",
+      "small": {
+        "$description": "Cards, stills, buttons, fields, menu items and the place line's ends.",
         "$value": {
-          "value": 0,
+          "value": 6,
+          "unit": "px"
+        }
+      },
+      "large": {
+        "$description": "The plate, a film's picture, panels, menus, sheets and dialogs.",
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        }
+      },
+      "full": {
+        "$description": "Quick filters, mood choices, the account button and the row arrows: fully round ends.",
+        "$value": {
+          "value": 999,
           "unit": "px"
         }
       }

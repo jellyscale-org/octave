@@ -75,8 +75,8 @@ function declarations(tokens) {
   return lines.map(([name, value]) => `  ${name}: ${value};`).join("\n");
 }
 
-function config(appearance, contrast, motion) {
-  return { appearance, formFactor: "desktop", contrast, motion };
+function config(contrast, motion) {
+  return { formFactor: "desktop", contrast, motion };
 }
 
 function motionOnly(tokens) {
@@ -84,17 +84,13 @@ function motionOnly(tokens) {
 }
 
 export function renderCss() {
-  const dark = resolveFor(config("dark", "standard", "full"));
-  const light = resolveFor(config("light", "standard", "full"));
-  const darkMore = resolveFor(config("dark", "more", "full"));
-  const lightMore = resolveFor(config("light", "more", "full"));
-  const reduced = resolveFor(config("dark", "standard", "reduced"));
+  const standard = resolveFor(config("standard", "full"));
+  const more = resolveFor(config("more", "full"));
+  const reduced = resolveFor(config("standard", "reduced"));
   const parts = [
     header,
-    `:root {\n${declarations(dark)}\n}\n`,
-    `@media (prefers-color-scheme: light) {\n:root {\n${declarations(light)}\n}\n}\n`,
-    `@media (prefers-contrast: more) {\n:root {\n${declarations(darkMore)}\n}\n}\n`,
-    `@media (prefers-color-scheme: light) and (prefers-contrast: more) {\n:root {\n${declarations(lightMore)}\n}\n}\n`,
+    `:root {\n${declarations(standard)}\n}\n`,
+    `@media (prefers-contrast: more) {\n:root {\n${declarations(more)}\n}\n}\n`,
     `@media (prefers-reduced-motion: reduce) {\n:root {\n${declarations(motionOnly(reduced))}\n}\n}\n`,
   ];
   return `${parts.join("\n")}`;

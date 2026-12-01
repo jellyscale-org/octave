@@ -118,8 +118,12 @@
 
 .player-icon__glyph--play { --icon-source: url("../../public/icons/play.svg"); }
 .player-icon__glyph--pause { --icon-source: url("../../public/icons/pause.svg"); }
-.player-icon__glyph--rewind-10 { --icon-source: url("../../public/icons/rewind-10.svg"); }
-.player-icon__glyph--forward-10 { --icon-source: url("../../public/icons/forward-10.svg"); }
+.player-icon__glyph--skip-back-5 { --icon-source: url("../../public/icons/skip-back-5.svg"); }
+.player-icon__glyph--skip-back-10 { --icon-source: url("../../public/icons/skip-back-10.svg"); }
+.player-icon__glyph--skip-back-30 { --icon-source: url("../../public/icons/skip-back-30.svg"); }
+.player-icon__glyph--skip-forward-5 { --icon-source: url("../../public/icons/skip-forward-5.svg"); }
+.player-icon__glyph--skip-forward-10 { --icon-source: url("../../public/icons/skip-forward-10.svg"); }
+.player-icon__glyph--skip-forward-30 { --icon-source: url("../../public/icons/skip-forward-30.svg"); }
 .player-icon__glyph--volume { --icon-source: url("../../public/icons/volume.svg"); }
 .player-icon__glyph--muted { --icon-source: url("../../public/icons/muted.svg"); }
 .player-icon__glyph--full-screen { --icon-source: url("../../public/icons/full-screen.svg"); }

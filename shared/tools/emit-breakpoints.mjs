@@ -3,7 +3,7 @@ import { resolveFor } from "./token-source.mjs";
 const header = "// Generated from shared/tokens/ by shared/tools/generate.mjs. Do not edit.\n";
 
 export function renderBreakpoints() {
-  const tokens = resolveFor({ appearance: "dark", formFactor: "desktop", contrast: "standard", motion: "full" });
+  const tokens = resolveFor({ formFactor: "desktop", contrast: "standard", motion: "full" });
   const breakpoints = [...tokens]
     .filter(([path]) => path.startsWith("ref.breakpoint."))
     .sort(([first], [second]) => first.localeCompare(second));

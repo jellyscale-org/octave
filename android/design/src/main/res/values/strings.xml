@@ -133,6 +133,8 @@
   <string name="heading_your_devices">Your devices</string>
   <string name="heading_keyboard">Keyboard</string>
   <string name="heading_shortcuts">Keyboard shortcuts</string>
+  <string name="heading_before_you_play">Before you press play</string>
+  <string name="heading_tonight">Tonight</string>
   <string name="format_minutes_left">{minutes} min left</string>
   <string name="format_hours_minutes_left">{hours} h {minutes} min left</string>
   <string name="format_duration">{hours, plural, =0 {{minutes} min} other {{hours} h {minutes} min}}</string>
@@ -153,6 +155,8 @@
   <string name="format_wait_hours">{count, plural, one {# hour} other {# hours}}</string>
   <string name="format_and_more">{list} and {count, plural, one {one more} other {# more}}</string>
   <string name="format_position">{elapsed} of {total}</string>
+  <string name="format_ends_at">{length}, ends at {time}</string>
+  <string name="format_episode_list">{count, plural, one {{first}} =2 {{first} and {last}} other {{first}, {middle} and {last}}}</string>
   <string name="sort_title_ascending">Title, A to Z</string>
   <string name="sort_title_descending">Title, Z to A</string>
   <string name="sort_newest_added">Newest added</string>
@@ -169,6 +173,9 @@
   <string name="filter_of_total">{shown} of {total}</string>
   <string name="filter_remove">{filter}, remove</string>
   <string name="filter_more_genres_and_people">More genres and people</string>
+  <string name="filter_under">Under {length}</string>
+  <string name="filter_finish_by">Finish by {time}</string>
+  <string name="filter_finish_by_any">Finish by: any time</string>
   <string name="home_built_in">Built in</string>
   <string name="home_your_filter">Your filter</string>
   <string name="home_always_first">Always first</string>
@@ -189,6 +196,8 @@
   <string name="home_rated_why">Rated {score} out of 10 on {source}, in the file beside it. Not watched yet.</string>
   <string name="home_rated_score">Score {score}</string>
   <string name="home_card_position">{position} of {count}</string>
+  <string name="home_more_count">{count} more</string>
+  <string name="home_pick_because_you_watched">Because you watched {title}</string>
   <string name="search_prompt">Type a title, or choose Voice and say one.</string>
   <string name="search_keys_hint">Keys without a fill find nothing more.</string>
   <string name="search_filter_stays">Not watched yet stays on for the next search.</string>
@@ -316,6 +325,14 @@
   <string name="details_original_title">Original title: {originalTitle}</string>
   <string name="details_hold_for_description">Hold Select for the full description.</string>
   <string name="details_languages_summary">Audio: {audio}. Subtitles: {subtitles}.</string>
+  <string name="details_ends_at">Ends at</string>
+  <string name="details_from_your_place">{time}, from your place</string>
+  <string name="details_if_you_start_now">{time}, if you start now</string>
+  <string name="details_no_subtitles_in_file">None in this file</string>
+  <string name="tonight_episode_count">{count, plural, one {# episode} other {# episodes}}</string>
+  <string name="tonight_finished_by">{episodes}, finished by {time}</string>
+  <string name="tonight_stop_after">Stop after {episode}</string>
+  <string name="tonight_stop_after_help">The next episode won’t play by itself.</string>
   <string name="player_resumed_at">Resumed at {time}</string>
   <string name="player_playing_as_it_is">Playing as it is</string>
   <string name="player_converted_for">Converted to play on this device: {what}</string>
@@ -335,6 +352,8 @@
   <string name="player_volume">Volume</string>
   <string name="player_timeline">Timeline</string>
   <string name="player_time_of">{elapsed} of {total}</string>
+  <string name="player_ends_at">Ends at {time}</string>
+  <string name="player_stops_after">Stops after {episode}</string>
   <string name="shortcut_volume">Volume up or down</string>
   <string name="shortcut_mute">Mute or unmute</string>
   <string name="shortcut_full_screen">Full screen on or off</string>
