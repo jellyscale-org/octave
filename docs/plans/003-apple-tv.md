@@ -5,7 +5,7 @@
 ## For the owner
 
 - **What can be finished now:** the groundwork. A placeholder app that shows its name, safety defaults, release checks, automated builds on a simulator, and notes on how to run them. It is not a client: nothing signs in, browses or plays.
-- **What holds the client back:** the shared design is being replaced ([plan 004](004-design-pivot.md)), and after that an Apple TV design needs your approval; each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
+- **What holds the client back:** the new shared design is half done (change A, the language and browsing, is on `main`; change B, shared screens and privacy, is not; [plan 004](004-design-pivot.md)), and after that an Apple TV design needs your approval; each feature being proven on Android TV and the web first ([AGENTS.md](../../AGENTS.md)); Swift libraries that nobody has scheduled; jellyscale's new server, which is not built.
 - **No dates.** Apple TV still reaches viewers later ([PRODUCT.md](../../PRODUCT.md)), and jellyscale has promised it nothing.
 
 ## Done when
@@ -40,7 +40,7 @@
 
 **Models** follow [AGENTS.md](../../AGENTS.md), which wins over this plan. Opus 5.5 or better for design, design review and building what a viewer sees; Opus 5.5 for all sensitive work (sign-in, playback, the player and security code), its final review included; free models first for everything else, in the order `AGENTS.md` gives. Claude models run through Claude Agent. The models in the groundwork table are what was planned when it was built.
 
-**No new visible screens are designed or built from the old design** while it is being replaced ([plan 004](004-design-pivot.md)). Work with nothing to see carries on.
+**Nothing visible is designed or built from the replaced design**, and Apple TV design waits for both changes of [plan 004](004-design-pivot.md). Work with nothing to see carries on.
 
 ### Groundwork
 
@@ -55,8 +55,8 @@
 
 | # | Milestone | Waits on | Validation | Model |
 |---|---|---|---|---|
-| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | The owner's approval and merge of design changes A and B ([plan 004](004-design-pivot.md)). The identity-provider [sign-in design](../design/screens/01-sign-in.md) is its own change, already on `main`. Plan 004's order also lists C1 after the TV supplement and the owner's check of it on the Shield; ask the Product Owner before starting ahead of that. Not started | `design-critic` reports no critical or high finding; owner approves | Opus 5.5 |
-| C2 | Look and feel on sample data | C1; Swift tokens and words, generated from the sources as remade after design change A ([plan 004](004-design-pivot.md)) | UI behaviour, focus and accessibility tests, with no screenshot checks; focus runs | Opus 5.5 |
+| C1 | Design supplement, focus and remote map, player-control options, and what the TV shows when its sign-in ends (the shared design covers that only for Android TV) | The owner's approval and merge of design change B ([plan 004](004-design-pivot.md)); C1 starts from [Dark room](../design/README.md), change A, on `main` (#486). The identity-provider [sign-in design](../design/screens/01-sign-in.md) is its own change, already on `main`. Plan 004's order also lists C1 after the TV supplement and the owner's check of it on the Shield; ask the Product Owner before starting ahead of that. Not started | `design-critic` reports no critical or high finding; owner approves | Opus 5.5 |
+| C2 | Look and feel on sample data | C1; from the web session, after its [design change A step](../proposals/design-change-a-dark-room.md) remakes the sources: Swift tokens and words, and the Geist and Geist Serif subsets with their licence texts and the icons for Apple. That step names web and Android outputs only (#428) | UI behaviour, focus and accessibility tests, with no screenshot checks; focus runs | Opus 5.5 |
 | C3 | Server address and sign-in by TV approval: the TV shows a code, with QR, and never opens the provider's page; no password in any build | Proof on Android TV and web; Swift Session; JS-311 (a TV cannot sign in at JS-307); Octave Web's approval page (#398); C1 for the [sign-in screen](../design/screens/01-sign-in.md); the plain-HTTP question below | Tests against the contract's examples, then its test server from JS-311; redirect and planted-secret scans | Opus 5.5 |
 | C4 | Browsing, search, title pages, public pictures without the credential (#399) | Proof; contract models (JS-301 pinned); Swift Catalog; a real server only from JS-311 | Tests against the contract's examples, then its test server from JS-311 | Opus 5.5 for screens and the network path; else free models first |
 | C5 | Playback and its reports | First, the player check in Risks; proof; Swift Player and Playback; JS-311 | Tests against the test server; report timing recorded | Opus 5.5 |
@@ -117,7 +117,7 @@ Still yours as they come: approval of the Apple TV design, any guiding-document 
 
 ## Unverified
 
-That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape; whether sign-in through the identity provider works over plain HTTP.
+That CI builds and launches a hand-written Xcode project; how Apple's player handles redirects, media links, MKV and subtitle files outside the stream; tvOS transport security for home-network addresses; what Dynamic Type and caption settings tvOS offers an app; running the focus runs and a VoiceOver pass on a simulator; signing and installing without a Mac; the new contract's shape; whether sign-in through the identity provider works over plain HTTP; whether Apple applies the fonts' `ss05`, `ss09` and `tnum` features from Octave's subsets, and how its fallback for missing characters looks; Geist Serif on any TV.
 
 ## Progress
 
