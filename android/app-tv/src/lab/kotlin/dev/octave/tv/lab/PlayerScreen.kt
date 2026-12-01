@@ -5,7 +5,10 @@ import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,16 +40,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.octave.player.Media
 import dev.octave.player.PlayerPhase
-import dev.octave.player.PlayerState
 import dev.octave.player.VideoPlayer
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 import java.io.File
-import java.util.Locale
 
 private const val SEEK_STEP_MS = 10_000L
+private const val TEST_SPEED = 1.5f
 
-/** Select plays or pauses, Left and Right seek, Up hides or shows the facts. */
+/**
+ * Select plays or pauses, Left and Right seek, Up hides or shows the facts, Down switches between normal speed and
+ * 1.5x, Menu plays the next sound track.
+ */
 @Composable
 internal fun PlayerScreen(file: File, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -53,6 +59,7 @@ internal fun PlayerScreen(file: File, onBack: () -> Unit) {
     val player = remember { VideoPlayer(context, OkHttpClient()) }
     var state by remember { mutableStateOf(player.state) }
     var positionMs by remember { mutableLongStateOf(0) }
+    var askedSpeed by remember { mutableFloatStateOf(1f) }
     var factsShown by remember { mutableStateOf(true) }
     val focus = remember { FocusRequester() }
 
@@ -76,11 +83,19 @@ internal fun PlayerScreen(file: File, onBack: () -> Unit) {
             .fillMaxSize()
             .background(Color.Black)
             .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                    factsShown = !factsShown
-                    return@onKeyEvent true
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                // A held key repeats a seek only; nothing else may flicker.
+                val firstPress = event.nativeKeyEvent.repeatCount == 0
+                when (event.key) {
+                    Key.DirectionLeft -> player.seekBy(-SEEK_STEP_MS)
+                    Key.DirectionRight -> player.seekBy(SEEK_STEP_MS)
+                    Key.DirectionUp -> if (firstPress) factsShown = !factsShown
+                    Key.DirectionDown -> if (firstPress) askedSpeed = player.toggleSpeed(askedSpeed)
+                    Key.Menu -> if (firstPress) player.nextAudioTrack()
+                    Key.DirectionCenter, Key.Enter -> if (firstPress) player.playOrPause()
+                    else -> return@onKeyEvent false
                 }
-                player.handleKey(event)
+                true
             }
             .focusRequester(focus)
             .focusable(),
@@ -91,26 +106,25 @@ internal fun PlayerScreen(file: File, onBack: () -> Unit) {
             update = { it.keepScreenOn = state.playWhenReady && state.phase != PlayerPhase.ENDED },
             modifier = Modifier.align(Alignment.Center).then(shape),
         )
-        if (factsShown) {
-            BasicText(
-                text = facts(file.name, state, positionMs),
-                style = labText(Color.White),
-                modifier = Modifier.padding(48.dp).background(Color.Black.copy(alpha = 0.7f)).padding(8.dp),
-            )
+        if (factsShown) Facts(file.name, factColumns(state, positionMs, askedSpeed))
+    }
+}
+
+@Composable
+private fun Facts(name: String, columns: List<List<String>>) {
+    Column(Modifier.padding(32.dp).background(Color.Black.copy(alpha = 0.85f)).padding(12.dp)) {
+        BasicText(name, style = labText(Color.White))
+        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            for (lines in columns) BasicText(lines.joinToString("\n"), style = labText(Color.White))
         }
     }
 }
 
-private fun VideoPlayer.handleKey(event: KeyEvent): Boolean {
-    if (event.type != KeyEventType.KeyDown) return false
-    when (event.key) {
-        // A held Select must not flicker between play and pause.
-        Key.DirectionCenter, Key.Enter -> if (event.nativeKeyEvent.repeatCount == 0) playOrPause()
-        Key.DirectionLeft -> seekBy(-SEEK_STEP_MS)
-        Key.DirectionRight -> seekBy(SEEK_STEP_MS)
-        else -> return false
-    }
-    return true
+/** Normal speed, then 1.5x for the passthrough speed check. Returns the speed asked for. */
+private fun VideoPlayer.toggleSpeed(asked: Float): Float {
+    val next = if (asked == 1f) TEST_SPEED else 1f
+    setSpeed(next)
+    return next
 }
 
 private fun VideoPlayer.playOrPause() {
@@ -128,25 +142,10 @@ private fun VideoPlayer.seekBy(stepMs: Long) {
     seekTo((positionMs() + stepMs).coerceIn(0, end))
 }
 
-// Only what the player reports. What it does not report yet reads Unknown.
-private fun facts(name: String, state: PlayerState, positionMs: Long): String {
-    val duration = state.durationMs?.let(::seconds) ?: "Unknown"
-    val aspectRatio = state.pictureAspectRatio?.let { String.format(Locale.ROOT, "%.3f", it) } ?: "Unknown"
-    return listOf(
-        name,
-        "Phase: ${state.phase}",
-        "Play when ready: ${state.playWhenReady}",
-        "First frame shown: ${state.firstFrameShown}",
-        "Failure: ${state.failure ?: "none"}",
-        "Position: ${seconds(positionMs)} of $duration",
-        "Picture aspect ratio: $aspectRatio",
-        "Picture size: Unknown",
-        "Video format: Unknown",
-        "Video decoder: Unknown",
-        "Dolby Vision profile: Unknown",
-        "HDR: Unknown",
-        "Audio output: Unknown",
-    ).joinToString("\n")
+/** The next playable sound track after the one playing, round to the first. */
+private fun VideoPlayer.nextAudioTrack() {
+    val tracks = state.audioTracks
+    val current = tracks.indexOfFirst { it.selected }
+    val next = (1..tracks.size).map { tracks[(current + it).mod(tracks.size)] }.firstOrNull { it.supported && !it.selected }
+    next?.let { selectAudio(it.id) }
 }
-
-private fun seconds(timeMs: Long) = String.format(Locale.ROOT, "%.1f s", timeMs / 1000.0)

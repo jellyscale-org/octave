@@ -6,10 +6,10 @@
 
 | Needed | State |
 |---|---|
-| Player library (octave#410) | **Every test needs it.** Playing a file in another app would test the TV and receiver, not Octave. Its first slice plays one original file; tracks, HDR, surround handling and frame rate are not built |
-| A test screen that plays a local file and shows what the player reports | Built: the [format lab](../../android/app-tv/README.md#format-lab), a signed, non-debuggable build that is never part of a release. Not yet run on an emulator or a TV |
-| Decoder, video format, picture size, Dolby Vision profile and audio output in the app (#410) | Not reported by the player, so the lab shows "Unknown". Needed before any test that names them can pass |
-| Frame-rate switching (test 11) | New work in #410. Whether Media3 alone changes the Shield's refresh rate is unverified |
+| Player library (octave#410) | **Every test needs it.** Playing a file in another app would test the TV and receiver, not Octave. Built through slice 5c: original files, tracks, speed, picture and sound facts, HDR and Dolby Vision named only when the display reports them, frame-rate matching, passed-through sound decoded at other speeds. Nothing in it is proven on a TV |
+| A test screen that plays a local file and shows what the player reports | Built: the [format lab](../../android/app-tv/README.md#format-lab), a signed, non-debuggable build that is never part of a release. Run on an emulator only (1080p, 60 Hz only, no HDR, no passthrough, no AC-3 or DTS decoder), where the facts matched `ffprobe` or read "Unknown". Not yet run on a TV |
+| Decoder, video format, picture size, Dolby Vision profile and audio output in the app (#410) | Reported by the player and shown by the lab, live. Gaps: the frame rate of an MKV file reads "Unknown"; AAC whose channel layout is written as a program config element reads 0 channels; Atmos is named only for Dolby Digital Plus that Media3 marks as such, as in MP4 (TrueHD, DTS and Matroska's Dolby Digital Plus read "Unknown") |
+| Frame-rate switching (test 11) | The player asks the display for the film's rate (from Android 12 even when the switch is not seamless, within the viewer's setting) and clears it on pause, end, failure and leaving. Its own note says Android 11, which the Shield may run, may need the window's display mode instead: whether the Shield switches is unverified |
 | Signing key, kept outside every copy of the code | You pointed to an existing release key (recorded on octave#407); unverified by this build |
 | **Your word for that run** | Asked before every run; see below |
 | Network or USB debugging on the Shield | A setting change, and yours to make: no agent turns it on. Turn it off afterwards if you wish |
@@ -49,14 +49,21 @@ In the app, read the video decoder, the video format, picture size and Dolby Vis
 
 ## What today's player allows
 
-The lab reports the player's phase and failure, whether it plays, the first frame, position, duration and picture aspect ratio. Up hides these facts, so the picture's edges can be seen.
+The lab shows, in one screen: phase, failure, position, speed played and asked, whether speed can change and whether other speeds decode passed-through sound, a track or speed switch in progress or failed; the video format, decoder (and whether hardware), decoded size, pixel shape, aspect ratio, Dolby Vision profile, range shown, frame rate, display rate and frame-rate match; the audio format, channels, Atmos, passed through or decoded, audio decoder and the sound tracks. Anything not reported reads "Unknown". Up hides the facts, so the picture's edges can be seen; Down switches between 1x and 1.5x; Menu plays the next sound track. The generated SDR files are marked BT.709, so the range reads SDR.
 
 | Tests | With today's player |
 |---|---|
-| 12 | Can run in full except the app's picture size and pixel shape: it gives only the aspect ratio, so the test cannot pass yet |
-| 1 to 10 | What you see and hear, adb, and the lab's phase and failure can be recorded. None can pass: the facts their "App and adb" column names read "Unknown" |
-| 11 | What the TV does can be recorded. Frame-rate matching is not built, so it cannot pass |
-| 13 | As tests 1 to 10; the player has no setting of its own to turn passthrough off |
+| 1 | Can run in full: decoder, format and SDR are reported. Whether the Shield has a hardware AV1 decoder is unverified |
+| 2 | Can run in full: HDR10 is named only when the display reports it, and the size is the decoder's. The app does not name the colour primaries; adb does. Whether the Shield decodes this 4K file in Octave is unverified (the emulator's software decoder failed it) |
+| 3 | Can run. Without Dolby Vision on the TV the player is built to refuse profile 5 ("Failure: DECODER_UNAVAILABLE"), the clear refusal the test asks for; unproven on a device |
+| 4, 5 | Can run. Without Dolby Vision the base layer plays and the range names it (8.1 as HDR10, 8.4 as HLG). That Media3 reads the profile from Dolby's sample files is unverified |
+| 6 | Can run on a TV with Dolby Vision. On one without, the player refuses profile 7 instead of playing its HDR10 layer, so that branch cannot pass until the player moves to a Media3 release with that fallback |
+| 7, 8 | Can run in full: format, channels, and passed through or decoded. For the speed check, press Down for 1.5x then again for 1x: "Speed" shows the speed played and asked, "Other speeds decode the sound" says passthrough is in use, and "Switch" shows the sound being reopened. That passthrough returns at 1x is unproven on a device |
+| 9 | Can run. That Media3 names DTS-HD Master Audio as DTS-HD rather than its DTS core is unverified |
+| 10 | Can run. Dolby Digital Plus with Atmos in MP4 reads "Atmos: yes"; in MKV, and TrueHD, it reads "Unknown", so there the receiver alone decides. Menu picks the TrueHD track if your film starts with another |
+| 11 | Can run with the MP4 files: frame rate, display rate and match are reported. Whether the Shield switches when the player asks is unverified (see above). MKV files report no frame rate, so a film in MKV is not matched |
+| 12 | Can run in full: decoded size and pixel shape are reported, and Up hides the facts |
+| 13 | As tests 7 and 8, reading "Sound output: decoded". The player has no setting of its own to turn passthrough off |
 
 ## Tests
 
