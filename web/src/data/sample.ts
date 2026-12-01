@@ -1,6 +1,27 @@
-import type { DisplayTitle, Episode, HomeRow, Place, Season } from "./display.ts";
+import type { DisplayTitle, Episode, HomeRow, Place, Season, TitleArt } from "./display.ts";
+import copperSkyWide from "./sample-art/b-copper-sky.webp";
+import glasshouseWide from "./sample-art/b-glasshouse.webp";
+import longQuietWide from "./sample-art/b-long-quiet.webp";
+import marrowBayWide from "./sample-art/b-marrow-bay.webp";
+import nineWintersWide from "./sample-art/b-nine-winters.webp";
+import saltmarshWide from "./sample-art/b-saltmarsh.webp";
+import signalFiresWide from "./sample-art/b-signal-fires.webp";
+import cartographerPoster from "./sample-art/p-cartographer.webp";
+import harbourLightsPoster from "./sample-art/p-harbour-lights.webp";
+import humPoster from "./sample-art/p-hum.webp";
+import ironwoodPoster from "./sample-art/p-ironwood.webp";
+import laundromatPoster from "./sample-art/p-laundromat.webp";
+import marrowBayPoster from "./sample-art/p-marrow-bay.webp";
+import paperLanternsPoster from "./sample-art/p-paper-lanterns.webp";
+import signalFiresPoster from "./sample-art/p-signal-fires.webp";
+import understudiesPoster from "./sample-art/p-understudies.webp";
+import velvetStaticPoster from "./sample-art/p-velvet-static.webp";
 
-// Invented titles and written art. Nothing here is a real film, show or picture.
+// Invented titles and invented art (see sample-art/README.md). Nothing here is a real film, show or picture.
+function pictured(title: DisplayTitle, art: TitleArt): DisplayTitle {
+  return { ...title, art };
+}
+
 function film(
   id: string,
   name: string,
@@ -95,6 +116,7 @@ const longQuiet = film(
   "Two surveyors map a valley that is about to disappear under a new reservoir.",
   { durationMinutes: 116, leftMinutes: 24 },
 );
+longQuiet.art = { wide: longQuietWide };
 longQuiet.originalTitle = "El largo silencio";
 longQuiet.audio = "Spanish 5.1";
 longQuiet.subtitles = "English";
@@ -108,6 +130,7 @@ longQuiet.people = [
 
 const winterLight = film("winter-light", "Winter Light", 2019, 101, 5, undefined, { durationMinutes: 101, leftMinutes: 88 });
 winterLight.watched = true;
+winterLight.art = { wide: nineWintersWide };
 
 export const sampleRows: readonly HomeRow[] = [
   {
@@ -115,18 +138,19 @@ export const sampleRows: readonly HomeRow[] = [
     heading: "heading.continueWatching",
     layout: "wide",
     titles: [
-      show("saltmarsh-radio", "Saltmarsh Radio", 2024, 52, 0,
+      pictured(show("saltmarsh-radio", "Saltmarsh Radio", 2024, 52, 0,
         "A late-night voice on a coastal station keeps a town company through a long storm.",
-        { durationMinutes: 52, leftMinutes: 38, season: 2, episode: 4 }, saltmarshSeasons),
+        { durationMinutes: 52, leftMinutes: 38, season: 2, episode: 4 }, saltmarshSeasons), { wide: saltmarshWide }),
       longQuiet,
-      show("signal-fires", "Signal Fires", 2025, 44, 4,
+      pictured(show("signal-fires", "Signal Fires", 2025, 44, 4,
         "A family of lighthouse keepers trades messages across three generations.",
-        { durationMinutes: 44, leftMinutes: 12, season: 1, episode: 2 }, signalFiresSeasons),
-      film("glasshouse", "Glasshouse", 2022, 103, 2,
+        { durationMinutes: 44, leftMinutes: 12, season: 1, episode: 2 }, signalFiresSeasons), { wide: signalFiresWide, poster: signalFiresPoster }),
+      pictured(film("glasshouse", "Glasshouse", 2022, 103, 2,
         "A botanist inherits a greenhouse and the secrets its previous owner grew in it.",
-        { durationMinutes: 103, leftMinutes: 51 }),
-      film("copper-sky", "Copper Sky", 2021, 112, 4, undefined, { durationMinutes: 112, leftMinutes: 70 }),
-      film("the-glass-sea", "The Glass Sea", 2020, 126, 2, undefined, { durationMinutes: 126, leftMinutes: 33 }),
+        { durationMinutes: 103, leftMinutes: 51 }), { wide: glasshouseWide }),
+      pictured(film("copper-sky", "Copper Sky", 2021, 112, 4, undefined, { durationMinutes: 112, leftMinutes: 70 }), { wide: copperSkyWide }),
+      pictured(film("the-glass-sea", "The Glass Sea", 2020, 126, 2, undefined, { durationMinutes: 126, leftMinutes: 33 }), { wide: marrowBayWide }),
+      // No picture at all: the type card.
       show("under-the-same-roof", "Under the Same Roof", 2022, 43, 0, undefined,
         { durationMinutes: 43, leftMinutes: 21, season: 3, episode: 1 }, underTheSameRoofSeasons),
       winterLight,
@@ -138,22 +162,22 @@ export const sampleRows: readonly HomeRow[] = [
     layout: "poster",
     titles: [
       film("northbound", "Northbound", 2026, 98, 3),
-      film("paper-lanterns", "Paper Lanterns", 2025, 107, 5),
+      pictured(film("paper-lanterns", "Paper Lanterns", 2025, 107, 5), { poster: paperLanternsPoster }),
       show("a-field-in-winter", "A Field in Winter", 2024, 48, 2, undefined, undefined, fieldInWinterSeasons),
-      film("halfway-to-morning", "Halfway to Morning", 2026, 121, 0),
-      show("the-cartographer", "The Cartographer", 2023, 51, 4, undefined, undefined, cartographerSeasons),
+      pictured(film("harbour-lights", "Harbour Lights", 2026, 121, 0), { poster: harbourLightsPoster }),
+      pictured(show("the-cartographer", "The Cartographer’s Daughter", 2023, 51, 4, undefined, undefined, cartographerSeasons), { poster: cartographerPoster }),
       film("blue-hour", "Blue Hour", 2025, 94, 1),
-      show("low-tide", "Low Tide", 2026, 46, 5, undefined, undefined, [{ number: 1, episodes: [episode(1, 46, 5, "First Light")] }]),
-      film("night-jar", "Night Jar", 2024, 89, 3),
+      pictured(show("low-tide", "Low Tide at Marrow Bay", 2026, 46, 5, undefined, undefined, [{ number: 1, episodes: [episode(1, 46, 5, "First Light")] }]), { poster: marrowBayPoster }),
+      pictured(film("velvet-static", "Velvet Static", 2024, 89, 3), { poster: velvetStaticPoster }),
       // Also on Continue watching: one title can be in several rows.
-      show("signal-fires", "Signal Fires", 2025, 44, 4, undefined,
-        { durationMinutes: 44, leftMinutes: 12, season: 1, episode: 2 }, signalFiresSeasons),
+      pictured(show("signal-fires", "Signal Fires", 2025, 44, 4, undefined,
+        { durationMinutes: 44, leftMinutes: 12, season: 1, episode: 2 }, signalFiresSeasons), { wide: signalFiresWide, poster: signalFiresPoster }),
       winterShow,
-      film("quiet-weather", "Quiet Weather", 2017, 119, 5),
-      film("the-old-line", "The Old Line", 2020, 104, 1),
+      pictured(film("the-understudies", "The Understudies", 2017, 119, 5), { poster: understudiesPoster }),
+      pictured(film("ironwood", "Ironwood", 2020, 104, 1), { poster: ironwoodPoster }),
       show("moon-through-cloud", "Moon Through Cloud", 2022, 45, 3),
-      film("a-good-distance", "A Good Distance", 2016, 132, 0),
-      show("the-harbour-room", "The Harbour Room", 2023, 50, 4),
+      pictured(film("hum", "Hum", 2016, 132, 0), { poster: humPoster }),
+      pictured(show("midnight-laundromat", "Midnight Laundromat", 2023, 50, 4), { poster: laundromatPoster }),
     ],
   },
 ];

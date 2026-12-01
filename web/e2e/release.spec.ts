@@ -14,6 +14,15 @@ test("skip links focus an empty release library", async ({ page }) => {
   }
 });
 
+test("a release build's Home has nothing invented: no lead, rows or pictures", async ({ page }) => {
+  await page.goto(releaseAddress);
+  await screenReady(page, "Home");
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
+  await expect(page.getByRole("region")).toHaveCount(0);
+  await expect(page.locator("img")).toHaveCount(0);
+});
+
 test("a release build shows no invented titles", async ({ page }) => {
   await page.goto(`${releaseAddress}?crowd=50#/films`);
   await expect(page.getByText("No films here yet")).toBeVisible();

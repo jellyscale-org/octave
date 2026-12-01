@@ -38,6 +38,9 @@ test("removing on an episode row takes the show off Continue watching everywhere
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await screenReady(page, "Home");
   await expect(page.getByRole("region", { name: "Continue watching" }).getByRole("link", { name: /Saltmarsh Radio/ })).toHaveCount(0);
+  // The next title takes the lead.
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Resume The Long Quiet" })).toBeVisible();
 });
 
 test("a show with no season list is not offered a film's mark", async ({ page }) => {
@@ -46,16 +49,18 @@ test("a show with no season list is not offered a film's mark", async ({ page })
   await expect(page.getByRole("menuitem")).toHaveText(["Details", "Open in new tab", "Play"]);
 });
 
-test("a cleared place leaves the card, its name and the show's page", async ({ page }) => {
+test("a cleared place leaves the lead, its name and the show's page", async ({ page }) => {
   await page.goto(appAddress);
-  await page.getByRole("link", { name: "Saltmarsh Radio", exact: true }).click({ button: "right" });
+  await page.getByRole("button", { name: "Resume Saltmarsh Radio" }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Clear your place" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Clear your place" }).click();
 
-  const continueWatching = page.getByRole("region", { name: "Continue watching" });
-  await expect(continueWatching.getByRole("link", { name: "Play Saltmarsh Radio 3 seasons", exact: true })).toBeVisible();
-  await continueWatching.getByRole("link", { name: "Saltmarsh Radio", exact: true }).click();
+  const lead = page.getByRole("region", { name: "Saltmarsh Radio" });
+  await expect(lead.getByRole("button", { name: "Play Saltmarsh Radio" })).toBeVisible();
+  await expect(lead.getByText("3 seasons")).toBeVisible();
+  await expect(lead.getByRole("progressbar")).toHaveCount(0);
+  await lead.getByRole("link", { name: "Details" }).click();
   await expect(page.getByRole("button", { name: /Saltmarsh Radio, Play S2 E4/ })).toBeVisible();
   await expect(page.getByText(/38 min left/)).toHaveCount(0);
 });
@@ -92,15 +97,15 @@ test("Start over has its own address, and More says it opens a menu", async ({ p
   await expect(page).toHaveURL(/#\/watch\/the-long-quiet\?start=beginning$/);
 });
 
-test("a show's Continue watching card marks its episode, as the show's page does", async ({ page }) => {
+test("a show's lead marks its episode, as the show's page does", async ({ page }) => {
   await page.goto(appAddress);
-  const card = page.getByRole("link", { name: "Saltmarsh Radio", exact: true });
+  const card = page.getByRole("button", { name: /^(Resume|Play) Saltmarsh Radio$/ });
   await card.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Mark as watched" }).click();
   await card.click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Mark as not watched" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await card.click();
+  await page.getByRole("region", { name: "Saltmarsh Radio" }).getByRole("link", { name: "Details" }).click();
   await expect(page.getByRole("link", { name: /Storm Signal Watched/ })).toBeVisible();
   await page.getByRole("button", { name: "More, Storm Signal" }).click();
   await page.getByRole("menuitem", { name: "Mark as not watched" }).click();

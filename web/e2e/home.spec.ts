@@ -37,14 +37,34 @@ test("a keyboard-only journey reaches Resume, then a title's page", async ({ pag
   expect(await violations()).toEqual([]);
 });
 
-test("a Continue watching picture resumes and its title opens the page", async ({ page }) => {
+test("Continue watching holds the titles after the lead's; a picture resumes and its title opens the page", async ({ page }) => {
   await page.goto(appAddress);
-  await page.getByRole("link", { name: "Resume Saltmarsh Radio S2 E4, 38 min left" }).click();
-  await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio$/);
+  const continueWatching = row(page, "Continue watching");
+  await expect(continueWatching.getByText("7 more")).toBeVisible();
+  await expect(continueWatching.getByRole("link", { name: /Saltmarsh Radio/ })).toHaveCount(0);
+
+  await continueWatching.getByRole("link", { name: "Resume The Long Quiet 1 h 56 min, 24 min left" }).click();
+  await expect(page).toHaveURL(/#\/watch\/the-long-quiet$/);
 
   await page.goBack();
-  await page.getByRole("link", { name: "Saltmarsh Radio", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Saltmarsh Radio" })).toBeVisible();
+  await continueWatching.getByRole("link", { name: "The Long Quiet", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "The Long Quiet" })).toBeVisible();
+});
+
+test.describe("at a known time", () => {
+  test.use({ locale: "en-GB", timezoneId: "UTC" });
+
+  test("the lead says when its episode ends, and the time moves on each minute", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-01T22:30:00Z") });
+    await page.goto(appAddress);
+    const lead = page.getByRole("region", { name: "Saltmarsh Radio" });
+    await expect(lead.getByText("Season 2, episode 4: Storm Signal")).toBeVisible();
+    await expect(lead.getByText("38 min left, ends at 23:08")).toBeVisible();
+    await expect(lead.getByRole("progressbar", { name: "Saltmarsh Radio, 38 min left" })).toBeVisible();
+
+    await page.clock.runFor(60_000);
+    await expect(lead.getByText("38 min left, ends at 23:09")).toBeVisible();
+  });
 });
 
 for (const input of ["keyboard", "mouse"] as const) {
@@ -140,10 +160,10 @@ test("the search box takes a query to the search page", async ({ page }) => {
 
 test("arrow keys move within a row and Down reaches the next row", async ({ page }) => {
   await page.goto(appAddress);
-  await row(page, "Continue watching").getByRole("link", { name: /^Resume Saltmarsh Radio/ }).focus();
+  await row(page, "Continue watching").getByRole("link", { name: /^Resume The Long Quiet/ }).focus();
 
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(":focus")).toHaveAccessibleName(/The Long Quiet/);
+  await expect(page.locator(":focus")).toHaveAccessibleName(/Signal Fires/);
   await page.keyboard.press("End");
   await expect(page.locator(":focus")).toHaveAccessibleName(/Winter Light/);
   await expect(page.locator(":focus")).toBeInViewport({ ratio: 1 });
@@ -165,6 +185,103 @@ test("a scrolled row keeps every card name available", async ({ page }) => {
   const snapshot = await continueWatching.ariaSnapshot();
   expect(snapshot).toContain('link "Winter Light"');
 });
+
+test("the arrows page a row by the whole cards in view, and are dimmed at its ends", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(appAddress);
+  const recent = row(page, "Recently added");
+  const back = recent.getByRole("button", { name: "Scroll Recently added back" });
+  const forward = recent.getByRole("button", { name: "Scroll Recently added forward" });
+  // One evaluate on the row: in Firefox, evaluateAll inside a role locator crashes the page after a scroll.
+  const wholeInView = () => recent.evaluate((section) => Array.from(section.querySelectorAll("li")).flatMap((item, index) => {
+    const box = item.getBoundingClientRect();
+    return box.left >= 0 && box.right <= window.innerWidth ? [index] : [];
+  }));
+
+  await recent.scrollIntoViewIfNeeded();
+  await expect(back).toBeDisabled();
+  const first = await wholeInView();
+  expect(first[0]).toBe(0);
+  // One card is always cut at the window's edge while more follow.
+  await expect(recent.getByRole("listitem").nth(first.length)).not.toBeInViewport({ ratio: 1 });
+  await expect(recent.getByRole("listitem").nth(first.length)).toBeInViewport();
+
+  await forward.click();
+  await expect.poll(async () => (await wholeInView())[0]).toBe(first.length);
+  await expect(back).toBeEnabled();
+
+  // Page to the end, letting each scroll settle before reading the arrows again.
+  const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await settle();
+  while (await forward.isEnabled()) {
+    const previous = (await wholeInView())[0];
+    await forward.click();
+    await expect.poll(async () => (await wholeInView())[0]).not.toBe(previous);
+    await settle();
+  }
+  await expect(recent.getByRole("listitem").last()).toBeInViewport({ ratio: 1 });
+  await back.click();
+  await expect(forward).toBeEnabled();
+});
+
+test("Shift and the wheel scroll a row, and the plain wheel scrolls the page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(appAddress);
+  const track = row(page, "Continue watching").getByRole("list");
+  await track.hover();
+  const start = await scrollOffsets(track);
+
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await scrollOffsets(track)).page).toBeGreaterThan(start.page);
+  expect((await scrollOffsets(track)).row).toBe(0);
+
+  await track.hover();
+  const before = await scrollOffsets(track);
+  await page.keyboard.down("Shift");
+  await page.mouse.wheel(0, 300);
+  await page.keyboard.up("Shift");
+  await expect.poll(async () => (await scrollOffsets(track)).row).toBeGreaterThan(0);
+  expect((await scrollOffsets(track)).page).toBe(before.page);
+});
+
+// At 390 wide and at 200% zoom (a 1280 by 800 window), Tab reaches every control, each wholly in view and clear of the header.
+for (const size of [{ width: 390, height: 844 }, { width: 640, height: 400 }]) {
+  test(`at ${size.width} by ${size.height} Tab reaches every Home control in view`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(size);
+    await page.goto(appAddress);
+    await initialScreenReady(page, "Home");
+    await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
+
+    const last = "Northbound 1 h 38 min";
+    const reached: string[] = [];
+    while (!reached.includes(last) && reached.length < 30) {
+      await page.keyboard.press("Tab");
+      const focused = page.locator(":focus");
+      const name = await focused.evaluate((element) => {
+        const label = element instanceof HTMLInputElement ? element.labels?.[0]?.textContent : null;
+        return element.getAttribute("aria-label") ?? label ?? element.textContent?.trim() ?? "";
+      });
+      reached.push(name);
+      if (name === "Skip to content") continue;
+      // Wholly in the window, to the pixel, and nothing sticky covers it.
+      await expect.poll(() => focused.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const inside = box.left >= -1 && box.top >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1;
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return inside && hit !== null && (element.contains(hit) || hit.contains(element));
+      }), name).toBe(true);
+    }
+    expect(reached).toEqual(expect.arrayContaining([
+      "Home", "Films", "Shows", "Search films and shows", "Search", "Account",
+      "Resume Saltmarsh Radio", "Details",
+      "Scroll Continue watching forward", "Resume The Long Quiet 1 h 56 min, 24 min left", "The Long Quiet",
+      "See all Recently added", "Scroll Recently added forward", "Northbound 1 h 38 min",
+    ]));
+    const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(pageOverflow).toBeLessThanOrEqual(0);
+  });
+}
 
 for (const width of [320, 640]) {
   test(`at ${width} px the page never scrolls sideways and keeps every header control`, async ({ page }) => {

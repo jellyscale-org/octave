@@ -1,0 +1,53 @@
+import type { CSSProperties } from "react";
+import type { DisplayTitle } from "../data/display.ts";
+
+interface PictureProps {
+  title: DisplayTitle;
+  shape: "wide" | "poster";
+  // The lead's picture is the first screen's largest: fetch it at once and first.
+  priority?: boolean;
+}
+
+// The sizes the sample pictures are stored at; a real server's pictures will carry their own.
+const storedSize = { wide: { width: 1280, height: 720 }, poster: { width: 600, height: 900 } };
+
+// The same title always gets the same hue, so a row of type cards never looks broken.
+function titleHue(name: string): number {
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 360;
+  return hash;
+}
+
+function Image({ source, shape, priority }: { source: string; shape: "wide" | "poster"; priority: boolean }) {
+  return (
+    <img
+      className="picture__image"
+      src={source}
+      alt=""
+      {...storedSize[shape]}
+      decoding="async"
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+    />
+  );
+}
+
+// Artwork in its slot: the picture whole, a poster whole in a 16:9 slot, or a type card.
+export function Picture({ title, shape, priority = false }: PictureProps) {
+  const art = title.art ?? {};
+  const source = shape === "wide" ? art.wide : art.poster;
+  if (source) {
+    return <span className={`picture picture--${shape}`}><Image source={source} shape={shape} priority={priority} /></span>;
+  }
+  if (shape === "wide" && art.poster) {
+    return <span className="picture picture--wide picture--poster-in-wide"><Image source={art.poster} shape="poster" priority={priority} /></span>;
+  }
+  const hue = { "--type-card-hue": titleHue(title.name) } as CSSProperties;
+  // The words are drawn, not text: the card's caption and its name already say them.
+  return (
+    <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true">
+      <span className="type-card__initial" data-words={Array.from(title.name)[0]} />
+      <span className="type-card__title" data-words={title.name} />
+    </span>
+  );
+}

@@ -55,6 +55,7 @@ interface PhoneDarkTokens {
   val refBreakpointWidthBrowseVerticalMin: Int
   val refBreakpointWidthContentNarrowMax: Int
   val refBreakpointWidthHeaderCompactMax: Int
+  val refBreakpointWidthLeadStackedMax: Int
   val refBreakpointWidthPageRoomyMin: Int
   val refBreakpointWidthTitleStackedMax: Int
   val refColorAmber300: String

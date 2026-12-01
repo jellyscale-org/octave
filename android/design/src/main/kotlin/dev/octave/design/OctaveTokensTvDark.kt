@@ -55,6 +55,7 @@ object OctaveTokensTvDark : TvDarkTokens {
   override val refBreakpointWidthBrowseVerticalMin = 900 // px (CSS px on web, dp on Android)
   override val refBreakpointWidthContentNarrowMax = 700 // px (CSS px on web, dp on Android)
   override val refBreakpointWidthHeaderCompactMax = 400 // px (CSS px on web, dp on Android)
+  override val refBreakpointWidthLeadStackedMax = 599 // px (CSS px on web, dp on Android)
   override val refBreakpointWidthPageRoomyMin = 1200 // px (CSS px on web, dp on Android)
   override val refBreakpointWidthTitleStackedMax = 1000 // px (CSS px on web, dp on Android)
   override val refColorAmber300 = "#fcc364"
