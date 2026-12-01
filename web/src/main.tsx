@@ -4,6 +4,7 @@ import { App } from "./app.tsx";
 import "./tokens.css";
 import "./fonts.css";
 import "./app.css";
+import "./cards.css";
 import "./home.css";
 import "./browse.css";
 import "./search.css";

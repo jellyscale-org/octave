@@ -1,5 +1,7 @@
 :root {
   color-scheme: dark;
+  /* The header's height where it stays in view; Shell measures it. */
+  --header-block-size: 0px;
 }
 
 *,
@@ -10,6 +12,16 @@
 
 html {
   background: var(--sys-color-ground);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-block-end: var(--sys-space-m);
+}
+
+/* Where the header stays in view, nothing that takes focus scrolls under it; a focused picture brings its caption with it. */
+@media (min-height: @breakpoint(ref.breakpoint.height.short)) {
+  html {
+    scroll-padding-block: calc(var(--header-block-size) + var(--sys-space-m)) var(--sys-space-2xl);
+  }
 }
 
 body {
@@ -22,6 +34,7 @@ body {
   line-height: var(--sys-type-body-line-height);
   /* Geist's serifed I keeps I, l and 1 apart. */
   font-feature-settings: "ss05";
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -45,6 +58,11 @@ a {
   color: inherit;
 }
 
+::selection {
+  background: var(--sys-color-accent-fill);
+  color: var(--sys-color-text-on-accent);
+}
+
 :focus-visible {
   outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
   outline-offset: var(--sys-focus-ring-offset);
@@ -62,14 +80,18 @@ a {
   border: var(--ref-space-0);
 }
 
+/* Rose fills only small things, a skip link among them. */
 .skip-link {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: var(--ref-space-0);
-  inset-inline-start: var(--ref-space-0);
+  position: fixed;
+  z-index: 30;
+  inset-block-start: var(--sys-space-s);
+  inset-inline-start: var(--sys-space-s);
   padding: var(--sys-space-s) var(--sys-space-m);
-  background: var(--sys-color-surface-raised);
-  color: var(--sys-color-text-primary);
+  border-radius: var(--ref-radius-small);
+  background: var(--sys-color-accent-fill);
+  color: var(--sys-color-text-on-accent);
+  font-weight: var(--ref-font-weight-semibold);
+  text-decoration: none;
   transform: translateY(-200%);
 }
 
@@ -77,18 +99,45 @@ a {
   transform: none;
 }
 
+/* ---------- Header ---------- */
+
 .header {
+  --header-inset: var(--sys-space-gutter);
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sys-space-m);
-  padding: var(--sys-space-s) var(--sys-space-gutter);
-  border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+  gap: var(--sys-space-s) var(--sys-space-l);
+  min-block-size: var(--sys-size-nav-height);
+  padding: var(--sys-space-s) var(--header-inset);
+  background: var(--sys-color-ground);
+}
+
+/* Tall enough: the header stays in view, on the ground colour. A short or zoomed window lets it scroll away. */
+@media (min-height: @breakpoint(ref.breakpoint.height.short)) {
+  .header {
+    position: sticky;
+    inset-block-start: var(--ref-space-0);
+  }
+
+  /* Focusing something in the header, always in view, never scrolls the page. */
+  .header,
+  .header * {
+    scroll-margin-block-start: calc(-1 * (var(--header-block-size) + var(--sys-space-2xl)));
+  }
+}
+
+@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
+  .header {
+    --header-inset: var(--sys-space-inset-x);
+  }
 }
 
 .header__brand {
-  inline-size: calc(var(--sys-size-row-poster-width) * 0.75);
-  block-size: calc(var(--sys-size-avatar) * 0.8);
+  /* The drawn wordmark, sized by its height; its width follows its outline's shape. */
+  inline-size: calc(var(--sys-size-avatar) * 3.3);
+  block-size: var(--sys-size-avatar);
   flex: none;
   background-color: var(--sys-color-text-primary);
   -webkit-mask: url("../public/wordmark.svg") center / contain no-repeat;
@@ -98,14 +147,25 @@ a {
 .header__nav {
   display: flex;
   align-items: center;
-  gap: var(--sys-space-s);
+  gap: var(--sys-space-xs);
 }
 
 .nav__link {
   position: relative;
-  padding: var(--sys-space-s);
+  display: inline-flex;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  padding-inline: var(--sys-space-s);
+  border-radius: var(--ref-radius-small);
   color: var(--comp-tab-text-rest);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
   text-decoration: none;
+}
+
+.nav__link:hover {
+  color: var(--comp-tab-text-selected);
 }
 
 .nav__link--current {
@@ -117,44 +177,102 @@ a {
   position: absolute;
   inset-inline: var(--sys-space-s);
   inset-block-end: var(--ref-space-0);
-  block-size: var(--sys-size-progress);
+  block-size: var(--ref-border-heavy);
   background: var(--comp-tab-indicator);
-}
-
-.nav__link:focus-visible {
-  background: var(--sys-color-focus-fill);
-  color: var(--sys-color-text-on-focus);
 }
 
 .header__end {
   display: flex;
   min-inline-size: 0;
-  flex: 1 1 calc(var(--sys-size-wide-card-width) + var(--sys-space-l));
+  flex: 0 1 calc(var(--sys-size-row-poster-width) * 1.6);
   align-items: center;
-  gap: var(--sys-space-xs);
+  gap: var(--sys-space-m);
   margin-inline-start: auto;
-  max-inline-size: calc(var(--sys-size-wide-card-width) + calc(var(--sys-size-row-poster-width) * 1.5));
 }
 
+/* The search field: one outlined box holding the field and its button. */
 .header__search {
   display: flex;
   flex: 1 1 auto;
-  align-items: center;
-  gap: var(--sys-space-xs);
   min-inline-size: 0;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  border: var(--ref-border-hairline) solid var(--comp-field-rule);
+  border-radius: var(--ref-radius-small);
+  background: var(--comp-field-fill);
+}
+
+.header__search:has(input:focus-visible) {
+  outline: var(--sys-focus-ring-width) solid var(--comp-field-ring);
+  outline-offset: var(--sys-focus-ring-offset);
 }
 
 .header__search input {
   flex: 1 1 auto;
   min-inline-size: var(--ref-space-0);
-  block-size: var(--sys-size-control);
-  padding-inline: var(--sys-space-s);
+  block-size: calc(var(--sys-size-control) - var(--ref-border-rule));
+  padding-inline: var(--sys-space-m) var(--sys-space-xs);
   color: var(--sys-color-text-primary);
-  background: var(--sys-color-surface-control);
-  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  background: transparent;
+  border: var(--ref-space-0);
+  outline: none;
+  caret-color: var(--sys-color-accent-mark);
 }
 
-/* The main area spans the window, so rows can reach its edges; everything else keeps the page's margin. */
+.header__search input::placeholder {
+  color: var(--comp-field-placeholder);
+}
+
+.header__search .icon-button {
+  border-color: transparent;
+}
+
+.header__account {
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-surface-control);
+  border-color: var(--sys-color-surface-control);
+}
+
+/* Narrow: the wordmark and links on one line, then search and the account button. */
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
+  .header {
+    --header-inset: var(--sys-space-m);
+    row-gap: var(--sys-space-xs);
+    padding-block: var(--sys-space-xs) var(--sys-space-s);
+  }
+
+  .header__nav {
+    margin-inline-start: auto;
+  }
+
+  .header__end {
+    flex: 1 1 100%;
+    gap: var(--sys-space-s);
+  }
+}
+
+@media (max-width: @breakpoint(ref.breakpoint.width.header-compact-max)) {
+  .header {
+    column-gap: var(--sys-space-s);
+  }
+
+  .header__brand {
+    inline-size: calc(var(--sys-size-avatar) * 2.6);
+    block-size: calc(var(--sys-size-avatar) * 0.8);
+  }
+
+  .header__nav {
+    gap: var(--ref-space-0);
+  }
+
+  .nav__link {
+    padding-inline: var(--sys-space-s);
+  }
+}
+
+/* ---------- Page ---------- */
+
+/* The main area spans the window, so rows can reach its edges; the pages not yet on Shelves keep their margin. */
 .main {
   --page-padding: var(--sys-space-gutter);
   --page-inset: max(var(--page-padding), calc((100cqi - var(--sys-size-plate-width) * 3) / 2 + var(--page-padding)));
@@ -181,31 +299,43 @@ a {
   margin-block-end: var(--sys-space-l);
 }
 
+/* ---------- Buttons ---------- */
+
 .button {
   display: inline-flex;
   min-block-size: var(--sys-size-control);
   align-items: center;
   justify-content: center;
+  gap: var(--sys-space-s);
   padding-inline: var(--sys-space-l);
   border: var(--ref-border-rule) solid transparent;
+  border-radius: var(--ref-radius-small);
   background: transparent;
+  color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
   line-height: var(--sys-type-label-line-height);
   text-decoration: none;
   cursor: pointer;
+  transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
+/* Tinted, never filled, so the brightest thing on screen stays the picture. */
 .button--primary {
   border-color: var(--comp-button-primary-border-rest);
   background: var(--comp-button-primary-fill-rest);
   color: var(--comp-button-primary-text-rest);
 }
 
-.button--primary:focus-visible {
-  background: var(--comp-button-primary-fill-focus);
-  color: var(--comp-button-primary-text-focus);
+.button--secondary {
+  border-color: var(--comp-button-secondary-border-rest);
+  background: var(--comp-button-secondary-fill-rest);
+  color: var(--comp-button-secondary-text-rest);
+}
+
+.button--secondary:hover {
+  border-color: var(--sys-color-text-primary);
 }
 
 .button--quiet {
@@ -215,9 +345,13 @@ a {
   text-underline-offset: var(--sys-space-xs);
 }
 
-.button--quiet:focus-visible {
-  background: var(--comp-button-quiet-fill-focus);
-  color: var(--comp-button-quiet-text-focus);
+.button:active {
+  background: var(--sys-color-surface-highlight);
+}
+
+.button--primary:active {
+  background: var(--comp-button-primary-fill-rest);
+  border-color: var(--sys-color-text-primary);
 }
 
 .icon-button {
@@ -231,13 +365,9 @@ a {
   color: var(--sys-color-text-primary);
   background: transparent;
   border: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+  border-radius: var(--ref-radius-small);
   text-decoration: none;
   cursor: pointer;
-}
-
-.icon-button:focus-visible {
-  background: var(--comp-button-secondary-fill-focus);
-  color: var(--comp-button-secondary-text-focus);
 }
 
 .icon-button:disabled {
@@ -249,6 +379,7 @@ a {
   display: inline-block;
   inline-size: var(--sys-size-icon);
   block-size: var(--sys-size-icon);
+  flex: none;
   background-color: currentColor;
   -webkit-mask: var(--icon-source) center / contain no-repeat;
   mask: var(--icon-source) center / contain no-repeat;
@@ -274,28 +405,8 @@ a {
   --icon-source: url("../public/icons/more.svg");
 }
 
-/* One line for the wordmark and links down to 320 px. */
-@media (max-width: @breakpoint(ref.breakpoint.width.header-compact-max)) {
-  .header {
-    column-gap: var(--sys-space-s);
-    padding-inline: var(--sys-space-m);
-  }
-
-  .header__brand {
-    inline-size: calc(var(--sys-size-row-poster-width) * 0.65);
-  }
-
-  .header__nav {
-    gap: var(--ref-space-0);
-  }
-
-  .nav__link {
-    padding-inline: var(--sys-space-xs);
-  }
-
-  .nav__link--current::after {
-    inset-inline: var(--sys-space-xs);
-  }
+.icon--play {
+  --icon-source: url("../public/icons/play.svg");
 }
 
 /* Without hover, targets are at least twice the smallest. */
@@ -303,16 +414,17 @@ a {
   .button,
   .icon-button,
   .nav__link,
-  .header__search input {
+  .header__search {
     min-block-size: calc(var(--sys-size-target-min) * 2);
   }
 
   .icon-button {
     min-inline-size: calc(var(--sys-size-target-min) * 2);
   }
+}
 
-  .nav__link {
-    display: inline-flex;
-    align-items: center;
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
   }
 }

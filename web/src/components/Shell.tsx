@@ -31,6 +31,7 @@ export function Shell({ children, mainRef }: ShellProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutOpener = useRef<HTMLElement | null>(null);
   const shortcutDone = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
   let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
   if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
   if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
@@ -53,6 +54,21 @@ export function Shell({ children, mainRef }: ShellProps) {
   useLayoutEffect(() => {
     if (shortcutsOpen) shortcutDone.current?.focus();
   }, [shortcutsOpen]);
+
+  // The page keeps what has focus clear of the header, whose height changes as it wraps.
+  useLayoutEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--header-block-size", `${element.getBoundingClientRect().height}px`);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--header-block-size");
+    };
+  }, [onPlayer]);
 
   function closeShortcuts() {
     setShortcutsOpen(false);
@@ -99,7 +115,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           {words[skipWord]()}
         </a>
       )}
-      <header className="header">
+      <header className="header" ref={header}>
         <Link className="header__brand" to="/" aria-label="Octave" />
         <nav className="header__nav" aria-label={words["nav.main"]()}>
           <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>

@@ -1,28 +1,35 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { Link } from "react-router";
+import { Link, type To } from "react-router";
 import type { DisplayTitle, HomeRow } from "../data/display.ts";
 import { cardName, placeKey, placeWatched, titleMeta } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Artwork } from "./Artwork.tsx";
 import { Icon } from "./Icons.tsx";
+import { Picture } from "./Picture.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { moveFocusVertically } from "./focus.ts";
-import { fitCards, markCutCards } from "./rowFit.ts";
+import { fitCards } from "./rowFit.ts";
 
-export function TitleRow({ row }: { row: HomeRow }) {
+interface TitleRowProps {
+  row: HomeRow;
+  // Why the row is there or its order, beside the heading.
+  note?: string;
+  // Where See all opens the row's collection; with it, the heading gives the count.
+  seeAll?: To;
+}
+
+// A shelf: one line of cards that scrolls sideways, with no scrollbar.
+export function TitleRow({ row, note, seeAll }: TitleRowProps) {
   const track = useRef<HTMLUListElement>(null);
   const section = useRef<HTMLElement>(null);
   const cards = useRef<(HTMLAnchorElement | null)[]>([]);
   const [active, setActive] = useState(0);
   const [atEnds, setAtEnds] = useState({ back: true, forward: false });
-  const viewer = useViewer();
   const heading = words[row.heading]();
-  const titles = row.id === "continue-watching"
-    ? row.titles.filter((title) => viewer.isOnContinue(title.id, onContinue(title.id)))
-    : row.titles;
+  const headingId = `row-${row.id}`;
+  const titles = row.titles;
 
   useEffect(() => {
     if (active >= titles.length) setActive(Math.max(0, titles.length - 1));
@@ -31,7 +38,6 @@ export function TitleRow({ row }: { row: HomeRow }) {
   function updateEnds() {
     const element = track.current;
     if (!element) return;
-    markCutCards(element);
     setAtEnds({
       back: element.scrollLeft <= 1,
       forward: element.scrollLeft + element.clientWidth >= element.scrollWidth - 1,
@@ -48,19 +54,37 @@ export function TitleRow({ row }: { row: HomeRow }) {
     };
     fit();
     const observer = new ResizeObserver(fit);
-    // The border box: past the page's widest, only the padding grows with the window.
     observer.observe(element, { box: "border-box" });
-    return () => observer.disconnect();
+    // A window that only grows or shrinks in height can still change the cards' size.
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
   }, [titles.length]);
+
+  // Shift and the wheel scroll the row where the browser doesn't already; a plain wheel always scrolls the page.
+  useEffect(() => {
+    const element = track.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.shiftKey || event.deltaX !== 0 || event.deltaY === 0) return;
+      event.preventDefault();
+      element.scrollBy({ left: event.deltaY });
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, []);
 
   function page(direction: -1 | 1) {
     const element = track.current;
     const first = cards.current[0];
     if (!element || !first) return;
     const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0;
-    const step = first.getBoundingClientRect().width + gap;
-    const visible = Math.max(1, Math.floor((element.clientWidth + gap) / step));
-    element.scrollBy({ left: direction * visible * step });
+    const step = first.closest("li")?.getBoundingClientRect().width ?? 0;
+    if (step <= 0) return;
+    const visible = Math.max(1, Math.floor((element.clientWidth + gap) / (step + gap)));
+    element.scrollBy({ left: direction * visible * (step + gap) });
   }
 
   function focusCard(index: number) {
@@ -125,15 +149,21 @@ export function TitleRow({ row }: { row: HomeRow }) {
   }
 
   return (
-    <section className={`row row--${row.layout}`} data-title-row aria-labelledby={`row-${row.id}`} ref={section}>
-      <div className="row__head">
-        <h2 className="row__heading" id={`row-${row.id}`}>{heading}</h2>
-        <span className="row__count">{words["filter.titleCount"]({ count: titles.length })}</span>
-        <Link className="button button--quiet row__see-all" to="/films" data-focus-key={`${row.id}/see-all`}>{words["action.seeAll"]()}</Link>
-        <div className="row__arrows">
+    <section className={`shelf shelf--${row.layout}`} data-title-row aria-labelledby={headingId} ref={section}>
+      <div className="shelf__head">
+        <h2 className="shelf__heading" id={headingId}>{heading}</h2>
+        {note && <span className="shelf__note">{note}</span>}
+        <div className="shelf__tools">
+          {seeAll && <span className="shelf__count">{words["filter.titleCount"]({ count: titles.length })}</span>}
+          {seeAll && (
+            <Link className="shelf__see-all" to={seeAll} data-focus-key={`${row.id}/see-all`}>
+              {words["action.seeAll"]()}
+              <span className="visually-hidden"> {heading}</span>
+            </Link>
+          )}
           {arrows.map((arrow) => (
             <button
-              className="icon-button"
+              className="shelf__arrow"
               type="button"
               key={arrow.icon}
               aria-label={arrow.name}
@@ -146,9 +176,10 @@ export function TitleRow({ row }: { row: HomeRow }) {
           ))}
         </div>
       </div>
-      <ul className="row__track" ref={track} onScroll={updateEnds} data-scroll-key={row.id}>
+      {/* Not a Tab stop itself: Firefox would otherwise add the scrolling list before its cards. */}
+      <ul className="shelf__track" ref={track} onScroll={updateEnds} data-scroll-key={row.id} aria-labelledby={headingId} tabIndex={-1}>
         {titles.map((title, index) => (
-          <li className="row__item" data-title-card key={title.id}>
+          <li className="shelf__item" key={title.id}>
             <TitleMenu
               target={{
                 title,
@@ -185,31 +216,28 @@ function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding })
   const viewer = useViewer();
   const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
   return (
-    <Link className="card" to={`/title/${title.id}`} aria-label={cardName(title, hasPlace)} {...bind}>
-      <Artwork seed={title.seed} shape="poster" />
-      <span className="card__caption">
-        <span className="card__title">{title.name}</span>{" "}
-        <span className="card__meta">{titleMeta(title, hasPlace)}</span>
-      </span>
+    <Link className="poster-card" to={`/title/${title.id}`} aria-label={cardName(title, hasPlace)} {...bind}>
+      <Picture title={title} shape="poster" />
+      <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
+      <span className="poster-card__meta">{titleMeta(title, hasPlace)}</span>
     </Link>
   );
 }
 
+// Two targets: the picture resumes, and the title opens the title's page.
 function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardBinding; titleBind: CardBinding }) {
   const viewer = useViewer();
   const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
   const play = hasPlace ? words["action.resume"]() : words["action.play"]();
-  const resume = `${play} ${cardName(title, hasPlace)}`;
   return (
-    <div className="card card--wide">
-      <Link className="card__picture" to={`/watch/${title.id}`} aria-label={resume} {...bind}>
-        <Artwork seed={title.seed} shape="wide" />
+    <div className="wide-card">
+      <Link className="wide-card__picture" to={`/watch/${title.id}`} aria-label={`${play} ${cardName(title, hasPlace)}`} {...bind}>
+        <Picture title={title} shape="wide" />
+        <span className="wide-card__play" aria-hidden="true"><Icon name="play" /></span>
       </Link>
-      <div className="card__caption">
-        <Link className="card__title card__title--link" to={`/title/${title.id}`} {...titleBind}>{title.name}</Link>
-        <span className="card__meta">{titleMeta(title, hasPlace)}</span>
-        {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
-      </div>
+      {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
+      <Link className="wide-card__title" to={`/title/${title.id}`} title={title.name} {...titleBind}>{title.name}</Link>
+      <span className="wide-card__meta">{titleMeta(title, hasPlace)}</span>
     </div>
   );
 }

@@ -1,0 +1,209 @@
+/* Cards, the place line and the drawn sample art, as the pages not yet moved to Shelves use them. Home's own are in home.css. */
+
+.card__meta,
+.place__time {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+.featured__note {
+  max-inline-size: 70ch;
+  margin-block: var(--sys-space-m);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.empty {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-lead-font-family);
+  font-size: var(--sys-type-lead-font-size);
+}
+
+.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The ring goes round the picture alone; a poster's caption fills instead. */
+.card:focus-visible {
+  outline: none;
+}
+
+.card:focus-visible .art {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+.card:focus-visible > .card__caption {
+  margin-block-start: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width));
+  /* As wide as the ring, with the words left where they were. */
+  margin-inline: calc(-1 * (var(--sys-focus-ring-offset) + var(--sys-focus-ring-width)));
+  padding-inline: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width));
+  background: var(--comp-card-caption-fill-focus);
+  color: var(--comp-card-caption-text-focus);
+}
+
+.card:focus-visible .card__meta {
+  color: inherit;
+}
+
+.card__caption {
+  display: grid;
+  gap: var(--sys-space-xs);
+  padding-block: var(--sys-space-s);
+}
+
+.card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--sys-type-card-title-font-family);
+  font-size: var(--sys-type-card-title-font-size);
+  font-weight: var(--sys-type-card-title-font-weight);
+  line-height: var(--sys-type-card-title-line-height);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  /* Room for descenders, which the tight line height would otherwise clip. */
+  padding-block-end: 0.15em;
+  margin-block-end: -0.15em;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: var(--sys-space-s);
+  margin-block-start: var(--sys-space-xs);
+}
+
+.place__bar {
+  flex: 1 1 auto;
+  min-inline-size: var(--ref-space-0);
+  block-size: var(--sys-size-progress);
+  padding: var(--ref-space-0);
+  border: var(--ref-space-0);
+  appearance: none;
+  background: var(--sys-color-place-track);
+}
+
+.place__bar::-webkit-progress-bar {
+  background: var(--sys-color-place-track);
+}
+
+/* A gap in the colour behind the line separates the rose fill from the track, which it doesn't reach 3:1 against. */
+.place__bar::-webkit-progress-value {
+  box-sizing: content-box;
+  border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));
+  background: var(--sys-color-place-fill);
+}
+
+.place__bar::-moz-progress-bar {
+  box-sizing: content-box;
+  border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));
+  background: var(--sys-color-place-fill);
+}
+
+.place__bar[value="0"]::-webkit-progress-value {
+  border-inline-end-width: var(--ref-space-0);
+}
+
+.place__bar[value="0"]::-moz-progress-bar {
+  border-inline-end-width: var(--ref-space-0);
+}
+
+.place__time {
+  white-space: nowrap;
+}
+
+.art {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.art--wide {
+  aspect-ratio: 16 / 9;
+}
+
+.art--poster {
+  aspect-ratio: 2 / 3;
+}
+
+.art__ground {
+  fill: var(--art-ground);
+}
+
+.art__sun {
+  fill: var(--art-sun);
+}
+
+.art__band {
+  fill: var(--art-band);
+}
+
+.art__bar {
+  fill: var(--art-bar);
+}
+
+.art__line {
+  fill: none;
+  stroke: var(--art-line);
+  stroke-width: 3;
+}
+
+.art--0 {
+  --art-ground: var(--ref-color-neutral-900);
+  --art-sun: var(--ref-color-warm-700);
+  --art-band: var(--ref-color-warm-500);
+  --art-bar: var(--ref-color-warm-100);
+  --art-line: var(--ref-color-warm-50);
+}
+
+.art--1 {
+  --art-ground: var(--ref-color-neutral-800);
+  --art-sun: var(--ref-color-amber-300);
+  --art-band: var(--ref-color-warm-700);
+  --art-bar: var(--ref-color-warm-50);
+  --art-line: var(--ref-color-warm-100);
+}
+
+.art--2 {
+  --art-ground: var(--ref-color-neutral-900);
+  --art-sun: var(--ref-color-green-300);
+  --art-band: var(--ref-color-type-card-tint);
+  --art-bar: var(--ref-color-warm-50);
+  --art-line: var(--ref-color-warm-100);
+}
+
+.art--3 {
+  --art-ground: var(--ref-color-neutral-850);
+  --art-sun: var(--ref-color-warm-50);
+  --art-band: var(--ref-color-warm-550);
+  --art-bar: var(--ref-color-warm-300);
+  --art-line: var(--ref-color-amber-300);
+}
+
+.art--4 {
+  --art-ground: var(--ref-color-neutral-900);
+  --art-sun: var(--ref-color-rose-tint);
+  --art-band: var(--ref-color-warm-800);
+  --art-bar: var(--ref-color-warm-50);
+  --art-line: var(--ref-color-warm-100);
+}
+
+.art--5 {
+  --art-ground: var(--ref-color-warm-800);
+  --art-sun: var(--ref-color-amber-300);
+  --art-band: var(--ref-color-neutral-900);
+  --art-bar: var(--ref-color-warm-100);
+  --art-line: var(--ref-color-warm-700);
+}
+
+
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
+  .featured__note {
+    font-size: var(--sys-type-body-font-size);
+  }
+}

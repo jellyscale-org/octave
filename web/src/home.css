@@ -1,373 +1,564 @@
-.featured {
+/* Home on Shelves: the lead, then rows that scroll sideways. The page spans the window, so rows reach its edges; words keep the page's margin. */
+
+.main > .home {
+  --page-inset: var(--page-padding);
+  margin-inline: var(--ref-space-0);
+}
+
+/* ---------- Pictures ---------- */
+
+.picture {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--ref-radius-small);
+  background: var(--comp-card-placeholder);
+}
+
+.picture--wide {
+  aspect-ratio: 16 / 9;
+}
+
+.picture--poster {
+  aspect-ratio: 2 / 3;
+}
+
+/* Shown whole: a picture of another shape sits on the placeholder tone, never cropped. */
+.picture__image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.picture--poster-in-wide {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sys-space-xl);
-  margin-block-end: var(--sys-space-2xl);
+  place-items: center;
 }
 
-.featured__art,
-.featured__words {
-  min-inline-size: 0;
+.picture--poster-in-wide .picture__image {
+  inline-size: auto;
 }
 
-.featured__title {
-  font-family: var(--sys-type-hero-font-family);
-  font-size: var(--sys-type-hero-font-size);
-  font-weight: var(--sys-type-hero-font-weight);
-  line-height: var(--sys-type-hero-line-height);
-  letter-spacing: var(--sys-type-hero-letter-spacing);
+/* No picture at all: the title on a dark tint of its own, its initial large behind it. */
+.type-card {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 10%;
+  container-type: inline-size;
+  background: oklch(from var(--sys-color-type-card-tint) l c var(--type-card-hue));
+  color: var(--sys-color-text-primary);
 }
 
-.featured__words > .featured__meta {
-  margin-block: var(--sys-space-s);
+.type-card__initial::before,
+.type-card__title::before {
+  content: attr(data-words);
 }
 
-.featured__meta,
-.row__count,
-.card__meta,
-.place__time {
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-meta-font-family);
-  font-size: var(--sys-type-meta-font-size);
-  line-height: var(--sys-type-meta-line-height);
+.type-card__initial {
+  position: absolute;
+  inset-block-start: -0.12em;
+  inset-inline-end: -0.04em;
+  color: oklch(from var(--sys-color-type-card-initial) l c var(--type-card-hue));
+  font-family: var(--sys-type-numeral-font-family);
+  font-size: 90cqi;
+  font-weight: var(--sys-type-numeral-font-weight);
+  line-height: 1;
 }
 
-.featured__note {
-  max-inline-size: 70ch;
-  margin-block: var(--sys-space-m);
+.type-card__title {
+  position: relative;
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--sys-type-heading-font-family);
+  font-size: max(var(--sys-type-card-title-font-size), 11cqi);
+  font-weight: var(--sys-type-heading-font-weight);
+  line-height: var(--sys-type-heading-line-height);
+  letter-spacing: var(--sys-type-heading-letter-spacing);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.picture--wide.type-card .type-card__initial {
+  font-size: 60cqi;
+}
+
+.picture--wide.type-card .type-card__title {
+  max-inline-size: 22ch;
+  font-size: max(var(--sys-type-card-title-font-size), 6.5cqi);
+}
+
+/* ---------- The lead ---------- */
+
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: 1fr repeat(5, auto) 1fr;
+  grid-template-areas:
+    ". picture"
+    "title picture"
+    "what picture"
+    "place picture"
+    "note picture"
+    "actions picture"
+    ". picture";
+  column-gap: var(--sys-space-xl);
+  margin-inline: var(--page-inset);
+  margin-block-end: var(--sys-space-xl);
+}
+
+.lead__title {
+  grid-area: title;
+  color: var(--sys-color-text-display);
+  font-family: var(--sys-type-title-font-family);
+  font-size: var(--sys-type-title-font-size);
+  font-weight: var(--sys-type-title-font-weight);
+  line-height: var(--sys-type-title-line-height);
+  letter-spacing: var(--sys-type-title-letter-spacing);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.lead__what {
+  grid-area: what;
+  margin-block-start: var(--sys-space-s);
+  font-family: var(--sys-type-lead-font-family);
+  font-size: var(--sys-type-lead-font-size);
+  line-height: var(--sys-type-lead-line-height);
+}
+
+.lead__place {
+  grid-area: place;
+  margin-block-start: var(--sys-space-m);
+}
+
+.lead__place .place {
+  margin-block-start: var(--ref-space-0);
+  flex-wrap: wrap;
+  column-gap: var(--sys-space-m);
+}
+
+.lead__place .place__bar {
+  flex: 0 1 var(--sys-size-row-poster-width);
+}
+
+.lead__place .place__time {
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.lead__note {
+  grid-area: note;
+  max-inline-size: 46ch;
+  margin-block-start: var(--sys-space-m);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-note-font-family);
   font-size: var(--sys-type-note-font-size);
   line-height: var(--sys-type-note-line-height);
 }
 
-.featured__actions {
+.lead__actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sys-space-m);
   margin-block-start: var(--sys-space-l);
 }
 
-.empty {
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-lead-font-family);
-  font-size: var(--sys-type-lead-font-size);
+.lead__picture {
+  grid-area: picture;
+  align-self: center;
+  justify-self: end;
+  inline-size: 100%;
+  max-inline-size: calc(60vh * 16 / 9);
 }
 
-.main > .home__rows {
-  margin-inline: var(--ref-space-0);
+.lead__picture .picture {
+  border-radius: var(--ref-radius-large);
+}
+
+@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
+  .lead {
+    column-gap: var(--sys-space-2xl);
+  }
+
+  .lead__title {
+    font-size: var(--sys-type-display-font-size);
+    line-height: var(--sys-type-display-line-height);
+    letter-spacing: var(--sys-type-display-letter-spacing);
+  }
+}
+
+/* Narrower or shorter, the note moves under the picture, so Resume stays near the top. */
+@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)), (max-height: @breakpoint(ref.breakpoint.height.short)) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(4, auto) 1fr auto;
+    grid-template-areas:
+      ". picture"
+      "title picture"
+      "what picture"
+      "place picture"
+      "actions picture"
+      ". picture"
+      ". note";
+    column-gap: var(--sys-space-l);
+  }
+}
+
+@media (max-height: @breakpoint(ref.breakpoint.height.short)) {
+  .lead__title {
+    font-size: var(--sys-type-heading-font-size);
+    line-height: var(--sys-type-heading-line-height);
+  }
+
+  .lead__what,
+  .lead__place {
+    margin-block-start: var(--sys-space-s);
+  }
+
+  .lead__actions {
+    margin-block-start: var(--sys-space-m);
+  }
+}
+
+/* Below 600 px the picture goes above the words, capped in height so Resume stays on the first screen. */
+@media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "picture"
+      "title"
+      "what"
+      "place"
+      "actions"
+      "note";
+  }
+
+  .lead__picture {
+    justify-self: start;
+    max-inline-size: calc(30vh * 16 / 9);
+    margin-block-end: var(--sys-space-m);
+  }
+
+  .lead__actions > .button {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- Nothing to continue ---------- */
+
+.home__empty {
+  display: grid;
+  gap: var(--sys-space-s);
+  max-inline-size: 70ch;
+  margin-inline: var(--page-inset);
+  margin-block-end: var(--sys-space-xl);
+}
+
+.home__empty-title {
+  font-family: var(--sys-type-subheading-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
+  line-height: var(--sys-type-subheading-line-height);
+}
+
+.home__empty-body {
+  color: var(--sys-color-text-secondary);
+}
+
+/* ---------- Rows ---------- */
+
+.home__rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sys-space-2xl);
+  gap: var(--sys-space-xl);
 }
 
-.row {
+.shelf {
   min-inline-size: 0;
 }
 
-.row__head {
-  margin-inline: var(--page-inset);
+.shelf__head {
   display: flex;
-  align-items: baseline;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: var(--sys-space-xs) var(--sys-space-m);
-  margin-block-end: var(--sys-space-m);
+  margin-inline: var(--page-inset);
 }
 
-.row__heading {
+.shelf__heading {
   font-family: var(--sys-type-heading-font-family);
-  font-size: var(--sys-type-heading-font-size);
+  font-size: var(--sys-type-lead-font-size);
   font-weight: var(--sys-type-heading-font-weight);
-  line-height: var(--sys-type-heading-line-height);
-  letter-spacing: var(--sys-type-heading-letter-spacing);
+  line-height: var(--sys-type-label-line-height);
 }
 
-.row__see-all {
+.shelf__note,
+.shelf__count {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+  white-space: nowrap;
+}
+
+.shelf__tools {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: var(--sys-space-s);
   margin-inline-start: auto;
 }
 
-.row__arrows {
-  display: flex;
-  gap: var(--sys-space-xs);
+.shelf__count {
+  margin-inline-end: var(--sys-space-xs);
+}
+
+.shelf__see-all {
+  display: inline-flex;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  padding-inline: var(--sys-space-s);
+  border-radius: var(--ref-radius-small);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  text-decoration: underline;
+  text-decoration-color: var(--sys-color-line-strong);
+  text-decoration-thickness: var(--ref-border-rule);
+  text-underline-offset: var(--sys-space-xs);
+  white-space: nowrap;
+}
+
+.shelf__see-all:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Round and outlined; only where the device can hover, dimmed at the ends. */
+.shelf__arrow {
+  display: inline-grid;
+  inline-size: var(--sys-size-control);
+  block-size: var(--sys-size-control);
+  flex: none;
+  place-items: center;
+  padding: var(--ref-space-0);
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-full);
+  background: transparent;
+  color: var(--sys-color-text-primary);
+  cursor: pointer;
+}
+
+.shelf__arrow:hover:not(:disabled) {
+  border-color: var(--sys-color-text-primary);
+  background: var(--sys-color-surface-highlight);
+}
+
+.shelf__arrow:disabled {
+  border-color: var(--sys-color-line-subtle);
+  color: var(--sys-color-text-disabled);
+  cursor: default;
 }
 
 @media (hover: none) {
-  .row__arrows {
+  .shelf__arrow {
     display: none;
   }
 }
 
-.row__track {
+/* The track reaches the window's edges, with no scrollbar; its cards start at the page's margin and come to rest there. */
+.shelf__track {
   display: flex;
   gap: var(--sys-space-m);
   min-inline-size: 0;
-  max-inline-size: 100%;
-  /* The track reaches the window's edges; its cards start and stop at the page's margin. */
-  padding-block: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width)) var(--sys-space-m);
+  margin: var(--ref-space-0);
+  padding-block: var(--sys-space-s) var(--sys-space-xs);
   padding-inline: var(--page-inset);
   scroll-padding-inline: var(--page-inset);
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   list-style: none;
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .row__track {
-    scroll-behavior: auto;
+.shelf__track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelf__track {
+    scroll-behavior: smooth;
   }
 }
 
-.row--poster .row__track {
+.shelf--poster .shelf__track {
   --card-token: var(--sys-size-row-poster-width);
 }
 
-.row--wide .row__track {
+.shelf--wide .shelf__track {
   --card-token: var(--sys-size-wide-card-width);
 }
 
-.row__item {
-  flex: 0 0 var(--card-width, var(--card-token));
+/* A short or zoomed window: pictures give way before words, so a focused card fits whole. */
+@media (max-height: @breakpoint(ref.breakpoint.height.short)) {
+  .shelf__track {
+    --card-scale: 0.75;
+  }
+}
+
+/* A card is cut whole by the window's edge, caption and picture together; nothing about it changes as the row moves. */
+.shelf__item {
+  flex: 0 0 var(--card-width, calc(var(--card-token) * var(--card-scale, 1)));
   min-inline-size: 0;
+  scroll-snap-align: start;
 }
 
-/* Unseen, not removed: a screen reader keeps the name, and the row keeps its height. */
-.row__item[data-cut]:not(:focus-within) .card__caption {
-  opacity: 0;
-  pointer-events: none;
+@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
+  .shelf__heading {
+    flex-basis: 100%;
+  }
+
+  .shelf__tools {
+    margin-inline-start: auto;
+  }
 }
 
-.card {
-  display: block;
+/* ---------- Cards ---------- */
+
+.poster-card,
+.wide-card__picture,
+.wide-card__title {
   color: inherit;
   text-decoration: none;
 }
 
-.card__picture {
-  display: block;
+.poster-card {
+  display: grid;
+  gap: var(--sys-space-xs);
 }
 
-/* The ring goes round the picture alone; a poster's caption fills instead. */
-.card:focus-visible,
-.card__picture:focus-visible {
+.poster-card > .picture {
+  margin-block-end: var(--sys-space-s);
+}
+
+/* The ring goes round the picture alone; the caption never changes. */
+.poster-card:focus-visible,
+.wide-card__picture:focus-visible {
   outline: none;
 }
 
-.card:focus-visible .art,
-.card__picture:focus-visible .art {
-  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+.poster-card:focus-visible > .picture,
+.wide-card__picture:focus-visible > .picture {
+  outline: var(--sys-focus-ring-width) solid var(--comp-card-ring);
   outline-offset: var(--sys-focus-ring-offset);
 }
 
-.card:focus-visible > .card__caption {
-  margin-block-start: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width));
-  /* As wide as the ring, with the words left where they were. */
-  margin-inline: calc(-1 * (var(--sys-focus-ring-offset) + var(--sys-focus-ring-width)));
-  padding-inline: calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width));
-  background: var(--comp-card-caption-fill-focus);
-  color: var(--comp-card-caption-text-focus);
-}
-
-.card:focus-visible .card__meta {
-  color: inherit;
-}
-
-.card__caption {
-  display: grid;
-  gap: var(--sys-space-xs);
-  padding-block: var(--sys-space-s);
-}
-
-.card__title {
+.poster-card__title,
+.wide-card__title {
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--sys-type-card-title-font-family);
   font-size: var(--sys-type-card-title-font-size);
   font-weight: var(--sys-type-card-title-font-weight);
-  line-height: var(--sys-type-card-title-line-height);
+  line-height: var(--sys-type-label-line-height);
+  overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  /* Room for descenders, which the tight line height would otherwise clip. */
-  padding-block-end: 0.15em;
-  margin-block-end: -0.15em;
 }
 
-.card__title--link {
-  text-decoration: none;
+.poster-card__meta,
+.wide-card__meta {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
 }
 
-.card__title--link:focus-visible {
-  background: var(--comp-card-caption-fill-focus);
-  color: var(--comp-card-caption-text-focus);
+/* A pointer over a card: the picture a little brighter and the title underlined. */
+.picture {
+  transition: filter var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-.place {
-  display: flex;
-  align-items: center;
-  gap: var(--sys-space-s);
-  margin-block-start: var(--sys-space-xs);
+.poster-card:hover > .picture,
+.wide-card__picture:hover > .picture {
+  filter: brightness(1.12);
 }
 
-.place__bar {
-  flex: 1 1 auto;
-  min-inline-size: var(--ref-space-0);
-  block-size: var(--sys-size-progress);
-  padding: var(--ref-space-0);
-  border: var(--ref-space-0);
-  appearance: none;
-  background: var(--sys-color-place-track);
+.poster-card:hover .poster-card__title,
+.wide-card__title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--ref-border-rule);
+  text-underline-offset: var(--ref-space-2);
 }
 
-.place__bar::-webkit-progress-bar {
-  background: var(--sys-color-place-track);
+.wide-card {
+  display: grid;
+  gap: var(--sys-space-xs);
+  align-content: start;
 }
 
-/* A gap in the colour behind the line separates the rose fill from the track, which it doesn't reach 3:1 against. */
-.place__bar::-webkit-progress-value {
-  box-sizing: content-box;
-  border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));
-  background: var(--sys-color-place-fill);
+.wide-card__picture {
+  position: relative;
+  display: block;
 }
 
-.place__bar::-moz-progress-bar {
-  box-sizing: content-box;
-  border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));
-  background: var(--sys-color-place-fill);
+/* The one mark drawn on a picture: Continue watching's card plays when chosen. */
+.wide-card__play {
+  position: absolute;
+  inset-inline-start: var(--sys-space-m);
+  inset-block-end: var(--sys-space-m);
+  display: grid;
+  inline-size: var(--sys-size-control);
+  block-size: var(--sys-size-control);
+  place-items: center;
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-play-mark-disc);
+  color: var(--sys-color-play-mark-symbol);
+  opacity: 0;
+  transition: opacity var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-.place__bar[value="0"]::-webkit-progress-value {
-  border-inline-end-width: var(--ref-space-0);
-}
-
-.place__bar[value="0"]::-moz-progress-bar {
-  border-inline-end-width: var(--ref-space-0);
-}
-
-.place__time {
-  white-space: nowrap;
-}
-
-.art {
-  inline-size: 100%;
-  block-size: auto;
-}
-
-.art--wide {
-  aspect-ratio: 16 / 9;
-}
-
-.art--poster {
-  aspect-ratio: 2 / 3;
-}
-
-.art__ground {
-  fill: var(--art-ground);
-}
-
-.art__sun {
-  fill: var(--art-sun);
-}
-
-.art__band {
-  fill: var(--art-band);
-}
-
-.art__bar {
-  fill: var(--art-bar);
-}
-
-.art__line {
-  fill: none;
-  stroke: var(--art-line);
-  stroke-width: 3;
-}
-
-.art--0 {
-  --art-ground: var(--ref-color-neutral-900);
-  --art-sun: var(--ref-color-warm-700);
-  --art-band: var(--ref-color-warm-500);
-  --art-bar: var(--ref-color-warm-100);
-  --art-line: var(--ref-color-warm-50);
-}
-
-.art--1 {
-  --art-ground: var(--ref-color-neutral-800);
-  --art-sun: var(--ref-color-amber-300);
-  --art-band: var(--ref-color-warm-700);
-  --art-bar: var(--ref-color-warm-50);
-  --art-line: var(--ref-color-warm-100);
-}
-
-.art--2 {
-  --art-ground: var(--ref-color-neutral-900);
-  --art-sun: var(--ref-color-green-300);
-  --art-band: var(--ref-color-type-card-tint);
-  --art-bar: var(--ref-color-warm-50);
-  --art-line: var(--ref-color-warm-100);
-}
-
-.art--3 {
-  --art-ground: var(--ref-color-neutral-850);
-  --art-sun: var(--ref-color-warm-50);
-  --art-band: var(--ref-color-warm-550);
-  --art-bar: var(--ref-color-warm-300);
-  --art-line: var(--ref-color-amber-300);
-}
-
-.art--4 {
-  --art-ground: var(--ref-color-neutral-900);
-  --art-sun: var(--ref-color-rose-tint);
-  --art-band: var(--ref-color-warm-800);
-  --art-bar: var(--ref-color-warm-50);
-  --art-line: var(--ref-color-warm-100);
-}
-
-.art--5 {
-  --art-ground: var(--ref-color-warm-800);
-  --art-sun: var(--ref-color-amber-300);
-  --art-band: var(--ref-color-neutral-900);
-  --art-bar: var(--ref-color-warm-100);
-  --art-line: var(--ref-color-warm-700);
-}
-
-@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
-  .featured {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sys-space-l);
-  }
-
-  .featured__title {
-    font-size: var(--sys-type-display-font-size);
-    letter-spacing: var(--sys-type-display-letter-spacing);
-  }
-
-  .featured__note {
-    font-size: var(--sys-type-body-font-size);
-  }
+.wide-card__picture:hover > .wide-card__play,
+.wide-card__picture:focus-visible > .wide-card__play {
+  opacity: 1;
 }
 
 @media (hover: none) {
-  .card__title--link {
+  .wide-card__play {
+    opacity: 1;
+  }
+}
+
+.wide-card .place {
+  margin-block: var(--sys-space-s) var(--sys-space-xs);
+  gap: var(--sys-space-m);
+}
+
+.wide-card .place__time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A visible link, at least 24 px tall. */
+.wide-card__title {
+  justify-self: start;
+  min-block-size: var(--sys-size-target-min);
+  border-radius: var(--ref-radius-small);
+}
+
+@media (hover: none) {
+  .wide-card__title {
     min-block-size: calc(var(--sys-size-target-min) * 2);
   }
 }
 
-/* A short, narrow window makes the picture smaller, so Resume stays on the first screen. */
-@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) and (max-height: @breakpoint(ref.breakpoint.height.short)) {
-  .featured {
-    gap: var(--sys-space-s);
-  }
-
-  .featured__art .art {
-    max-block-size: calc(100vh - 32.5rem);
-  }
-
-  .featured__note {
-    margin-block: var(--sys-space-s);
-  }
-
-  .featured__actions {
-    margin-block-start: var(--sys-space-s);
+@media (prefers-reduced-motion: reduce) {
+  .picture,
+  .wide-card__play {
+    transition: none;
   }
 }

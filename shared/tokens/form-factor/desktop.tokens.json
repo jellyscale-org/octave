@@ -281,15 +281,17 @@
       },
       "wide-card-width": {
         "$value": {
-          "value": 256,
+          "value": 480,
           "unit": "px"
-        }
+        },
+        "$description": "Large artwork: about two and a half to a 1280-wide window, three and a half at 1920; rows widen or narrow it so the window's edge cuts one."
       },
       "row-poster-width": {
         "$value": {
-          "value": 160,
+          "value": 232,
           "unit": "px"
-        }
+        },
+        "$description": "Large artwork: about five to a 1280-wide window, seven at 1920."
       },
       "nav-height": {
         "$value": {

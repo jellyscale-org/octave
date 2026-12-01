@@ -35,8 +35,15 @@ export interface Season {
   episodes: readonly Episode[];
 }
 
+// Picture addresses: a 16:9 picture and a 2:3 poster, each optional.
+export interface TitleArt {
+  wide?: string;
+  poster?: string;
+}
+
 export interface DisplayTitle {
   id: string;
+  art?: TitleArt;
   name: string;
   kind: "film" | "show";
   year: number;

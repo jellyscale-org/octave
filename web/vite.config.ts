@@ -18,10 +18,28 @@ function testFilms(): Plugin {
   };
 }
 
+// Assets are written out even when the module importing them is dropped, so a release build
+// resolves the invented sample pictures to nothing instead.
+function withoutSampleArt(): Plugin {
+  const nothing = "\0octave-no-sample-art";
+  return {
+    name: "octave-without-sample-art",
+    apply: "build",
+    enforce: "pre",
+    resolveId(source) {
+      if (process.env.VITE_SAMPLE_DATA === "true" || !source.includes("/sample-art/")) return null;
+      return nothing;
+    },
+    load(id) {
+      return id === nothing ? "export default \"\";" : null;
+    },
+  };
+}
+
 export default defineConfig({
   // Relative asset addresses: one build serves "/" or a prefix.
   base: "./",
-  plugins: [react(), breakpointConditions(), testFilms()],
+  plugins: [react(), breakpointConditions(), testFilms(), withoutSampleArt()],
   build: {
     // The sample module is invented data: a release build must not carry it.
     rollupOptions: { treeshake: { moduleSideEffects: (id) => !id.endsWith("/src/data/sample.ts") } },

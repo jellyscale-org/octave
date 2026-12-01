@@ -101,7 +101,7 @@ test("Open in new tab goes to the title's page without leaving this one", async 
 test("a click outside a menu closes it without pressing what is underneath", async ({ page }) => {
   await page.goto(appAddress);
   const card = await openCardMenu(page, /^Northbound/);
-  await page.getByRole("heading", { level: 1, name: "Home" }).click();
+  await page.getByRole("heading", { level: 2, name: "Recently added" }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page).toHaveURL(appAddress);
   await card.click();
@@ -138,7 +138,7 @@ test("removing a card from Continue watching moves focus to the card that replac
 test("a show puts its action before the episodes and names its season and place", async ({ page }) => {
   const violations = await watchPolicy(page);
   await page.goto(appAddress);
-  await page.getByRole("link", { name: "Saltmarsh Radio", exact: true }).click();
+  await page.getByRole("region", { name: "Saltmarsh Radio" }).getByRole("link", { name: "Details" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Saltmarsh Radio" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume S2 E4/ })).toBeFocused();
