@@ -462,10 +462,43 @@ test.describe("Finish by", () => {
     await expect(page.getByRole("button", { name: "Jump to a letter" })).toBeVisible();
   });
 
+  test("the address wins over the filters this device kept", async ({ page }) => {
+    await page.goto(films);
+    await page.getByRole("button", { name: "Not watched yet" }).click();
+    await page.goto(`${films}?filter=in-progress`);
+    await expect(page.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
+  });
+
+  test("an address naming only a time that has passed shows everything, not the kept filters", async ({ page }) => {
+    await page.goto(films);
+    await page.getByRole("button", { name: "Not watched yet" }).click();
+    await page.goto(`${films}?finish=21:00`);
+    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByText(/^40 films$/)).toBeVisible();
+  });
+
+  test("a kept Finish by time survives a reload, and is dropped once it has passed", async ({ page }) => {
+    await page.goto(films);
+    await page.getByRole("button", { name: "Finish by: any time" }).click();
+    await page.getByRole("menuitemradio", { name: "22:00" }).click();
+    await page.goto(`${appAddress}#/shows`);
+    await page.goto(films);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Finish by 22:00" })).toBeVisible();
+    await expect(page.getByText(/^4 of 40 films$/)).toBeVisible();
+    await page.clock.setFixedTime(new Date("2026-12-01T22:05:00Z"));
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
+    await expect(page.getByText(/^40 films$/)).toBeVisible();
+  });
+
   test("a chosen time that has passed returns to any time", async ({ page }) => {
     await page.goto(`${films}?finish=21:00`);
     await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
     await expect(page.getByText(/^40 films$/)).toBeVisible();
-    await expect(page).toHaveURL(/#\/films$/);
+    await expect(page).toHaveURL(/#\/films\?filter=none$/);
   });
 });

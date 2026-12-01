@@ -170,11 +170,13 @@ export function readState(search: string, kept: BrowseState): BrowseState {
   };
 }
 
-export function stateSearch(state: BrowseState): string {
+// With `noFilters`, an address left with no filters says so, so this device's kept filters don't take its place.
+export function stateSearch(state: BrowseState, { noFilters = false } = {}): string {
   const params = new URLSearchParams();
   if (state.sort !== "titleAsc") params.set("sort", state.sort);
   for (const filter of state.filters) params.append("filter", filter);
   if (state.finishBy !== undefined) params.set("finish", writeFinish(state.finishBy));
+  if (noFilters && !params.has("filter") && !params.has("finish")) params.set("filter", "none");
   const written = params.toString();
   return written ? `?${written}` : "";
 }

@@ -76,7 +76,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   useEffect(() => {
     if (!finishPassed) return;
     if (viewer.preferences[`${kind}FinishBy`] !== null) viewer.rememberPreference(`${kind}FinishBy`, null);
-    navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy: undefined }) }, { replace: true });
+    navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy: undefined }, { noFilters: true }) }, { replace: true });
   }, [finishPassed, kind, navigate, state, viewer]);
 
   // The address and the page carry the filters; this device remembers them where its storage allows.
