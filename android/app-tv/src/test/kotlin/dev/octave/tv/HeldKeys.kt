@@ -55,24 +55,36 @@ internal fun AndroidComposeTestRule<*, ComponentActivity>.hold(
     presses: Int,
     everyMillis: Int,
     stride: Int,
-): List<Frame> {
-    val frames = mutableListOf<Frame>()
+): List<Frame> = holdWatching(key, presses, everyMillis) { held -> frame(home, stride, held) }
+
+// Holds a key as `hold` does, drawing each frame and then handing back what `watch` sees in it.
+internal fun <Seen> AndroidComposeTestRule<*, ComponentActivity>.holdWatching(
+    key: Int,
+    presses: Int,
+    everyMillis: Int,
+    watch: (held: Boolean) -> Seen,
+): List<Seen> {
+    val frames = mutableListOf<Seen>()
     val downTime = SystemClock.uptimeMillis()
     repeat(presses) { count ->
         send(KeyEvent(downTime, downTime + count * everyMillis, KeyEvent.ACTION_DOWN, key, count))
-        repeat(everyMillis / FRAME_MILLIS) { frames += frame(home, stride, held = true) }
+        repeat(everyMillis / FRAME_MILLIS) { frames += drawn { watch(true) } }
     }
     send(KeyEvent(downTime, downTime + presses * everyMillis, KeyEvent.ACTION_UP, key, 0))
-    repeat(SETTLE_FRAMES) { frames += frame(home, stride, held = false) }
+    repeat(SETTLE_FRAMES) { frames += drawn { watch(false) } }
     return frames
 }
 
-private fun AndroidComposeTestRule<*, ComponentActivity>.send(event: KeyEvent) {
+internal fun <Seen> AndroidComposeTestRule<*, ComponentActivity>.drawn(watch: () -> Seen): Seen {
+    mainClock.advanceTimeByFrame()
+    return watch()
+}
+
+internal fun AndroidComposeTestRule<*, ComponentActivity>.send(event: KeyEvent) {
     runOnUiThread { activity.dispatchKeyEvent(event) }
 }
 
 private fun AndroidComposeTestRule<*, ComponentActivity>.frame(home: HomeState, stride: Int, held: Boolean): Frame {
-    mainClock.advanceTimeByFrame()
     val row = home.rows.first()
     val node = onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull()
     val scroll = row.scroll.firstVisibleItemIndex * stride + row.scroll.firstVisibleItemScrollOffset
