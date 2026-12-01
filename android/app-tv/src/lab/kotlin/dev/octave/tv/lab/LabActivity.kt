@@ -97,4 +97,4 @@ private fun FileRow(name: String, modifier: Modifier, onSelect: () -> Unit) {
     )
 }
 
-internal fun labText(color: Color) = TextStyle(color = color, fontSize = 18.sp)
+internal fun labText(color: Color) = TextStyle(color = color, fontSize = 16.sp)
