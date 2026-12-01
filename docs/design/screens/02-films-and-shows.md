@@ -13,9 +13,11 @@ On the TV, from the grid's first title. Every count includes the final Select.
 | Open the first title | 1 | Select |
 | Show only what you haven't watched | 3 | Up, Right, Select |
 | Back to everything | 3 | Up, Left, Select |
-| Only what finishes by the first time offered, once running times are served | 8 (7 on Shows) | Up, Right four times to Finish by, Select, Down, Select |
-| A saved quick filter, the fourth in the row | 5 | Up, Right three times, Select |
-| Jump to the films under M | 15 | Up twice, Right, Select, then Down ten times, skipping the letters with no films, Select |
+| Only what finishes by the first time offered, once running times are served | 7 | Up, Right three times to Finish by, Select, Down, Select |
+| The first named filter, once there is one | 6 | Up, Right four times, Select |
+| The fourth named filter | 9 | Up, Right seven times, Select |
+| Jump to the films under M, sorted by title, from the current letter C | 15 | Up twice, Right, Select, then Down ten times, skipping the letters with no films, Select |
+| Jump to the films under M, sorted otherwise | 18 | Up twice, Right, Select, which enters the letters at the first one with films (#), then Down thirteen times, skipping the letters with no films, Select. The list switches to title order (B5) |
 | Make a new quick filter: Filters, tick French audio, Save as a quick filter | About 18, once | — |
 
 Next time Films opens, the last quick filter is kept: no presses.
@@ -23,16 +25,17 @@ Next time Films opens, the last quick filter is kept: no presses.
 ## Layout
 
 - **Heading and grid.**
-  - The page heading (`title` type) sits beside the count, with Sort and Jump to a letter at the right.
-  - **Quick filters** sit in one row between the heading and the grid, one press up from it ([components.md](../components.md#quick-filter)): All, Not watched yet, In progress, Under 1 h 40 min (Films only), Finish by, then, once jellyscale filters, up to four the viewer saved and Filters. Each selected one has a check.
+  - The page heading (`title` type) sits beside the count, with Sort and Jump to a letter at the right. Both are always there, in every order. Sort shows the order in use ("Sort: Title, A to Z").
+  - **Quick filters** sit in one row between the heading and the grid, one press up from it ([components.md](../components.md#quick-filter)): All, Not watched yet, In progress, Finish by, then the named filters as they exist, at most four (B17), then Filters once jellyscale filters or more than four named filters exist. Each selected one has a check. The row scrolls sideways to keep focus in view; its words are never under 24 px. There are no fixed filters by length or other bands: a filter of that kind is a named filter.
   - Below them is a grid of large posters: 6 columns on the TV (`sys.size.poster-width`), 2 on phones and 4 on tablets.
   - Each card is the poster with its caption beneath: the title in the display weight (at most two lines; three above the default text size on the TV), then one line of meta. That line is the year for films; for shows, "New episode" once jellyscale marks one, or else the number of seasons. While Finish by is set, it is the running time and when it ends ("1 h 32 min, ends at 23:14").
 - **The letter index.**
-  - It runs down the right edge on every form factor: `#` and A to Z in the display weight.
+  - It runs down the right edge on every form factor and in every order: `#` and A to Z in the display weight. It never appears or disappears with the order or a filter.
+  - **On a phone** it is one drag target at least 48 dp wide (44 pt on Apple) down the edge, its letters drawn small inside it; dragging along it shows the letter large and moves the grid. Because its letters are too small to tap one by one, **Jump to a letter** in the line of controls opens a sheet of the letters as a grid, each a target at least 48 dp (44 pt) square, the equivalent that needs neither dragging nor small targets.
   - Letters with no titles are dimmed and skipped. The current letter is rose, with a rose bar beside it.
 - **The TV grid.** One full row shows with the next row peeking below. The peeking row shows no captions, so no text is cut at the screen's edge.
-- **The filter sheet** (TV and phone): every filter jellyscale offers, as ticks in one list that scrolls, with "Show 4 films" as the primary action and "Save as a quick filter" after it, both always in view.
-- **Phone:** the quick filters scroll sideways under the title; Filters opens the sheet.
+- **The filter sheet** (TV and phone): the named filters first, in two groups, "Your filters" and "For everyone", each in its own order; then Not watched yet, In progress and Finish by; then every other filter jellyscale offers, as ticks, in one list that scrolls; then "Show 4 films" as the primary action, "Save as a quick filter" and "Clear all", always in view. On a phone, Sort follows the filters in the list.
+- **Phone:** the heading and count on one line; under it, **one line of controls that scrolls sideways**: Filters first (with the number of filters on, "Filters (2)"), Sort with the order in use ("Sort: Title, A to Z"), Jump to a letter, Not watched yet, In progress, Finish by, then the named filters, at most four. Each control is at least 48 dp (44 pt) tall. There is no All: Clear all is in Filters, and in the message when nothing matches. The letters run down the right edge (Letter index, above). For what the line does as the page scrolls, see B21.
 
 ## States
 
@@ -50,10 +53,13 @@ Next time Films opens, the last quick filter is kept: no presses.
 | `quick-filters` | Focus on Not watched yet, one press up from the grid |
 | `not-watched` | Not watched yet chosen: the count of the whole, and titles already started keep their place line |
 | `finish-by` | Finish by 23:30 chosen with In progress: each caption says when it ends |
-| `sample-filters` | Design only: 4K or HDR and Genre after Finish by, marked Sample ([components.md](../components.md#sample-mark)) |
+| `named-filters` | With none, one, four and twenty named filters: none, one or four in the row, and all of them in the sheet |
+| `letter-other-order` | Sorted by newest added, M chosen: the list in title order at M, Sort saying so |
+| `phone-scrolled` | Phone, deep in the list after scrolling up a little: the controls' line back at the top |
+| `sample-filters` | Design only: 4K or HDR and Genre after the named filters, marked Sample ([components.md](../components.md#sample-mark)) |
 | `filter-sheet` | Every filter, and Save as a quick filter |
 | `filtered` | Phone and web with a filter chosen |
-| A filter that finds nothing | "No films match these filters", with All focused to show everything again; pattern: Message, in place |
+| A filter that finds nothing | "No films match these filters", with the way back to everything: All focused on the TV; on phones and the web, a Clear all button in the message; pattern: Message, in place |
 
 ## Behaviours
 
@@ -63,7 +69,7 @@ Next time Films opens, the last quick filter is kept: no presses.
 | B2 | Sorting follows the server's sort title: leading articles ("The", "A", "An") are ignored, so The Paper Orchard files under P | — | — |
 | B3 | Moving through the grid: Left and Right within a row, Up and Down by row. The grid scrolls a whole row at a time and keeps the focused row fully in view | D-pad | Vertical scrolling |
 | B4 | **Focus is a rose ring.** The focused card gets a rose ring outside the poster, following its corners, with a gap of ground between them. Its caption doesn't change. Nothing scales | — | (No focus while touching) |
-| B5 | **The letter index.** Choosing a letter scrolls the grid to the first title under it, using jellyscale's first-letter positions, so no page is loaded just to find it | Right from the last column enters the index, at the current letter. Up and Down move between letters and the grid follows; Select or Left returns to the first card of that letter | A finger dragged down the index shows the letter large and moves the grid; lifting stays there |
+| B5 | **The letter index.** Choosing a letter scrolls the grid to the first title under it, using jellyscale's first-letter positions, so no page is loaded just to find it. In an order other than by title, choosing a letter first switches the list to Title, A to Z. The switch is a sort choice like any other: it is kept as B6 keeps a sort, and choosing the earlier order in Sort undoes it. It is shown, not only announced: Sort's label changes, and "Sorted by title, A to Z, to jump to M." shows under the count until the next change, and is announced. Filters stay as they are. On the TV, Jump to a letter enters the letters at the current letter in title order, and at the first letter with titles in any other order | Right from the last column enters the index, at the current letter. Up and Down move between letters and the grid follows; Select or Left returns to the first card of that letter | A finger dragged down the index shows the letter large and moves the grid; lifting stays there |
 | B6 | Sort offers Title, A to Z; Title, Z to A; Newest added; Oldest added. The choice is kept for Films and for Shows separately, on this device | Select on Sort opens a side sheet; Back closes it unchanged | A bottom sheet |
 | B7 | Loading: nothing shows for `duration.patience`, then placeholders in the grid's shape, which never shimmer. Pages load ahead of the scroll, so the viewer never waits at the end of a row | — | — |
 | B8 | Empty: the sentence says films appear as they are added, with no button; the viewer cannot add films from Octave. On the TV, focus rests on the top bar's Films tab | Focus on Films in the top bar | — |
@@ -72,20 +78,21 @@ Next time Films opens, the last quick filter is kept: no presses.
 | B11 | A title without artwork gets a type card: its title in the display weight on its own dark tint, with its first letter large behind it. A title in another script uses that script's face | — | — |
 | B12 | Shows: the caption's meta line says "New episode" once jellyscale marks one, and otherwise the number of seasons. The mark is words, never a dot alone, and it gives no count | — | — |
 | B13 | Select or tap on a card opens the title's page (screens 03 and 04). Back returns to the card | Select | Tap |
-| B14 | **Quick filters** apply at once when chosen, combine with each other, and the count says how many of the whole show ("19 of 28 films"). All takes every other filter off; with none on, All is selected. Up from the grid lands on the first filter in use, or All. The filters in use are kept on the device until jellyscale keeps them for the viewer. Until jellyscale filters, they filter the whole list on the device, and each appears only once the lists carry what it reads: Not watched yet and In progress, what the viewer has watched and where they are; Under 1 h 40 min, each film's running time; Finish by, running times (for a show, its next episode's). 4K or HDR and Genre are Sample until the server serves them ([components.md](../components.md#sample-mark)) | Up from the grid; Left and Right; Select. Finish by opens a side sheet of times on the one in use; Back closes it unchanged | Tap; Finish by opens a bottom sheet |
-| B15 | **Filters** opens every filter as ticks in one list: Not watched yet, In progress, audio and subtitle languages, audio description, subtitles for the deaf or hard of hearing, 4K and HDR, genre and person. Ticks combine with AND, and the primary action says how many titles they leave ("Show 4 films") | A side sheet; Back closes it unchanged | A bottom sheet |
+| B14 | **Quick filters** apply at once when chosen, combine with each other, and the count says how many of the whole show ("19 of 28 films"). On the TV, All takes every other filter off, and with none on, All is selected; phones and the web have no All, and Clear all does the same (Layout, and [the web](../web/films-and-shows.md)). Up from the grid lands on the first filter in use, or All. The filters in use are kept on the device until jellyscale keeps them for the viewer. Until jellyscale filters, they filter the whole list on the device, and each appears only once the lists carry what it reads: Not watched yet and In progress, what the viewer has watched and where they are; Finish by, running times (for a show, its next episode's). Finish by is a menu, not a toggle: it opens a list of times on the one in use. 4K or HDR and Genre are Sample until the server serves them ([components.md](../components.md#sample-mark)) | Up from the grid; Left and Right; Select. Finish by opens a side sheet of times; Back closes it unchanged | Tap; Finish by opens a bottom sheet |
+| B15 | **Filters** opens the named filters first, then every filter as ticks in one list: Not watched yet, In progress, audio and subtitle languages, audio description, subtitles for the deaf or hard of hearing, 4K and HDR, genre and person. Ticks combine with AND, and the primary action says how many titles they leave ("Show 4 films") | A side sheet; Back closes it unchanged | A bottom sheet |
 | B16 | **Save as a quick filter** keeps what is ticked as a quick filter, named from it ("French audio"), so nothing is typed with the remote. Renaming and ordering happen on a phone or the web. A saved filter can also be a Home row (screen 05) | Select | Tap |
-| B17 | **Saved filters follow the viewer** to every device, kept by jellyscale as collections that keep themselves up to date. At most four show as quick filters; the rest are in the sheet | — | — |
-| B18 | **Jump to a letter** moves focus into the index at the current letter (B5) | Select | Tap the index |
+| B17 | **Named filters, as they exist.** A named filter is one the viewer saved (B16), which follows them to every device, or, once jellyscale offers them, one whoever runs the server set up for everyone, which jellyscale sends to every device. Each keeps itself up to date. The row shows at most four: the viewer's own first, then those for everyone, each in its own order. Every one of them, the four included, is also in the sheet. With none, nothing stands in for them. A name is untrusted words, shown whole ([voice.md](../voice.md#other-untrusted-words)); a long one makes its chip wider, and the row scrolls to keep focus in view. One named filter is on at a time: choosing another replaces it, and it combines with the other quick filters | Select | Tap |
+| B18 | **Jump to a letter** is always there and moves focus into the index (B5) | Select | Tap Jump to a letter in the line for the grid of letters, or drag along the index |
 | B19 | **Back** from the grid goes to the top bar, then out of Octave, as on Home; from the quick filters or the index it returns to the grid | Back | System Back |
 | B20 | **Holding Select on a card** opens its [title menu](../title-menu.md). Cards carry no buttons | Hold Select | Press and hold |
+| B21 | **The phone's line of controls as the page scrolls.** It scrolls away with the page. As soon as the viewer scrolls up, it comes back at the top of the screen, on the ground colour with a line beneath, and it goes again when they scroll down. It never covers the focused item, and with reduced motion it appears without sliding. The heading doesn't come back | — | Scroll |
 
 ## Words
 
 | Group | Keys |
 |---|---|
-| The page | `nav.films`, `nav.shows`, `heading.films`, `heading.shows`, `format.filmCount`, `format.showCount`, `state.newEpisode`, `format.seasonCount`, `sort.*`, `action.sortBy`, `action.jumpToLetter` |
-| Filters | `filter.all`, `filter.notWatched`, `filter.inProgress`, `filter.under`, `filter.finishBy`, `filter.finishByAny`, `format.endsAt`, `filter.genre`, `filter.audioIn`, `filter.subtitlesIn`, `filter.audioDescription`, `filter.forDeaf`, `filter.fourKHdr`, `filter.ofTotal`, `heading.filters`, `action.filters`, `action.showCount`, `action.saveQuickFilter` |
+| The page | `nav.films`, `nav.shows`, `heading.films`, `heading.shows`, `format.filmCount`, `format.showCount`, `state.newEpisode`, `format.seasonCount`, `sort.*`, `action.sortBy`, `sort.current`, `action.jumpToLetter`, `letters.switchedToTitle` |
+| Filters | `filter.all`, `filter.notWatched`, `filter.inProgress`, `filter.finishBy`, `filter.yours`, `filter.forEveryone`, `action.filtersCount`, `action.clearAll`, `filter.finishByAny`, `format.endsAt`, `filter.genre`, `filter.audioIn`, `filter.subtitlesIn`, `filter.audioDescription`, `filter.forDeaf`, `filter.fourKHdr`, `filter.ofTotal`, `heading.filters`, `action.filters`, `action.showCount`, `action.saveQuickFilter` |
 | Messages | `empty.filmsTitle`, `empty.filmsBody`, `empty.showsTitle`, `empty.showsBody`, `empty.filtered`, `error.loadFilms`, `error.loadShows`, `state.loading` |
 
 ## What jellyscale must give
@@ -93,7 +100,8 @@ Next time Films opens, the last quick filter is kept: no presses.
 - Films and Shows in pages, sorted by name or by date added, with where each first letter starts; names compared as people read them, leading articles included.
 - Each title's poster, served without a sign-in at an address that changes when the picture does.
 - The viewer's place for the place line, and whether each title is played or part-way through, a show being played when every episode it holds, specials aside, is.
-- Each film's running time, and each show's next episode with its running time, for Under 1 h 40 min, Finish by and "ends at". Without them those filters don't appear.
+- Each film's running time, and each show's next episode with its running time, for Finish by and "ends at". Without them Finish by doesn't appear.
+- The filters whoever runs the server sets up for everyone, each with its name, its rule and its place in their order, sent to every device. Until jellyscale sends them, none show.
 - A mark for a new episode of a followed show, not a count. Without it, a show's caption gives its seasons (B12).
 - Filters by what matters to viewers, among them unwatched, language, genre, 4K and HDR, audio description and subtitles for the deaf or hard of hearing; and saved filters as collections that keep themselves up to date.
 
@@ -101,12 +109,12 @@ Next time Films opens, the last quick filter is kept: no presses.
 
 - The grid is a grid with rows and columns for screen readers.
 - Each card's accessible name joins the title, the year or meta, and the time left ("Nine Winters North, 2021, 1 h 12 min left").
-- The index is a list of links named "Jump to M".
-- The quick filters are a group of toggle buttons, each reading its state; the count is announced when it changes.
+- The index is a list of links named "Jump to M". On a phone, the drag target is hidden from screen readers, and Jump to a letter's grid of letters, each a button named "Jump to M", is the way to every letter.
+- The quick filters are a group. Not watched yet, In progress and the named filters are toggle buttons, each reading its state, with a name that never changes. Finish by is a menu button: it says it opens a menu and whether it is open, and its name carries the time chosen ("Finish by 23:30"). Filters names how many filters are on. The count is announced when it changes.
 - At 200% text on phones and the web, the grid drops to fewer columns and captions wrap; nothing is cut.
 - On the TV at [large text](../foundations.md#larger-text-on-the-tv):
   - two large cards across, each with its whole title and meta beside its poster; a title with no picture shows its initial, its title being beside it;
-  - the heading, Sort, Jump to a letter and the quick filters wrap; once focus is below the first row (or the focused row doesn't fit under them) they scroll away, and Up from the first row brings them back;
+  - the heading, Sort, Jump to a letter and the quick filters wrap, the named filters whole; once focus is below the first row (or the focused row doesn't fit under them) they scroll away, and Up from the first row brings them back;
   - where the quick filters take two lines, Up and Down move between the lines;
   - the letter index folds into three columns beside the grid, read down each in turn, so Up and Down move through it as before and Left returns to the grid;
   - sort and filter sheets take half the screen and scroll.
