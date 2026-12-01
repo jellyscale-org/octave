@@ -3,25 +3,25 @@
     "font": {
       "family": {
         "$type": "fontFamily",
-        "$description": "Noto covers every script, so a title in its original language keeps the same voice. Each app bundles the Latin, Greek and Cyrillic subsets and falls back to the system's Noto for other scripts.",
+        "$description": "Geist covers English and everyday accented Latin. Geist Serif falls back to Geist and then the system's fonts for other characters.",
         "display": {
           "$value": [
-            "Noto Serif Display",
-            "Noto Serif",
+            "Geist Serif",
+            "Geist",
             "serif"
           ],
-          "$description": "Titles and numerals, 24 px and larger only."
+          "$description": "Large film and show titles only."
         },
         "text-serif": {
           "$value": [
-            "Noto Serif",
-            "serif"
+            "Geist",
+            "sans-serif"
           ],
           "$description": "Reading text: a title's note on phones, tablets and the web."
         },
         "sans": {
           "$value": [
-            "Noto Sans",
+            "Geist",
             "sans-serif"
           ],
           "$description": "Everything the interface says."
@@ -29,7 +29,7 @@
       },
       "weight": {
         "$type": "fontWeight",
-        "$description": "Two weights keep each app to four font files: display serif bold, reading serif regular, sans regular and sans bold.",
+        "$description": "Geist covers Regular through Bold; Geist Serif has Regular only.",
         "regular": {
           "$value": 400
         },
