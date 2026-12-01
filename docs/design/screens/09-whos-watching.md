@@ -32,11 +32,11 @@ More people don't add presses to reach Settings. With one person on the TV there
 ## Layout
 
 - The wordmark at the top left, and the question as the page's heading.
-- One row of square tiles, each a person's initial in the display serif with their name beneath (two lines at most), in the order they were added, then "Add a person". Five tiles fit; more scroll, and a tile the screen's edge cuts shows its plain plate, with no initial or words.
+- One row of square tiles, each a person's initial in the display weight with their name beneath (two lines at most), in the order they were added, then "Add a person". Five tiles fit; more scroll, and a tile the screen's edge cuts shows its plain plate, with no initial or words.
 - A person whose sign-in has ended has "Sign in again" under their name.
 - Under the people, "Hold Select on a name to sign that person out."
-- From the account button, the person watching has a pink bar and "Watching now", and Settings is offered as a button below the hint.
-- Names are cleaned and isolated like any untrusted name, and align with the interface ([voice.md](../voice.md)); a name in another script uses its Noto face; a word too long for its line is hyphenated.
+- From the account button, the person watching has a rose bar and "Watching now", and Settings is offered as a button below the hint.
+- Names are cleaned and isolated like any untrusted name, and align with the interface ([voice.md](../voice.md)); a name in another script uses that script's face; a word too long for its line is hyphenated.
 
 ## States
 

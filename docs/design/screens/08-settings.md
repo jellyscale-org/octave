@@ -24,7 +24,7 @@ Once jellyscale keeps a viewer's rows, the Home group joins (screen 05, B16): sw
 - **TV: two panes.** The groups on the left; the focused group's settings, with their values, on the right as soon as the group has focus, before anything is chosen. What the focused setting does is written under the list.
 - **The groups, in order:**
   - **Subtitles and audio:** Audio ("The film’s own language"), Subtitles ("When the audio isn’t in my language"), Subtitle language, "Show only my languages in menus", and "How subtitles look", which opens the device's own caption settings.
-  - **Playback:** "Play the next episode by itself" (on), "Skip back and forward by" (10 seconds), "Play trailers by themselves" (off; shown only once jellyscale serves trailers).
+  - **Playback:** "Play the next episode by itself" (on), "Skip back and forward by" (5, 10 or 30 seconds; 10 until changed), "Play trailers by themselves" (off; shown only once jellyscale serves trailers).
   - **Home:** "Home’s rows" with how many are on Home ("5 of 10"), which opens the editor of screen 05 as its own page. The group appears once jellyscale keeps a viewer's rows (screen 05, B16).
   - **Account:** "Signed in to Fernhill as Owl" with the address, Add a person (TV only), Your devices (once jellyscale lists them), Sign out, Use another server.
   - **About Octave:** Version, Licences, Credits, Copy details for support. Credits shows The Movie Database's logo and its notice, "This product uses the TMDB API but is not endorsed or certified by TMDB.", whenever the server says its data is in use, as TMDB's terms require ([API FAQ](https://developer.themoviedb.org/docs/faq)). The logo is TMDB's own file, never redrawn.

@@ -6,12 +6,12 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 
 ## Layout
 
-- **Filters sit beside the grid,** every one with its count, applying as it is ticked. They scroll with the page.
-- **One line above the grid:** the viewer's saved filters (pressed when what is ticked matches one), a removable tag for each filter in use, **Clear all** and **Save as…**. There is no All button and no separate Not watched yet button: Clear all shows everything, and Not watched yet is a tick among the filters.
 - **The heading** gives the count ("96 of 1,204 films"), with Sort.
-- **The grid** has as many `sys.size.poster-width` columns as fit. Each poster is a link with its caption.
+- **Quick filters, one line above the grid:** Not watched yet, In progress, Under 1 h 40 min (Films only) and Finish by, each once its data is served (screen 02, B14), then **Clear all** while any is on. There is no All button: Clear all shows everything. The line wraps in a narrow window.
+- **Once jellyscale filters,** the rest join: the filters sit beside the grid, every one with its count, applying as it is ticked, and scroll with the page. The quick filters' line then also holds the viewer's saved filters (pressed when what is ticked matches one), a removable tag for each other filter in use, and **Save as…**; Not watched yet and In progress stay quick filters and are not repeated as ticks.
+- **The grid** has as many large `sys.size.poster-width` columns as fit. Each poster is a link with its caption.
 - **The letter index** runs down the right edge **only while the list is sorted by title.** Where the window is too narrow or too short for it, a Jump to a letter menu takes its place.
-- **A narrow window:** a Filters button, the saved filters, the tags and Clear all, wrapping. Filters opens a full-screen sheet whose primary button says how many titles are left ("Show 96 films"), with Save as… after it.
+- **A narrow window,** once jellyscale filters: a Filters button beside the quick filters, the saved filters, the tags and Clear all, wrapping. Filters opens a full-screen sheet whose primary button says how many titles are left ("Show 96 films"), with Save as… after it.
 - **Long lists** scroll continuously; returning restores the place.
 
 ## Behaviours
@@ -24,7 +24,9 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 
 | Task | Clicks | Taps, narrow |
 |---|---|---|
-| Not watched yet and French audio | 2 | 4: Filters, two ticks, Show |
+| Not watched yet | 1 | 1 |
+| What finishes by the first time offered | 2: Finish by, the time | 2 |
+| Not watched yet and French audio, once jellyscale filters | 2 | 4: Filters, two ticks, Show |
 | Remove one filter | 1, its tag | 1 |
 | Jump to M, sorted by title | 1 | 2 |
 | Jump to M, sorted otherwise | 3: sort by title, then M | 4 |
@@ -34,4 +36,4 @@ With the keyboard, from page load: 5 keys to open the first film (Tab, Tab, Ente
 
 ## Words
 
-`action.clearAll`, `action.saveAs`, `action.filters`, `action.showCount`, `action.jumpToLetter`, `action.sortBy`, `filter.remove`, `filter.moreGenresAndPeople`, `filter.ofTotal`.
+`filter.notWatched`, `filter.inProgress`, `filter.under`, `filter.finishBy`, `filter.finishByAny`, `action.clearAll`, `action.saveAs`, `action.filters`, `action.showCount`, `action.jumpToLetter`, `action.sortBy`, `filter.remove`, `filter.moreGenresAndPeople`, `filter.ofTotal`.

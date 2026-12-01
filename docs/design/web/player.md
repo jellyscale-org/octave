@@ -1,10 +1,10 @@
 # The player on the web
 
-What it does, its words and server needs: [screen 07](../screens/07-player.md), B1, B7 to B9, B13 to B15 and B17 to B20. It is always dark, with its words on a solid band.
+What it does, its words and server needs: [screen 07](../screens/07-player.md), B1, B7 to B9, B13 to B15 and B17 to B20. Its words sit on a solid band.
 
 ## Controls
 
-- **The band** holds the title, the timeline and times; Back 10 seconds, Pause, Forward 10 seconds, Mute and volume; Subtitles and audio, Next episode, Quality with its value and How it plays; picture in picture and full screen.
+- **The band** holds the title and "Stops after E5" when set, the timeline and times with "Ends at 23:14"; Back by the skip step, Pause, Forward by the skip step, each skip icon showing the step's number; Mute and volume; Subtitles and audio, Next episode, Quality with its value and How it plays; picture in picture and full screen.
 - **Moving the pointer shows the band.** It hides after 5 s, never while paused, while a menu is open, or while the pointer or keyboard focus is on it.
 - **A click on the picture** plays or pauses; a double click enters or leaves full screen. On touch, a tap shows or hides the band.
 - **The timeline:** pointing at it shows the time and the chapter in a solid box, with a preview frame once jellyscale gives one. A click jumps; dragging scrubs.
@@ -13,7 +13,7 @@ What it does, its words and server needs: [screen 07](../screens/07-player.md), 
 - **Picture in picture** shows only where the browser has it.
 - **Icons alone**, each named with a tooltip: the transport, Back, Mute, picture in picture and full screen ([foundations.md](../foundations.md) §7).
 - **A narrow or zoomed window** keeps every control and the timeline preview; the four labelled buttons keep their words on more lines. The volume slider leaves only without hover; Mute stays.
-- **Tab order:** Back to the title, the timeline, back 10 seconds, pause, forward 10 seconds, mute, volume, the labelled buttons, picture in picture, full screen.
+- **Tab order:** Back to the title, the timeline, skip back, pause, skip forward, mute, volume, the labelled buttons, picture in picture, full screen.
 
 ## Starting and leaving
 
@@ -27,7 +27,7 @@ Single-character keys obey the [shortcuts setting](account.md#settings).
 | Key | Does |
 |---|---|
 | Space or K | Play or pause. Space on a focused button presses it |
-| Left, Right; J, L | Back or forward 10 seconds |
+| Left, Right; J, L | Back or forward by the skip step (10 seconds unless changed in Settings) |
 | Up, Down | Volume |
 | M | Mute |
 | F | Full screen |
