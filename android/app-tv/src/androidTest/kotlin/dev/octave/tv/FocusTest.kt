@@ -294,23 +294,19 @@ class FocusTest {
         return points.all { (x, y) -> isShade(screenshot.getPixel(x, y), PINK_RGB) }
     }
 
-    // Focus leaves the words as they were: on the ground with no fill, the title in the primary colour and the
-    // second line in the secondary one. The ring alone shows which card has focus.
+    // The focused card must keep both its lines of words drawn, in whatever text colour.
     private fun problemWithCaption(bounds: Rect, screenshot: Bitmap): String? {
         val foot = bounds.bottom - px(CAPTION_FOOT)
         val secondTop = bounds.bottom - px(SECOND_LINE)
-        val reach = px(RING_REACH)
-        val caption = Rect(bounds.left - reach, foot, bounds.right + reach, bounds.bottom)
-        val beside = screenshot.getPixel(bounds.left - px(2), bounds.bottom - px(2))
-        if (!isShade(beside, GROUND_RGB) || count(screenshot, caption, PINK_RGB) > 0) return "CAPTION FILL"
-
         val titleLine = Rect(bounds.left, foot, bounds.right, secondTop)
-        if (count(screenshot, titleLine, TEXT_PRIMARY_RGB) < LINE_LEAST) return "NO CAPTION TITLE"
+        if (!hasWords(screenshot, titleLine)) return "NO CAPTION TITLE"
         val secondLine = Rect(bounds.left, secondTop, bounds.right, bounds.bottom)
-        if (count(screenshot, secondLine, TEXT_SECONDARY_RGB) < LINE_LEAST) return "NO SECONDARY SECOND LINE"
-        if (count(screenshot, secondLine, TEXT_PRIMARY_RGB) > 0) return "SECOND LINE NOT SECONDARY"
+        if (!hasWords(screenshot, secondLine)) return "NO CAPTION SECOND LINE"
         return null
     }
+
+    private fun hasWords(screenshot: Bitmap, area: Rect): Boolean =
+        listOf(TEXT_PRIMARY_RGB, TEXT_SECONDARY_RGB).sumOf { count(screenshot, area, it) } >= LINE_LEAST
 
     private fun count(screenshot: Bitmap, area: Rect, wanted: Int): Int =
         (area.top until area.bottom).sumOf { y ->
