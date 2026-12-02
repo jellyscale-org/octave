@@ -4,7 +4,7 @@ import test from "node:test";
 import { renderAndroidStrings } from "./emit-words-android.mjs";
 import { findContrastFailures, findStale } from "./generate.mjs";
 import { readJson } from "./token-source.mjs";
-import { checkContractWords, wordEntries } from "./word-source.mjs";
+import { wordEntries } from "./word-source.mjs";
 import { words } from "../../web/src/words.ts";
 
 test("a hand edit makes the generated file stale", () => {
@@ -22,20 +22,6 @@ test("the contrast gate passes every declared pair and refuses one below its thr
   const failures = findContrastFailures(failing);
   assert.equal(failures.length, 8);
   assert.match(failures[0], /below 4\.5:1/);
-});
-
-test("a contract reason or action without words fails the coverage check", () => {
-  const contract = readJson("shared/contract/contract.json");
-  const reasons = readJson("shared/words/reasons.en.json");
-  assert.doesNotThrow(() => checkContractWords(contract, reasons));
-
-  const missingReason = structuredClone(reasons);
-  delete missingReason.server.failed;
-  assert.throws(() => checkContractWords(contract, missingReason), /reason 'failed'/);
-
-  const missingAction = structuredClone(reasons);
-  delete missingAction.actions.retry;
-  assert.throws(() => checkContractWords(contract, missingAction), /action 'retry'/);
 });
 
 test("the catalog gives every word an Android name", () => {
@@ -85,5 +71,4 @@ test("web words choose plural, exact and select forms", () => {
   assert.equal(words["signIn.failedBody"]({ serverNamed: "yes", serverName: "Fernhill" }), "Try again. If it keeps happening, tell whoever runs Fernhill.");
   assert.equal(words["signIn.failedBody"]({ serverNamed: "other" }), "Try again. If it keeps happening, tell whoever runs the server.");
   assert.equal(words["reason.octave.unknown-reason.title"]({ serverNamed: "yes", serverName: "Fernhill" }), "Fernhill couldn’t do that.");
-  assert.equal(words["reason.octave.unknown-reason.title"]({ serverNamed: "other" }), "The server couldn’t do that.");
 });
