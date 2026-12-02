@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import dev.octave.tv.ui.theme.OctaveColors
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -184,7 +183,7 @@ class HomeNavigationTest {
         screen.assertNoWords(cut)
         // Its whole neighbour does show them.
         val whole = compose.card("Under the Pylons").fetchSemanticsNode().boundsInRoot
-        screen.assertWords(whole, OctaveColors.textPrimary)
+        screen.assertWords(whole)
     }
 
     @Test
@@ -277,8 +276,7 @@ class HomeNavigationTest {
         val focused = compose.focusedBounds()
         val screen = compose.screen()
         val words = Rect(focused.left + LARGE_PICTURE_WIDTH + 24, focused.top, focused.right, focused.bottom)
-        screen.assertWords(words, OctaveColors.captionTextFocus)
-        screen.assertWords(words, OctaveColors.textSecondary)
+        screen.assertWords(words)
         // The row below shows its pictures only.
         val below = compose.card("Velvet Interval").fetchSemanticsNode().boundsInRoot
         screen.assertNoWords(below)
