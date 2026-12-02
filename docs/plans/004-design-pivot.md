@@ -35,8 +35,8 @@ Platform: shared (web first; Android TV and Apple follow). Date: 2026-11-30. Pro
 - **One Shield look-check run comes before the owner approves change A.** The time is still to be agreed with the owner.
 - **Device defaults:**
   - TVs are shared.
-  - Phones and tablets are personal by default, with an option to mark one shared.
-  - The web asks at first sign-in whether this is the person's own device or others use it. If the question is dismissed, or the answer can't be read, the device is shared.
+  - Phones are personal by default, with an option to mark one shared.
+  - Tablets and the web ask right after sign-in whether this is the person's own device or others use it. If the question is dismissed, or the answer can't be read, the device is shared (change B, approved 2026-12-02).
 
 ## Still to design for change B (not decided here)
 
