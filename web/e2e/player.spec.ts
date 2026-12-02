@@ -113,6 +113,30 @@ test("? on the player opens only the player's own shortcut list", async ({ page 
   await page.keyboard.press("?");
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(page.getByRole("dialog", { name: words["heading.shortcuts"]() })).toContainText(words["shortcut.mute"]());
+
+  // The app's own list was never asked for, so it doesn't appear once the viewer leaves the player.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await screenReady(page, "Glasshouse");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the band names the episode and says when it ends", async ({ page }) => {
+  await page.goto(`${stream}?season=1&episode=2`);
+  await startPlaying(page);
+  await expect(page.getByText(words["format.episodeLong"]({ season: 1, episode: 2, title: "A Long Wave" }), { exact: true })).toBeVisible();
+
+  await page.keyboard.press("k");
+  await expect.poll(() => isPaused(page)).toBe(true);
+  // Now plus the time left, in the device's own clock format; either side of a minute's turn.
+  const expected = await video(page).evaluate((element: HTMLVideoElement) => {
+    const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+    const end = Date.now() + (element.duration - element.currentTime) * 1000;
+    return [end - 60_000, end, end + 60_000].map((instant) => clock.format(instant));
+  });
+  const shown = await page.getByText(/^Ends at /).textContent();
+  expect(expected.map((time) => words["player.endsAt"]({ time }))).toContain(shown);
 });
 
 test("switching single-key shortcuts off in Settings turns off the player's letter keys and stays off", async ({ page }) => {

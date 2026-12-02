@@ -13,6 +13,7 @@ import { useWatchdog } from "./useWatchdog.ts";
 
 export interface PlayerProps {
   title: string;
+  episode: string | undefined;
   kind: string;
   back: { to: string; word: string };
   source: PlayerSource;
@@ -36,9 +37,20 @@ function perform(action: PlayerAction, controls: Controls) {
   actions[action]?.();
 }
 
-export function Player({ title, kind, back, source }: PlayerProps) {
+// Subtitles and the menus keep clear of the band, whose height changes as it wraps.
+function useBandSize(band: HTMLElement | null, container: HTMLElement | null) {
+  useEffect(() => {
+    if (!band || !container) return;
+    const observer = new ResizeObserver(() => container.style.setProperty("--band-block-size", `${band.offsetHeight}px`));
+    observer.observe(band);
+    return () => observer.disconnect();
+  }, [band, container]);
+}
+
+export function Player({ title, episode, kind, back, source }: PlayerProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const [bandBox, setBandBox] = useState<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<PlayerMenu>(undefined);
   const [shortcuts, setShortcuts] = useState(false);
   const [bandHeld, setBandHeld] = useState(false);
@@ -52,6 +64,7 @@ export function Player({ title, kind, back, source }: PlayerProps) {
   const engine = useEngine(video, source);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
   const band = useBand(state.paused || menu !== undefined || bandHeld);
+  useBandSize(bandBox, container);
 
   const chooseSubtitles = (id: string | undefined) => {
     if (id !== undefined) lastSubtitle.current = id;
@@ -106,6 +119,7 @@ export function Player({ title, kind, back, source }: PlayerProps) {
       {engine.failed && <CantPlay kind={kind} back={back} onRetry={engine.retry} />}
       {!engine.failed && (
         <div
+          ref={setBandBox}
           className="player__band"
           onPointerEnter={() => setBandHeld(true)}
           onPointerLeave={() => setBandHeld(false)}
@@ -114,6 +128,7 @@ export function Player({ title, kind, back, source }: PlayerProps) {
         >
           <Band
             title={title}
+            episode={episode}
             back={back}
             state={state}
             controls={controls}

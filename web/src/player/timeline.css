@@ -1,0 +1,144 @@
+/* The player's timeline: a hollow track, the buffered part, the rose fill to the place and the thumb. */
+.timeline {
+  --thumb: 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "elapsed bar remaining ends";
+  align-items: center;
+  column-gap: var(--sys-space-m);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline__time--elapsed {
+  grid-area: elapsed;
+}
+
+.timeline__time--remaining {
+  grid-area: remaining;
+}
+
+.timeline__ends {
+  grid-area: ends;
+  color: var(--sys-color-player-text-secondary);
+  font-weight: var(--ref-font-weight-regular);
+  white-space: nowrap;
+}
+
+.timeline__bar {
+  position: relative;
+  grid-area: bar;
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* The track lines up with the thumb's path, half a thumb in from each end. */
+.timeline__track {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: calc(var(--thumb) / 2);
+  block-size: var(--sys-size-progress-focused);
+  outline: var(--ref-border-rule) solid var(--comp-scrubber-outline);
+  border-radius: var(--ref-radius-small);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.timeline__buffered,
+.timeline__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+}
+
+.timeline__buffered {
+  inline-size: var(--buffered);
+  background: var(--comp-scrubber-buffered);
+}
+
+.timeline__fill {
+  inline-size: var(--place);
+  background: var(--comp-scrubber-fill);
+}
+
+.timeline__point {
+  position: absolute;
+  inset-block-end: calc(100% + var(--sys-space-l));
+  inset-inline-start: var(--point);
+  padding: var(--sys-space-xs) var(--sys-space-s);
+  color: var(--sys-color-player-text-primary);
+  white-space: nowrap;
+  background: var(--comp-sheet-fill);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+  translate: -50% 0;
+}
+
+.timeline__point:dir(rtl) {
+  translate: 50% 0;
+}
+
+.timeline__slider {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--sys-size-control);
+  margin: 0;
+  background: transparent;
+  border-radius: var(--ref-radius-small);
+  appearance: none;
+  cursor: pointer;
+}
+
+.timeline__slider::-webkit-slider-runnable-track {
+  block-size: 100%;
+  background: transparent;
+}
+
+.timeline__slider::-moz-range-track {
+  background: transparent;
+}
+
+/* The thumb carries a ring of ground, the gap between the rose fill and the rest of the track. */
+.timeline__slider::-webkit-slider-thumb {
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  margin-block-start: calc((var(--sys-size-control) - var(--thumb)) / 2);
+  background: var(--comp-scrubber-thumb);
+  border: var(--ref-border-heavy) solid var(--sys-color-ground);
+  border-radius: 50%;
+  appearance: none;
+}
+
+.timeline__slider::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  background: var(--comp-scrubber-thumb);
+  border: var(--ref-border-heavy) solid var(--sys-color-ground);
+  border-radius: 50%;
+}
+
+/* A narrow band gives the timeline the whole width, with the times beneath it. */
+@container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
+  .timeline {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "bar bar bar bar"
+      "elapsed . remaining ends";
+  }
+}
+
+/* On touch the slider is a whole target tall. */
+@media (hover: none) {
+  .timeline__slider {
+    block-size: calc(var(--sys-size-target-min) * 2);
+  }
+
+  .timeline__slider::-webkit-slider-thumb {
+    margin-block-start: calc((var(--sys-size-target-min) * 2 - var(--thumb)) / 2);
+  }
+}

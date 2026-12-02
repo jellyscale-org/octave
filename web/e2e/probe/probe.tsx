@@ -45,6 +45,7 @@ function RootLinkPlayer() {
   return (
     <Player
       title="Glasshouse"
+      episode={undefined}
       kind="film"
       back={{ to: "/title", word: words["action.backToDetails"]() }}
       source={rootSource}
