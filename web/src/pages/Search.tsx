@@ -90,19 +90,15 @@ export function Search() {
             </button>
           ))}
           {canFilterUnwatched() && (
-            <>
-              {/* The kinds are one choice; Not watched yet is a filter of its own. */}
-              <span className="quick-filters__rule" aria-hidden="true" />
-              <button
-                className="chip"
-                type="button"
-                aria-pressed={state.notWatched}
-                onClick={() => write({ notWatched: !state.notWatched })}
-              >
-                {state.notWatched && <Icon name="check" />}
-                <span>{words["filter.notWatched"]()}</span>
-              </button>
-            </>
+            <button
+              className="chip"
+              type="button"
+              aria-pressed={state.notWatched}
+              onClick={() => write({ notWatched: !state.notWatched })}
+            >
+              {state.notWatched && <Icon name="check" />}
+              <span>{words["filter.notWatched"]()}</span>
+            </button>
           )}
         </div>
       )}
