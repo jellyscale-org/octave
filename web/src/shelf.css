@@ -129,6 +129,8 @@
 
 .shelf--poster .shelf__track {
   --card-token: var(--sys-size-row-poster-width);
+  /* Even the narrowest phone shows two posters whole, not one filling the screen. */
+  --cards-min: 2;
 }
 
 .shelf--wide .shelf__track {

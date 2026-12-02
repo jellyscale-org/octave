@@ -8,7 +8,8 @@ export function fitCards(track: HTMLElement) {
   const token = Number.parseFloat(style.getPropertyValue("--card-token")) * scale;
   const gap = Number.parseFloat(style.columnGap);
   const room = track.clientWidth - Number.parseFloat(style.paddingInlineStart);
-  const whole = Math.max(1, Math.round((room - peek * token) / (token + gap)));
+  const minimum = Number.parseFloat(style.getPropertyValue("--cards-min")) || 1;
+  const whole = Math.max(minimum, Math.round((room - peek * token) / (token + gap)));
   // Whole pixels keep pictures sharp and edges where they are measured.
   track.style.setProperty("--card-width", `${Math.floor((room - whole * gap) / (whole + peek))}px`);
 }
