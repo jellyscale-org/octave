@@ -163,6 +163,30 @@ for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
   });
 }
 
+for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
+  test(`the keyboard reaches ${menu}'s Done button, comes back, and closes the menu with it`, async ({ page }) => {
+    await page.goto(stream);
+    await startPlaying(page);
+    const opener = page.getByRole("button", { name: words[`action.${menu}`]() });
+    const sheet = page.getByRole("dialog", { name: words[`heading.${menu}`]() });
+    const done = sheet.getByRole("button", { name: words["action.done"]() });
+
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(done).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(sheet).toBeVisible();
+    await expect(done).not.toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(done).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(sheet).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+}
+
 test("a click outside the shortcut list closes it without pausing", async ({ page }) => {
   await page.goto(film);
   await startPlaying(page);
