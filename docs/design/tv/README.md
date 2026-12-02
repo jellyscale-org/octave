@@ -1,6 +1,12 @@
 # Android TV design supplement
 
-**Platform: Android TV.** Adds TV keys, focus, Back, press counts, new player controls and TV-only states to the [design language](../README.md). [The player](player.md) is separate. What is approved, proposed and still open is in [status.md](status.md).
+**Platform: Android TV.** Adds TV keys, focus, Back, press counts, new player controls and TV-only states to the [design language](../README.md). Its parts:
+- this page: rules for every screen, focus, the top bar, the version picker, TV-only states, and the launcher banner;
+- [browsing](browse.md): Home's rows and captions, the moods, Films and Shows, a film's page and a show's Tonight;
+- [shared screens](shared-screens.md): Who's watching?, each person's menu, the account menu, coming back and "Still here?";
+- [the player](player.md).
+
+What is approved, proposed and still open is in [status.md](status.md).
 
 ## Everywhere
 
@@ -9,18 +15,31 @@
 - **G3.** Returning to a screen restores focus to the item left. If it has gone, focus takes the item in its place, else the one before, else the screen's opening place.
 - **G4.** A list that updates by itself never moves focus to another title.
 - **G5.** No function needs a Menu or media key. Outside the player, media keys do nothing, except where a screen spec gives one a use.
-- **G6.** After the Home button, returning shows the same screen and focus.
+- **G6.** After the Home button, a TV that goes straight to its one person's library shows the same screen and focus on return. A shared TV asks who's watching first ([shared screens](shared-screens.md#coming-back)).
+- **G7. Holding Select.** Select acts when it is released. Held past the system's long-press time, it opens the item's menu instead, while the key is still down; that release and the held key's repeats choose nothing, and the menu takes keys only from the next press. Everything in a menu opened by holding can also be done without holding: on the title's page, by More or Options, or in Home's editor.
+
+## Focus
+
+| # | Rule |
+|---|---|
+| FO1 | **The ring** (`sys.focus.ring-width` outside a gap of `sys.focus.ring-offset`) shows focus on pictures, cards, buttons, tabs, quick filters, mood choices, people's tiles and their Options, fields, the account button, the timeline and episode rows. Its corners are the item's corners widened by the gap and the ring, so the two stay concentric: small, large and full alike |
+| FO2 | **The fill** replaces the ring on rows that are only words: menu items and list rows in side sheets and centred overlays, the rows of Settings' two panes, and Search's letter keys. The row fills with `sys.color.focus.fill` across the sheet's content width, with small corners; its words, help line, check, chevron and switch all take `sys.color.text.on-focus` |
+| FO3 | One or the other, never both. A row with a picture (an episode row) takes the ring round the whole row, so no large rose block sits beside a picture |
+| FO4 | A dialog's buttons (Cancel, Keep going, Sign out) take the ring, as buttons, though the dialog sits over a sheet |
+| FO5 | Both meet review criterion T2: the ring is 4 px, past 3:1 on every ground; the fill reaches 7.5:1 or more against the ground and both raised tones, and the words on it 8.6:1 (`contrast-pairs.json` is the check) |
+| FO6 | Focus never rests on anything not wholly inside the safe area. What has focus is always whole and never under a scrim |
 
 ## Top bar
 
 | # | From | Up | Down | Left | Right | Select |
 |---|---|---|---|---|---|---|
 | N1 | A tab | — | The screen's last focus, else its opening place | The tab before; from Home, — | The next tab, then the account button | Opens the tab's screen, focus on its opening place |
-| N2 | Account button | — | As N1 | Search | — | Screen 09, B2 |
+| N2 | Account button | — | As N1 | Search | — | The account menu, as a side sheet ([AM1](shared-screens.md#the-account-menu)) |
 
 - **N3.** Moving along the tabs changes nothing until Select. A screen with nothing to press keeps focus on its tab.
 - **N4.** Up from a screen's first line lands on its own tab; in Settings, on the account button.
 - **N5.** Back from the top bar in Settings returns to where Settings was opened from, focus on the account button.
+- **N6.** While watching with others, the account button shows the person's initial with the "hidden" mark, and the line sits under the bar ([WL1](shared-screens.md#while-watching-with-others)).
 
 ## Screens
 
@@ -36,6 +55,8 @@
 | Q2 | Voice | Closing the platform's voice input returns to Voice |
 | M1 | A film's More sheet | After an action it closes, focus on More |
 
+The quick filters, Finish by, the moods, Before you press play and Tonight are in [browsing](browse.md).
+
 ## Version picker
 
 - **V1.** Only with more than one version: "Version: 1080p" after Subtitles and audio on a [film's page](../screens/04-title-details.md), and in the [episode menu](../screens/03-seasons-and-episodes.md) after Start over, else after Resume or Play, so before Clear your place.
@@ -47,12 +68,6 @@ Film page with a place, no trailer: open the sheet 4 (Down three times, Select);
 
 In the episode menu Version follows Start over, so Mark as watched keeps screen 03's count.
 
-## Who's watching?
-
-[Screen 09](../screens/09-whos-watching.md) gives its keys, focus and Back. Added:
-
-- **W1.** Nothing of the previous person's shows after a choice, even for a frame.
-
 ## States only the TV has to place
 
 | # | Given | Then |
@@ -63,9 +78,9 @@ In the episode menu Version follows Start over, so Mark as watched keeps screen 
 | E4 | No network, with content on screen | Focus stays |
 | E5 | The network returns after E2 or E3 | The content loads without a press. Focus takes the screen's opening place, unless the viewer has moved it since |
 | E6 | The server answers `unauthorized` while Octave is open | Playback stops first. The reason shows as a screen, Sign in focused |
-| E7 | Select on E6's Sign in | Screen 09's code screen for that person (B9), New code focused |
-| E8 | Back on E6, with two or more people on the TV, ended sign-ins included | Who's watching, that person focused |
-| E9 | Back on E6, with one person on the TV | Leaves Octave |
+| E7 | Select on E6's Sign in | Screen 09's code screen for that person (B13), New code focused |
+| E8 | Back on E6, on a shared TV, one person included, ended sign-ins included | Who's watching?, that person focused |
+| E9 | Back on E6, on a TV that goes straight | Leaves Octave |
 | E10 | "Opening …" a title | Nothing to press, so no focus. Back cancels, focus where Play was pressed |
 
 ## Launcher banner and icon
