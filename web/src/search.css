@@ -2,17 +2,20 @@
 
 /* ---------- Suggestions ---------- */
 
-.header__search {
+/* The suggestions hang from the search box and the account button together, so they can be wider than the box. */
+.header__end {
   position: relative;
 }
 
-/* A layer on the raised tone with a subtle line round it; no shadow. */
+/* A layer on the raised tone with a subtle line round it; no shadow. Wide enough for whole titles at larger
+   text, never wider than the header's content, and never taller than the window below the header. */
 .search-popup {
   position: absolute;
   z-index: 10;
   inset-block-start: calc(100% + var(--sys-space-s));
-  inset-inline: var(--ref-space-0);
-  max-block-size: min(30rem, calc(100dvh - 9rem));
+  inset-inline-end: var(--ref-space-0);
+  inline-size: max(100%, min(26rem, calc(100vw - 2 * var(--header-inset))));
+  max-block-size: calc(100dvh - var(--header-block-size) - var(--sys-space-m));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--sys-space-xs);
@@ -69,14 +72,13 @@
   gap: var(--ref-border-heavy);
 }
 
+/* Whole, wrapping as it must: a suggestion is how the title is chosen. */
 .search-suggestion__title {
-  overflow: hidden;
   font-family: var(--sys-type-card-title-font-family);
   font-size: var(--sys-type-card-title-font-size);
   font-weight: var(--sys-type-card-title-font-weight);
   line-height: var(--sys-type-card-title-line-height);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .search-suggestion__meta {
@@ -118,16 +120,6 @@
   inline-size: var(--ref-border-heavy);
   border-radius: var(--ref-radius-full);
   background: var(--sys-color-accent-mark);
-}
-
-/* ---------- Results ---------- */
-
-.quick-filters__rule {
-  align-self: stretch;
-  inline-size: var(--ref-border-hairline);
-  margin-block: var(--sys-space-s);
-  margin-inline: var(--sys-space-xs);
-  background: var(--sys-color-line-strong);
 }
 
 @media (hover: none) {
