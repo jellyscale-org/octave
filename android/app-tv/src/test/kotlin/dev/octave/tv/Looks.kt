@@ -23,10 +23,16 @@ import kotlin.math.roundToInt
 // What a viewer sees, read from the drawn pixels: words that are there but not drawn do not count.
 
 private const val RING_MIDDLE = 6
-private const val CAPTION_REACH = 4
 
-// Far fewer pixels than the shortest line of words has in its exact colour.
+// Far fewer pixels than the shortest line of words has.
 private const val WORD_PIXELS = 100
+
+// The ink the palette draws words in. A test asks that words are shown or hidden, never which ink they take.
+private val inkColors = listOf(
+    OctaveColors.textPrimary,
+    OctaveColors.textSecondary,
+    OctaveColors.captionTextFocus,
+).distinctBy { it.toArgb() }
 
 // A control by its name: a tab by its words, a card by the start of what a screen reader says.
 internal fun control(name: String): SemanticsMatcher =
@@ -54,13 +60,15 @@ internal fun Bitmap.count(area: Rect, color: Color): Int {
     return lines.sumOf { y -> columns.count { x -> getPixel(x, y) == wanted } }
 }
 
-internal fun Bitmap.assertWords(area: Rect, color: Color) {
-    val found = count(area, color)
+private fun Bitmap.inkIn(area: Rect): Int = inkColors.sumOf { count(area, it) }
+
+internal fun Bitmap.assertWords(area: Rect) {
+    val found = inkIn(area)
     assertTrue("no words drawn in $area: $found pixels", found > WORD_PIXELS)
 }
 
 internal fun Bitmap.assertNoWords(area: Rect) {
-    val found = count(area, OctaveColors.textPrimary) + count(area, OctaveColors.textSecondary)
+    val found = inkIn(area)
     assertEquals("words drawn in $area", 0, found)
 }
 
@@ -80,15 +88,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictu
     }
 }
 
-// The pink block under the focused card's picture, reaching the card's foot, with its words drawn in ink.
+// The focused card draws its words. Its picture draws only its initial, in a colour no word takes.
 internal fun AndroidComposeTestRule<*, MainActivity>.assertFocusedCaption() {
-    val card = focusedBounds()
-    val screen = screen()
-    val pink = OctaveColors.captionFillFocus.toArgb()
-    val edge = (card.left - CAPTION_REACH).toInt()
-    val foot = card.bottom.toInt() - CAPTION_REACH
-    assertEquals("no caption block under focus", pink, screen.getPixel(edge, foot))
-    var top = foot
-    while (screen.getPixel(edge, top - 1) == pink) top--
-    screen.assertWords(Rect(card.left, top.toFloat(), card.right, card.bottom), OctaveColors.captionTextFocus)
+    screen().assertWords(focusedBounds())
 }

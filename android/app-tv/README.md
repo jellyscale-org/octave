@@ -5,21 +5,20 @@
 - JDK 21 or later (Robolectric needs it for API 36)
 - Android SDK platform `android-37.1` and build tools 36.0.0, found through `ANDROID_HOME`
 
-`android-tv.yml` (this app's, TV session) runs this app's lint, unit tests, screenshot check, builds and release APK check; `android.yml` (shared, web session) builds shared Android code.
+`android-tv.yml` (this app's, TV session) runs this app's lint, unit tests, builds and release APK check; `android.yml` (shared, web session) builds shared Android code.
 
 ## Commands
 
 Run from `android/`:
 
 - `./gradlew check`: lint and unit tests
-- `./gradlew verifyRoborazziDebug`: runs the screenshot tests. They compare nothing yet (see Tests)
 - `./gradlew assembleDebug`: debug APK, in `app-tv/build/outputs/apk/debug/`
 - `./gradlew assembleRelease`: unsigned release APK, ARM only
 
 After a dependency change, refresh the checksums, review the diff, and commit it:
 
 ```sh
-./gradlew --write-verification-metadata sha256 clean check verifyRoborazziDebug assembleDebug assembleRelease assembleLab assembleDebugAndroidTest assembleNonMinifiedRelease assembleBenchmarkRelease
+./gradlew --write-verification-metadata sha256 clean check assembleDebug assembleRelease assembleLab assembleDebugAndroidTest assembleNonMinifiedRelease assembleBenchmarkRelease
 ```
 
 The checksums cover Linux's `aapt2` only: a macOS or Windows build needs its own added. Dependabot's Gradle pull requests may need the checksums refreshed by hand (unverified).
@@ -57,8 +56,6 @@ While a file plays, the lab shows what the `:player` library reports, updated as
 ## Tests
 
 Home shows invented content from `sample/SampleHomeData.kt`. `./gradlew check` runs its remote-control tests on a simulated 1080p TV (Robolectric), which read the drawn pixels where words and focus must be seen.
-
-Each run also draws Home to `app-tv/build/screenshots/` (default, above default and large text) for a person to look at. **No screenshot is compared:** the screenshot tests always record, `recordRoborazziDebug` and `verifyRoborazziDebug` do the same, and no reference picture is committed until the owner approves the screen.
 
 ### Focus gate
 
