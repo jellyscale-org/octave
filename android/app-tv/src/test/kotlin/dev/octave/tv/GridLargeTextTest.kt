@@ -106,6 +106,7 @@ class GridLargeTextTest {
         val screen = compose.screen()
         screen.assertWords(compose.focusedArea("card-title"))
         screen.assertWords(compose.focusedArea("card-facts"))
+        compose.assertRingAroundFocus(LARGE_PICTURE_WIDTH)
     }
 
     private companion object {

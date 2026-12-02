@@ -166,6 +166,7 @@ class GridNavigationTest {
 
         repeat(7) {
             assertTrue(compose.focusedBounds().bottom <= SAFE_FOOT)
+            compose.assertRingAroundFocus()
             compose.assertFocusedCaption()
             compose.press(KEYCODE_DPAD_DOWN)
         }
