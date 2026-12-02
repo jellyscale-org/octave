@@ -106,6 +106,10 @@ test("a length filter from an old address or kept on this device is ignored", as
   await page.goto(`${films}?filter=under`);
   await expect(page.getByText(/^40 films$/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Under/ })).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/films\?filter=none$/);
+  await page.goto(`${films}?filter=under&filter=in-progress`);
+  await expect(page).toHaveURL(/#\/films\?filter=in-progress$/);
+  await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
 
   await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ filmsFilters: ["under", "in-progress"], showsFilters: ["under"] })));
   await page.goto(films);
@@ -376,20 +380,27 @@ test("a narrow window's Jump to a letter opens a grid of letters that switches o
   await expect(page.getByRole("button", { name: "Jump to a letter", exact: true })).toBeFocused();
 });
 
-test("dragging along a narrow window's letters moves the grid to the letter under the finger", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 740 });
+test("a finger dragged along a narrow window's letters moves the grid, not the page under it", async ({ browser, browserName }) => {
+  // Only Chromium takes touch moves from a test, through its DevTools protocol.
+  test.skip(browserName !== "chromium", "touch moves need Chromium");
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
   await page.goto(films);
+  await screenReady(page, "Films");
   const strip = page.locator(".letter-strip");
   const box = await strip.boundingBox();
   if (!box) throw new Error("no letter strip");
   expect(box.width).toBeGreaterThanOrEqual(48);
-  const rowOf = (letterIndex: number) => box.y + (letterIndex + 0.5) * (box.height / 27);
-  await page.mouse.move(box.x + box.width / 2, rowOf(1));
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, rowOf(13), { steps: 6 });
+  const finger = (letterIndex: number) => ({ x: box.x + box.width / 2, y: box.y + (letterIndex + 0.5) * (box.height / 27) });
+  const touch = await context.newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [finger(1)] });
+  for (let letterIndex = 2; letterIndex <= 13; letterIndex += 1) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [finger(letterIndex)] });
+  }
   await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
-  await page.mouse.up();
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(page.getByRole("link", { name: /^7 Days South/ })).not.toBeInViewport();
+  await context.close();
 });
 
 test("a narrow window's line of controls goes as the page scrolls down and comes back on the way up", async ({ page }) => {
