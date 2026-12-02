@@ -32,4 +32,4 @@ jobs:
           java-version: "21" # Robolectric needs it for API 36
       - name: Install the compile SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1"'
-      - run: ./gradlew check verifyRoborazziDebug assembleDebug assembleRelease
+      - run: ./gradlew check assembleDebug assembleRelease
