@@ -1,6 +1,7 @@
-import { useRef } from "react";
-import type { FilterId, FilterOption } from "../data/browse.ts";
-import { finishChoices, finishInstant } from "../data/browse.ts";
+import type { ReactNode } from "react";
+import type { FilterId, FilterOption, SortId } from "../data/browse.ts";
+import { finishChoices, finishInstant, sortWord } from "../data/browse.ts";
+import { sortIds } from "../data/preferences.ts";
 import { words } from "../words.ts";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
@@ -13,18 +14,10 @@ export interface FinishBy {
   onPick: (finishBy: number | undefined) => void;
 }
 
-interface BarProps {
-  options: readonly FilterOption[];
-  selected: readonly FilterId[];
-  onToggle: (id: FilterId) => void;
-  // Only where the list carries running times.
-  finish?: FinishBy;
-  onClear: () => void;
-}
-
 const anyTime = "any";
 
-function FinishByMenu({ chosen, now, onPick }: FinishBy) {
+// A menu button: its label carries the time chosen, with the check while one is set.
+export function FinishByMenu({ chosen, now, onPick }: FinishBy) {
   const timeWord = (finishBy: number) => clockTime(new Date(finishInstant(finishBy, now)));
   const label = chosen === undefined ? words["filter.finishByAny"]() : words["filter.finishBy"]({ time: timeWord(chosen) });
   const choices = [
@@ -36,51 +29,93 @@ function FinishByMenu({ chosen, now, onPick }: FinishBy) {
     choices.splice(1, 0, { id: String(chosen), label: timeWord(chosen), selected: true });
   }
   return (
-    <ChoiceMenu
-      name={label}
-      className={chosen === undefined ? "chip" : "chip chip--selected"}
-      button={(
-        <>
-          {chosen !== undefined && <Icon name="check" />}
-          <span>{label}</span>
-          <Icon name="down" />
-        </>
-      )}
-      choices={choices}
-      onPick={(id) => onPick(id === anyTime ? undefined : Number(id))}
-    />
+    <div data-control="finish">
+      <ChoiceMenu
+        name={label}
+        className={chosen === undefined ? "chip" : "chip chip--selected"}
+        button={(
+          <>
+            {chosen !== undefined && <Icon name="check" />}
+            <span>{label}</span>
+            <Icon name="down" />
+          </>
+        )}
+        choices={choices}
+        onPick={(id) => onPick(id === anyTime ? undefined : Number(id))}
+      />
+    </div>
   );
 }
 
-// The quick filters: each applies at once, they combine, and Clear all shows everything again.
-export function FilterBar({ options, selected, onToggle, finish, onClear }: BarProps) {
-  const group = useRef<HTMLDivElement>(null);
-  const anyOn = selected.length > 0 || finish?.chosen !== undefined;
-  if (options.length === 0 && !finish) return null;
-
-  // Clear all leaves with what it cleared, so focus moves to the first filter.
-  function clear() {
-    onClear();
-    group.current?.querySelector<HTMLElement>("button")?.focus();
-  }
-
+// Sort names the order in use.
+export function SortMenu({ sort, onPick, className }: { sort: SortId; onPick: (sort: SortId) => void; className: string }) {
+  const label = words["sort.current"]({ order: sortWord(sort) });
   return (
-    <div className="quick-filters" role="group" aria-label={words["heading.filters"]()} ref={group}>
+    <div data-control="sort">
+      <ChoiceMenu
+        name={words["action.sortBy"]()}
+        className={className}
+        button={<><span>{label}</span><Icon name="down" /></>}
+        choices={sortIds.map((id) => ({ id, label: sortWord(id), selected: id === sort }))}
+        onPick={(picked) => {
+          const next = sortIds.find((id) => id === picked);
+          if (next) onPick(next);
+        }}
+      />
+    </div>
+  );
+}
+
+interface QuickFiltersProps {
+  options: readonly FilterOption[];
+  selected: readonly FilterId[];
+  onToggle: (id: FilterId) => void;
+  // Only where the list carries running times.
+  finish?: FinishBy;
+  // What ends the line, such as Clear all.
+  end?: ReactNode;
+}
+
+// The quick filters: each applies at once, and they combine.
+export function QuickFilters({ options, selected, onToggle, finish, end }: QuickFiltersProps) {
+  if (options.length === 0 && !finish) return null;
+  return (
+    <div className="quick-filters" role="group" aria-label={words["heading.filters"]()}>
       {options.map((option) => {
         const pressed = selected.includes(option.id);
         return (
-          <button className="chip" type="button" key={option.id} aria-pressed={pressed} onClick={() => onToggle(option.id)}>
+          <button
+            className="chip"
+            type="button"
+            key={option.id}
+            data-control={`filter-${option.id}`}
+            aria-pressed={pressed}
+            onClick={() => onToggle(option.id)}
+          >
             {pressed && <Icon name="check" />}
             <span>{option.label}</span>
           </button>
         );
       })}
       {finish && <FinishByMenu {...finish} />}
-      {anyOn && (
-        <button className="button button--quiet quick-filters__clear" type="button" onClick={clear}>
-          {words["action.clearAll"]()}
-        </button>
-      )}
+      {end}
     </div>
+  );
+}
+
+// Always there, so the line never changes shape; unavailable while nothing is on.
+export function ClearAll({ anyOn, onClear, className }: { anyOn: boolean; onClear: () => void; className: string }) {
+  return (
+    <button
+      className={className}
+      type="button"
+      data-control="clear"
+      aria-disabled={!anyOn}
+      onClick={() => {
+        if (anyOn) onClear();
+      }}
+    >
+      {words["action.clearAll"]()}
+    </button>
   );
 }

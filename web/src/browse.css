@@ -47,6 +47,15 @@
   }
 }
 
+/* "Sorted by title, A to Z, to jump to M." after a letter switched the order; empty otherwise. */
+.browse__status {
+  flex-basis: 100%;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  line-height: var(--sys-type-label-line-height);
+}
+
 .browse__message {
   margin-block-end: var(--sys-space-m);
   color: var(--sys-color-state-danger);
@@ -122,13 +131,103 @@
   margin-inline-start: var(--sys-space-xs);
 }
 
+/* Unavailable while nothing is on, yet still there, so the line keeps its shape. */
+.quick-filters__clear[aria-disabled="true"] {
+  color: var(--sys-color-text-disabled);
+  text-decoration: none;
+  cursor: default;
+}
+
+/* ---------- A narrow window's one line of controls ---------- */
+
+/* It reaches the window's edges and scrolls sideways; a control cut at the edge says there is more. */
+.browse__line {
+  position: sticky;
+  z-index: 10;
+  inset-block-start: var(--ref-space-0);
+  margin-block-end: var(--sys-space-l);
+  margin-inline: calc(-1 * var(--page-inset));
+  padding-block: var(--sys-space-s);
+  border-block-end: var(--ref-border-hairline) solid transparent;
+  background: var(--sys-color-ground);
+}
+
+@media (min-height: @breakpoint(ref.breakpoint.height.short)) {
+  .browse__line {
+    inset-block-start: var(--header-block-size);
+  }
+}
+
+/* Back at the top of the window after a scroll up: a line beneath it. */
+.browse__line--stuck {
+  border-block-end-color: var(--sys-color-line-subtle);
+}
+
+/* Gone behind the header, or above the window where the header scrolls away. */
+.browse__line--tucked {
+  transform: translateY(-100%);
+}
+
+.browse__line-scroll {
+  display: flex;
+  gap: var(--sys-space-s);
+  overflow-x: auto;
+  scroll-padding-inline: var(--page-inset);
+  scrollbar-width: none;
+}
+
+/* The gutters, as items, so the last control can scroll clear of the edge. */
+.browse__line-scroll::before,
+.browse__line-scroll::after {
+  content: "";
+  flex: none;
+  inline-size: calc(var(--page-inset) - var(--sys-space-s));
+}
+
+.browse__line-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.browse__line .quick-filters {
+  flex-wrap: nowrap;
+  margin: var(--ref-space-0);
+}
+
+/* Every control, and the menus' wrappers, keeps its own width rather than shrink into the line. */
+.browse__line-scroll > *,
+.browse__line .quick-filters > * {
+  flex: none;
+}
+
+/* Each control keeps its words on one line, unless larger text makes it wider than the window. */
+.browse__line .chip {
+  flex: none;
+  min-block-size: calc(var(--sys-size-target-min) * 2);
+  max-inline-size: calc(100vw - 2 * var(--page-inset));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .browse__line {
+    transition: transform var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
+  }
+}
+
 /* ---------- Grid ---------- */
 
 .browse__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--sys-space-xl);
+}
+
+/* The letters, wherever they are, take a column beside the grid. */
+.browse__body:has(> :nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.browse--narrow .browse__body {
+  gap: var(--ref-space-0);
 }
 
 .browse__content {
@@ -141,6 +240,7 @@
   --meta-lines: 1;
   --place-lines: 1;
   --column-gap: var(--sys-space-m);
+  --card-min: 8rem;
   display: flex;
   flex-direction: column;
   gap: var(--sys-space-l);
@@ -152,13 +252,18 @@
   --place-lines: 2;
 }
 
-/* As many large posters as fit, never fewer than two across while each stays 8 rem wide; larger text
+/* A narrow window gives the letters the right gutter and a little more, so two posters still fit at 320 px. */
+.browse--narrow .browse__grid {
+  --card-min: 7rem;
+}
+
+/* As many large posters as fit, never fewer than two across while each stays 8 rem wide (7 when narrow); larger text
    needs wider cards, so the grid drops to fewer columns rather than cut words. */
 .browse__row {
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, max(min(var(--sys-size-poster-width), (100% - var(--column-gap)) / 2), 8rem)), 1fr)
+    minmax(min(100%, max(min(var(--sys-size-poster-width), (100% - var(--column-gap)) / 2), var(--card-min))), 1fr)
   );
   column-gap: var(--column-gap);
 }
@@ -250,65 +355,6 @@
   margin-block-start: var(--sys-space-s);
 }
 
-/* ---------- Letter index ---------- */
-
-/* As tall as the grid, so the index has room to stay in view. */
-.browse__letters {
-  align-self: stretch;
-}
-
-.browse__jump {
-  display: none;
-}
-
-.letter-index {
-  position: sticky;
-  inset-block-start: calc(var(--header-block-size) + var(--sys-space-s));
-  max-block-size: calc(100dvh - var(--header-block-size) - var(--sys-space-l));
-  overflow-y: auto;
-  border-radius: var(--ref-radius-small);
-  scrollbar-width: none;
-}
-
-.letter-index__list {
-  display: grid;
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
-  list-style: none;
-}
-
-.letter-index__letter {
-  display: block;
-  inline-size: 100%;
-  min-inline-size: var(--sys-size-control);
-  min-block-size: var(--sys-size-target-min);
-  padding: var(--ref-space-0) var(--sys-space-s);
-  border: var(--ref-space-0);
-  border-inline-start: var(--ref-border-heavy) solid transparent;
-  background: transparent;
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-card-title-font-family);
-  font-size: var(--sys-type-meta-font-size);
-  font-weight: var(--sys-type-card-title-font-weight);
-  line-height: var(--sys-type-meta-line-height);
-  text-align: center;
-  cursor: pointer;
-}
-
-.letter-index__letter:hover:not(:disabled) {
-  color: var(--sys-color-text-primary);
-}
-
-.letter-index__letter[aria-current="true"] {
-  border-inline-start-color: var(--sys-color-accent-mark);
-  color: var(--sys-color-text-accent);
-}
-
-.letter-index__letter:disabled {
-  color: var(--sys-color-text-disabled);
-  cursor: default;
-}
-
 /* The menus' chosen item. */
 .menu__item--choice[aria-checked="true"]::after {
   content: "✓";
@@ -316,27 +362,8 @@
   color: var(--sys-color-text-accent);
 }
 
-/* Too narrow or short for the index: a Jump to a letter menu takes its place. */
-@media (max-width: @breakpoint(ref.breakpoint.width.browse-compact-max)), (max-height: @breakpoint(ref.breakpoint.height.browse-compact-max)) {
-  .browse__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .browse__letters {
-    display: none;
-  }
-
-  .browse__jump {
-    display: block;
-  }
-}
-
 @media (hover: none) {
   .chip {
-    min-block-size: calc(var(--sys-size-target-min) * 2);
-  }
-
-  .letter-index__letter {
     min-block-size: calc(var(--sys-size-target-min) * 2);
   }
 }

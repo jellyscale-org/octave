@@ -1,0 +1,163 @@
+/* Films and Shows: the letter index, a narrow window's letter strip and its grid of letters. */
+
+/* ---------- Letter index ---------- */
+
+/* As tall as the grid, so the index has room to stay in view. */
+.browse__letters {
+  align-self: stretch;
+}
+
+.letter-index {
+  position: sticky;
+  inset-block-start: calc(var(--header-block-size) + var(--sys-space-s));
+  max-block-size: calc(100dvh - var(--header-block-size) - var(--sys-space-l));
+  overflow-y: auto;
+  border-radius: var(--ref-radius-small);
+  scrollbar-width: none;
+}
+
+.letter-index__list {
+  display: grid;
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.letter-index__letter {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: var(--sys-size-control);
+  min-block-size: var(--sys-size-target-min);
+  padding: var(--ref-space-0) var(--sys-space-s);
+  border: var(--ref-space-0);
+  border-inline-start: var(--ref-border-heavy) solid transparent;
+  background: transparent;
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-card-title-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  font-weight: var(--sys-type-card-title-font-weight);
+  line-height: var(--sys-type-meta-line-height);
+  text-align: center;
+  cursor: pointer;
+}
+
+.letter-index__letter:hover:not(:disabled) {
+  color: var(--sys-color-text-primary);
+}
+
+.letter-index__letter[aria-current="true"] {
+  border-inline-start-color: var(--sys-color-accent-mark);
+  color: var(--sys-color-text-accent);
+}
+
+.letter-index__letter:disabled {
+  color: var(--sys-color-text-disabled);
+  cursor: default;
+}
+
+/* ---------- A narrow window's letters ---------- */
+
+/* The strip's column: what of its 48 px the right gutter doesn't already give. */
+.browse__strip-room {
+  inline-size: max(var(--ref-space-0), calc(var(--sys-size-target-min) * 2 - var(--page-inset)));
+}
+
+/* One drag target down the window's right edge, 48 px wide, its letters drawn small. It stays put from where the
+   grid starts at the top of the page, so it never moves under a dragging finger, and never reaches the controls. */
+.letter-strip {
+  --strip-height: clamp(
+    calc(var(--sys-size-target-min) * 9),
+    100dvh - var(--strip-start, 50dvh) - var(--sys-space-m),
+    calc(var(--sys-size-target-min) * 27)
+  );
+  position: fixed;
+  z-index: 5;
+  inset-block-start: min(var(--strip-start, 50dvh), 100dvh - var(--strip-height) - var(--sys-space-m));
+  inset-inline-end: var(--ref-space-0);
+  display: grid;
+  grid-template-rows: repeat(27, minmax(0, 1fr));
+  inline-size: calc(var(--sys-size-target-min) * 2);
+  block-size: var(--strip-height);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.letter-strip__letter {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-card-title-font-family);
+  font-size: min(var(--sys-type-meta-font-size), var(--strip-height) / 27 * 0.8);
+  font-weight: var(--sys-type-card-title-font-weight);
+  line-height: 1;
+}
+
+.letter-strip__letter--none {
+  color: var(--sys-color-text-disabled);
+}
+
+.letter-strip__letter--current {
+  color: var(--sys-color-text-accent);
+}
+
+/* The letter under the finger, large, beside the strip. */
+.letter-strip__bubble {
+  position: fixed;
+  inset-block-start: 40%;
+  inset-inline-end: calc(var(--sys-size-target-min) * 3);
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--sys-size-target-min) * 3);
+  block-size: calc(var(--sys-size-target-min) * 3);
+  border-radius: var(--ref-radius-full);
+  background: var(--comp-sheet-fill);
+  border: var(--ref-border-rule) solid var(--sys-color-accent-mark);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-heading-font-family);
+  font-size: var(--sys-type-heading-font-size);
+  font-weight: var(--sys-type-heading-font-weight);
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Jump to a letter's grid: every letter a target at least 48 px square. */
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--sys-size-target-min) * 2), 1fr));
+  gap: var(--sys-space-s);
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.letter-grid__letter {
+  inline-size: 100%;
+  min-block-size: calc(var(--sys-size-target-min) * 2);
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+  background: transparent;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-card-title-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-card-title-font-weight);
+  cursor: pointer;
+}
+
+.letter-grid__letter:hover:not(:disabled) {
+  border-color: var(--sys-color-text-primary);
+}
+
+.letter-grid__letter:disabled {
+  border-color: var(--sys-color-line-subtle);
+  color: var(--sys-color-text-disabled);
+  cursor: default;
+}
+
+@media (hover: none) {
+  .letter-index__letter {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+}

@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChoiceMenu } from "../components/ChoiceMenu.tsx";
-import { FilterBar } from "../components/BrowseFilters.tsx";
-import { Icon } from "../components/Icons.tsx";
+import { ClearAll, QuickFilters, SortMenu, type FinishBy } from "../components/BrowseFilters.tsx";
+import { FilterSheet } from "../components/FilterSheet.tsx";
 import { LetterIndex } from "../components/LetterIndex.tsx";
+import { LetterSheetButton, LetterStrip } from "../components/LetterStrip.tsx";
 import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
+import { useBrowseLayout } from "../components/browseLayout.ts";
 import { useFocusOnNavigate } from "../components/focus.ts";
+import { useReturningLine } from "../components/returningLine.ts";
 import { useMinuteClock } from "../components/useClock.ts";
 import {
   activeFinish,
@@ -19,17 +21,21 @@ import {
   minutesOfDay,
   minutesToGo,
   readState,
-  sortWord,
   stateSearch,
   type BrowseKind,
   type BrowseState,
   type FilterId,
+  type SortId,
 } from "../data/browse.ts";
-import { sortIds } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 
 const minute = 60_000;
+
+interface PendingJump {
+  letter: string;
+  focusCard: boolean;
+}
 
 export function Browse({ kind }: { kind: BrowseKind }) {
   const heading = useFocusOnNavigate();
@@ -37,11 +43,18 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const location = useLocation();
   const navigate = useNavigate();
   const now = useMinuteClock();
+  const layout = useBrowseLayout();
+  const narrow = layout === "narrow";
+  const { marker, line, stuck, tucked } = useReturningLine(narrow);
   const [currentLetter, setCurrentLetter] = useState<string>(letters[0]);
+  // The letter a switch to title order was made for, said under the count until the next change.
+  const [switchedFor, setSwitchedFor] = useState<string | undefined>(undefined);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const pendingJump = useRef<PendingJump | undefined>(undefined);
   const grid = useRef<PosterGridHandle>(null);
 
   const allTitles = useMemo(() => library(kind), [kind]);
-  const options = useMemo(() => filterOptions(allTitles, viewer, kind), [allTitles, viewer, kind]);
+  const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
   const offersFinish = useMemo(() => carriesRunningTimes(allTitles), [allTitles]);
   const state = useMemo(() => {
     const keptFinish = viewer.preferences[`${kind}FinishBy`];
@@ -60,13 +73,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     return applyState(allTitles, options, state, (title) => now + minutesToGo(title, viewer) * minute <= deadline);
   }, [allTitles, options, state, finishBy, now, viewer]);
   const byTitle = state.sort === "titleAsc" || state.sort === "titleDesc";
-  const filtered = state.filters.length > 0 || finishBy !== undefined;
+  const filtersOn = state.filters.length + (finishBy === undefined ? 0 : 1);
   const available = useMemo(() => {
     const present = new Set(shown.map(letterOf));
     return letters.filter((letter) => present.has(letter));
   }, [shown]);
 
   function write(next: Partial<BrowseState>) {
+    setSwitchedFor(undefined);
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, ...next }) }, { replace: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -78,6 +92,15 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     if (viewer.preferences[`${kind}FinishBy`] !== null) viewer.rememberPreference(`${kind}FinishBy`, null);
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy: undefined }, { noFilters: true }) }, { replace: true });
   }, [finishPassed, kind, navigate, state, viewer]);
+
+  // A letter chosen in another order waits for the list to be redrawn in title order; the jump mounts its card
+  // synchronously, which React allows only once this commit is done.
+  useLayoutEffect(() => {
+    const pending = pendingJump.current;
+    if (!pending || !byTitle) return;
+    pendingJump.current = undefined;
+    queueMicrotask(() => grid.current?.jump(pending.letter, pending.focusCard));
+  }, [byTitle, shown]);
 
   // The address and the page carry the filters; this device remembers them where its storage allows.
   function keep(filters: readonly FilterId[], finish: number | undefined) {
@@ -101,8 +124,28 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     write({ filters: [], finishBy: undefined });
   }
 
+  // A sort is kept on this device; where it can't be, the list stays as it is and the page says why.
+  function pickSort(sort: SortId): boolean {
+    if (!viewer.setPreference(`${kind}Sort`, sort)) return false;
+    write({ sort });
+    return true;
+  }
+
+  // In another order, a letter first switches to title order, kept like any sort, and says so.
+  function chooseLetter(letter: string, focusCard: boolean) {
+    setCurrentLetter(letter);
+    if (byTitle) {
+      if (switchedFor) setSwitchedFor(letter);
+      grid.current?.jump(letter, focusCard);
+      return;
+    }
+    if (!pickSort("titleAsc")) return;
+    setSwitchedFor(letter);
+    pendingJump.current = { letter, focusCard };
+  }
+
   const count = (value: number) => words[kind === "films" ? "format.filmCount" : "format.showCount"]({ count: value });
-  const countWords = filtered
+  const countWords = filtersOn > 0
     ? words["filter.ofTotal"]({ shown: shown.length.toLocaleString(), total: count(allTitles.length) })
     : count(allTitles.length);
   let emptyMessage = words["empty.filtered"]({ kind: kind === "shows" ? "show" : "film" });
@@ -111,45 +154,67 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     emptyMessage = words[kind === "films" ? "empty.filmsTitle" : "empty.showsTitle"]();
     emptyBody = words[kind === "films" ? "empty.filmsBody" : "empty.showsBody"]();
   }
-  const letterIndex = (
-    <LetterIndex
-      available={available}
-      current={currentLetter}
-      onJump={(letter, focusCard) => {
-        setCurrentLetter(letter);
-        grid.current?.jump(letter, focusCard);
-      }}
-    />
-  );
+  const hasTitles = allTitles.length > 0;
+  const finish: FinishBy | undefined = offersFinish ? { chosen: finishBy, now, onPick: pickFinish } : undefined;
+  const current = byTitle ? currentLetter : undefined;
+  const sortMenu = (className: string) => <SortMenu sort={state.sort} onPick={pickSort} className={className} />;
+  const status = switchedFor ? words["letters.switchedToTitle"]({ letter: switchedFor }) : "";
+
+  let lineClass = "browse__line";
+  if (stuck) lineClass += " browse__line--stuck";
+  if (tucked) lineClass += " browse__line--tucked";
 
   return (
-    <div className="browse">
+    <div className={narrow ? "browse browse--narrow" : "browse"}>
       <div className="browse__head">
         <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words[kind === "films" ? "heading.films" : "heading.shows"]()}</h1>
         <p className="browse__count" aria-live="polite">{countWords}</p>
-        <div className="browse__tools">
-          {byTitle && shown.length > 0 && <div className="browse__jump">{letterIndex}</div>}
-          <ChoiceMenu
-            name={words["action.sortBy"]()}
-            className="button button--secondary browse__sort"
-            button={<><span>{words["action.sortBy"]()}</span><Icon name="down" /></>}
-            choices={sortIds.map((sort) => ({ id: sort, label: sortWord(sort), selected: sort === state.sort }))}
-            onPick={(sort) => {
-              const nextSort = sortIds.find((id) => id === sort);
-              if (!nextSort || !viewer.setPreference(`${kind}Sort`, nextSort)) return;
-              write({ sort: nextSort });
-            }}
-          />
-        </div>
+        {!narrow && hasTitles && (
+          <div className="browse__tools">
+            {layout === "compact" && <LetterIndex mode="menu" available={available} current={current} onChoose={chooseLetter} />}
+            {sortMenu("button button--secondary browse__sort")}
+          </div>
+        )}
+        <p className="browse__status" role="status">{status}</p>
       </div>
       {viewer.preferenceError && <p className="browse__message" role="alert">{viewer.preferenceError}</p>}
-      {allTitles.length > 0 && (
-        <FilterBar
+      {narrow && hasTitles && (
+        <>
+          <div ref={marker} />
+          <div className={lineClass} ref={line}>
+            {/* A control the keyboard reaches is brought whole into view, not left cut at the edge. */}
+            <div className="browse__line-scroll" onFocus={(event) => event.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
+              <button className="chip" type="button" data-control="filters" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
+                <span>{filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}</span>
+              </button>
+              {sortMenu("chip")}
+              <LetterSheetButton available={available} onChoose={chooseLetter} />
+              <QuickFilters options={options} selected={state.filters} onToggle={toggleFilter} finish={finish} />
+            </div>
+          </div>
+        </>
+      )}
+      {!narrow && hasTitles && (
+        <QuickFilters
           options={options}
           selected={state.filters}
           onToggle={toggleFilter}
-          finish={offersFinish ? { chosen: finishBy, now, onPick: pickFinish } : undefined}
+          finish={finish}
+          end={<ClearAll anyOn={filtersOn > 0} onClear={clearAll} className="button button--quiet quick-filters__clear" />}
+        />
+      )}
+      {narrow && sheetOpen && (
+        <FilterSheet
+          options={options}
+          selected={state.filters}
+          onToggle={toggleFilter}
+          finish={finish}
+          sort={state.sort}
+          onSort={pickSort}
+          shownCount={shown.length}
+          anyOn={filtersOn > 0}
           onClear={clearAll}
+          onClose={() => setSheetOpen(false)}
         />
       )}
       <div className="browse__body">
@@ -163,7 +228,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             onActiveLetter={setCurrentLetter}
             endsFrom={finishBy === undefined ? undefined : now}
           />
-          {shown.length === 0 && allTitles.length > 0 && (
+          {shown.length === 0 && hasTitles && (
             <button
               className="button button--secondary browse__clear"
               type="button"
@@ -176,7 +241,12 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             </button>
           )}
         </div>
-        {byTitle && shown.length > 0 && <div className="browse__letters">{letterIndex}</div>}
+        {layout === "wide" && hasTitles && (
+          <div className="browse__letters">
+            <LetterIndex mode="index" available={available} current={current} onChoose={chooseLetter} />
+          </div>
+        )}
+        {narrow && hasTitles && <LetterStrip available={available} current={current} onChoose={chooseLetter} />}
       </div>
     </div>
   );

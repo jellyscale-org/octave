@@ -1,6 +1,6 @@
 import type { DisplayTitle, PlainWordKey } from "./display.ts";
 import { filterIds, sortIds, type FilterId, type SortId } from "./preferences.ts";
-import { durationWord, nextEpisode, placeKey } from "./display.ts";
+import { nextEpisode, placeKey } from "./display.ts";
 import { sampleLibrary } from "./home.ts";
 import type { ViewerValue } from "./viewer.tsx";
 import { words } from "../words.ts";
@@ -25,8 +25,6 @@ export const letters = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")] as const
 
 const minute = 60_000;
 const day = 24 * 60;
-// The quick filter's length: Under 1 h 40 min.
-const underMinutes = 100;
 
 const sortKeys: Record<SortId, PlainWordKey> = {
   titleAsc: "sort.titleAscending",
@@ -73,7 +71,7 @@ const carriesWatching = (titles: readonly DisplayTitle[]) => titles.some((title)
 export const carriesRunningTimes = (titles: readonly DisplayTitle[]) => titles.some((title) => title.minutes > 0);
 
 // Each quick filter appears only once the list carries what it reads.
-export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerValue, kind: BrowseKind): FilterOption[] {
+export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerValue): FilterOption[] {
   const options: FilterOption[] = [];
   if (carriesWatching(titles)) {
     options.push(
@@ -88,13 +86,6 @@ export function filterOptions(titles: readonly DisplayTitle[], viewer: ViewerVal
         matches: (title) => viewer.hasPlace(placeKey(title), Boolean(title.place)) && !viewer.isWatched(placeKey(title), title.watched),
       },
     );
-  }
-  if (kind === "films" && carriesRunningTimes(titles)) {
-    options.push({
-      id: "under",
-      label: words["filter.under"]({ length: durationWord(underMinutes) }),
-      matches: (title) => title.minutes > 0 && title.minutes < underMinutes,
-    });
   }
   return options;
 }

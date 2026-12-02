@@ -38,6 +38,15 @@ test("corrupted stored filters are ignored and the rest of the preferences survi
   assert.equal(loaded.showsFinishBy, null);
 });
 
+test("a kept filter that no longer exists is dropped and the others stay", () => {
+  store({ filmsFilters: ["under", "in-progress"], showsFilters: ["under"] });
+  const loaded = loadPreferences();
+  assert.deepEqual(loaded.filmsFilters, ["in-progress"]);
+  assert.deepEqual(loaded.showsFilters, []);
+  assert.equal(savePreferences(loaded), true);
+  assert.deepEqual(JSON.parse(stored.get("octave.web.preferences") ?? "null").filmsFilters, ["in-progress"]);
+});
+
 test("unreadable storage gives the defaults", () => {
   store("{not json");
   assert.deepEqual(loadPreferences(), defaultPreferences);
@@ -53,7 +62,7 @@ test("a Finish by time that has passed resets, and one still ahead is kept", () 
 
 test("saving refuses anything outside the fixed filters", () => {
   store({});
-  const refused = savePreferences({ ...defaultPreferences, filmsFilters: ["Drama" as "under"] });
+  const refused = savePreferences({ ...defaultPreferences, filmsFilters: ["Drama" as "in-progress"] });
   assert.equal(refused, false);
   assert.equal(stored.get("octave.web.preferences"), "{}");
   assert.equal(savePreferences({ ...defaultPreferences, showsFilters: ["in-progress"] }), true);

@@ -51,6 +51,7 @@
     "action.sortBy": "Sort",
     "action.jumpToLetter": "Jump to a letter",
     "action.filters": "Filters",
+    "action.filtersCount": "Filters ({count})",
     "action.showCount": "{count, plural, one {Show # title} other {Show # titles}}",
     "action.saveQuickFilter": "Save as a quick filter",
     "action.changeHome": "Change Home",
@@ -168,6 +169,8 @@
     "sort.titleDescending": "Title, Z to A",
     "sort.newestAdded": "Newest added",
     "sort.oldestAdded": "Oldest added",
+    "sort.current": "Sort: {order}",
+    "letters.switchedToTitle": "Sorted by title, A to Z, to jump to {letter}.",
 
     "filter.all": "All",
     "filter.notWatched": "Not watched yet",
@@ -181,9 +184,10 @@
     "filter.ofTotal": "{shown} of {total}",
     "filter.remove": "{filter}, remove",
     "filter.moreGenresAndPeople": "More genres and people",
-    "filter.under": "Under {length}",
     "filter.finishBy": "Finish by {time}",
     "filter.finishByAny": "Finish by: any time",
+    "filter.yours": "Your filters",
+    "filter.forEveryone": "For everyone",
 
     "home.builtIn": "Built in",
     "home.yourFilter": "Your filter",

@@ -10,6 +10,8 @@ import "./home.css";
 import "./lead.css";
 import "./shelf.css";
 import "./browse.css";
+import "./letters.css";
+import "./sheet.css";
 import "./search.css";
 import "./title.css";
 import "./menu.css";
