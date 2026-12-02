@@ -58,6 +58,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Reasoning
 
+- Prefer retrieval over training knowledge: look it up in the code, the documents or a current primary source before relying on memory.
 - Read the code, documents, plans and issues before writing.
 - Check APIs, versions and library behaviour against current primary sources.
 - Cite the file, command output or URL behind each claim; say "unverified" when no source backs it.
