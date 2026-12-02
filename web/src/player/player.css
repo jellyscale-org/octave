@@ -1,5 +1,6 @@
-/* The player is always dark, its words on a solid band, never on the picture. */
+/* The player is always dark: the picture fills the window and every word sits on a solid band, never on the picture. */
 .player {
+  --band-inset: clamp(var(--sys-space-m), 4vw, var(--sys-space-inset-x));
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -7,7 +8,12 @@
   grid-template-rows: 1fr auto;
   color-scheme: dark;
   color: var(--sys-color-player-text-primary);
-  background: #000;
+  background: var(--ref-color-black);
+}
+
+/* The page's inset is for pages; the player fills the window. */
+.main > .player {
+  margin: 0;
 }
 
 .player[data-band="hidden"] {
@@ -23,89 +29,171 @@
   object-fit: contain;
 }
 
+/* While the band shows, subtitles rise above it so no line is hidden behind it. */
+.player[data-band="shown"] .player__picture::-webkit-media-text-track-container {
+  transform: translateY(calc(var(--band-block-size, 0px) * -1));
+}
+
+/* Upright, the picture sits above the band's room and never under it; the band keeps its room while hidden. */
+@media (orientation: portrait) {
+  .player__picture {
+    grid-row: 1;
+  }
+
+  .player[data-band="shown"] .player__picture::-webkit-media-text-track-container {
+    transform: none;
+  }
+}
+
+/* The band fades in and out (duration.enter, duration.exit); reduced motion makes both instant. */
 .player__band {
   grid-row: 2;
   grid-column: 1;
   z-index: 1;
+  min-inline-size: 0;
+  opacity: 1;
+  transition:
+    opacity var(--sys-motion-duration-enter) var(--sys-motion-easing-enter),
+    visibility 0s;
 }
 
 .player[data-band="hidden"] .player__band {
   visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--sys-motion-duration-exit) var(--sys-motion-easing-exit),
+    visibility 0s var(--sys-motion-duration-exit);
 }
 
-.player .button--quiet,
-.player-icon {
-  color: var(--sys-color-player-text-primary);
-}
+/* ---------- The band ---------- */
 
 .player-band {
+  container: band / inline-size;
+  position: relative;
   display: grid;
-  gap: var(--sys-space-s);
-  padding: var(--sys-space-m) var(--sys-space-l);
+  gap: var(--sys-space-xs);
+  padding-block: var(--sys-space-m);
+  padding-inline: max(var(--band-inset), env(safe-area-inset-left)) max(var(--band-inset), env(safe-area-inset-right));
+  padding-block-end: max(var(--sys-space-m), env(safe-area-inset-bottom));
   background: var(--sys-color-player-band);
 }
 
 .player-band__top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sys-space-m);
+  gap: var(--sys-space-s);
+  min-inline-size: 0;
 }
 
+.player-band__names {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* One line on the band; How it plays shows it whole. */
 .player-band__title {
-  margin: 0;
   overflow: hidden;
-  font: var(--sys-type-subheading-font-weight) var(--sys-type-subheading-font-size) / var(--sys-type-subheading-line-height) var(--sys-type-subheading-font-family);
+  font-family: var(--sys-type-subheading-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
+  line-height: var(--sys-type-subheading-line-height);
+  letter-spacing: var(--sys-type-subheading-letter-spacing);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.player-band__episode,
 .player-band__status {
-  margin: 0;
   color: var(--sys-color-player-text-secondary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+}
+
+.player-band__status {
+  flex: none;
 }
 
 .player-band__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sys-space-s);
+  gap: var(--sys-space-xs) var(--sys-space-l);
+}
+
+.player-band__transport,
+.player-band__sound,
+.player-band__window {
+  display: flex;
+  align-items: center;
+  gap: var(--sys-space-xs);
 }
 
 .player-band__menus {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sys-space-s);
   margin-inline-start: auto;
 }
 
+/* The four labelled buttons keep their words, on more lines where the window is narrow or the text large. */
 .player-band__labelled {
   min-block-size: var(--sys-size-control);
+  padding: var(--sys-space-xs) var(--sys-space-m);
+  color: var(--sys-color-player-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  text-align: center;
   white-space: normal;
+  background: transparent;
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+  cursor: pointer;
+  transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-.player-band__volume {
-  inline-size: 96px;
-  accent-color: var(--sys-color-player-fill);
+.player-band__labelled[aria-expanded="true"] {
+  background: var(--sys-color-surface-highlight);
+  border-color: var(--sys-color-player-text-primary);
 }
 
-@media (hover: none) {
-  .player-band__volume {
-    display: none;
+@media (hover: hover) {
+  .player-band__labelled:hover {
+    border-color: var(--sys-color-player-text-primary);
   }
 }
 
+/* ---------- Icon buttons and their tooltips ---------- */
+
 .player-icon {
+  position: relative;
   display: inline-flex;
+  flex: none;
   inline-size: var(--sys-size-control);
   block-size: var(--sys-size-control);
   align-items: center;
   justify-content: center;
   padding: 0;
+  color: var(--sys-color-player-text-primary);
   background: transparent;
   border: 0;
+  border-radius: var(--ref-radius-small);
+  text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
+}
+
+.player-icon--large {
+  inline-size: calc(var(--sys-size-control) + var(--sys-space-s));
+  block-size: calc(var(--sys-size-control) + var(--sys-space-s));
+}
+
+.player-icon[aria-pressed="true"] {
+  background: var(--sys-color-surface-highlight);
 }
 
 .player-icon__glyph {
@@ -116,6 +204,12 @@
   mask: var(--icon-source) center / contain no-repeat;
 }
 
+.player-icon--large .player-icon__glyph {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.player-icon__glyph--back { --icon-source: url("../../public/icons/back.svg"); }
 .player-icon__glyph--play { --icon-source: url("../../public/icons/play.svg"); }
 .player-icon__glyph--pause { --icon-source: url("../../public/icons/pause.svg"); }
 .player-icon__glyph--skip-back-5 { --icon-source: url("../../public/icons/skip-back-5.svg"); }
@@ -130,39 +224,89 @@
 .player-icon__glyph--exit-full-screen { --icon-source: url("../../public/icons/exit-full-screen.svg"); }
 .player-icon__glyph--picture-in-picture { --icon-source: url("../../public/icons/picture-in-picture.svg"); }
 
-.timeline {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--sys-space-m);
-  font-variant-numeric: tabular-nums;
+/* A tooltip names the icon for the pointer and the keyboard, on a solid box; touch never shows it. */
+.player-tip {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: calc(100% + var(--sys-space-s));
+  inset-inline-start: 50%;
+  padding: var(--sys-space-xs) var(--sys-space-s);
+  color: var(--sys-color-player-text-primary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  font-weight: var(--ref-font-weight-semibold);
+  line-height: var(--sys-type-meta-line-height);
+  white-space: nowrap;
+  background: var(--comp-sheet-fill);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+  translate: -50% 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--sys-motion-duration-focus) var(--sys-motion-easing-standard),
+    visibility 0s var(--sys-motion-duration-focus);
 }
 
-.timeline__time {
-  color: var(--sys-color-player-text-secondary);
+.player-tip:dir(rtl) {
+  translate: 50% 0;
 }
 
-.timeline__slider {
-  block-size: var(--sys-size-target-min);
+[data-tip="start"] > .player-tip {
+  inset-inline-start: 0;
+  translate: none;
+}
+
+[data-tip="end"] > .player-tip {
+  inset-inline: auto 0;
+  translate: none;
+}
+
+.player-icon:focus-visible > .player-tip {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+@media (hover: hover) {
+  .player-icon:hover {
+    background: var(--sys-color-surface-highlight);
+  }
+
+  .player-icon:hover > .player-tip {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
+/* ---------- Volume ---------- */
+
+.player-band__volume {
+  inline-size: 96px;
+  block-size: var(--sys-size-control);
   margin: 0;
   background: transparent;
   appearance: none;
   cursor: pointer;
 }
 
-.timeline__slider::-webkit-slider-runnable-track {
-  block-size: 6px;
-  background: linear-gradient(to right, var(--sys-color-player-fill) var(--place), var(--sys-color-player-buffered) var(--place) var(--buffered), var(--sys-color-player-track) var(--buffered));
+.player-band__volume::-webkit-slider-runnable-track {
+  block-size: 4px;
+  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-line-strong) var(--volume));
+  border-radius: var(--ref-radius-full);
 }
 
-.timeline__slider::-moz-range-track {
-  block-size: 6px;
-  background: linear-gradient(to right, var(--sys-color-player-fill) var(--place), var(--sys-color-player-buffered) var(--place) var(--buffered), var(--sys-color-player-track) var(--buffered));
+.player-band__volume::-moz-range-track {
+  block-size: 4px;
+  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-line-strong) var(--volume));
+  border-radius: var(--ref-radius-full);
 }
 
-.timeline__slider::-webkit-slider-thumb {
-  inline-size: 16px;
-  block-size: 16px;
+.player-band__volume::-webkit-slider-thumb {
+  inline-size: 14px;
+  block-size: 14px;
   margin-block-start: -5px;
   background: var(--sys-color-player-text-primary);
   border: 0;
@@ -170,139 +314,47 @@
   appearance: none;
 }
 
-.timeline__slider::-moz-range-thumb {
-  inline-size: 16px;
-  block-size: 16px;
+.player-band__volume::-moz-range-thumb {
+  inline-size: 14px;
+  block-size: 14px;
   background: var(--sys-color-player-text-primary);
   border: 0;
   border-radius: 50%;
 }
 
-.player-panel {
-  position: absolute;
-  inset-block-end: calc(100% + var(--sys-space-s));
-  inset-inline-end: 0;
-  min-inline-size: min(22rem, 90vw);
-  max-block-size: 70vh;
-  overflow: auto;
-  padding: var(--sys-space-m);
-  background: var(--sys-color-player-band);
-  border: var(--ref-border-hairline) solid var(--sys-color-player-track);
+@container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
+  /* The labelled buttons share a line with the window's, their words taking more lines. */
+  .player-band__menus {
+    flex: 1 1 14rem;
+    margin-inline-start: 0;
+  }
+
+  .player-band__labelled {
+    flex: 1 1 0;
+    padding-inline: var(--sys-space-s);
+  }
 }
 
-.player-panel__heading {
-  margin: 0 0 var(--sys-space-s);
-  font-size: inherit;
-}
+/* ---------- Touch: every target at least twice the smallest ---------- */
 
-.player-panel__note {
-  margin: var(--sys-space-m) 0 0;
-  color: var(--sys-color-player-text-secondary);
-}
+@media (hover: none) {
+  .player-icon,
+  .player-band__labelled {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
 
-.player-tracks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sys-space-l);
-}
+  .player-icon {
+    inline-size: calc(var(--sys-size-target-min) * 2);
+    block-size: calc(var(--sys-size-target-min) * 2);
+  }
 
-.player-choices {
-  display: grid;
-  gap: var(--sys-space-xs);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
+  .player-icon--large {
+    inline-size: calc(var(--sys-size-target-min) * 2 + var(--sys-space-s));
+    block-size: calc(var(--sys-size-target-min) * 2 + var(--sys-space-s));
+  }
 
-.player-choices__heading {
-  margin: 0 0 var(--sys-space-s);
-  font-weight: 700;
-}
-
-.player-choice {
-  display: flex;
-  align-items: center;
-  gap: var(--sys-space-s);
-  min-block-size: var(--sys-size-control);
-  padding: 0 var(--sys-space-s);
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-/* The track in use: a pink check before its name. */
-.player-choice::before {
-  inline-size: var(--sys-size-icon);
-  block-size: var(--sys-size-icon);
-  flex: none;
-  content: "";
-}
-
-.player-choice[aria-checked="true"]::before {
-  background-color: var(--sys-color-player-fill);
-  -webkit-mask: url("../../public/icons/check.svg") center / contain no-repeat;
-  mask: url("../../public/icons/check.svg") center / contain no-repeat;
-}
-
-.player-facts {
-  display: grid;
-  gap: var(--sys-space-xs);
-  margin: var(--sys-space-s) 0 0;
-}
-
-.player-facts__row {
-  display: grid;
-  grid-template-columns: 9rem 1fr;
-  gap: var(--sys-space-m);
-}
-
-.player-facts dt {
-  color: var(--sys-color-player-text-secondary);
-}
-
-.player-facts dd {
-  margin: 0;
-}
-
-.player__message {
-  grid-row: 1 / -1;
-  grid-column: 1;
-  align-self: center;
-  justify-self: center;
-  max-inline-size: 36rem;
-  padding: var(--sys-space-l);
-}
-
-.player__message-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sys-space-m);
-}
-
-.player-shortcuts {
-  max-inline-size: min(36rem, 92vw);
-  padding: var(--sys-space-l);
-  color: var(--sys-color-player-text-primary);
-  background: var(--sys-color-player-band);
-  border: var(--ref-border-hairline) solid var(--sys-color-player-track);
-}
-
-.player-shortcuts__row {
-  display: grid;
-  grid-template-columns: 10rem 1fr;
-  gap: var(--sys-space-m);
-  margin-block-end: var(--sys-space-s);
-}
-
-.player-shortcuts dd {
-  margin: 0;
-}
-
-.player-shortcuts kbd {
-  margin-inline-end: var(--sys-space-xs);
-  padding: 0 var(--sys-space-xs);
-  border: var(--ref-border-hairline) solid var(--sys-color-player-track);
+  /* Without hover the volume follows the device's own buttons; Mute stays. */
+  .player-band__volume {
+    display: none;
+  }
 }

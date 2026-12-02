@@ -65,7 +65,7 @@ export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
 }) {
   const subtitles = [{ id: off, label: words["tracks.off"]() }, ...tracks.subtitles];
   return (
-    <Popover label={words["heading.subtitlesAndAudio"]()} onClose={onClose} initialFocus="[data-list=subtitles] [aria-checked=true]">
+    <Popover name="tracks" label={words["heading.subtitlesAndAudio"]()} onClose={onClose} initialFocus="[data-list=subtitles] [aria-checked=true]">
       <div
         className="player-tracks"
         role="menu"

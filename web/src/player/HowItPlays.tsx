@@ -17,7 +17,10 @@ function chosenLabel(options: Tracks["audio"], id: string | undefined): string |
 }
 
 // Any fact the player did not report says Unknown. HDR is left out: no display report is read yet.
-export function HowItPlays({ state, facts, tracks, asItIs, onClose }: {
+// The title shows whole here, where the band stops it at one line.
+export function HowItPlays({ title, episode, state, facts, tracks, asItIs, onClose }: {
+  title: string;
+  episode: string | undefined;
   state: VideoState;
   facts: EngineFacts;
   tracks: Tracks;
@@ -34,9 +37,11 @@ export function HowItPlays({ state, facts, tracks, asItIs, onClose }: {
     [words["info.connection"](), facts.bitsPerSecond ? words["info.connectionValue"]({ rate: megabits.format(facts.bitsPerSecond / 1e6) }) : undefined],
   ];
   return (
-    <Popover label={words["heading.howItPlays"]()} onClose={onClose}>
+    <Popover name="info" label={words["heading.howItPlays"]()} onClose={onClose}>
       <h2 className="player-panel__heading">{words["heading.howItPlays"]()}</h2>
-      <p>{asItIs ? words["player.playingAsItIs"]() : unknown}</p>
+      <p className="player-panel__title">{title}</p>
+      {episode && <p className="player-panel__note">{episode}</p>}
+      <p className="player-panel__how">{asItIs ? words["player.playingAsItIs"]() : words["player.convertedFor"]({ what: unknown })}</p>
       <dl className="player-facts">
         {rows.map(([name, value]) => (
           <div key={name} className="player-facts__row">

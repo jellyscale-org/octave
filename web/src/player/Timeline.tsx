@@ -1,36 +1,70 @@
-import type { CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { words } from "../words.ts";
 import { clock, spokenPlace } from "./time.ts";
 
-function share(part: number, whole: number): string {
-  if (whole <= 0) return "0%";
-  return `${Math.min(100, (part / whole) * 100)}%`;
+function share(part: number, whole: number): number {
+  if (whole <= 0) return 0;
+  return Math.min(1, Math.max(0, part / whole));
 }
 
-// A slider read as time. Left and Right skip by the stored step through the player's keys; dragging scrubs.
-export function Timeline({ time, duration, buffered, onSeek }: {
+const percent = (fraction: number) => `${fraction * 100}%`;
+
+// Where along the track the pointer is, from the track's leading edge, so the timeline mirrors right to left.
+function pointedShare(event: PointerEvent<HTMLElement>, track: HTMLElement): number {
+  const box = track.getBoundingClientRect();
+  if (box.width <= 0) return 0;
+  const fromLeft = (event.clientX - box.left) / box.width;
+  const fraction = getComputedStyle(track).direction === "rtl" ? 1 - fromLeft : fromLeft;
+  return Math.min(1, Math.max(0, fraction));
+}
+
+// A slider read as time over a hollow track: the buffered part, the rose fill to the place and the thumb.
+// Pointing at it shows the time there; a click jumps and dragging scrubs. Left and Right skip through the player's keys.
+export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
   time: number;
   duration: number;
   buffered: number;
+  endsAt: string | undefined;
   onSeek: (time: number) => void;
 }) {
-  const style = { "--place": share(time, duration), "--buffered": share(buffered, duration) } as CSSProperties;
+  const track = useRef<HTMLDivElement>(null);
+  const [pointed, setPointed] = useState<number | undefined>(undefined);
+  const style = { "--place": percent(share(time, duration)), "--buffered": percent(share(buffered, duration)) } as CSSProperties;
+
+  const point = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch" || duration <= 0 || !track.current) return;
+    setPointed(pointedShare(event, track.current));
+  };
+
   return (
     <div className="timeline">
-      <span className="timeline__time">{clock(time)}</span>
-      <input
-        className="timeline__slider"
-        type="range"
-        min={0}
-        max={duration || 0}
-        step="any"
-        value={time}
-        style={style}
-        aria-label={words["player.timeline"]()}
-        aria-valuetext={spokenPlace(time, duration)}
-        onChange={(event) => onSeek(Number(event.target.value))}
-      />
-      <span className="timeline__time">{words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}</span>
+      <span className="timeline__time timeline__time--elapsed">{clock(time)}</span>
+      <div className="timeline__bar" style={style} onPointerMove={point} onPointerLeave={() => setPointed(undefined)}>
+        <div className="timeline__track" ref={track} aria-hidden="true">
+          <span className="timeline__buffered" />
+          <span className="timeline__fill" />
+          {pointed !== undefined && (
+            <span className="timeline__point" style={{ "--point": percent(pointed) } as CSSProperties}>
+              {clock(pointed * duration)}
+            </span>
+          )}
+        </div>
+        <input
+          className="timeline__slider"
+          type="range"
+          min={0}
+          max={duration || 0}
+          step="any"
+          value={time}
+          aria-label={words["player.timeline"]()}
+          aria-valuetext={spokenPlace(time, duration)}
+          onChange={(event) => onSeek(Number(event.target.value))}
+        />
+      </div>
+      <span className="timeline__time timeline__time--remaining">
+        {words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}
+      </span>
+      {endsAt && <span className="timeline__ends">{words["player.endsAt"]({ time: endsAt })}</span>}
     </div>
   );
 }

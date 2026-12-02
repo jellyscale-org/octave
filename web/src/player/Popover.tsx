@@ -2,7 +2,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 // A non-modal panel beside its button: it takes focus when it opens, Escape closes it,
 // and focus returns to the button. Arrow keys inside it are its own.
-export function Popover({ label, onClose, children, initialFocus }: {
+export function Popover({ name, label, onClose, children, initialFocus }: {
+  name: "tracks" | "info";
   label: string;
   onClose: () => void;
   children: ReactNode;
@@ -22,7 +23,7 @@ export function Popover({ label, onClose, children, initialFocus }: {
   return (
     <div
       ref={panel}
-      className="player-panel"
+      className={`player-panel player-panel--${name}`}
       role="dialog"
       aria-label={label}
       tabIndex={-1}
