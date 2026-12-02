@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.ui.theme.OctaveColors
@@ -91,7 +92,7 @@ internal fun HomeCard(
                     )
                 }
                 .fillMaxWidth()
-                .clearAndSetSemantics {}
+                .clearAndSetSemantics { testTag = "card-caption" }
                 .padding(vertical = Tokens.sysSpaceXs.tvDp),
         ) {
             OctaveText(card.title, OctaveType.cardTitle, color = textColor, maxLines = captionLines())
@@ -128,8 +129,7 @@ internal fun LargeHomeCard(
         Column(
             Modifier
                 .weight(1f)
-                .graphicsLayer { alpha = if (showWords()) 1f else 0f }
-                .clearAndSetSemantics {},
+                .graphicsLayer { alpha = if (showWords()) 1f else 0f },
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
         ) {
             val titleColor = if (focused) OctaveColors.captionTextFocus else OctaveColors.textPrimary
@@ -137,10 +137,12 @@ internal fun LargeHomeCard(
             OctaveText(
                 card.title,
                 OctaveType.title,
-                titleFill.padding(horizontal = Tokens.sysSpaceXs.tvDp),
+                titleFill
+                    .padding(horizontal = Tokens.sysSpaceXs.tvDp)
+                    .clearAndSetSemantics { testTag = "card-title" },
                 color = titleColor,
             )
-            CardFacts(card)
+            Column(Modifier.clearAndSetSemantics { testTag = "card-facts" }) { CardFacts(card) }
         }
     }
 }

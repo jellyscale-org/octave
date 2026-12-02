@@ -9,8 +9,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -88,7 +90,11 @@ internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictu
     }
 }
 
-// The focused card draws its words. Its picture draws only its initial, in a colour no word takes.
+// Where the focused card lays out a named part of itself, so words are read only where they belong.
+internal fun AndroidComposeTestRule<*, MainActivity>.focusedArea(tag: String): Rect =
+    onNode(hasTestTag(tag) and hasAnyAncestor(isFocused()), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+// The focused card draws its words in its caption, beside or under its picture, never on the picture itself.
 internal fun AndroidComposeTestRule<*, MainActivity>.assertFocusedCaption() {
-    screen().assertWords(focusedBounds())
+    screen().assertWords(focusedArea("card-caption"))
 }
