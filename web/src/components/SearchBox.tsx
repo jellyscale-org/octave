@@ -19,8 +19,8 @@ import {
 } from "../data/search.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Artwork } from "./Artwork.tsx";
 import { Icon } from "./Icons.tsx";
+import { Picture } from "./Picture.tsx";
 import { isPlainSingleKey } from "./singleKey.ts";
 
 const suggestionLimit = 6;
@@ -214,7 +214,7 @@ export function SearchBox() {
                     onPointerDown={(event) => event.preventDefault()}
                     onClick={() => openTitle(title)}
                   >
-                    <Artwork seed={title.seed} shape="poster" />
+                    <Picture title={title} shape="poster" initialOnly />
                     <span className="search-suggestion__words">
                       <span className="search-suggestion__title">{title.name}</span>
                       <span className="search-suggestion__meta">

@@ -421,6 +421,10 @@ a {
   --icon-source: url("../public/icons/down.svg");
 }
 
+.icon--alert {
+  --icon-source: url("../public/icons/alert.svg");
+}
+
 /* Without hover, targets are at least twice the smallest. */
 @media (hover: none) {
   .button,

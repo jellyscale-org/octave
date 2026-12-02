@@ -121,7 +121,7 @@ test("no results and empty libraries explain what happens next", async ({ page }
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${appAddress}#/search`);
-  await expect(page.locator(".search__empty-title")).toHaveText("Search films and shows");
+  await expect(page.getByRole("main").getByText("Search films and shows", { exact: true })).toBeVisible();
 
   const query = `<img src=x onerror="window.failed=true">`;
   const field = page.getByRole("combobox", { name: fieldName });

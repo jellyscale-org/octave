@@ -66,12 +66,17 @@ export function Search() {
     emptyMessage = words["search.nothingFound"]({ query: state.query.trim() });
     emptyBody = words["search.nothingFoundBody"]();
   }
+  const showResults = hasQuery && library.length > 0;
 
   return (
-    <>
-      <h1 className="page-title search__heading" tabIndex={-1} ref={heading}>{words["nav.search"]()}</h1>
+    <div className="search">
+      <div className="browse__head">
+        <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words["nav.search"]()}</h1>
+        {showResults && shown.length > 0 && <p className="browse__count">{words["filter.titleCount"]({ count: shown.length })}</p>}
+      </div>
+      {showResults && <ResultAnnouncement count={shown.length} query={state.query} />}
       {library.length > 0 && (
-        <div className="quick-filters search__filters" role="group" aria-label={words["heading.filters"]()}>
+        <div className="quick-filters" role="group" aria-label={words["heading.filters"]()}>
           {kinds.map((kind) => (
             <button
               className="chip"
@@ -85,38 +90,29 @@ export function Search() {
             </button>
           ))}
           {canFilterUnwatched() && (
-            <button
-              className="chip"
-              type="button"
-              aria-pressed={state.notWatched}
-              onClick={() => write({ notWatched: !state.notWatched })}
-            >
-              {state.notWatched && <Icon name="check" />}
-              <span>{words["filter.notWatched"]()}</span>
-            </button>
+            <>
+              {/* The kinds are one choice; Not watched yet is a filter of its own. */}
+              <span className="quick-filters__rule" aria-hidden="true" />
+              <button
+                className="chip"
+                type="button"
+                aria-pressed={state.notWatched}
+                onClick={() => write({ notWatched: !state.notWatched })}
+              >
+                {state.notWatched && <Icon name="check" />}
+                <span>{words["filter.notWatched"]()}</span>
+              </button>
+            </>
           )}
         </div>
       )}
-      {hasQuery && library.length > 0 && (
-        <>
-          <p className="browse__count search__count">{words["filter.titleCount"]({ count: shown.length })}</p>
-          <ResultAnnouncement count={shown.length} query={state.query} />
-        </>
-      )}
-      {!hasQuery || library.length === 0 ? (
-        <div className="search__empty">
-          <p className="search__empty-title">{emptyMessage}</p>
-          {emptyBody && <p className="search__empty-body">{emptyBody}</p>}
-        </div>
-      ) : (
-        <PosterGrid
-          ref={grid}
-          titles={shown}
-          kind="search"
-          emptyMessage={emptyMessage}
-          emptyBody={emptyBody}
-        />
-      )}
-    </>
+      <PosterGrid
+        ref={grid}
+        titles={showResults ? shown : []}
+        kind="search"
+        emptyMessage={emptyMessage}
+        emptyBody={emptyBody}
+      />
+    </div>
   );
 }

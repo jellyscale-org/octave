@@ -58,34 +58,8 @@
   block-size: auto;
 }
 
-.art--wide {
-  aspect-ratio: 16 / 9;
-}
-
-.art--poster {
-  aspect-ratio: 2 / 3;
-}
-
 .art__ground {
   fill: var(--art-ground);
-}
-
-.art__sun {
-  fill: var(--art-sun);
-}
-
-.art__band {
-  fill: var(--art-band);
-}
-
-.art__bar {
-  fill: var(--art-bar);
-}
-
-.art__line {
-  fill: none;
-  stroke: var(--art-line);
-  stroke-width: 3;
 }
 
 .art--0 {
