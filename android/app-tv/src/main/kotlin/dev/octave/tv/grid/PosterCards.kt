@@ -69,7 +69,7 @@ internal fun PosterCard(title: SampleTitle, showWords: () -> Boolean, modifier: 
             title.title,
             width,
             pictureHeight(width, wide = false),
-            Modifier.focusRing(focused),
+            Modifier.focusRing(focused, OctaveColors.focusRing),
             showTitle = showWords,
         )
         CardCaption(title.title, metaLine(title), showWords)
@@ -89,7 +89,8 @@ internal fun LargePosterCard(title: SampleTitle, showWords: () -> Boolean, modif
             .clickable(interactionSource = null, indication = null) {},
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
     ) {
-        TypeCard(title.title, width, pictureHeight(width, wide = false), Modifier.focusRing(focused))
+        val ring = Modifier.focusRing(focused, OctaveColors.focusRing)
+        TypeCard(title.title, width, pictureHeight(width, wide = false), ring)
         Column(
             Modifier
                 .weight(1f)

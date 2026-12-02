@@ -75,7 +75,7 @@ internal fun HomeCard(
             card.title,
             pictureWidth,
             pictureHeight(pictureWidth, wide),
-            Modifier.focusRing(focused),
+            Modifier.focusRing(focused, OctaveColors.focusRing),
             // A shrunk picture is too narrow for words: it keeps its initial, with the title in the caption.
             showTitle = { showPictureWords() && !smallPicture },
         )
@@ -122,7 +122,8 @@ internal fun LargeHomeCard(
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
     ) {
         Column {
-            TypeCard(card.title, width, pictureHeight(width, wide), Modifier.focusRing(focused))
+            val ring = Modifier.focusRing(focused, OctaveColors.focusRing)
+            TypeCard(card.title, width, pictureHeight(width, wide), ring)
             card.progress?.let { PlaceLine(it.watched, width, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
         }
         Column(

@@ -110,10 +110,11 @@ fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: ()
 @Composable
 private fun TopBarTab(label: String, current: Boolean, height: Int, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val colors = OctaveColors
     val color = when {
-        focused -> OctaveColors.textOnFocus
-        current -> OctaveColors.tabTextSelected
-        else -> OctaveColors.tabTextRest
+        focused -> colors.textOnFocus
+        current -> colors.tabTextSelected
+        else -> colors.tabTextRest
     }
     Box(
         modifier
@@ -122,10 +123,10 @@ private fun TopBarTab(label: String, current: Boolean, height: Int, modifier: Mo
             .semantics { selected = current }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
-                if (focused) drawRect(OctaveColors.focusFill)
+                if (focused) drawRect(colors.focusFill)
                 if (!current || focused) return@drawBehind
                 val bar = Tokens.sysFocusRingWidth.tvDp.toPx()
-                drawRect(OctaveColors.tabIndicator, Offset(0f, size.height - bar), Size(size.width, bar))
+                drawRect(colors.tabIndicator, Offset(0f, size.height - bar), Size(size.width, bar))
             }
             .padding(horizontal = Tokens.sysSpaceM.tvDp, vertical = Tokens.sysSpaceXs.tvDp),
         contentAlignment = Alignment.Center,

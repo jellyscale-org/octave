@@ -19,6 +19,15 @@ internal fun LazyListState.keepOnScreen(row: Int, item: Int, rowAtTop: Int) {
     requestScrollToItem(item)
 }
 
+// Glides the list to the item, or with reduced motion jumps to it.
+internal suspend fun LazyListState.moveToItem(index: Int, reducedMotion: Boolean) {
+    if (reducedMotion) {
+        scrollToItem(index)
+        return
+    }
+    animateScrollToItem(index)
+}
+
 // Whether the item lies wholly inside the safe area, where its words are never cut.
 internal fun LazyListState.showsWhole(index: Int): Boolean {
     val info = layoutInfo

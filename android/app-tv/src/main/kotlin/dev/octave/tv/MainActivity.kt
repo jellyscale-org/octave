@@ -29,6 +29,7 @@ import dev.octave.tv.grid.GridScreen
 import dev.octave.tv.grid.GridState
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
+import dev.octave.tv.ui.theme.DeviceOctaveTheme
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
@@ -39,7 +40,7 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AppShell() }
+        setContent { DeviceOctaveTheme { AppShell() } }
     }
 }
 

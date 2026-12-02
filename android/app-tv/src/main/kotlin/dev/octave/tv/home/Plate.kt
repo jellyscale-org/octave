@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
+import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.tvDp
 import kotlinx.coroutines.delay
@@ -47,14 +48,15 @@ internal fun CardFacts(card: SampleCard, titleLines: Int = Int.MAX_VALUE) {
 @Composable
 internal fun Plate(focused: SampleCard) {
     var shown by remember { mutableStateOf(focused) }
+    val tokens = OctaveTokens
     // Each move of focus cancels the change waiting for it.
     LaunchedEffect(focused) {
-        delay(Tokens.sysMotionDurationDwell.toLong())
+        delay(tokens.sysMotionDurationDwell.toLong())
         shown = focused
     }
     Crossfade(
         targetState = shown,
-        animationSpec = tween(Tokens.sysMotionDurationCrossfade),
+        animationSpec = tween(tokens.sysMotionDurationCrossfade),
         modifier = Modifier.testTag("plate").semantics { hideFromAccessibility() },
         label = "plate",
     ) { card -> PlateContent(card) }
