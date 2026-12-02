@@ -58,7 +58,7 @@ internal fun Bitmap.count(area: Rect, color: Color): Int {
     return lines.sumOf { y -> columns.count { x -> getPixel(x, y) == wanted } }
 }
 
-private fun Bitmap.inkIn(area: Rect): Int = inkColors.sumOf { count(area, it) }
+internal fun Bitmap.inkIn(area: Rect): Int = inkColors.sumOf { count(area, it) }
 
 internal fun Bitmap.assertWords(area: Rect) {
     val found = inkIn(area)

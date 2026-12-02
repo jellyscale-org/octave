@@ -1,10 +1,8 @@
 package dev.octave.tv
 
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -14,7 +12,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
-import dev.octave.tv.ui.theme.OctaveColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,9 +95,6 @@ private fun AndroidComposeTestRule<*, ComponentActivity>.cards(): List<Seen> {
     return onAllNodes(anyCard).fetchSemanticsNodes().map { node ->
         val title = node.config.getOrNull(SemanticsProperties.ContentDescription)?.single().orEmpty()
         val card = node.boundsInRoot
-        Seen(title.substringBefore(","), card.left, card.right, screen.words(card.copy(top = card.bottom - CAPTION_FOOT)))
+        Seen(title.substringBefore(","), card.left, card.right, screen.inkIn(card.copy(top = card.bottom - CAPTION_FOOT)))
     }
 }
-
-private fun Bitmap.words(area: Rect): Int =
-    count(area, OctaveColors.textPrimary) + count(area, OctaveColors.textSecondary)
