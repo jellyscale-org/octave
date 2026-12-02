@@ -41,6 +41,11 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | How it plays | Playback info, Stats for nerds, Direct play |
 | Try again, Try now | Retry, Reload |
 | Sign in, Sign out | Log in, Login, Log out |
+| Who's watching?; Switch profile | Choose a profile, Change user |
+| Watch with others; Stop watching with others (history hidden on this screen, still saved) | Private mode, Incognito, Guest, Hide my history, Pause history |
+| Go straight to {name}'s library, always naming the person; Ask who's watching each time | Skip profiles, Remember me, Auto sign-in |
+| Is this your own device?; Only I use it; Others use it too | Public or private computer, Trusted device |
+| your history (places, watched marks and what is drawn from them) | activity, watch data, viewing data |
 | the sign-in page (where a viewer proves who they are); the sign-in service (what runs it, and who may be let in) | identity provider, provider, single sign-on, SSO, OpenID |
 | whoever runs {server} | the admin, the operator, the owner |
 | the server (only when the server's name cannot be used) | the backend, jellyscale |

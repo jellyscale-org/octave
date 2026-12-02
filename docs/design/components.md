@@ -23,8 +23,8 @@ Every component shows only the states that apply to it, always the same way:
 ## Navigation
 
 ### Top bar
-- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens Settings, or [Who's watching?](screens/09-whos-watching.md) on a TV with two or more people.
-- **States:** a tab at rest (secondary text), focused (the rose ring), current (primary text with a rose bar beneath); the account button at rest and focused.
+- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens the [account menu](profile-menu.md). While watching with others, the [line](screens/09-whos-watching.md#while-watching-with-others) under the bar.
+- **States:** a tab at rest (secondary text), focused (the rose ring), current (primary text with a rose bar beneath); the account button at rest, focused, and watching with others (a "hidden" mark on the initial).
 - **Tokens:** `sys.size.nav-height`, `sys.size.avatar`, `sys.size.target-min`, `sys.color.accent.mark`. The avatar is drawn at its own size inside a target of at least `sys.size.target-min`.
 - **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`; the wordmark keeps its size.
 - **Used on:** Home, Films and Shows, Search and Settings on the TV, which reaches it with Up from the first row; Back from a top-level screen focuses it first. The web has its own [header](web/README.md#every-page).
@@ -33,7 +33,7 @@ Every component shows only the states that apply to it, always the same way:
 - **Phones only, and tentative** until the phone app is planned. Home, Films, Shows and Search, each an icon (home, film, show, search) over its name, above the system's home indicator.
 - **Parts:** the ground (`sys.color.ground`) with a subtle line above (`sys.color.line.subtle`); four equal targets at least `sys.size.target-min` tall, each name bold at the `meta` size (`sys.type.meta`).
 - **States:** the current tab in primary text with a rose bar above it (`sys.color.accent.mark`), the others in secondary text; pressed (a raised tone).
-- **Used on:** Home, Films, Shows and Search. A title's or a show's page has Back instead. Settings opens from the account button on Home.
+- **Used on:** Home, Films, Shows and Search. A title's or a show's page has Back instead. Settings opens from the account menu on Home.
 
 ### Tabs
 - **Parts:** labels in `card-title`, a line beneath the set, a rose bar under the selected tab.
@@ -115,9 +115,9 @@ Every component shows only the states that apply to it, always the same way:
 - **Large card (TV, large text):** the picture beside its words, nothing clamped: one per view on Home (`sys.large-text.plate-width`), two across in grids and one per row in search (`sys.large-text.card-poster-width` or smaller). Focus is the ring on the picture alone. A title with no picture shows only its initial in a small slot, its title being beside it, and the ring goes round the slot.
 - **Tokens:** `comp.card.*`, `sys.focus.*`.
 
-### Person plate (TV)
-- **Parts:** a square on the placeholder tone with the person's initial in the display weight, their name beneath in `subheading`. "Add a person" is the same square, outlined, with a plus sign.
-- **States:** rest, focused (as a card), watching now (a rose bar and "Watching now"), sign-in ended ("Sign in again" under the name), long name (two lines; whole at large text), peeking (no words).
+### Person plate
+- **Parts:** a square on the placeholder tone with the person's initial in the display weight, their name beneath in `subheading`, and its Options control (the "more" icon, at least `sys.size.target-min`). "Add a person" (TV) is the same square, outlined, with a plus sign.
+- **States:** rest, focused (as a card), Options focused, its menu open, sign-in ended ("Sign in again" under the name, TV), long name (two lines; whole at large text and 200%), peeking (no words, TV).
 - **Used on:** [Who's watching?](screens/09-whos-watching.md).
 
 ### Type card
