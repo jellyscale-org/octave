@@ -33,8 +33,8 @@ private const val SCREEN_QUIET_MILLIS = 1_000L
 // ground, the two text colours, and the TV's safe area and sizes in dp. Screenshots may be a shade off.
 private const val PINK_RGB = 0xF29AC0
 private const val GROUND_RGB = 0x101010
-private const val TEXT_PRIMARY_RGB = 0xFDFDFE
-private const val TEXT_SECONDARY_RGB = 0xC9CFE4
+private const val TEXT_PRIMARY_RGB = 0xECE8E1
+private const val TEXT_SECONDARY_RGB = 0xAAA59D
 private const val SHADE = 4
 private const val SAFE_SIDE = 48
 private const val SAFE_FOOT = 540 - 27
