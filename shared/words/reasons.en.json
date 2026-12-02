@@ -23,7 +23,7 @@
     "sign-in": {"label": "action.signIn", "meaning": "The device must sign in again."},
     "choose-another": {"label": "action.back", "meaning": "Pick something else; each reason names a better label where it can.", "workingName": true},
     "ask-operator": {"label": "action.ok", "sentence": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}", "meaning": "Only whoever runs the server can change this."},
-    "check-address": {"label": "action.ok", "sentence": "Check the address with whoever runs it.", "meaning": "The viewer needs the server’s correct address."},
+    "check-address": {"label": "action.ok", "sentence": "{serverNamed, select, yes {Check the address with whoever runs {serverName}.} other {Check the address with whoever runs the server.}}", "meaning": "The viewer needs the server’s correct address."},
     "update-app": {"label": "action.ok", "sentence": "Updating Octave may fix it.", "meaning": "This server will not accept the request as sent."},
     "none": {"label": "action.ok", "meaning": "Nothing to do; the viewer goes on.", "workingName": true},
     "unknown": {"label": "action.tryAgain", "meaning": "An action Octave does not know: treated as retry."}
@@ -100,7 +100,7 @@
     "no-access": {
       "when": "The sign-in service knows the person, but they may not use this server.",
       "shown": "inline",
-      "title": "{serverNamed, select, yes {You don’t have access to {serverName}} other {You don’t have access to this server}}",
+      "title": "{serverNamed, select, yes {You don’t have access to {serverName}.} other {You don’t have access to this server.}}",
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName} for access.} other {Ask whoever runs the server for access.}}",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page, which asks who the person is."}],
       "behaviour": []
@@ -115,16 +115,18 @@
     },
     "provider-cannot-renew": {
       "when": "The sign-in service cannot keep this sign-in.",
-      "use": "octave.sign-in-failed"
+      "use": "octave.sign-in-failed",
+      "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}"
     },
     "provider-refused": {
       "when": "The sign-in service refused the server’s connection.",
-      "use": "octave.sign-in-failed"
+      "use": "octave.sign-in-failed",
+      "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}"
     },
     "provider-unavailable": {
       "when": "The sign-in service cannot be reached or its answer cannot be checked.",
       "shown": "inline",
-      "title": "{serverNamed, select, yes {The sign-in service for {serverName} isn’t answering} other {The sign-in service isn’t answering}}",
+      "title": "{serverNamed, select, yes {The sign-in service for {serverName} isn’t answering.} other {The sign-in service isn’t answering.}}",
       "body": "Try again in a moment.",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page again."}],
       "behaviour": ["Never shown as being signed out, shut out or turned off."]
@@ -148,17 +150,16 @@
   },
   "octave": {
     "unknown-reason": {
-      "when": "A reason or next action this version of Octave does not know.",
+      "when": "A reason this version of Octave does not know.",
       "shown": "inline",
       "title": "{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}",
       "actions": [{"key": "action.ok", "role": "primary", "does": "As the action says."}],
-      "behaviour": ["An unknown action shows this general message and follows retry.", "Otherwise the button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, and ask-operator, check-address and update-app add their sentences.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
+      "behaviour": ["The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, and ask-operator, check-address and update-app add their sentences.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
     },
     "sign-in-failed": {
       "when": "A sign-in answer is neither success nor one of the sign-in states with specific approved words.",
       "shown": "inline",
-      "title": "Sign-in didn’t finish",
-      "body": "{serverNamed, select, yes {Try again. If it keeps happening, tell whoever runs {serverName}.} other {Try again. If it keeps happening, tell whoever runs the server.}}",
+      "title": "Sign-in didn’t finish.",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page again."}],
       "behaviour": []
     },
