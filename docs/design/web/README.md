@@ -24,9 +24,10 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 ## Addresses and Back
 
 - **Every view has an address:** each page, a title, a show's season, Films and Shows with their filters and sort, a search with its kind and filter, a Settings group, the player and approving a TV. No address ever holds a media link, a token or anything that signs someone in.
-- **After sign-in** the viewer lands on the page they asked for. Only a path on this server is followed.
+- **After sign-in** the viewer lands on the page they asked for, after the questions of [account.md](account.md#is-this-your-own-device) where they apply. Only a path on this server is followed.
 - **Back:** moving to a page adds a history entry. Changing a filter or sort replaces it, so one Back leaves the list. A full-screen sheet adds an entry, so Back closes it.
 - Returning to a list restores the scroll position and the focused title. Refresh, bookmarks and opening a link in a new tab work.
+- **On a shared browser** ([screen 09](../screens/09-whos-watching.md)), every history entry belongs to the choice of who's watching it was made under, and each new choice (a person chosen, watching with others turned on or off, the question coming back) starts a new one. Back or Forward to an entry from an earlier choice draws the question, or Home if a choice has been made since, never that page, and the entry then belongs to the current choice. A link opened there shows the question, then Home ([account.md](account.md#whos-watching-on-the-web)).
 
 ## Keyboard
 
