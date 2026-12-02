@@ -38,7 +38,6 @@ export function HowItPlays({ title, episode, state, facts, tracks, asItIs, onClo
   ];
   return (
     <Popover name="info" label={words["heading.howItPlays"]()} onClose={onClose}>
-      <h2 className="player-panel__heading">{words["heading.howItPlays"]()}</h2>
       <p className="player-panel__title">{title}</p>
       {episode && <p className="player-panel__note">{episode}</p>}
       <p className="player-panel__how">{asItIs ? words["player.playingAsItIs"]() : words["player.convertedFor"]({ what: unknown })}</p>

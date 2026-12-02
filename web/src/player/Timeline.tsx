@@ -1,5 +1,6 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { words } from "../words.ts";
+import { keepInside } from "./keepInside.ts";
 import { clock, spokenPlace } from "./time.ts";
 
 function share(part: number, whole: number): number {
@@ -29,6 +30,8 @@ export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [pointed, setPointed] = useState<number | undefined>(undefined);
+  const pointedBox = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => keepInside(pointedBox.current), [pointed]);
   const style = { "--place": percent(share(time, duration)), "--buffered": percent(share(buffered, duration)) } as CSSProperties;
 
   const point = (event: PointerEvent<HTMLElement>) => {
@@ -44,7 +47,7 @@ export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
           <span className="timeline__buffered" />
           <span className="timeline__fill" />
           {pointed !== undefined && (
-            <span className="timeline__point" style={{ "--point": percent(pointed) } as CSSProperties}>
+            <span className="timeline__point" ref={pointedBox} style={{ "--point": percent(pointed) } as CSSProperties}>
               {clock(pointed * duration)}
             </span>
           )}
@@ -61,10 +64,11 @@ export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
           onChange={(event) => onSeek(Number(event.target.value))}
         />
       </div>
-      <span className="timeline__time timeline__time--remaining">
-        {words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}
+      {/* "Ends at" takes its own line where the time left and it don't fit on one. */}
+      <span className="timeline__left">
+        <span className="timeline__time">{words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}</span>
+        {endsAt && <span className="timeline__ends">{words["player.endsAt"]({ time: endsAt })}</span>}
       </span>
-      {endsAt && <span className="timeline__ends">{words["player.endsAt"]({ time: endsAt })}</span>}
     </div>
   );
 }

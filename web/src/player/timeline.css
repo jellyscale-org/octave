@@ -2,8 +2,8 @@
 .timeline {
   --thumb: 20px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "elapsed bar remaining ends";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "elapsed bar left";
   align-items: center;
   column-gap: var(--sys-space-m);
   font-family: var(--sys-type-label-font-family);
@@ -17,12 +17,16 @@
   grid-area: elapsed;
 }
 
-.timeline__time--remaining {
-  grid-area: remaining;
+.timeline__left {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: left;
+  justify-content: end;
+  gap: 0 var(--sys-space-m);
+  min-inline-size: 0;
 }
 
 .timeline__ends {
-  grid-area: ends;
   color: var(--sys-color-player-text-secondary);
   font-weight: var(--ref-font-weight-regular);
   white-space: nowrap;
@@ -75,11 +79,12 @@
   background: var(--comp-sheet-fill);
   border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
   border-radius: var(--ref-radius-small);
-  translate: -50% 0;
+  /* --shift keeps it inside the window (keepInside.ts). */
+  translate: calc(-50% + var(--shift, 0px)) 0;
 }
 
 .timeline__point:dir(rtl) {
-  translate: 50% 0;
+  translate: calc(50% + var(--shift, 0px)) 0;
 }
 
 .timeline__slider {
@@ -125,10 +130,11 @@
 /* A narrow band gives the timeline the whole width, with the times beneath it. */
 @container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
   .timeline {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      "bar bar bar bar"
-      "elapsed . remaining ends";
+      "bar bar"
+      "elapsed left";
+    align-items: start;
   }
 }
 

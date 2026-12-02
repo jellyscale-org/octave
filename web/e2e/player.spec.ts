@@ -118,7 +118,9 @@ test("? on the player opens only the player's own shortcut list", async ({ page 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
-  await screenReady(page, "Glasshouse");
+  // The band's heading has the same name, so wait for the app's header, drawn in the same pass as its list would be.
+  await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
+  await expect(page.getByRole("navigation", { name: words["nav.main"]() })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -137,6 +139,101 @@ test("the band names the episode and says when it ends", async ({ page }) => {
   });
   const shown = await page.getByText(/^Ends at /).textContent();
   expect(expected.map((time) => words["player.endsAt"]({ time }))).toContain(shown);
+});
+
+for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
+  test(`in a narrow window ${menu} closes from its own button and from a click on the picture, without pausing`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto(stream);
+    await startPlaying(page);
+    const opener = page.getByRole("button", { name: words[`action.${menu}`]() });
+    const sheet = page.getByRole("dialog", { name: words[`heading.${menu}`]() });
+
+    await opener.click();
+    await sheet.getByRole("button", { name: words["action.done"]() }).click();
+    await expect(sheet).toBeHidden();
+    await expect(opener).toBeFocused();
+
+    await opener.click();
+    await expect(sheet).toBeVisible();
+    await page.mouse.click(195, 40);
+    await expect(sheet).toBeHidden();
+    await expect(opener).toBeFocused();
+    expect(await isPaused(page)).toBe(false);
+  });
+}
+
+test("a click outside the shortcut list closes it without pausing", async ({ page }) => {
+  await page.goto(film);
+  await startPlaying(page);
+  await page.keyboard.press("?");
+  const list = page.getByRole("dialog", { name: words["heading.shortcuts"]() });
+  await expect(list).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(list).toBeHidden();
+  expect(await isPaused(page)).toBe(false);
+});
+
+const bandControls = [
+  words["action.backToDetails"](),
+  words["player.timeline"](),
+  words["action.skipBack"]({ count: 10 }),
+  words["action.pause"](),
+  words["action.skipForward"]({ count: 10 }),
+  words["action.mute"](),
+  words["player.volume"](),
+  words["action.subtitlesAndAudio"](),
+  words["action.howItPlays"](),
+];
+
+for (const width of [320, 390]) {
+  test(`at ${width} wide with 200% text the keyboard reaches every band control inside the window`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(film);
+    await startPlaying(page);
+    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+    await page.getByRole("link", { name: words["action.backToDetails"]() }).focus();
+
+    const reached: string[] = [];
+    while (reached.length < bandControls.length) {
+      if (reached.length > 0) await page.keyboard.press("Tab");
+      const focused = page.locator(":focus");
+      reached.push(await focused.evaluate((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""));
+      await expect.poll(() => focused.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const inside = box.left >= -1 && box.top >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1;
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return inside && hit !== null && (element.contains(hit) || hit.contains(element));
+      })).toBe(true);
+    }
+    expect(reached).toEqual(bandControls);
+  });
+}
+
+test("tooltips and the time pointed at on the timeline stay inside a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(film);
+  await startPlaying(page);
+  const insideWindow = (box: { x: number; width: number } | null) => box !== null && box.x >= 0 && box.x + box.width <= 320;
+
+  const names = [words["action.backToDetails"](), words["action.mute"](), words["action.fullScreen"](), words["action.pictureInPicture"]()];
+  for (const name of names) {
+    const control = page.getByRole("button", { name, exact: true }).or(page.getByRole("link", { name, exact: true }));
+    if (await control.count() === 0) continue;
+    await control.hover();
+    const tip = control.getByText(name, { exact: true });
+    await expect(tip).toBeVisible();
+    expect(insideWindow(await tip.boundingBox()), name).toBe(true);
+  }
+
+  const slider = await page.getByRole("slider", { name: words["player.timeline"]() }).boundingBox();
+  if (!slider) throw new Error("The timeline has no box");
+  for (const x of [slider.x + 1, slider.x + slider.width - 1]) {
+    await page.mouse.move(x, slider.y + slider.height / 2);
+    const pointed = page.locator(".timeline__point");
+    await expect(pointed).toBeVisible();
+    expect(insideWindow(await pointed.boundingBox())).toBe(true);
+  }
 });
 
 test("switching single-key shortcuts off in Settings turns off the player's letter keys and stays off", async ({ page }) => {
