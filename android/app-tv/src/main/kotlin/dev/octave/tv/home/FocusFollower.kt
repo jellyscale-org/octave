@@ -4,6 +4,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
@@ -65,12 +66,13 @@ internal fun LazyListState.jumpToRest(card: Int) {
 // scrolling keeps heading for a card focus has left whenever the card focused next is already in view, and lets
 // a held key run ahead of it off the screen. This one always heads for the focused card, and never draws a frame
 // with less than `leastInView` pixels of its picture, which carries the ring and is `pictureWidth` wide at the
-// card's start, in sight.
+// card's start, in sight. With reduced motion it jumps instead, the whole way in the next frame.
 internal class FocusFollower(
     private val scroll: LazyListState,
     private val scope: CoroutineScope,
     private val leastInView: Float,
     private val pictureWidth: Float,
+    private val isReducedMotion: () -> Boolean,
 ) {
     private var heading = 0
 
@@ -122,7 +124,11 @@ internal class FocusFollower(
 
     // As Compose moves bring-into-view: each frame steps the spring towards where the row headed after the last.
     private suspend fun glide() = scroll.scroll {
-        val durationScale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+        val durationScale = durationScale()
+        if (durationScale == 0f) {
+            jump()
+            return@scroll
+        }
         var spring = glideSpring
         var velocity = 0f
         var lastFrame = UNSET
@@ -134,11 +140,7 @@ internal class FocusFollower(
                 val start = AnimationVector1D(remaining)
                 // A spring hands back the one vector it reuses: only its value is kept.
                 val speed = AnimationVector1D(velocity)
-                val playTime = if (durationScale == 0f) {
-                    spring.getDurationNanos(start, zero, speed)
-                } else {
-                    ((frame - lastFrame) / durationScale).roundToLong()
-                }
+                val playTime = ((frame - lastFrame) / durationScale).roundToLong()
                 val next = spring.getValueFromNanos(playTime, start, zero, speed).value
                 velocity = spring.getVelocityFromNanos(playTime, start, zero, speed).value
                 lastFrame = frame
@@ -149,9 +151,22 @@ internal class FocusFollower(
                 // At either end of the row nothing more can scroll.
                 isStuck = abs(scrollBy(step)) < abs(step)
             }
-            if (durationScale == 0f) return@scroll
             remaining = scroll.geometry()?.distanceTo(heading) ?: 0f
         }
+    }
+
+    // In the next frame, the whole way to where the row rests for the card focused by then, however many presses
+    // came first.
+    private suspend fun ScrollScope.jump() = withFrameNanos {
+        val distance = scroll.geometry()?.distanceTo(heading) ?: return@withFrameNanos
+        scrollBy(distance)
+    }
+
+    // The device's animator duration scale, as Compose's own animations take it; at 0 the row jumps. Reduced motion
+    // jumps even where the coroutine carries no scale.
+    private suspend fun durationScale(): Float {
+        if (isReducedMotion()) return 0f
+        return currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
     }
 
     // The step, or as much more as keeps `leastInView` of the picture of the card the row heads for in the frame

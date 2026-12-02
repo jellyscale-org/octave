@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.octave.tv.NoChasing
+import dev.octave.tv.moveToItem
 import dev.octave.tv.sample.SampleTitle
 import dev.octave.tv.sharedWords
 import dev.octave.tv.showsWhole
@@ -46,6 +47,7 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.isLargeText
+import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
@@ -55,6 +57,7 @@ private const val LARGE_TEXT_COLUMNS = 2
 @Composable
 internal fun GridScreen(grid: GridState) {
     val large = isLargeText()
+    val reducedMotion = isReducedMotion()
     val columns = if (large) LARGE_TEXT_COLUMNS else Tokens.sysLayoutColumns
     val rows = remember(grid, columns) { grid.collection.titles.chunked(columns) }
     // At large text the heading is the list's first item, so that it can scroll away.
@@ -74,10 +77,10 @@ internal fun GridScreen(grid: GridState) {
     LaunchedEffect(grid) { grid.focusPlace() }
     LaunchedEffect(scroller, scroller.moves) {
         val focusedRow = grid.place / columns
-        scroller.follow(focusedRow, this)
+        scroller.follow(focusedRow, reducedMotion, this)
         // A first row too tall to fit under the heading takes the heading's place.
         if (large && focusedRow == 0 && !list.showsWhole(headingItems)) {
-            list.animateScrollToItem(headingItems)
+            list.moveToItem(headingItems, reducedMotion)
         }
     }
 

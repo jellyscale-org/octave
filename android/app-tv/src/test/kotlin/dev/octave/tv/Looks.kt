@@ -17,12 +17,16 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onRoot
-import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.design.OctaveTokensTvDark
+import dev.octave.tv.ui.theme.OctavePalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import kotlin.math.roundToInt
 
 // What a viewer sees, read from the drawn pixels: words that are there but not drawn do not count.
+
+// The palette with the device's contrast setting off, as every test but the settings' own has it.
+internal val StandardColors = OctavePalette(OctaveTokensTvDark)
 
 private const val RING_MIDDLE = 6
 
@@ -30,7 +34,7 @@ private const val RING_MIDDLE = 6
 private const val WORD_PIXELS = 100
 
 // The ink the palette draws words in. A test asks that words are shown or hidden, never which ink they take.
-private val inkColors = listOf(OctaveColors.textPrimary, OctaveColors.textSecondary)
+private val inkColors = listOf(StandardColors.textPrimary, StandardColors.textSecondary)
 
 // A control by its name: a tab by its words, a card by the start of what a screen reader says.
 internal fun control(name: String): SemanticsMatcher =
@@ -82,7 +86,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictu
         right + RING_MIDDLE to card.top + 40,
     )
     edges.forEach { (x, y) ->
-        assertEquals("ring at $x, $y", OctaveColors.focusRing.toArgb(), screen.getPixel(x.toInt(), y.toInt()))
+        assertEquals("ring at $x, $y", StandardColors.focusRing.toArgb(), screen.getPixel(x.toInt(), y.toInt()))
     }
 }
 

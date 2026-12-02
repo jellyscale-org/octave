@@ -19,6 +19,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
@@ -43,6 +44,7 @@ import dev.octave.tv.showsWhole
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
 
 private fun KeyEvent.isSidewaysPress(): Boolean =
@@ -77,8 +79,9 @@ internal fun LazyItemScope.HomeRow(
         shownPictureWidth(state.row.wide, state.smallPictures)
     }
     val (leastInView, pictureWidth) = with(LocalDensity.current) { ringReach.toPx() to picture.toPx() }
+    val reducedMotion by rememberUpdatedState(isReducedMotion())
     val follower = remember(state, scope, leastInView, pictureWidth) {
-        FocusFollower(state.scroll, scope, leastInView, pictureWidth)
+        FocusFollower(state.scroll, scope, leastInView, pictureWidth) { reducedMotion }
     }
     Column(modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocus() }) {
         Row(

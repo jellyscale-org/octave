@@ -18,7 +18,7 @@ import dev.octave.tv.home.RowState
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.sample.SampleRow
-import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.tv.ui.theme.OctaveTheme
 import dev.octave.design.R as SharedR
 
 private const val FRAME_MILLIS = 16
@@ -39,10 +39,13 @@ internal fun longRowHome(cards: Int): HomeState {
 internal fun AndroidComposeTestRule<*, ComponentActivity>.showToRemote(
     scenario: ActivityScenario<ComponentActivity>,
     home: HomeState,
+    reducedMotion: Boolean = false,
 ) {
     InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     scenario.recreate()
-    runOnUiThread { activity.setContent { HomeScreen(home) } }
+    runOnUiThread {
+        activity.setContent { OctaveTheme(higherContrast = false, reducedMotion = reducedMotion) { HomeScreen(home) } }
+    }
     waitForIdle()
     mainClock.autoAdvance = false
 }
@@ -96,6 +99,6 @@ private fun AndroidComposeTestRule<*, ComponentActivity>.ringPixels(): Int {
     val screen = onRoot().captureToImage().asAndroidBitmap()
     val pixels = IntArray(screen.width * screen.height)
     screen.getPixels(pixels, 0, screen.width, 0, 0, screen.width, screen.height)
-    val ring = OctaveColors.focusRing.toArgb()
+    val ring = StandardColors.focusRing.toArgb()
     return pixels.count { it == ring }
 }

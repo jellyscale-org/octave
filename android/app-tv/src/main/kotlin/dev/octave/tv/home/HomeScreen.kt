@@ -21,7 +21,9 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import dev.octave.tv.NoChasing
+import dev.octave.tv.moveToItem
 import dev.octave.tv.ui.theme.isLargeText
+import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
@@ -55,10 +57,11 @@ private fun ShrinkPicturesToFit(list: LazyListState, row: RowState) {
 @Composable
 internal fun HomeScreen(home: HomeState) {
     val large = isLargeText()
+    val reducedMotion = isReducedMotion()
 
     // Opening focus: Continue watching's first card.
     LaunchedEffect(home) { home.focusTopRow() }
-    LaunchedEffect(home, home.rowMoves) { home.list.animateScrollToItem(home.topRow) }
+    LaunchedEffect(home, home.rowMoves) { home.list.moveToItem(home.topRow, reducedMotion) }
 
     Column(Modifier.fillMaxSize()) {
         // At large text the plate gives way: each card is the plate for its title.

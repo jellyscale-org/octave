@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import dev.octave.tv.keepOnScreen
+import dev.octave.tv.moveToItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -44,9 +45,9 @@ internal class RowScroller(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { list.scrollToItem(topItem(focusedRow)) }
     }
 
-    // The row below already peeks, so it is glided to. Runs again after every move.
-    suspend fun follow(row: Int, effect: CoroutineScope) {
-        glide = effect.launch(Dispatchers.Unconfined) { list.animateScrollToItem(topItem(row)) }
+    // The row below already peeks, so it is glided to, or jumped to with reduced motion. Runs again after every move.
+    suspend fun follow(row: Int, reducedMotion: Boolean, effect: CoroutineScope) {
+        glide = effect.launch(Dispatchers.Unconfined) { list.moveToItem(topItem(row), reducedMotion) }
         // By the frame after next, the move has been laid out.
         withFrameNanos {}
         isUndrawn = false
