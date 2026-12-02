@@ -20,6 +20,7 @@ import {
   letters,
   minutesOfDay,
   minutesToGo,
+  namesUnknownFilter,
   readState,
   stateSearch,
   type BrowseKind,
@@ -85,13 +86,15 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  // A chosen time that has passed returns to any time, in the address and on this device too.
+  // A chosen time that has passed returns to any time, in the address and on this device too; a filter the app
+  // no longer has leaves the address.
   const finishPassed = state.finishBy !== undefined && finishBy === undefined;
+  const unknownFilter = namesUnknownFilter(location.search);
   useEffect(() => {
-    if (!finishPassed) return;
-    if (viewer.preferences[`${kind}FinishBy`] !== null) viewer.rememberPreference(`${kind}FinishBy`, null);
-    navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy: undefined }, { noFilters: true }) }, { replace: true });
-  }, [finishPassed, kind, navigate, state, viewer]);
+    if (!finishPassed && !unknownFilter) return;
+    if (finishPassed && viewer.preferences[`${kind}FinishBy`] !== null) viewer.rememberPreference(`${kind}FinishBy`, null);
+    navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy }, { noFilters: true }) }, { replace: true });
+  }, [finishPassed, unknownFilter, finishBy, kind, navigate, state, viewer]);
 
   // A letter chosen in another order waits for the list to be redrawn in title order; the jump mounts its card
   // synchronously, which React allows only once this commit is done.

@@ -161,6 +161,12 @@ export function readState(search: string, kept: BrowseState): BrowseState {
   };
 }
 
+// A filter the app no longer has, such as an old length filter, left in an address.
+export function namesUnknownFilter(search: string): boolean {
+  const known: readonly string[] = [...filterIds, "none"];
+  return new URLSearchParams(search).getAll("filter").some((value) => !known.includes(value));
+}
+
 // With `noFilters`, an address left with no filters says so, so this device's kept filters don't take its place.
 export function stateSearch(state: BrowseState, { noFilters = false } = {}): string {
   const params = new URLSearchParams();
