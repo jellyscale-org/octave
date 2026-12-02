@@ -1,58 +1,93 @@
-.settings-layout {
+/* Settings: one page, its groups at the side (above the settings when narrow), controls in place. */
+
+.settings {
   display: grid;
-  grid-template-columns: minmax(10rem, 0.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 46rem);
+  grid-template-areas:
+    "heading heading"
+    "groups panel";
   align-items: start;
-  gap: var(--sys-space-xl);
+  column-gap: var(--sys-space-xl);
 }
 
-.settings-groups {
-  display: flex;
-  flex-direction: column;
-  border-block-start: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+.settings__heading {
+  grid-area: heading;
+  margin-block-end: var(--sys-space-l);
+  color: var(--sys-color-text-display);
+  font-family: var(--sys-type-heading-font-family);
+  font-size: var(--sys-type-heading-font-size);
+  font-weight: var(--sys-type-heading-font-weight);
+  line-height: var(--sys-type-heading-line-height);
+  letter-spacing: var(--sys-type-heading-letter-spacing);
 }
 
-.settings-group {
+/* ---------- Groups ---------- */
+
+.settings__groups {
+  grid-area: groups;
+}
+
+.settings__group-list {
+  display: grid;
+  gap: var(--sys-space-xs);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.settings__group {
+  position: relative;
   display: flex;
   min-block-size: var(--sys-size-control);
   align-items: center;
   padding: var(--sys-space-s) var(--sys-space-m);
-  border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
-  color: var(--sys-color-text-secondary);
+  border-radius: var(--ref-radius-small);
+  color: var(--comp-tab-text-rest);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
   text-decoration: none;
 }
 
-.settings-group[aria-current="page"] {
-  background: var(--sys-color-surface-highlight);
-  color: var(--sys-color-text-primary);
-  box-shadow: inset var(--sys-size-progress) 0 var(--sys-color-accent-mark);
-  font-weight: var(--sys-type-label-font-weight);
+.settings__group:hover {
+  color: var(--comp-tab-text-selected);
 }
 
-.settings-group:hover {
-  color: var(--sys-color-text-primary);
-  background: var(--sys-color-surface-highlight);
+/* The current group: primary words and a rose bar, never colour alone. */
+.settings__group[aria-current="page"] {
+  color: var(--comp-tab-text-selected);
 }
 
-.settings-panel {
-  max-inline-size: 75ch;
+.settings__group[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--sys-space-s);
+  inset-inline-start: var(--ref-space-0);
+  inline-size: var(--ref-border-heavy);
+  border-radius: var(--ref-radius-full);
+  background: var(--comp-tab-indicator);
 }
 
-.settings-panel__heading {
+/* ---------- A group's settings ---------- */
+
+.settings__panel {
+  grid-area: panel;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.settings__panel-heading {
   margin-block-end: var(--sys-space-s);
   font-family: var(--sys-type-subheading-font-family);
   font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
   line-height: var(--sys-type-subheading-line-height);
 }
 
-.settings__help {
-  max-inline-size: 65ch;
-  margin-block-end: var(--sys-space-l);
+.settings__intro {
+  max-inline-size: 60ch;
+  margin-block-end: var(--sys-space-m);
   color: var(--sys-color-text-secondary);
-}
-
-.settings__message {
-  margin-block-start: var(--sys-space-m);
-  color: var(--sys-color-state-danger);
 }
 
 .settings__list {
@@ -64,71 +99,170 @@
 .setting {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sys-space-l);
+  align-items: start;
+  gap: var(--sys-space-s) var(--sys-space-l);
   padding-block: var(--sys-space-l);
   border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
 }
 
 .setting__words {
+  display: grid;
   min-inline-size: 0;
+  gap: var(--sys-space-xs);
+  /* The name sits level with its control's middle. */
+  padding-block-start: calc((var(--sys-size-control) - 1lh) / 2);
 }
 
 .setting__label {
-  display: block;
+  font-family: var(--sys-type-label-font-family);
   font-weight: var(--sys-type-label-font-weight);
 }
 
 .setting__help {
-  max-inline-size: 65ch;
-  margin-block-start: var(--sys-space-xs);
+  max-inline-size: 60ch;
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-note-font-family);
   font-size: var(--sys-type-note-font-size);
   line-height: var(--sys-type-note-line-height);
 }
 
-.settings-switch,
-.settings-select {
+.settings__message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sys-space-s);
+  margin-block-start: var(--sys-space-m);
+  color: var(--sys-color-state-danger);
+}
+
+.settings__message .icon {
+  margin-block-start: calc((1lh - var(--sys-size-icon)) / 2);
+}
+
+/* ---------- Switch ---------- */
+
+.switch {
+  display: inline-flex;
+  /* The drawn switch lines up with the edge of the rows; its padding is target, not room. */
+  margin-inline-end: calc(var(--sys-space-s) * -1);
   min-block-size: var(--sys-size-control);
+  align-items: center;
+  gap: var(--sys-space-s);
+  padding-inline: var(--sys-space-s);
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-full);
+  background: transparent;
   color: var(--sys-color-text-primary);
-  background: var(--sys-color-surface-control);
-  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
-  font: inherit;
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
   cursor: pointer;
 }
 
-.settings-switch {
-  min-inline-size: var(--sys-space-2xl);
-  padding-inline: var(--sys-space-m);
+/* On and Off take the same room, so the switch never shifts as its word changes. */
+.switch__word {
+  min-inline-size: 3ch;
+  text-align: end;
 }
 
-.settings-switch[aria-checked="true"] {
+/* Sized in em, so the switch grows with its word at larger text. */
+.switch__track {
+  display: flex;
+  inline-size: 2.75em;
+  block-size: 1.5em;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0.1875em;
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-full);
+  transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
+}
+
+.switch__thumb {
+  inline-size: 1em;
+  block-size: 1em;
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-text-secondary);
+}
+
+.switch:hover .switch__track {
+  border-color: var(--sys-color-text-primary);
+}
+
+.switch[aria-checked="true"] .switch__track {
+  justify-content: flex-end;
+  border-color: var(--sys-color-accent-mark);
+  background: var(--sys-color-accent-tint);
+}
+
+.switch[aria-checked="true"] .switch__thumb {
   background: var(--sys-color-accent-fill);
-  color: var(--sys-color-text-on-accent);
-  border-color: var(--sys-color-accent-fill);
-  font-weight: var(--sys-type-label-font-weight);
 }
 
-.settings-select {
+/* ---------- Menu of choices ---------- */
+
+.select {
+  position: relative;
+  display: inline-flex;
   max-inline-size: 100%;
-  padding-inline: var(--sys-space-s);
+  align-items: center;
 }
+
+.select__control {
+  max-inline-size: 100%;
+  min-block-size: var(--sys-size-control);
+  padding-inline: var(--sys-space-m) calc(var(--sys-space-m) + max(var(--sys-size-icon), 1.15em));
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+  appearance: none;
+  background: transparent;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  cursor: pointer;
+}
+
+.select__control:hover {
+  border-color: var(--sys-color-text-primary);
+}
+
+.select__control option {
+  background: var(--comp-sheet-fill);
+  color: var(--sys-color-text-primary);
+}
+
+.select .icon {
+  position: absolute;
+  inset-inline-end: var(--sys-space-s);
+  inline-size: max(var(--sys-size-icon), 1.15em);
+  block-size: max(var(--sys-size-icon), 1.15em);
+  pointer-events: none;
+}
+
+/* ---------- Every shortcut ---------- */
 
 .shortcuts {
-  margin-block-start: var(--sys-space-l);
-  border-block: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+  border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
 }
 
 .shortcuts summary {
   display: flex;
+  flex-wrap: wrap;
   min-block-size: var(--sys-size-control);
   align-items: center;
   justify-content: space-between;
-  gap: var(--sys-space-m);
+  gap: var(--sys-space-xs) var(--sys-space-m);
   padding-block: var(--sys-space-m);
   font-weight: var(--sys-type-label-font-weight);
+  list-style: none;
   cursor: pointer;
+}
+
+.shortcuts summary::-webkit-details-marker {
+  display: none;
 }
 
 .shortcuts__action {
@@ -138,14 +272,21 @@
   text-underline-offset: var(--sys-space-xs);
 }
 
+.shortcuts summary:hover .shortcuts__action {
+  color: var(--sys-color-text-primary);
+}
+
+/* The list, here and in the shortcut sheet. */
 .shortcuts__list {
+  display: grid;
   margin: var(--ref-space-0);
   padding-block: var(--ref-space-0) var(--sys-space-m);
 }
 
 .shortcuts__list > div {
   display: grid;
-  grid-template-columns: minmax(5rem, 0.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(5rem, 0.3fr) minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--sys-space-m);
   padding-block: var(--sys-space-s);
 }
@@ -159,49 +300,88 @@
   color: var(--sys-color-text-secondary);
 }
 
-.shortcuts kbd {
+.shortcuts kbd,
+.shortcuts__list kbd {
+  display: inline-block;
+  padding: var(--ref-space-0) var(--sys-space-s);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
   font-family: var(--sys-type-label-font-family);
+  font-weight: var(--sys-type-label-font-weight);
+  white-space: nowrap;
 }
 
-@media (max-width: 700px) {
-  .settings-layout {
+/* ---------- Narrow, or large text ---------- */
+
+/* The groups wrap above the settings as tabs: a line beneath the set, a rose bar under the current one. */
+@container page (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
+  .settings {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--sys-space-l);
+    grid-template-areas:
+      "heading"
+      "groups"
+      "panel";
   }
 
-  .settings-groups {
-    flex-direction: row;
+  .settings__groups {
+    margin-block-end: var(--sys-space-l);
+  }
+
+  .settings__group-list {
+    display: flex;
     flex-wrap: wrap;
-    border-block-start: var(--ref-space-0);
-    gap: var(--sys-space-xs);
+    gap: var(--ref-space-0) var(--sys-space-m);
+    border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
   }
 
-  .settings-group {
-    border: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+  .settings__group {
+    padding-inline: var(--sys-space-s);
   }
 
-  .settings-group[aria-current="page"] {
-    box-shadow: inset 0 calc(var(--sys-size-progress) * -1) var(--sys-color-accent-mark);
+  .settings__group[aria-current="page"]::before {
+    inset-block: auto var(--ref-space-0);
+    inset-inline: var(--sys-space-s);
+    inline-size: auto;
+    block-size: var(--ref-border-heavy);
   }
 }
 
-@media (max-width: 420px) {
+/* A narrow panel puts each control under its words. */
+@container (max-width: 28rem) {
   .setting {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--sys-space-m);
   }
 
-  .settings-switch,
-  .settings-select {
+  .setting__words {
+    padding-block-start: var(--ref-space-0);
+  }
+
+  .switch,
+  .select {
     justify-self: start;
+  }
+
+  /* The switch's word lines up with the words above it. */
+  .switch {
+    margin-inline: calc(var(--sys-space-s) * -1) var(--ref-space-0);
+  }
+
+  .switch__word {
+    text-align: start;
   }
 }
 
 @media (hover: none) {
-  .settings-group,
-  .settings-switch,
-  .settings-select,
+  .settings__group,
+  .switch,
+  .select__control,
   .shortcuts summary {
     min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch__track {
+    transition: none;
   }
 }

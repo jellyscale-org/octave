@@ -46,6 +46,46 @@ for (const size of sizes) {
   });
 }
 
+// Phone width, a laptop with the browser's text at 200%, and a wide window.
+for (const { text, ...size } of [
+  { width: 320, height: 640, text: "100%" },
+  { width: 1280, height: 800, text: "200%" },
+  { width: 1920, height: 1080, text: "100%" },
+]) {
+  test(`at ${size.width} wide with ${text} text the keyboard alone searches, filters and opens a result`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(appAddress);
+    await screenReady(page, "Home");
+    await page.evaluate((value) => document.documentElement.style.setProperty("font-size", value), text);
+    await page.getByRole("heading", { level: 1, name: "Home" }).focus();
+
+    await page.keyboard.press("/");
+    await page.keyboard.type("winter");
+    await page.keyboard.press("Enter");
+    const heading = page.getByRole("heading", { level: 1, name: "Search" });
+    await expect(heading).toBeFocused();
+
+    const reached: string[] = [];
+    const firstResult = "Winter Crossing, 2019";
+    while (!reached.some((name) => name.startsWith(firstResult)) && reached.length < 10) {
+      await page.keyboard.press("Tab");
+      const focused = page.locator(":focus");
+      reached.push(await focused.evaluate((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""));
+      await expect.poll(() => focused.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const inside = box.left >= -1 && box.top >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1;
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return inside && hit !== null && (element.contains(hit) || hit.contains(element));
+      })).toBe(true);
+      if (reached.at(-1) === "Films") await page.keyboard.press("Space");
+    }
+    expect(reached).toEqual(["Films and shows", "Films", "Shows", "Not watched yet", firstResult].map((name) => expect.stringContaining(name)));
+    await expect(page.getByRole("button", { name: "Films", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: "Winter Crossing" })).toBeVisible();
+  });
+}
+
 test("a long unbroken query does not cause sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`${appAddress}#/search`);

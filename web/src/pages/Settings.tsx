@@ -1,4 +1,5 @@
 import { NavLink, Navigate, useParams } from "react-router";
+import { Icon } from "../components/Icons.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { ShortcutList } from "../components/Shortcuts.tsx";
 import type { SkipStep } from "../data/preferences.ts";
@@ -6,18 +7,19 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 
 const groups = ["keyboard", "playback"] as const;
-type SettingsGroup = (typeof groups)[number];
 const skipSteps: readonly SkipStep[] = [5, 10, 30];
+const groupWords = { keyboard: "heading.keyboard", playback: "heading.playback" } as const;
 
 interface SwitchSettingProps {
+  id: string;
   label: string;
   help: string;
   checked: boolean;
   onChange: () => void;
 }
 
-function SwitchSetting({ label, help, checked, onChange }: SwitchSettingProps) {
-  const id = label === words["settings.singleKey"]() ? "single-key" : "autoplay";
+// The setting's name, the word On or Off, and the switch drawn after it; it acts in place.
+function SwitchSetting({ id, label, help, checked, onChange }: SwitchSettingProps) {
   return (
     <li className="setting">
       <div className="setting__words">
@@ -25,7 +27,7 @@ function SwitchSetting({ label, help, checked, onChange }: SwitchSettingProps) {
         <p className="setting__help" id={`${id}-help`}>{help}</p>
       </div>
       <button
-        className="settings-switch"
+        className="switch"
         type="button"
         role="switch"
         aria-checked={checked}
@@ -33,9 +35,21 @@ function SwitchSetting({ label, help, checked, onChange }: SwitchSettingProps) {
         aria-describedby={`${id}-help`}
         onClick={onChange}
       >
-        {checked ? words["state.on"]() : words["state.off"]()}
+        <span className="switch__word">{checked ? words["state.on"]() : words["state.off"]()}</span>
+        <span className="switch__track" aria-hidden="true"><span className="switch__thumb" /></span>
       </button>
     </li>
+  );
+}
+
+function SavingError() {
+  const viewer = useViewer();
+  if (!viewer.preferenceError) return null;
+  return (
+    <p className="settings__message" role="alert">
+      <Icon name="alert" />
+      <span>{viewer.preferenceError}</span>
+    </p>
   );
 }
 
@@ -45,13 +59,14 @@ function KeyboardSettings() {
     <>
       <ul className="settings__list">
         <SwitchSetting
+          id="single-key"
           label={words["settings.singleKey"]()}
           help={words["settings.singleKeyHelp"]()}
           checked={viewer.preferences.singleKeys}
           onChange={() => viewer.setPreference("singleKeys", !viewer.preferences.singleKeys)}
         />
       </ul>
-      {viewer.preferenceError && <p className="settings__message" role="alert">{viewer.preferenceError}</p>}
+      <SavingError />
       <details className="shortcuts">
         <summary>
           <span>{words["settings.everyShortcut"]()}</span>
@@ -67,9 +82,10 @@ function PlaybackSettings() {
   const viewer = useViewer();
   return (
     <>
-      <p className="settings__help">{words["settings.playbackHelp"]()}</p>
+      <p className="settings__intro">{words["settings.playbackHelp"]()}</p>
       <ul className="settings__list">
         <SwitchSetting
+          id="autoplay"
           label={words["settings.autoplay"]()}
           help={words["settings.autoplayHelp"]()}
           checked={viewer.preferences.autoplay}
@@ -79,19 +95,22 @@ function PlaybackSettings() {
           <div className="setting__words">
             <label className="setting__label" htmlFor="skip-step">{words["settings.skipStep"]()}</label>
           </div>
-          <select
-            className="settings-select"
-            id="skip-step"
-            value={viewer.preferences.skipStep}
-            onChange={(event) => viewer.setPreference("skipStep", Number(event.target.value) as SkipStep)}
-          >
-            {skipSteps.map((seconds) => (
-              <option value={seconds} key={seconds}>{words["format.waitSeconds"]({ count: seconds })}</option>
-            ))}
-          </select>
+          <span className="select">
+            <select
+              className="select__control"
+              id="skip-step"
+              value={viewer.preferences.skipStep}
+              onChange={(event) => viewer.setPreference("skipStep", Number(event.target.value) as SkipStep)}
+            >
+              {skipSteps.map((seconds) => (
+                <option value={seconds} key={seconds}>{words["format.waitSeconds"]({ count: seconds })}</option>
+              ))}
+            </select>
+            <Icon name="down" />
+          </span>
         </li>
       </ul>
-      {viewer.preferenceError && <p className="settings__message" role="alert">{viewer.preferenceError}</p>}
+      <SavingError />
     </>
   );
 }
@@ -99,31 +118,26 @@ function PlaybackSettings() {
 export function Settings() {
   const heading = useFocusOnNavigate();
   const { group = "keyboard" } = useParams();
-  if (!groups.includes(group as SettingsGroup)) return <Navigate to="/settings/keyboard" replace />;
-  const selected = group as SettingsGroup;
+  const selected = groups.find((item) => item === group);
+  if (!selected) return <Navigate to="/settings/keyboard" replace />;
   return (
-    <>
-      <h1 className="page-title" tabIndex={-1} ref={heading}>{words["heading.settings"]()}</h1>
-      <div className="settings-layout">
-        <nav className="settings-groups" aria-label={words["heading.settings"]()}>
+    <div className="settings">
+      <h1 className="settings__heading" tabIndex={-1} ref={heading}>{words["heading.settings"]()}</h1>
+      <nav className="settings__groups" aria-label={words["heading.settings"]()}>
+        <ul className="settings__group-list">
           {groups.map((item) => (
-            <NavLink
-              className="settings-group"
-              to={`/settings/${item}`}
-              aria-current={selected === item ? "page" : undefined}
-              key={item}
-            >
-              {words[item === "keyboard" ? "heading.keyboard" : "heading.playback"]()}
-            </NavLink>
+            <li key={item}>
+              <NavLink className="settings__group" to={`/settings/${item}`} aria-current={selected === item ? "page" : undefined}>
+                {words[groupWords[item]]()}
+              </NavLink>
+            </li>
           ))}
-        </nav>
-        <section className="settings-panel" aria-labelledby={`${selected}-heading`}>
-          <h2 className="settings-panel__heading" id={`${selected}-heading`}>
-            {words[selected === "keyboard" ? "heading.keyboard" : "heading.playback"]()}
-          </h2>
-          {selected === "keyboard" ? <KeyboardSettings /> : <PlaybackSettings />}
-        </section>
-      </div>
-    </>
+        </ul>
+      </nav>
+      <section className="settings__panel" aria-labelledby={`${selected}-heading`}>
+        <h2 className="settings__panel-heading" id={`${selected}-heading`}>{words[groupWords[selected]]()}</h2>
+        {selected === "keyboard" ? <KeyboardSettings /> : <PlaybackSettings />}
+      </section>
+    </div>
   );
 }
