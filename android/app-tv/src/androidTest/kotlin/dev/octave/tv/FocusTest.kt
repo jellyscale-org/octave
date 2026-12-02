@@ -29,10 +29,9 @@ private const val MOVE_QUIET_MILLIS = 300L
 // Select and Back can change the whole screen, so they get longer.
 private const val SCREEN_QUIET_MILLIS = 1_000L
 
-// The test holds its own copy of the design's values, as it does of the expected focus: pink, the near-black
-// ground, the two text colours, and the TV's safe area and sizes in dp. Screenshots may be a shade off.
+// The test holds its own copy of the design's values, as it does of the expected focus: pink,
+// the two text colours, and the TV's safe area and sizes in dp. Screenshots may be a shade off.
 private const val PINK_RGB = 0xF29AC0
-private const val GROUND_RGB = 0x101010
 private const val TEXT_PRIMARY_RGB = 0xECE8E1
 private const val TEXT_SECONDARY_RGB = 0xAAA59D
 private const val SHADE = 4
