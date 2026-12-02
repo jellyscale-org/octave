@@ -11,6 +11,7 @@ Octave's one design language, Dark room, for every client. It is made for watchi
 | [components.md](components.md) | Every component and its states |
 | [platforms.md](platforms.md) | What the family shares, what each client decides, and how tokens reach code |
 | [title-menu.md](title-menu.md) | What can be done with a title, on every client |
+| [profile-menu.md](profile-menu.md) | A person's menu and the account menu, on every client |
 | [web/](web/README.md) | The web client's screens, keys and addresses |
 | [tv/](tv/README.md) | The Android TV design supplement |
 | [review-criteria.md](review-criteria.md) | What a design review checks |
