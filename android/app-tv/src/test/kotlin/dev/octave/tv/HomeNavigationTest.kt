@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -273,10 +272,9 @@ class HomeNavigationTest {
         compose.assertRingAroundFocus(LARGE_PICTURE_WIDTH)
         compose.onNode(hasText("2 of 5")).assertIsDisplayed()
         compose.onNode(hasText("Two ferry pilots", substring = true), true).assertIsDisplayed()
-        val focused = compose.focusedBounds()
         val screen = compose.screen()
-        val words = Rect(focused.left + LARGE_PICTURE_WIDTH + 24, focused.top, focused.right, focused.bottom)
-        screen.assertWords(words)
+        screen.assertWords(compose.focusedArea("card-title"))
+        screen.assertWords(compose.focusedArea("card-facts"))
         // The row below shows its pictures only.
         val below = compose.card("Velvet Interval").fetchSemanticsNode().boundsInRoot
         screen.assertNoWords(below)
