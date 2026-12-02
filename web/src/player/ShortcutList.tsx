@@ -43,21 +43,32 @@ export function ShortcutList({ singleKeysOn, skipSeconds, onClose }: ShortcutLis
   }, []);
 
   return (
-    <dialog ref={dialog} className="player-shortcuts" aria-labelledby="player-shortcuts-heading" onClose={onClose}>
-      <h2 id="player-shortcuts-heading">{words["heading.shortcuts"]()}</h2>
-      <dl>
-        {rowsFor(skipSeconds)
-          .filter((row) => singleKeysOn || !row.singleKey)
-          .map((row) => (
-            <div key={row.word} className="player-shortcuts__row">
-              <dt>{shownKeys(row.keys, singleKeysOn).map((key) => <kbd key={key}>{key}</kbd>)}</dt>
-              <dd>{row.word}</dd>
-            </div>
-          ))}
-      </dl>
-      <button className="button button--secondary" type="button" onClick={() => dialog.current?.close()}>
-        {words["action.done"]()}
-      </button>
+    // A click on the dialog itself can only be on its backdrop: everything inside sits on the inner box.
+    <dialog
+      ref={dialog}
+      className="player-shortcuts"
+      aria-labelledby="player-shortcuts-heading"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialog.current?.close();
+      }}
+    >
+      <div className="player-shortcuts__box">
+        <h2 id="player-shortcuts-heading">{words["heading.shortcuts"]()}</h2>
+        <dl>
+          {rowsFor(skipSeconds)
+            .filter((row) => singleKeysOn || !row.singleKey)
+            .map((row) => (
+              <div key={row.word} className="player-shortcuts__row">
+                <dt>{shownKeys(row.keys, singleKeysOn).map((key) => <kbd key={key}>{key}</kbd>)}</dt>
+                <dd>{row.word}</dd>
+              </div>
+            ))}
+        </dl>
+        <button className="button button--secondary" type="button" onClick={() => dialog.current?.close()}>
+          {words["action.done"]()}
+        </button>
+      </div>
     </dialog>
   );
 }

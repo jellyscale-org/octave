@@ -1,44 +1,51 @@
+import { useRef, type RefObject } from "react";
 import { Link } from "react-router";
+import { keepInside } from "./keepInside.ts";
 
-// Where the tooltip lines up, so one at the band's edge stays on screen.
-export type TipAlign = "start" | "center" | "end";
-
-function Face({ icon, label }: { icon: string; label: string }) {
+function Face({ icon, label, tip }: { icon: string; label: string; tip: RefObject<HTMLSpanElement | null> }) {
   return (
     <>
       <span className={`player-icon__glyph player-icon__glyph--${icon}`} aria-hidden="true" />
-      <span className="player-tip" aria-hidden="true">{label}</span>
+      <span className="player-tip" aria-hidden="true" ref={tip}>{label}</span>
     </>
   );
 }
 
+// The tooltip moves inside the window as it shows, so one at the window's edge is never cut.
+function useTip() {
+  const tip = useRef<HTMLSpanElement>(null);
+  const place = () => keepInside(tip.current);
+  return { tip, handlers: { onPointerEnter: place, onFocus: place } };
+}
+
 // An icon alone, named, with its name in a tooltip for the pointer and the keyboard (foundations §7).
-export function IconButton({ icon, label, onPress, pressed, tip = "center", large = false }: {
+export function IconButton({ icon, label, onPress, pressed, large = false }: {
   icon: string;
   label: string;
   onPress: () => void;
   pressed?: boolean;
-  tip?: TipAlign;
   large?: boolean;
 }) {
+  const { tip, handlers } = useTip();
   return (
     <button
       className={large ? "player-icon player-icon--large" : "player-icon"}
       type="button"
       aria-label={label}
       aria-pressed={pressed}
-      data-tip={tip}
       onClick={onPress}
+      {...handlers}
     >
-      <Face icon={icon} label={label} />
+      <Face icon={icon} label={label} tip={tip} />
     </button>
   );
 }
 
-export function IconLink({ icon, label, to, tip = "center" }: { icon: string; label: string; to: string; tip?: TipAlign }) {
+export function IconLink({ icon, label, to }: { icon: string; label: string; to: string }) {
+  const { tip, handlers } = useTip();
   return (
-    <Link className="player-icon" to={to} aria-label={label} data-tip={tip}>
-      <Face icon={icon} label={label} />
+    <Link className="player-icon" to={to} aria-label={label} {...handlers}>
+      <Face icon={icon} label={label} tip={tip} />
     </Link>
   );
 }

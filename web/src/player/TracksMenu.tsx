@@ -70,12 +70,7 @@ export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
         className="player-tracks"
         role="menu"
         aria-label={words["heading.subtitlesAndAudio"]()}
-        onKeyDown={(event) => {
-          // Tab closes it, as it closes the title menu.
-          if (event.key !== "Tab") return moveFocus(event);
-          event.preventDefault();
-          onClose();
-        }}
+        onKeyDown={moveFocus}
       >
         <Choices
           name="subtitles"

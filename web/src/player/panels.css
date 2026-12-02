@@ -8,9 +8,17 @@
   }
 }
 
+/* Catches a click outside the menu, so it closes the menu and never reaches the picture; clear beside a button,
+   the scrim behind a sheet. */
+.player-scrim {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+}
+
 .player-panel {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   inset-block-end: calc(100% + var(--sys-space-s));
   inset-inline-end: var(--band-inset);
   inline-size: min(26rem, 100% - var(--band-inset) * 2);
@@ -30,6 +38,10 @@
 }
 
 @container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
+  .player-scrim {
+    background: var(--comp-sheet-scrim);
+  }
+
   .player-panel,
   .player-panel--tracks {
     inset-block-end: 0;
@@ -43,6 +55,10 @@
 }
 
 @media (max-height: 30rem) {
+  .player-scrim {
+    background: var(--comp-sheet-scrim);
+  }
+
   .player-panel,
   .player-panel--tracks {
     inset-block-end: 0;
@@ -55,8 +71,17 @@
   }
 }
 
-.player-panel__heading {
+.player-panel__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sys-space-s) var(--sys-space-m);
   margin-block-end: var(--sys-space-m);
+}
+
+.player-panel__heading {
+  flex: 1 1 10rem;
   font-family: var(--sys-type-subheading-font-family);
   font-size: var(--sys-type-subheading-font-size);
   font-weight: var(--sys-type-subheading-font-weight);
@@ -215,12 +240,16 @@
 .player-shortcuts {
   inline-size: min(34rem, 100vw - var(--sys-space-m) * 2);
   max-block-size: calc(100dvh - var(--sys-space-m) * 2);
-  padding: var(--sys-space-l);
+  padding: 0;
   color: var(--sys-color-player-text-primary);
   background: var(--comp-sheet-fill);
   border: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
   border-radius: var(--ref-radius-large);
   animation: player-appear var(--sys-motion-duration-enter) var(--sys-motion-easing-enter);
+}
+
+.player-shortcuts__box {
+  padding: var(--sys-space-l);
 }
 
 .player-shortcuts::backdrop {

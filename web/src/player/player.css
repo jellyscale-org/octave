@@ -236,11 +236,13 @@
   font-size: var(--sys-type-meta-font-size);
   font-weight: var(--ref-font-weight-semibold);
   line-height: var(--sys-type-meta-line-height);
-  white-space: nowrap;
+  inline-size: max-content;
+  max-inline-size: calc(100vw - var(--sys-space-m));
   background: var(--comp-sheet-fill);
   border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
   border-radius: var(--ref-radius-small);
-  translate: -50% 0;
+  /* --shift keeps it inside the window (keepInside.ts). */
+  translate: calc(-50% + var(--shift, 0px)) 0;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -250,17 +252,7 @@
 }
 
 .player-tip:dir(rtl) {
-  translate: 50% 0;
-}
-
-[data-tip="start"] > .player-tip {
-  inset-inline-start: 0;
-  translate: none;
-}
-
-[data-tip="end"] > .player-tip {
-  inset-inline: auto 0;
-  translate: none;
+  translate: calc(50% + var(--shift, 0px)) 0;
 }
 
 .player-icon:focus-visible > .player-tip {

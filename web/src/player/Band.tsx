@@ -56,7 +56,7 @@ export function Band(props: BandProps) {
   return (
     <div className="player-band">
       <div className="player-band__top">
-        <IconLink icon="back" label={props.back.word} to={props.back.to} tip="start" />
+        <IconLink icon="back" label={props.back.word} to={props.back.to} />
         <div className="player-band__names">
           <h1 className="player-band__title" tabIndex={-1}>{props.title}</h1>
           {props.episode && <p className="player-band__episode">{props.episode}</p>}
@@ -113,14 +113,12 @@ export function Band(props: BandProps) {
               label={words["action.pictureInPicture"]()}
               pressed={controls.pictureInPicture}
               onPress={controls.togglePictureInPicture}
-              tip="end"
             />
           )}
           <IconButton
             icon={controls.fullScreen ? "exit-full-screen" : "full-screen"}
             label={controls.fullScreen ? words["action.exitFullScreen"]() : words["action.fullScreen"]()}
             onPress={controls.toggleFullScreen}
-            tip="end"
           />
         </div>
       </div>
