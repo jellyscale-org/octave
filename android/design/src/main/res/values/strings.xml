@@ -50,6 +50,7 @@
   <string name="action_sort_by">Sort</string>
   <string name="action_jump_to_letter">Jump to a letter</string>
   <string name="action_filters">Filters</string>
+  <string name="action_filters_count">Filters ({count})</string>
   <string name="action_show_count">{count, plural, one {Show # title} other {Show # titles}}</string>
   <string name="action_save_quick_filter">Save as a quick filter</string>
   <string name="action_change_home">Change Home</string>
@@ -163,6 +164,8 @@
   <string name="sort_title_descending">Title, Z to A</string>
   <string name="sort_newest_added">Newest added</string>
   <string name="sort_oldest_added">Oldest added</string>
+  <string name="sort_current">Sort: {order}</string>
+  <string name="letters_switched_to_title">Sorted by title, A to Z, to jump to {letter}.</string>
   <string name="filter_all">All</string>
   <string name="filter_not_watched">Not watched yet</string>
   <string name="filter_in_progress">In progress</string>
@@ -175,9 +178,10 @@
   <string name="filter_of_total">{shown} of {total}</string>
   <string name="filter_remove">{filter}, remove</string>
   <string name="filter_more_genres_and_people">More genres and people</string>
-  <string name="filter_under">Under {length}</string>
   <string name="filter_finish_by">Finish by {time}</string>
   <string name="filter_finish_by_any">Finish by: any time</string>
+  <string name="filter_yours">Your filters</string>
+  <string name="filter_for_everyone">For everyone</string>
   <string name="home_built_in">Built in</string>
   <string name="home_your_filter">Your filter</string>
   <string name="home_always_first">Always first</string>

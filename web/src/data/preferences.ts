@@ -1,7 +1,7 @@
 export const sortIds = ["titleAsc", "titleDesc", "newest", "oldest"] as const;
 export type SortId = (typeof sortIds)[number];
 export type SkipStep = 5 | 10 | 30;
-export const filterIds = ["not-watched", "in-progress", "under"] as const;
+export const filterIds = ["not-watched", "in-progress"] as const;
 export type FilterId = (typeof filterIds)[number];
 
 export interface Preferences {

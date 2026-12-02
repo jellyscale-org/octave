@@ -41,6 +41,17 @@ for (const size of sizes) {
 
     if (size.width >= 900 && size.height >= 700) {
       await expect(page.getByRole("navigation", { name: "Jump to a letter" })).toBeVisible();
+    } else if (size.width <= 700) {
+      await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: "Jump to a letter" });
+      await insideWindow(page, sheet);
+      await expect(sheet.getByRole("button", { name: "Jump to a letter Z" })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      await insideWindow(page, page.getByRole("dialog", { name: "Filters" }));
+      await expect(page.getByRole("button", { name: "Show 40 titles" })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
     } else {
       await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
       await insideWindow(page, page.getByRole("menu", { name: "Jump to a letter" }));
@@ -52,18 +63,26 @@ for (const size of sizes) {
   });
 }
 
+// The narrow line scrolls sideways, so each control is checked once the keyboard has reached it.
 for (const width of [320, 390, 720]) {
-  test(`at ${width} px the page never scrolls sideways and keeps every control`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 640 });
-    await page.goto(films);
-    await screenReady(page, "Films");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    for (const name of ["Sort", "Jump to a letter", "Not watched yet", "In progress", "Under 1 h 40 min", "Finish by: any time", "Search"]) {
-      await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
-    }
-    await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });
-  });
+  for (const textSize of ["100%", "200%"]) {
+    test(`at ${width} px and ${textSize} text the page never scrolls sideways and the keyboard reaches every control`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto(films);
+      await screenReady(page, "Films");
+      await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), textSize);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      const names = [/^Sort/, "Jump to a letter", "Not watched yet", "In progress", "Finish by: any time", "Search"];
+      if (width <= 700) names.unshift(/^Filters/);
+      for (const name of names) {
+        const control = page.getByRole("button", { name, exact: typeof name === "string" });
+        await control.focus();
+        await expect(control).toBeInViewport({ ratio: 1 });
+      }
+      await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });
+    });
+  }
 }
 
 test("a poster's menu opens on the keyboard and closes on Tab", async ({ page }) => {
