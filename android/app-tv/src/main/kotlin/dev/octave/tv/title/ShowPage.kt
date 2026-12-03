@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -65,8 +66,10 @@ internal fun ShowPage(state: ShowPageState) {
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
     ) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            ShowHeader(state, Modifier.scrolledAway { large && state.spot is ShowSpot.Row })
-            Seasons(state, Modifier.padding(top = SEASONS_TOP))
+            // Above the list, which reaches past its top as it scrolls: what the list scrolls under keeps its place
+            // for a screen reader, and reports its bounds whole.
+            ShowHeader(state, Modifier.zIndex(1f).scrolledAway { large && state.spot is ShowSpot.Row })
+            Seasons(state, Modifier.zIndex(1f).padding(top = SEASONS_TOP))
             if (large) ShowNoteBySeasons(state)
             EpisodeList(state, Modifier.weight(1f).padding(top = LIST_TOP))
         }
@@ -109,19 +112,24 @@ private fun ShowHeader(state: ShowPageState, modifier: Modifier) {
 private fun ShowAction(state: ShowPageState, modifier: Modifier) {
     val page = state.page
     val next = page.episode(state.next)
-    val words = listOf("season" to page.seasons[state.next.season].number.toString(), "episode" to next.number.toString())
-    val resumes = next.place != null && !next.watched
-    val label = if (resumes) {
-        sharedWords(SharedR.string.action_resume_episode, *words.toTypedArray())
+    val season = "season" to page.seasons[state.next.season].number.toString()
+    val episode = "episode" to next.number.toString()
+    val place = next.place?.takeIf { !next.watched }
+    val label = if (place != null) {
+        sharedWords(SharedR.string.action_resume_episode, season, episode)
     } else {
-        sharedWords(SharedR.string.action_play_episode, *words.toTypedArray())
+        sharedWords(SharedR.string.action_play_episode, season, episode)
     }
     val beside = when {
-        resumes -> next.place?.let { timeLeft(it.minutesLeft) }
+        place != null -> timeLeft(place.minutesLeft)
         page.show.watched -> stringResource(SharedR.string.state_watched)
         else -> null
     }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ACTION_GAP), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(ACTION_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         PageButton(label, state.action, primary = true, onFocused = { state.focused(ShowSpot.Action) }) {}
         beside?.let { OctaveText(it, OctaveType.time, color = OctaveColors.textSecondary) }
     }
@@ -177,7 +185,8 @@ private fun previewArt(state: ShowPageState, at: EpisodeAt?): SampleArt {
 private fun PreviewContent(state: ShowPageState, at: EpisodeAt?) {
     val page = state.page
     Column {
-        Artwork(page.show.title, previewArt(state, at), wide = true, previewWidth, previewHeight, corner = OctaveCorners.large)
+        val art = previewArt(state, at)
+        Artwork(page.show.title, art, wide = true, previewWidth, previewHeight, corner = OctaveCorners.large)
         if (at == null) {
             page.note?.let { PreviewNote(it, Modifier.padding(top = Tokens.sysSpaceM.tvDp)) }
             return@Column

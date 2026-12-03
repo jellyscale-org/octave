@@ -121,11 +121,14 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
     private fun pressOnCount(count: Int, key: Key) {
         when (key) {
             Key.DirectionLeft -> if (count > 1) counts[count - 2].requestFocus()
-            Key.DirectionRight -> if (count < tonight.size) counts[count].requestFocus() else stopAfterSwitch.requestFocus()
+            Key.DirectionRight -> rightOf(count).requestFocus()
             Key.DirectionUp -> action.requestFocus()
             Key.DirectionDown -> if (stopAfterBelow) stopAfterSwitch.requestFocus() else focusSeasons()
         }
     }
+
+    // The next count, then Stop after.
+    private fun rightOf(count: Int): FocusRequester = if (count < tonight.size) counts[count] else stopAfterSwitch
 
     private fun pressOnStopAfter(key: Key) {
         when (key) {
@@ -152,10 +155,12 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
     }
 
     private fun pressOnRow(at: EpisodeAt, key: Key) {
-        val episodes = page.seasons[at.season].episodes
+        val last = page.seasons[at.season].episodes.lastIndex
+        val above = at.copy(episode = at.episode - 1)
+        val below = at.copy(episode = at.episode + 1)
         when (key) {
-            Key.DirectionUp -> if (at.episode == 0) focusSeasons() else row(at.copy(episode = at.episode - 1)).requestFocus()
-            Key.DirectionDown -> if (at.episode < episodes.lastIndex) row(at.copy(episode = at.episode + 1)).requestFocus()
+            Key.DirectionUp -> if (at.episode == 0) focusSeasons() else row(above).requestFocus()
+            Key.DirectionDown -> if (at.episode < last) row(below).requestFocus()
         }
     }
 

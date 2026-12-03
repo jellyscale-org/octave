@@ -132,7 +132,8 @@ private fun KeepFocusInView(state: ShowPageState, spans: RowSpans, viewport: () 
     LaunchedEffect(state, reducedMotion) {
         snapshotFlow { Triple((state.spot as? ShowSpot.Row)?.at, viewport(), spans.toMap()) }
             .collectLatest { (at, height, known) ->
-                val target = at?.let { scrollKeeping(it, known, height, state.listScroll.value) } ?: return@collectLatest
+                val row = at ?: return@collectLatest
+                val target = scrollKeeping(row, known, height, state.listScroll.value) ?: return@collectLatest
                 if (reducedMotion) state.listScroll.scrollTo(target) else state.listScroll.animateScrollTo(target)
             }
     }
@@ -241,7 +242,9 @@ private fun EpisodeRow(
             }
             // At large text the preview has given way: the focused row's note follows it.
             if (large && focused) {
-                facts.note?.let { OctaveText(it, OctaveType.body, Modifier.padding(top = PLACE_TOP), colors.textSecondary) }
+                facts.note?.let {
+                    OctaveText(it, OctaveType.body, Modifier.padding(top = PLACE_TOP), colors.textSecondary)
+                }
             }
         }
     }

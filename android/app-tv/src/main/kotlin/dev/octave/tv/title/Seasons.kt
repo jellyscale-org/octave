@@ -44,8 +44,10 @@ import kotlinx.coroutines.delay
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
+// A tab's padding, and its height as drawn: as the top bar's.
 private val TAB_PADDING_X = 14.tvDp
 private val TAB_PADDING_Y = 10.tvDp
+private val TAB_HEIGHT = 56.tvDp
 private val TABS_GAP = 28.tvDp
 private val SHEET_ROW_PADDING_X = 20.tvDp
 private val CHECK_SIZE = 30.tvDp
@@ -91,6 +93,7 @@ private fun SeasonTab(state: ShowPageState, index: Int, season: SampleSeason) {
     val bar = Tokens.sysFocusRingWidth.tvDp
     Box(
         Modifier
+            .heightIn(min = TAB_HEIGHT)
             .focusRequester(state.tabs[index])
             .onFocusChanged {
                 focused = it.isFocused
@@ -114,6 +117,7 @@ private fun SeasonTab(state: ShowPageState, index: Int, season: SampleSeason) {
                 )
             }
             .padding(horizontal = TAB_PADDING_X, vertical = TAB_PADDING_Y),
+        contentAlignment = Alignment.Center,
     ) {
         OctaveText(
             seasonName(season.number),
@@ -182,7 +186,8 @@ private fun SeasonSheetRow(state: ShowPageState, index: Int, season: SampleSeaso
         OctaveText(name, OctaveType.label, Modifier.weight(1f))
         OctaveText(condition, OctaveType.meta, color = OctaveColors.textSecondary)
         // The check grows with the words beside it.
-        if (chosen) Icon(SharedR.drawable.ic_check, CHECK_SIZE * LocalDensity.current.fontScale, OctaveColors.textAccent)
+        val check = CHECK_SIZE * LocalDensity.current.fontScale
+        if (chosen) Icon(SharedR.drawable.ic_check, check, OctaveColors.textAccent)
     }
 }
 

@@ -56,13 +56,14 @@ import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-// A choice's height and padding, and how much they grow with the text, in canvas pixels, as the quick filters'.
+// A choice's height and padding, and how much they grow with the text, in canvas pixels. A choice holds a single
+// digit, so it is padded wider than a quick filter, to the design's width.
 private const val CHIP_HEIGHT = 64
 private const val CHIP_GROWTH = 32
 private const val CHECK_SIZE = 28
 private const val CHECK_GAP = 10
-private const val CHIP_PADDING = 9
-private const val CHIP_PADDING_GROWTH = 14
+private const val CHIP_PADDING = 28
+private const val CHIP_PADDING_GROWTH = 19
 private val OUTLINE = 2.tvDp
 
 private val LINE_GAP = 16.tvDp
@@ -141,7 +142,7 @@ private fun CountChip(state: ShowPageState, count: Int, modifier: Modifier) {
             .focusRing(focused, colors.focusRing, corner = height / 2)
             .background(if (chosen) colors.accentTint else Color.Transparent, CircleShape)
             .border(OUTLINE, if (chosen) colors.accentMark else colors.lineStrong, CircleShape)
-            .padding(horizontal = if (chosen) padding else padding + checkRoom / 2),
+            .padding(horizontal = if (chosen) padding - checkRoom / 2 else padding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (chosen) {

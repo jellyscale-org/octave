@@ -1,11 +1,14 @@
 package dev.octave.tv
 
+import android.content.Context
 import android.os.Bundle
+import android.util.AttributeSet
 import android.view.KeyEvent
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import dev.octave.tv.grid.Collection
 import dev.octave.tv.grid.GridScreen
@@ -48,18 +52,29 @@ import java.util.concurrent.atomic.AtomicReference
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 class MainActivity : ComponentActivity() {
-    private val keyGate = KeyGate()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            CompositionLocalProvider(LocalKeyGate provides keyGate) { DeviceOctaveTheme { AppShell() } }
+        val keyGate = KeyGate()
+        val content = ComposeView(this).apply {
+            setContent {
+                CompositionLocalProvider(LocalKeyGate provides keyGate) { DeviceOctaveTheme { AppShell() } }
+            }
         }
+        setContentView(KeyGateLayout(this).apply {
+            gate = keyGate
+            addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        })
     }
+}
 
-    // Presses wait while one screen replaces another; see KeyGate.
+// The activity's content. Every key press passes the gate on its way in: presses wait while one screen replaces
+// another (see KeyGate).
+internal class KeyGateLayout @JvmOverloads constructor(context: Context, attributes: AttributeSet? = null) :
+    FrameLayout(context, attributes) {
+    var gate: KeyGate? = null
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (keyGate.holds(event)) return true
+        if (gate?.holds(event) == true) return true
         return super.dispatchKeyEvent(event)
     }
 }

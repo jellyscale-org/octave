@@ -76,12 +76,14 @@ private fun FilmPageWithPicture(state: FilmPageState) {
         val narrowest = NARROWEST_PICTURE.roundToPx()
         val step = NARROWING_STEP.roundToPx()
         var pictureWidth = PICTURE_WIDTH.roundToPx().coerceAtMost(width - COLUMN_WIDTH.roundToPx() - gap)
-        while (pictureWidth > narrowest && pictureWidth * 9 / 16 + wordsGap + words.minIntrinsicHeight(pictureWidth) > height) {
+        fun fits(width: Int) = width * 9 / 16 + wordsGap + words.minIntrinsicHeight(width) <= height
+        while (pictureWidth > narrowest && !fits(pictureWidth)) {
             pictureWidth -= step
         }
         val pictureHeight = pictureWidth * 9 / 16
         val wordsTop = pictureHeight + wordsGap
-        val placedWords = words.measure(Constraints(pictureWidth, pictureWidth, 0, (height - wordsTop).coerceAtLeast(0)))
+        val wordsHeight = (height - wordsTop).coerceAtLeast(0)
+        val placedWords = words.measure(Constraints(pictureWidth, pictureWidth, 0, wordsHeight))
         val columnWidth = width - pictureWidth - gap
         val column = subcompose(Part.Column) { FilmColumn(state, columnWidth.toDp()) }.single()
             .measure(Constraints(maxWidth = columnWidth, maxHeight = height))
@@ -117,7 +119,11 @@ private fun FilmColumn(state: FilmPageState, width: Dp) {
 @Composable
 private fun FilmMeta(state: FilmPageState) {
     val film = state.page.film
-    val meta = sharedWords(SharedR.string.format_title_meta, "year" to film.year.toString(), "detail" to runningTime(film.minutes))
+    val meta = sharedWords(
+        SharedR.string.format_title_meta,
+        "year" to film.year.toString(),
+        "detail" to runningTime(film.minutes),
+    )
     OctaveText(meta, OctaveType.meta, color = OctaveColors.textSecondary)
 }
 
