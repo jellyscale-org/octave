@@ -1,24 +1,42 @@
 package dev.octave.player
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
+import android.view.Display
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 
 private const val NO_RATE = 0f
+private const val NO_MODE = 0
 
 /**
- * The rate to ask the display for: the film's while it moves, none while paused, ended or failed, as
- * Android advises for a picture left on screen unused.
+ * The rate to ask the display for: the film's while it is on screen, paused too, so that a switch that
+ * blanks the screen happens once each way; none once it has ended or failed.
  */
-internal fun frameRateToAsk(filmFps: Float?, moving: Boolean): Float? = filmFps?.takeIf { moving && it > 0f }
+internal fun frameRateToAsk(filmFps: Float?, onScreen: Boolean): Float? = filmFps?.takeIf { onScreen && it > 0f }
 
 /**
- * Asks the display to run at the film's frame rate while it plays. From Android 12 the display may switch
- * even with a moment of black, but only where the viewer's own "match content frame rate" setting allows.
- * On Android 11 the platform decides alone; before it nothing is asked. Main thread only.
+ * The display mode for [fps]: [current] where it already matches, otherwise the lowest matching rate at
+ * the same resolution; null where none matches.
  */
-// shortcut: Android 11 TVs such as the Shield may need the window's display mode instead; check on the box.
+internal fun modeFor(fps: Float, current: Display.Mode, modes: List<Display.Mode>): Display.Mode? {
+    if (matchesFrameRate(fps, current.refreshRate) == true) return current
+    return modes
+        .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+        .filter { matchesFrameRate(fps, it.refreshRate) == true }
+        .minByOrNull { it.refreshRate }
+}
+
+/**
+ * Asks the display to run at the film's frame rate while it plays, and to go back when asked for none.
+ * From Android 12 the surface asks, and the display may switch even with a moment of black, but only
+ * where the viewer's own "match content frame rate" setting allows. Before it, the platform switches for
+ * a surface only where the switch is seamless, so the window chooses a display mode instead, as Android
+ * advises for a TV. That switch heeds no viewer setting, which those versions may not have. Main thread only.
+ */
 internal class FrameRate : SurfaceHolder.Callback {
     private var view: SurfaceView? = null
     private var rate = NO_RATE
@@ -49,16 +67,25 @@ internal class FrameRate : SurfaceHolder.Callback {
     override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
 
     private fun apply() {
-        val surface = view?.holder?.surface?.takeIf { it.isValid } ?: return
+        val shown = view ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return chooseMode(shown)
+        val surface = shown.holder.surface.takeIf { it.isValid } ?: return
         // The surface may go between the check and the call.
-        runCatching { vote(surface, rate) }
+        runCatching { surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS) }
     }
 
-    private fun vote(surface: Surface, fps: Float) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS)
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+    private fun chooseMode(shown: SurfaceView) {
+        val window = shown.context.activity()?.window ?: return
+        val display = shown.display ?: return
+        val mode = if (rate == NO_RATE) null else modeFor(rate, display.mode, display.supportedModes.toList())
+        val modeId = mode?.modeId ?: NO_MODE
+        if (window.attributes.preferredDisplayModeId == modeId) return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = modeId }
     }
+}
+
+private tailrec fun Context.activity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.activity()
+    else -> null
 }

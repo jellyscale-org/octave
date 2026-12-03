@@ -115,6 +115,7 @@ Landing order (#410):
 - 5a (done): original files (`http`, `https`, `file`): start position, play, pause, seek, states and failures, no redirect, no cache, buffer cap. JVM tests with sound only.
 - 5b (done): audio and subtitle choices at load and while playing, subtitle drawing, size, style and sample, speed, chapter positions, audio-focus suppression. Picture subtitles, timings and caption settings are unproven on a device.
 - 5c (done): device capabilities (video decoders and named profiles, display HDR, passthrough formats); picture and sound facts from the player's own events (decoder, format, decoded size, pixel shape, frame rate, Dolby Vision profile, range shown, sound output), each Unknown when unreported, HDR named only when the display reports it; Dolby Vision decoders hidden from a display without Dolby Vision, so profiles 8.1 and 8.4 play their base layer and others are refused, and a Dolby Vision picture refused where no decoder lists its profile; frame-rate matching with the exact rate (non-seamless only from Android 12, within the viewer's setting), cleared while paused and on end, failure and release; passed-through sound decoded at other speeds and passed through again at normal speed, normal speed kept where the device cannot decode it, and a fresh output after a receiver or TV changes; a track or speed switch reported in progress and, on failure, undone with the old one playing on. No new dependency. Unproven on a device: everything with a picture, HDR and Dolby Vision, real passthrough, receiver changes, and frame-rate switching (Android 11 may need the window's display mode). Known gap: profile 7 on a TV without Dolby Vision is refused, not played as its HDR10 layer; Media3 adds that fallback in 1.12.0, which is only a release candidate (1.12.0-rc01) today.
+- After the first Shield run (#530, #531): a sound decoder bundled with the player (FFmpeg's Dolby Digital, Dolby Digital Plus, DTS and TrueHD decoders, through Media3's FFmpeg module) decodes passed-through sound at other speeds where the TV has no decoder of its own; before Android 12 the window chooses a display mode at the film's rate, at the same resolution; the rate is kept through a pause on every version and given back at the end, on failure and on leaving. Proven on our emulator: the four formats play at 1.5x through the bundled decoder. Unproven on a TV: passthrough to decoding and back on the Shield, the mode switch and its return on Android 11, memory, and whether keeping the rate through a pause looks right on Android 12 and later.
 - 5d: HLS, held to its link, with the vector files in `shared/`.
 - Emulator tests with generated films, before milestone 5 is ticked.
 
@@ -206,6 +207,18 @@ Player library, checked 2026-11-28 (versions and licences from Google Maven and 
 | MockWebServer (`mockwebserver3`), tests only | 5.5.1 (2026-10-22) | same repository | Apache-2.0 |
 
 `media3-ui` 1.11.1, for its subtitle view only (same repository, checked 2026-11-29: pushed 2026-11-27, not archived, Apache-2.0), brings AndroidX `recyclerview` 1.3.0, `core` and `customview` (Apache-2.0 by their POMs).
+
+Bundled sound decoder, checked 2026-12-03 (FFmpeg's release page and signature, GitHub API, Google Maven and Maven Central POMs):
+
+| Dependency | Version (published) | Maintenance | Licence |
+|---|---|---|---|
+| FFmpeg, built from source with only the `ac3`, `eac3`, `dca` and `truehd` decoders, `avcodec`, `swresample` and `avutil` | 7.1.6 (2026-12-01, the latest point release of the 7.1 branch), pinned by SHA-256 in `android/player/src/main/cpp/CMakeLists.txt`; the tarball's signature checked against FFmpeg's release key `FCF9 86EA 15E6 E293 A564 4F10 B432 2F04 D676 58D8` | `FFmpeg/FFmpeg` pushed 2026-12-03 | LGPL-2.1-or-later as built (no `--enable-gpl`; its `config.h` says so) |
+| Media3's FFmpeg module, its Java classes and JNI wrapper copied unchanged from tag `1.11.1`; Media3 publishes no build of it | 1.11.1 | `androidx/media` pushed 2026-12-03 | Apache-2.0 |
+| `media3-decoder` (its base classes) | 1.11.1 | same repository | Apache-2.0 |
+| `androidx.annotation` (already brought by Media3; now compiled against) | 1.10.0 | Google Maven lists 1.11.0 | Apache-2.0 |
+| `checker-qual`, compile only (already in the build) | 3.43.0 | `typetools/checker-framework` pushed 2026-12-03 | MIT |
+
+Built with NDK r27b (27.1.12297006) and CMake 3.30.5, pinned in `android/gradle/libs.versions.toml`, for `arm64-v8a`, `armeabi-v7a` and `x86_64` (emulators). Each library is linked for 16 KB pages and stripped in release: about 1.2 MB (arm64), 1.1 MB (armv7) and 1.3 MB (x86_64). The build downloads FFmpeg's source once. Dolby Digital's and DTS's patents are a question for the owner before a store release; unverified here.
 
 Media3 also brings Guava (Apache-2.0, `google/guava` pushed 2026-11-28) and `exifinterface` (Apache-2.0). Its manifest adds `ACCESS_NETWORK_STATE` and `WAKE_LOCK` to an app.
 

@@ -25,11 +25,11 @@ class FactsTest {
     }
 
     @Test
-    fun asksForTheFilmsFrameRateOnlyWhileItMoves() {
-        assertEquals(23.976f, frameRateToAsk(23.976f, moving = true))
-        assertEquals(null, frameRateToAsk(23.976f, moving = false))
-        assertEquals(null, frameRateToAsk(-1f, moving = true))
-        assertEquals(null, frameRateToAsk(null, moving = true))
+    fun asksForTheFilmsFrameRateOnlyWhileItIsOnScreen() {
+        assertEquals(23.976f, frameRateToAsk(23.976f, onScreen = true))
+        assertEquals(null, frameRateToAsk(23.976f, onScreen = false))
+        assertEquals(null, frameRateToAsk(-1f, onScreen = true))
+        assertEquals(null, frameRateToAsk(null, onScreen = true))
     }
 
     @Test
