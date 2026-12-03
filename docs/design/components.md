@@ -132,15 +132,17 @@ Every component shows only the states that apply to it, always the same way:
 - **Used on:** a film's page, below the note, and not a show's page.
 
 ### Plate
-- **Parts:** a 16:9 picture at `sys.size.plate-width`, whole, with the focused title's words beside or above it.
-- **States:** showing a title, changing (a crossfade after `duration.dwell`, none with reduced motion), a poster whole (no 16:9 picture), a type card (no picture), loading.
+- **Parts:** a 16:9 frame at `sys.size.plate-width`, holding a picture, whole, and on Home later the title's trailer; the focused title's words beside it, in one place and width whatever the frame holds.
+- **States:** showing a title (a picture in the frame from the first moment), changing (a crossfade after `duration.dwell`, none with reduced motion), a picture loading (the frame in the placeholder tone, never words), a poster whole (no other 16:9 picture), a trailer playing (Home), a title card in the frame (no picture at all, proposed for Home), and on a show's or a film's page a type card (no picture).
 - **Rules:**
-  - never focusable;
-  - the title, words and picture change together, never one without the others;
+  - never focusable; the frame's picture and trailer are decoration;
+  - on Home, the frame never shows the focused card's own picture, except a title's one picture when it has no other ([05](screens/05-home.md), Layout);
+  - the frame holds a picture, never words, except a title card for a title with no picture at all (proposed);
+  - the words and the picture change together; the words never move when the picture changes or a trailer starts;
   - a pending change is cancelled whenever focus moves again, so the plate always ends on what has focus;
-  - for an action card or Change Home, it shows the action's words and leaves the picture space in the placeholder tone, with no icon;
+  - for an action card or Change Home, it shows the action's words and leaves the frame's place plain, with no icon;
   - a row's error stays in its row; the plate keeps what it showed;
-  - above the default text size it takes the height its words need;
+  - at the default text size on the TV, no taller than its frame, 324 px at 1080p; above it, it takes the height its words need;
   - at large text on the TV it gives way: on Home its words join the focused card, on a show's page they follow the focused row, on a film's page they take its place.
 - **Used on:** Home, a show's page (its preview), a film's page (larger there: two-thirds of the width).
 
