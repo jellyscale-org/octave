@@ -1,6 +1,6 @@
 # Browsing on the TV
 
-**Platform: Android TV.** Adds to [Home](../screens/05-home.md), [Films and Shows](../screens/02-films-and-shows.md), [a film's details](../screens/04-title-details.md) and [seasons and episodes](../screens/03-seasons-and-episodes.md). Their rules apply unless a rule here says otherwise. Focus is the [ring or the fill](README.md#focus).
+**Platform: Android TV.** Adds to [Home](../screens/05-home.md), [Films and Shows](../screens/02-films-and-shows.md), [a film's details](../screens/04-title-details.md) and [seasons and episodes](../screens/03-seasons-and-episodes.md). Their rules apply unless a rule here says otherwise. Focus is [the ring](README.md#focus).
 
 ## Rows and captions
 
@@ -21,7 +21,7 @@ Every row of cards on the TV: Home's rows, a mood's titles and More like this.
 - **PL1.** The title is set in Geist Serif at `title`, in the display text colour, for up to two lines. A title that needs more is set at `subheading` in Geist Bold, up to three lines, then cut at its end; the plate never pushes the row off screen.
 - **PL2.** At any text size, Geist Serif is never under 36 px. Above the default size the plate takes its words' height and the pictures give way first ([foundations.md](../foundations.md#larger-text-on-the-tv)): the row's pictures to three quarters, then the plate's picture narrows, then the row's pictures shrink further.
 - **PL3.** At large text there is no separate plate: each large card carries its title in Geist Serif at `title`, whole, wrapping as it needs, then its facts, reason and note beside its picture ([05](../screens/05-home.md), B17). A title past three lines is set at `subheading` in Geist Bold, still whole.
-- **PL4.** On a mood choice or Adjust, the plate shows the mood's name in the display weight and how many titles fit ("7 titles fit"), its picture space plain, as for an action card. The rule's sentence is the line below the choices, so it isn't repeated.
+- **PL4.** On a mood choice or Adjust, the plate shows the mood's name in the display weight and how many titles fit ("7 titles fit"), its picture space left as plain ground, not the placeholder tone, so it never reads as a picture still loading. The rule's sentence is the line below the choices, so it isn't repeated.
 
 ## The moods (Sample)
 
@@ -41,6 +41,8 @@ Shown only once jellyscale serves genres and the dogfood test passes ([05](../sc
 - **MO8.** "Show 7 titles" applies the rule and closes the sheet, focus on the titles' first card. Back from the four rows closes the sheet unchanged, focus on Adjust. With nothing fitting, the primary reads "No titles fit" and does nothing; it stays focusable and says why.
 - **MO9.** Finish by is the same choice as on Films and Shows ([voice.md](../voice.md#tonights-time)); changing it here changes it there.
 
+With the moods row on Home, every count that passes it takes one Down more ([05](../screens/05-home.md)): open the newest in Recently added 3, not 2. See what fits a mood: 3 (Down, Right, Select). Change a mood's length and show its titles: 13 (Down, Right, Select, Down, Select; then Down, Select, Down, Select, Down three times, Select).
+
 ## Films and Shows
 
 - **QF1. Quick filters keep their width.** Every chip has room for its check: unchosen, that room is split either side of its label, so choosing one moves nothing on the row. Finish by is as wide as its longest label. The same holds for mood choices and Tonight's counts.
@@ -59,10 +61,11 @@ From the grid's first title, only what finishes by the first time offered: 7 (Up
 
 ## A film's page: Before you press play
 
-- **BP1.** Under the picture, beside the note: the heading "Before you press play", then one fact a line, its name in secondary text and its value in primary text: Ends at ("23:14, from your place"), Audio, Subtitles ("None in this file" when the file has none), Original title where it differs. Picture, Genre and Age rating are Sample. Each fact appears once on the page.
+- **BP1.** Under the picture, beside the note: the heading "Before you press play", then one fact a line, its name in secondary text and its value in primary text: Ends at ("23:14, from your place"), Audio, Subtitles ("None in this file" when the file has none), Original title where it differs. Picture, Genre and Age rating are Sample. Each fact appears once on the page. A value takes the lines it needs, never cut.
 - **BP2.** Below large text, the facts take no focus: they are read on sight, and a screen reader reads them with the page. Ends at moves on each minute.
 - **BP3.** After Subtitles and audio closes (player [L6](player.md#subtitles-and-audio-size-and-style)), focus returns to that button and the Audio and Subtitles facts show the result.
 - **BP4.** At large text the facts take the picture's place with the note ([04](../screens/04-title-details.md), Accessibility). Where they don't fit, Right from the actions or Down past More focuses them as one reading block with the ring; Up and Down scroll by whole lines; Left or Back returns to the action that was focused.
+- **BP5. Room below large text.** The facts and the note sit inside the safe area. When they need more height than is left under the picture (up to seven facts, or an Audio value of several languages), the picture narrows, staying 16:9, whole and at the top right, until they fit: pictures give way before words ([foundations.md](../foundations.md#larger-text-on-the-tv)). The note keeps screen 04's limit and More (B9).
 
 From the page's opening focus: see what plays and when it ends, 0; turn English subtitles on and see the result, 6 (Down three times, Select, Down, Select), or 5 until there are trailers.
 
@@ -70,7 +73,7 @@ From the page's opening focus: see what plays and when it ends, 0; turn English 
 
 Shown only when every chosen episode's running time is served ([03](../screens/03-seasons-and-episodes.md), B17 and B18).
 
-- **TN1. One line under the action:** "Tonight", the choices 1, 2 and 3 (only as many as are left), the word "episodes", then the Stop after switch, "Stop after E4", with its word On or Off. Each choice is named in full for a screen reader ("2 episodes"). Under the line, the sentence "E4, finished by 22:58", and while Stop after is on, "The next episode won't play by itself." The line fits the left column at the default text size.
+- **TN1. One line under the action:** "Tonight", the choices 1, 2 and 3 (only as many as are left), the word "episodes", then the Stop after switch, "Stop after E4", with its word On or Off. Each choice is named in full for a screen reader ("2 episodes"). Under the line, the sentence "E4, finished by 22:58", and Stop after's help, "The next episode won't play by itself." (03, B18). The line fits the left column at the default text size.
 - **TN2.** The choices are radio choices drawn as quick filters: the chosen one has the check and rose words on the rose tint. 1 episode is chosen when the page opens.
 
 | # | From | Up | Down | Left | Right | Select |
@@ -78,9 +81,10 @@ Shown only when every chosen episode's running time is served ([03](../screens/0
 | TN3 | The action or More | — | Tonight, on the chosen count | As screen 03 | As screen 03 | As screen 03 |
 | TN4 | A count | The action | The seasons | The count before; from the first, — | The next count, then Stop after | Chooses it; focus stays. The sentence and Stop after's episode follow |
 | TN5 | Stop after | The action | The seasons | The last count | — | Switches it on or off, in place |
+| TN5a | The seasons | Tonight, on the chosen count | As screen 03 | As screen 03 | As screen 03 | As screen 03 |
 
 - **TN6.** Back from Tonight does what Back from the action does: it leaves the page.
 - **TN7.** Choosing a count never plays and never moves focus. Stop after names the last chosen episode; turning it on sets the player's stop ([player](player.md#sleep-timer), T6).
-- **TN8.** At large text the line wraps, the choices whole: Left and Right still move through them in order, then to Stop after; Up and Down move between its lines, and leave it only from its first and last.
+- **TN8.** Above the default text size, where the line no longer fits, it wraps, the choices whole: Left and Right still move through them in order, then to Stop after; Up and Down move between its lines, and leave it only from its first and last.
 
-From the action: watch two episodes tonight and stop after them, 7 (Down, Right, Select, Right, Select, Up, Select). While Tonight shows, everything below the action is one Down further than screen 03 counts: play episode 6 of this season 6; episode 2 of the next season 6; mark the episode in progress as watched 7, or 6 holding Select on the row.
+From the action: watch two episodes tonight and stop after them, 8 (Down, Right, Select, Right twice to Stop after, Select, Up, Select), or 7 when only two episodes are left. While Tonight shows, everything below the action is one Down further than screen 03 counts: play episode 6 of this season 6; episode 2 of the next season 6; mark the episode in progress as watched 7, or 6 holding Select on the row.

@@ -31,7 +31,7 @@ From start, three people signed in, the first having chosen last. Every count in
 
 ## A person's menu
 
-- **PM1.** A side sheet from the right, headed by the person's initial and name, named "Options for {name}". Each item is a row with its help line beneath ([profile-menu.md](../profile-menu.md)), focused by the fill. It opens on its first item.
+- **PM1.** A side sheet from the right, headed by the person's initial and name, named "Options for {name}". Each item is a row with its help line beneath ([profile-menu.md](../profile-menu.md)), focused by the ring round the row. It opens on its first item.
 - **PM2.** Up and Down move; Left and Right do nothing. Back closes it unchanged (W8).
 - **PM3.** Go straight and Sign out ask first, in a centred dialog, Cancel first and focused, the action under it. Back is Cancel. Cancel returns focus to what opened the menu.
 
@@ -41,22 +41,42 @@ From start, three people signed in, the first having chosen last. Every count in
 - **AM2.** It is headed by the person's initial, with the "hidden" mark while watching with others, and their name; it is named "Account: {name}". Items as PM1.
 - **AM3.** Up and Down move; Left and Right do nothing. Back, or Select on the account button again, closes it unchanged, focus on the account button.
 - **AM4.** Watch with others and Stop watching with others act in place: the sheet closes, focus returns to the account button, and the page beneath changes in place.
-- **AM5.** Switch profile draws Who's watching? in place, focus on this person. Settings opens Settings on its first group. Go straight and Sign out ask first, as PM3; Cancel returns focus to the account button.
+- **AM5.** Switch profile draws Who's watching? in place, focus on this person, or on their Options while they were watching with others (W6). Settings opens Settings on its first group. Go straight and Sign out ask first, as PM3; Cancel returns focus to what opened the menu.
 - **AM6.** At large text the sheet takes `sys.large-text.sheet-width`; every item and its help stay whole, and it scrolls by whole items.
 
 From Home's opening focus, as screen 09 counts: watch with others 7, show the history again 8, switch to the next person 10, open Settings 9.
 
 ## While watching with others
 
-- **WL1. The line** sits under the top bar, inside the safe area, on the ground: the "hidden" mark, then `who.withOthersLine` in secondary text, one line, two at large text. The page beneath moves down by its height; on Home, pictures give way before words, as above the default text size ([browsing](browse.md#homes-plate), PL2).
-- **WL2. On the TV the line takes no focus.** Up from a screen's first line passes it to the top bar, so every count holds. Its one action is the account menu, which the account button opens; the button's name says "watching with others".
-- **WL3.** TalkBack reads the line when it appears, and before the page's content.
+- **WL1. Where the line sits.** At the top of every page, inside the safe area, on the ground: the "hidden" mark, then `who.withOthersLine` in secondary text, one line, wrapping at larger text. Under the top bar where there is one; above the page's first line on a film's page, a show's page and Settings' panes. The page beneath moves down by its height and never scrolls it away; on Home, pictures give way before words, as above the default text size ([browsing](browse.md#homes-plate), PL2).
+- **WL2. In the player** the line is the band's first line while the band shows, as words, taking no focus, so the player's press limits hold. With nothing on screen the picture is left alone.
+- **WL3. The line is a control** that opens the account menu (09, Layout), focused with the ring round the whole line.
+
+| # | From | Up | Down | Left, Right | Select | Back |
+|---|---|---|---|---|---|---|
+| WL4 | The line | The current tab; on a page without a top bar, — | The page's last focus, else its opening place | — | The account menu, as AM1 | As from the page's first line |
+| WL5 | A page's first line | The line | — | — | — | — |
+
+- **WL6.** Closing the account menu opened from the line returns focus to the line, or to the account button if the line has gone (Stop watching with others).
+- **WL7.** TalkBack reads the line when it appears, and before the page's content.
+
+While watching with others, from Home's opening focus: go to Films 4 (Up twice, Right, Select); show the history again 4 (Up, Select, Down, Select); open Settings 5 (Up, Select, Down twice, Select). Through the account button the counts are one Up more than screen 09's.
+
+## While going straight
+
+Screen 09's line after going straight begins, on the next Home only.
+
+- **GS1.** It sits between the plate and the first row: `who.straightLine`, then three buttons, Watch with others, Ask who's watching each time and Close. Focus still opens on Continue watching, so Resume stays 1 press.
+- **GS2.** Up from the first row reaches the line's first button; Left and Right move along the three; Up from the line reaches the current tab; Down returns to the row's last focused card.
+- **GS3.** Watch with others acts in place (AM4); Ask who's watching each time brings the question at once (09, B9); Close removes the line. After Watch with others or Close, focus returns to the first row's last focused card. The line never returns (09).
+- **GS4.** While it shows, everything reached by Up from the first row is one Up further: go to Films 4, the account menu 7.
 
 ## Coming back
 
 The question comes back at the moments screen 09 lists (B7). On the TV:
 
-- **CB1. Put away** means Octave is no longer in front: the Home button, another app, the TV asleep or off, and another input where the TV reports it.
+- **CB1. Put away** means Octave is no longer in front: the Home button, another app, the TV asleep or off, and another input where the TV reports it. The TV's screensaver, Ambient Mode, is not put away: Octave stays the app behind it, and the 30 minutes of B7 keep counting under it. Android TV starts Ambient Mode after 10 minutes without a press, and Octave holds it off only while a film the viewer started is playing ([Ambient Mode](https://developer.android.com/training/tv/playback/ambient-mode); TV-BU and TV-BY in [TV app quality](https://developer.android.com/docs/quality-guidelines/tv-app-quality)).
+- **CB1a. Waking from the screensaver.** Within Ambient Mode's own 30 minutes, the TV returns to Octave: its first frame is the page as it was, or Who's watching? if B7's 30 minutes ran out under the screensaver. After that, the TV goes to its own Home screen, and opening Octave again asks (CB3).
 - **CB2. As it is put away,** in this order: a film playing pauses and its place is reported; the media session ends and its title and artwork are cleared; the screen is covered with the plain ground, so a picture kept for recent apps holds nothing of anyone. Android TV already asks a video app to pause when the viewer leaves ([TV-NP](https://developer.android.com/docs/quality-guidelines/tv-app-quality)).
 - **CB3. On return,** the first frame is Who's watching?, focus on the person who was watching (on their Options if they were watching with others). Choosing them returns to the page and focus they left; from the player, to the paused picture with the band shown ([player](player.md), P3).
 - **CB4.** A TV that goes straight never asks: it returns to the same screen and focus (G6), the player paused.
@@ -64,7 +84,7 @@ The question comes back at the moments screen 09 lists (B7). On the TV:
 
 ## Still here?
 
-- **SH1.** After 29 minutes 40 seconds without a press while no film plays (a paused film counts as not playing), a centred dialog over the page and its scrim: "Still here?", `who.stillHereBody`, and Keep going, focused with the ring.
+- **SH1.** After 29 minutes 40 seconds without a press while no film plays (a paused film counts as not playing), a centred dialog over the page and its scrim: "Still here?", `who.stillHereBody`, and Keep going, focused with the ring. With Ambient Mode at its default, it is drawn under the screensaver, so it is seen only on a TV whose screensaver is off or starts later; the key that wakes the screensaver is the system's and does not count as Keep going.
 - **SH2. Any key keeps going:** a direction, Select, Back, a media key. That press does nothing else: Back doesn't step back and Play/Pause doesn't play. The Home button is the system's; it puts Octave away (CB2).
 - **SH3.** Without a press for 20 seconds, the question comes back (CB2, CB3).
 - **SH4.** The words don't count down, and nothing in it moves. TalkBack reads it at once.

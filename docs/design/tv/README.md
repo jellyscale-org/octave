@@ -22,12 +22,12 @@ What is approved, proposed and still open is in [status.md](status.md).
 
 | # | Rule |
 |---|---|
-| FO1 | **The ring** (`sys.focus.ring-width` outside a gap of `sys.focus.ring-offset`) shows focus on pictures, cards, buttons, tabs, quick filters, mood choices, people's tiles and their Options, fields, the account button, the timeline and episode rows. Its corners are the item's corners widened by the gap and the ring, so the two stay concentric: small, large and full alike |
-| FO2 | **The fill** replaces the ring on rows that are only words: menu items and list rows in side sheets and centred overlays, the rows of Settings' two panes, and Search's letter keys. The row fills with `sys.color.focus.fill` across the sheet's content width, with small corners; its words, help line, check, chevron and switch all take `sys.color.text.on-focus` |
-| FO3 | One or the other, never both. A row with a picture (an episode row) takes the ring round the whole row, so no large rose block sits beside a picture |
+| FO1 | **The ring** (`sys.focus.ring-width` outside a gap of `sys.focus.ring-offset`) shows focus on everything: pictures, cards, buttons, tabs, quick filters, mood choices, people's tiles and their Options, fields, the account button, the timeline, episode rows, and the rows of menus, sheets, Settings' panes and Search's letters. Its corners are the item's corners widened by the gap and the ring, so the two stay concentric: small, large and full alike |
+| FO2 | **No fill.** The shared design lets the TV fill a list row, menu item or letter key instead; the TV doesn't use it, because a rose row (luminance about 0.46) would be the brightest thing on a sheet, against review criterion C6 |
+| FO3 | A row in a sheet or list takes the ring round the whole row, inside the sheet's content width; its check, chevron or switch keep their own colours |
 | FO4 | A dialog's buttons (Cancel, Keep going, Sign out) take the ring, as buttons, though the dialog sits over a sheet |
-| FO5 | Both meet review criterion T2: the ring is 4 px, past 3:1 on every ground; the fill reaches 7.5:1 or more against the ground and both raised tones, and the words on it 8.6:1 (`contrast-pairs.json` is the check) |
-| FO6 | Focus never rests on anything not wholly inside the safe area. What has focus is always whole and never under a scrim |
+| FO5 | The ring meets review criterion T2: 4 px, past 3:1 on the ground and both raised tones (7.5:1 or more) |
+| FO6 | Focus never rests on anything not wholly inside the safe area. What has focus is always whole and never under a scrim. The ring itself, being neither text nor a control, may reach the side margin by its gap and width (8 px) round something at the safe area's edge |
 
 ## Top bar
 
@@ -37,7 +37,7 @@ What is approved, proposed and still open is in [status.md](status.md).
 | N2 | Account button | — | As N1 | Search | — | The account menu, as a side sheet ([AM1](shared-screens.md#the-account-menu)) |
 
 - **N3.** Moving along the tabs changes nothing until Select. A screen with nothing to press keeps focus on its tab.
-- **N4.** Up from a screen's first line lands on its own tab; in Settings, on the account button.
+- **N4.** Up from a screen's first line lands on its own tab; in Settings, on the account button. While watching with others or going straight, a line comes first ([WL5, GS2](shared-screens.md#while-watching-with-others)).
 - **N5.** Back from the top bar in Settings returns to where Settings was opened from, focus on the account button.
 - **N6.** While watching with others, the account button shows the person's initial with the "hidden" mark, and the line sits under the bar ([WL1](shared-screens.md#while-watching-with-others)).
 
@@ -47,9 +47,10 @@ What is approved, proposed and still open is in [status.md](status.md).
 |---|---|---|
 | F1 | Films and Shows, a card with none below | Down: the last card of the next row; on the last row, — |
 | F2 | Quick filters | Up: Sort. Down: the card last focused, else the first |
-| F3 | Sort and Jump to a letter | Down: quick filters. Left and Right: each other. Up: top bar |
+| F3 | Sort and Jump to a letter, always there; Sort's label names the order in use | Down: quick filters. Left and Right: each other. Up: top bar |
 | F4 | Sort sheet | Select applies and closes, focus on the first card |
 | F5 | Letter index | At the first and last letter, Up and Down stop. Right: — |
+| F6 | Jump to a letter, sorted other than by title | Enters the letters at the first letter with titles. Choosing one switches to title order and focuses that letter's first title (02, B5) |
 | S1 | A show's episode row, on More | Left: the row |
 | Q1 | Search's letters | Up from the first line: top bar. Down from the last: — |
 | Q2 | Voice | Closing the platform's voice input returns to Voice |
