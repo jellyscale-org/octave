@@ -308,8 +308,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     }
 
     private fun syncFrameRate() {
-        val moving = failure == null && player.playWhenReady && player.playbackState in setOf(Player.STATE_BUFFERING, Player.STATE_READY)
-        frameRate.request(frameRateToAsk(player.videoFormat?.frameRate, moving))
+        val onScreen = failure == null && player.playbackState in setOf(Player.STATE_BUFFERING, Player.STATE_READY)
+        frameRate.request(frameRateToAsk(player.videoFormat?.frameRate, onScreen))
     }
 
     // Playing into a chapter changes nothing else, so the player has to be asked to say when it gets there.
