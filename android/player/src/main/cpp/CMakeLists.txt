@@ -1,7 +1,7 @@
 # Builds Media3's FFmpeg audio decoder (ffmpeg_jni.cc, copied unchanged from Media3 1.11.1) against a pinned
 # FFmpeg release, so the player can decode Dolby Digital, DTS and TrueHD on a TV that has no decoder of its own.
 # FFmpeg is built without --enable-gpl and with only these decoders, so the bundled code is LGPL-2.1-or-later.
-cmake_minimum_required(VERSION 3.22.1)
+cmake_minimum_required(VERSION 3.26)
 project(ffmpegJNI C CXX)
 
 include(ExternalProject)
@@ -45,7 +45,8 @@ ExternalProject_Add(ffmpeg
         ${ffmpeg_target}
         --cc=${CMAKE_C_COMPILER}
         --sysroot=${CMAKE_SYSROOT}
-        --extra-cflags=--target=${CMAKE_C_COMPILER_TARGET}
+        # Hardened as the NDK hardens the code it builds itself.
+        "--extra-cflags=--target=${CMAKE_C_COMPILER_TARGET} -fstack-protector-strong -D_FORTIFY_SOURCE=2"
         --extra-ldflags=--target=${CMAKE_C_COMPILER_TARGET}
         --nm=${CMAKE_NM}
         --ar=${CMAKE_AR}
@@ -69,7 +70,8 @@ ExternalProject_Add(ffmpeg
         ${ffmpeg_enabled_decoders}
     BUILD_COMMAND make -j${cores}
     INSTALL_COMMAND make install
-    BUILD_BYPRODUCTS ${ffmpeg_files}
+    # Install writes them, so the wrapper is linked again whenever FFmpeg is rebuilt.
+    INSTALL_BYPRODUCTS ${ffmpeg_files}
 )
 
 add_library(ffmpegJNI SHARED ffmpeg_jni.cc)
