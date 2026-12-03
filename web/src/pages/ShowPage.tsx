@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent } from "react";
-import { useNavigate } from "react-router";
+import { useLayoutEffect, useState, type KeyboardEvent } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import type { DisplayTitle, Episode, Season } from "../data/display.ts";
 import { episodeKey, episodesFrom, findSeason, nextEpisode, placeKey, seasonName, seasonPath, titleFacts } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
@@ -34,6 +34,8 @@ function episodeActionLabel(season: Season, episode: Episode, hasPlace: boolean)
 export function ShowPage({ title, seasonId }: ShowPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const viewer = useViewer();
   const now = useMinuteClock();
   const season = findSeason(title, seasonId);
@@ -50,14 +52,19 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
   const selected = Math.min(activeEpisode, Math.max(0, episodeCount - 1));
   const tabs = seasonsAsTabs(seasons);
 
+  // Focus moves to the chosen season once its episodes are drawn, never before: the address changes first, and a
+  // key pressed in between would land in the season being replaced. The first change of address mounts the page afresh.
+  // Only right after choosing: a reload, Back or Forward to the same entry leaves focus where loading puts it.
+  const focusSeason = navigationType === "REPLACE" ? (location.state as { focusSeason?: string } | null)?.focusSeason : undefined;
+  useLayoutEffect(() => {
+    if (!focusSeason) return;
+    document.querySelector<HTMLElement>(`[data-season-key="${CSS.escape(focusSeason)}"]`)?.focus();
+  }, [focusSeason, location.key]);
+
   function chooseSeason(chosen: Season) {
     // A season replaces the page's entry, so one Back leaves the show.
-    navigate(seasonPath(title, chosen), { replace: true, state: { sameView: true } });
+    navigate(seasonPath(title, chosen), { replace: true, state: { sameView: true, focusSeason: seasonKey(chosen) } });
     setActiveEpisode(0);
-    // The first change of address mounts the page afresh, so focus goes back to the season after it.
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>(`[data-season-key="${CSS.escape(seasonKey(chosen))}"]`)?.focus();
-    });
   }
 
   function onEpisodeKeyDown(event: KeyboardEvent<HTMLElement>, index: number) {
