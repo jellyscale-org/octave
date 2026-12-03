@@ -155,6 +155,8 @@ private fun FilmPlace(state: FilmPageState, modifier: Modifier, lineWidth: Dp) {
 
 // Resume from the place (or Play), Start over where there is a place, Subtitles and audio.
 // shortcut: none of them plays or opens anything until the player exists.
+// shortcut: no More after them, which opens the title menu; add it once the server can mark watched, take a title
+// off Continue watching and clear a place.
 @Composable
 private fun FilmActions(state: FilmPageState, modifier: Modifier = Modifier) {
     val film = state.page.film

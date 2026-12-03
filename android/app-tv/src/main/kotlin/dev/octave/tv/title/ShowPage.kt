@@ -108,6 +108,8 @@ private fun ShowHeader(state: ShowPageState, modifier: Modifier) {
 
 // The action names the episode it plays, with the time left beside it; a show watched to the end says so.
 // shortcut: it plays nothing until the player exists.
+// shortcut: no More beside it, which opens the show's menu; add it once the server can take a show off Continue
+// watching and mark it watched.
 @Composable
 private fun ShowAction(state: ShowPageState, modifier: Modifier) {
     val page = state.page
