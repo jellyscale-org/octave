@@ -96,7 +96,8 @@ internal fun LetterIndex(grid: GridState, modifier: Modifier = Modifier) {
     }
     Row(group, horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp)) {
         FOLDED.forEach { letters ->
-            Column {
+            // A screen reader reads the whole column before the next, as Up and Down move.
+            Column(Modifier.semantics { isTraversalGroup = true }) {
                 letters.forEach { Letter(grid, it, Modifier.widthIn(min = LETTER_WIDTH * 2)) }
             }
         }

@@ -160,6 +160,23 @@ class GridLargeTextTest {
         compose.assertFocused("The Cartographer’s Daughter")
     }
 
+    // A screen reader reads the folded letters down each column in turn, as Up and Down move.
+    @Test
+    @Config(fontScale = 1.3f)
+    fun atLargeTextAScreenReaderReadsDownEachColumnOfLetters() = assertLettersReadDownEachColumn()
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargestTextAScreenReaderReadsDownEachColumnOfLetters() = assertLettersReadDownEachColumn()
+
+    private fun assertLettersReadDownEachColumn() {
+        compose.openFilms()
+
+        val letters = compose.readingOrder().filter { it.startsWith("Jump to ") }
+
+        assertEquals((listOf('#') + ('A'..'Z')).map { "Jump to $it" }, letters)
+    }
+
     private fun assertLargeCardIsWhole(where: String) {
         val bounds = compose.focusedBounds()
         assertTrue("$where is $bounds", bounds.top >= 0 && bounds.bottom <= SAFE_FOOT)
