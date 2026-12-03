@@ -11,8 +11,12 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 - **Filters, on a wide window,** opens the filter column beside the grid: the named filters, all of them, in "Your filters" and "For everyone", each applying as it is clicked; Escape or Close shuts it, with focus back on Filters.
 - **Once jellyscale filters,** that column is always there, and Filters leaves the line: every filter sits beside the grid with its count, applying as it is ticked, and scrolls with the page; the named filters head that list, in "Your filters" and "For everyone". The quick filters' line then also holds a removable tag for each other filter in use, and **Save as…**; Not watched yet and In progress stay quick filters and are not repeated as ticks.
 - **The grid** has as many large `sys.size.poster-width` columns as fit. Each poster is a link with its caption.
-- **The letter index** runs down the right edge **in every order** (screen 02, B5): choosing a letter in another order switches to title order, which is kept like any sort and undone with Sort, and Sort's label and a line under the count say so. Where the window is too short for it, a Jump to a letter menu takes its place; one of the two is always there.
-- **A narrow window** takes the phone's layout (screen 02, Layout and B21): the heading and count on one line, then one line of controls that scrolls sideways, Filters first, then Sort, Jump to a letter, the quick filters and the named filters, each at least 48 px tall; the letters down the right edge as one drag target at least 48 px wide, with Jump to a letter opening a grid of 48 px letters; and the line comes back when the viewer scrolls up. Filters opens a full-screen sheet, the named filters first, whose primary button says how many titles are left ("Show 96 films"), with Save as… and Clear all after it.
+- **The letter index** runs down the right edge **in every order** (screen 02, B5): choosing a letter in another order switches to title order, which is kept like any sort and undone with Sort, and Sort's label and a line under the count say so. Outside the narrow layout there is no visible Jump to a letter: the index is how letters are chosen.
+  - **Each letter is a whole target:** at least 24 by 24 px where the pointer can hover, and 48 by 48 px where it can't, as on a tablet's browser.
+  - **A short window keeps the index, folded:** where one column of letters doesn't fit beside the grid's visible height, it becomes two columns, then three, read down each in turn; if three don't fit, it scrolls inside itself, staying beside the grid. 200% zoom does the same, until the window is narrow enough for the narrow layout.
+  - **Keyboard and screen readers:** the index is a navigation region named "Letters", one Tab stop after the grid, with arrows inside ([README](README.md#keyboard)). Because the grid keeps loading as it scrolls, nothing after it can be relied on in reading order, so "Skip to letters" joins Films' and Shows' skip links at the top of the page, hidden until it has keyboard focus, as they are; screen readers also reach the region by its name.
+  - **Arrows in a folded index:** Up and Down move through every letter in reading order, from the foot of one column to the head of the next; Left and Right move to the same row of the neighbouring column, and stop at the outer columns; Home and End go to the first and last letter with titles.
+- **A narrow window**, no wider than `ref.breakpoint.width.content-narrow-max`, takes the phone's layout (screen 02, Layout and B21): the heading and count on one line, then one line of controls that scrolls sideways, Filters first, then Sort, Jump to a letter, the quick filters and the named filters, each at least 48 px tall; the letters down the right edge as one drag target at least 48 px wide, with Jump to a letter opening a grid of 48 px letters; and the line comes back when the viewer scrolls up. Filters opens a full-screen sheet, the named filters first, whose primary button says how many titles are left ("Show 96 films"), with Save as… and Clear all after it.
 - **Long lists** scroll continuously; returning restores the place.
 
 ## Behaviours
@@ -31,7 +35,7 @@ A list view, and sorts or filters beyond these, are not part of this design; the
 | Remove one filter | 1, its tag | 1 |
 | A named filter in the line | 1 | 1 |
 | A named filter past the fourth | 2: Filters, the filter; 1 once jellyscale filters and the column is always there | 3: Filters, the filter, Show |
-| Jump to M, sorted by title | 1 | 2: Jump to a letter, M; or drag the index to M |
+| Jump to M, sorted by title | 1, on M in the index | 2: Jump to a letter, M; or drag the index to M |
 | Jump to M, sorted otherwise | 1, and the order switches to title | 2, and the order switches to title |
 | Open the first film | 1 | 1 |
 
@@ -39,4 +43,4 @@ With the keyboard, from page load: 5 keys to open the first film (Tab, Tab, Ente
 
 ## Words
 
-`filter.notWatched`, `filter.inProgress`, `filter.finishBy`, `filter.finishByAny`, `filter.yours`, `filter.forEveryone`, `action.filtersCount`, `sort.current`, `letters.switchedToTitle`, `action.clearAll`, `action.saveAs`, `action.filters`, `action.showCount`, `action.jumpToLetter`, `action.sortBy`, `filter.remove`, `filter.moreGenresAndPeople`, `filter.ofTotal`.
+`filter.notWatched`, `filter.inProgress`, `filter.finishBy`, `filter.finishByAny`, `filter.yours`, `filter.forEveryone`, `action.filtersCount`, `sort.current`, `letters.switchedToTitle`, `action.clearAll`, `action.saveAs`, `action.filters`, `action.showCount`, `action.jumpToLetter` (narrow only), `nav.skipToLetters`, `action.sortBy`, `filter.remove`, `filter.moreGenresAndPeople`, `filter.ofTotal`.
