@@ -44,9 +44,9 @@ Every component shows only the states that apply to it, always the same way:
 ### Letter index
 - **Parts:** `#` and A to Z in the display weight, down the trailing edge.
 - **States:** a letter with titles, a letter with none (dimmed, skipped by focus), current (rose with a bar), focused.
-- **Size:** each letter is a whole target: at least 48 dp on Android and 44 pt on Apple; on the web 24 by 24 px with a pointer that can hover and 48 by 48 px without. On a phone, where 27 such letters can't fit, the index is instead one drag target at least 48 dp (44 pt) wide, with Jump to a letter opening a grid of whole letters ([screen 02](screens/02-films-and-shows.md)).
+- **Size:** each letter is a whole target: at least 48 dp on Android and 44 pt on Apple; on the web 24 by 24 px with a pointer that can hover and 48 by 48 px without. On a phone, where 27 such letters can't fit, the index is instead the letter strip: one control at least 48 dp (44 pt) wide, where a tap or a drag chooses the letter at that spot, like a slider ([screen 02](screens/02-films-and-shows.md)). Touch and pointer act on it as a whole, choosing on lift; its letters are buttons only for screen readers and keyboards. It is the one exception to whole-letter targets: it counts as one target under WCAG 2.2 ([Understanding 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), note 1), and a tap is the way without dragging (2.5.7). Each letter's own spot stays small, about 20 dp.
 - **Folding:** where one column of whole letters doesn't fit beside the grid's visible height, at any text size, the index folds into two columns, then three, read down each in turn; if three don't fit, it scrolls inside itself. It never becomes a button or a menu.
-- **No visible button** opens it outside phones: the TV enters it with Right from the grid's last column, and a pointer, a touch, a keyboard or a screen reader reaches its letters directly.
+- **No button** opens it, on any client: the TV enters it with Right from the grid's last column, and a pointer, a touch, a keyboard or a screen reader reaches its letters directly.
 - **Used on:** Films and Shows.
 
 ## Actions
