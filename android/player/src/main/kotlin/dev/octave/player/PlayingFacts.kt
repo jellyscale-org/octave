@@ -53,7 +53,7 @@ internal class PlayingFacts(
         val format = player.audioFormat ?: return null
         return SoundFacts(
             format = format.sampleMimeType,
-            channels = format.channelCount.takeIf { it != Format.NO_VALUE },
+            channels = knownChannels(format),
             atmos = atmosIn(format.sampleMimeType),
             decoder = audioDecoder,
             output = output,
