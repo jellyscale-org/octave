@@ -206,12 +206,12 @@ test("Films and Shows remember separate sorts after a reload without a sort in t
 test("the letter index jumps to a letter and follows the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(films);
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await expect(index).toBeVisible();
   await index.focus();
-  await expect(page.getByRole("button", { name: "Jump to a letter #" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to #" })).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("m");
-  await expect(page.getByRole("button", { name: "Jump to a letter M" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to M" })).toHaveAttribute("aria-current", "true");
   await expect(index).toBeFocused();
   await index.press("Enter");
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Marrow and Stone/);
@@ -226,11 +226,11 @@ test("a letter chosen in another order switches to title order, says so, and kee
   await sort.click();
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
   await expect(sort).toHaveText("Sort: Newest added");
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await expect(index).toBeVisible();
   await expect(index.locator("[aria-current]")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Jump to a letter M" }).click();
+  await page.getByRole("button", { name: "Jump to M" }).click();
   await expect(sort).toHaveText("Sort: Title, A to Z");
   await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to M.");
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Marrow and Stone/);
@@ -249,7 +249,7 @@ test("a letter chosen in another order switches to title order, says so, and kee
 test("a letter switches the order but keeps the filters in use", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${films}?sort=newest&filter=in-progress`);
-  await page.getByRole("navigation", { name: "Jump to a letter" }).focus();
+  await page.getByRole("navigation", { name: "Letters" }).focus();
   await page.keyboard.press("k");
   await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to K.");
   await expect(page).toHaveURL(/#\/films\?filter=in-progress$/);
@@ -261,17 +261,17 @@ test("a letter switches the order but keeps the filters in use", async ({ page }
 test("modified letters do not jump the letter index", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(films);
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await index.focus();
   await page.keyboard.press("Control+m");
-  await expect(page.getByRole("button", { name: "Jump to a letter #" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to #" })).toHaveAttribute("aria-current", "true");
   await expect(index).toBeFocused();
 });
 
 test("composing letters do not jump the letter index", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(films);
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await index.focus();
   const prevented = await index.evaluate((element) => {
     const event = new KeyboardEvent("keydown", { key: "m", isComposing: true, bubbles: true, cancelable: true });
@@ -279,36 +279,66 @@ test("composing letters do not jump the letter index", async ({ page }) => {
     return event.defaultPrevented;
   });
   expect(prevented).toBe(false);
-  await expect(page.getByRole("button", { name: "Jump to a letter #" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to #" })).toHaveAttribute("aria-current", "true");
   await expect(index).toBeFocused();
 });
 
 test("letter index arrows follow the drawn list when titles are Z to A", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${films}?sort=titleDesc`);
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await index.focus();
   await page.keyboard.press("m");
-  await expect(page.getByRole("button", { name: "Jump to a letter M" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to M" })).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("button", { name: "Jump to a letter N" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to N" })).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("button", { name: "Jump to a letter M" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to M" })).toHaveAttribute("aria-current", "true");
+});
+
+test("in a short window, Skip to letters reaches the folded index, whose arrows move by column", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.goto(films);
+  await initialScreenReady(page, "Films");
+  await expect(page.getByRole("button", { name: "Jump to a letter", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to letters" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const index = page.getByRole("navigation", { name: "Letters" });
+  await expect(index).toBeFocused();
+
+  const current = index.locator("[aria-current]");
+  await page.keyboard.press("Home");
+  await expect(current).toHaveAccessibleName("Jump to #");
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveAccessibleName("Jump to #");
+  await page.keyboard.press("ArrowRight");
+  const nextColumn = await current.getAttribute("aria-label");
+  expect(nextColumn).not.toBe("Jump to #");
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveAccessibleName("Jump to #");
+  await page.keyboard.press("End");
+  await expect(current).toHaveAccessibleName("Jump to Z");
+  await expect(index.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
+  await index.press("Enter");
+  await expect(page.locator(":focus")).toHaveAccessibleName(/^Zero Hour/);
 });
 
 test("responsive letter controls keep focus across the breakpoint", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(films);
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await index.focus();
-  await page.setViewportSize({ width: 720, height: 640 });
+  await page.setViewportSize({ width: 390, height: 640 });
   const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
   await expect(jump).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(index).toBeFocused();
   const sort = page.getByRole("button", { name: "Sort" });
   await sort.focus();
-  await page.setViewportSize({ width: 720, height: 640 });
+  await page.setViewportSize({ width: 390, height: 640 });
   await expect(sort).toBeFocused();
 });
 
@@ -364,11 +394,11 @@ test("a narrow window's Jump to a letter opens a grid of letters that switches o
   await page.goto(`${films}?sort=newest`);
   await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Jump to a letter" });
-  const letterM = sheet.getByRole("button", { name: "Jump to a letter M" });
+  const letterM = sheet.getByRole("button", { name: "Jump to M" });
   const box = await letterM.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(48);
   expect(box?.height).toBeGreaterThanOrEqual(48);
-  await expect(sheet.getByRole("button", { name: "Jump to a letter T" })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: "Jump to T" })).toBeDisabled();
   await letterM.click();
   await expect(sheet).toHaveCount(0);
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Marrow and Stone/);
@@ -504,10 +534,10 @@ test("a crowded library mounts a screenful and keeps letters, keys, Back and fil
   expect(await grid.getByRole("link").count()).toBeLessThan(200);
   expect(Number(await grid.getAttribute("aria-rowcount"))).toBeGreaterThan(1000);
 
-  const index = page.getByRole("navigation", { name: "Jump to a letter" });
+  const index = page.getByRole("navigation", { name: "Letters" });
   await index.focus();
   await page.keyboard.press("z");
-  await expect(page.getByRole("button", { name: "Jump to a letter Z" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
   await expect(index).toBeInViewport({ ratio: 1 });
   await index.press("Enter");
   const focused = page.locator(":focus");

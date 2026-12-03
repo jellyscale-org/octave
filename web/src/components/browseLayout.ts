@@ -1,22 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-// Narrow takes the phone's one line of controls; compact keeps the wide line with a Jump to a letter menu; wide has the index.
-export type BrowseLayout = "narrow" | "compact" | "wide";
+// Narrow takes the phone's one line of controls and Jump to a letter; wide has the letter index, folded where short.
+export type BrowseLayout = "narrow" | "wide";
 
-function queries() {
-  const tokens = getComputedStyle(document.documentElement);
-  const token = (name: string) => tokens.getPropertyValue(`--ref-breakpoint-${name}`).trim();
-  return {
-    narrow: `(max-width: ${token("width-content-narrow-max")})`,
-    wide: `(min-width: ${token("width-browse-vertical-min")}) and (min-height: ${token("height-short")})`,
-  };
+function narrowQuery() {
+  const width = getComputedStyle(document.documentElement).getPropertyValue("--ref-breakpoint-width-content-narrow-max").trim();
+  return `(max-width: ${width})`;
 }
 
 function layoutNow(): BrowseLayout {
-  const { narrow, wide } = queries();
-  if (window.matchMedia(narrow).matches) return "narrow";
-  if (window.matchMedia(wide).matches) return "wide";
-  return "compact";
+  return window.matchMedia(narrowQuery()).matches ? "narrow" : "wide";
 }
 
 // Focuses the visible control with this key, or the first button inside it.
@@ -34,16 +27,14 @@ export function useBrowseLayout(): BrowseLayout {
   const focused = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    const lists = Object.values(queries()).map((query) => window.matchMedia(query));
+    const list = window.matchMedia(narrowQuery());
     function update() {
       const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       focused.current = active?.closest<HTMLElement>("[data-control]")?.dataset["control"];
       setLayout(layoutNow());
     }
-    for (const list of lists) list.addEventListener("change", update);
-    return () => {
-      for (const list of lists) list.removeEventListener("change", update);
-    };
+    list.addEventListener("change", update);
+    return () => list.removeEventListener("change", update);
   }, []);
 
   useLayoutEffect(() => {

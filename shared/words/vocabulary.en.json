@@ -37,6 +37,8 @@
     "nav.skipToContent": "Skip to content",
     "nav.skipToFilms": "Skip to films",
     "nav.skipToShows": "Skip to shows",
+    "nav.skipToLetters": "Skip to letters",
+    "nav.letters": "Letters",
 
     "action.resume": "Resume",
     "action.resumeEpisode": "Resume S{season} E{episode}",
@@ -548,6 +550,7 @@
     "a11y.progress": "{title}, {timeLeft}",
     "a11y.typeCard": "{title}, no picture",
     "a11y.ageRating": "Age rating {rating}",
+    "a11y.jumpToLetter": "Jump to {letter}",
     "a11y.countdown": "Octave tries again in {wait}"
   }
 }

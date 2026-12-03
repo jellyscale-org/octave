@@ -12,6 +12,7 @@ import type { Preferences } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { useWho } from "../data/who.ts";
 import { AccountButton, useAccountMenu, WithOthersLine } from "./AccountMenu.tsx";
+import { focusControl } from "./browseLayout.ts";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 import { SearchBox } from "./SearchBox.tsx";
@@ -116,6 +117,19 @@ export function Shell({ children, mainRef }: ShellProps) {
           }}
         >
           {words[skipWord]()}
+        </a>
+      )}
+      {/* The grid keeps loading as it scrolls, so nothing after it is reliably reached by tabbing past it. */}
+      {skipWord && (
+        <a
+          className="skip-link"
+          href="#browse-letters"
+          onClick={(event) => {
+            event.preventDefault();
+            focusControl("jump");
+          }}
+        >
+          {words["nav.skipToLetters"]()}
         </a>
       )}
       <header className="header" ref={header}>

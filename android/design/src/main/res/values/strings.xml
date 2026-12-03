@@ -13,6 +13,8 @@
   <string name="nav_skip_to_content">Skip to content</string>
   <string name="nav_skip_to_films">Skip to films</string>
   <string name="nav_skip_to_shows">Skip to shows</string>
+  <string name="nav_skip_to_letters">Skip to letters</string>
+  <string name="nav_letters">Letters</string>
   <string name="action_resume">Resume</string>
   <string name="action_resume_episode">Resume S{season} E{episode}</string>
   <string name="action_play">Play</string>
@@ -504,6 +506,7 @@
   <string name="a11y_progress">{title}, {timeLeft}</string>
   <string name="a11y_type_card">{title}, no picture</string>
   <string name="a11y_age_rating">Age rating {rating}</string>
+  <string name="a11y_jump_to_letter">Jump to {letter}</string>
   <string name="a11y_countdown">Octave tries again in {wait}</string>
   <string name="reason_action_ask_operator_sentence">{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}</string>
   <string name="reason_action_check_address_sentence">{serverNamed, select, yes {Check the address with whoever runs {serverName}.} other {Check the address with whoever runs the server.}}</string>
