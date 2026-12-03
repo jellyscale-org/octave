@@ -96,8 +96,6 @@ private sealed interface Spot {
 
     data object SortButton : Spot
 
-    data object JumpButton : Spot
-
     data class Letter(val letter: Char) : Spot
 
     data class SortRow(val order: Int) : Spot
@@ -138,7 +136,6 @@ internal class GridOracle(private val library: Library) {
             Spot.Card -> Expected.Card(shown[place], POSTER_WIDTH, POSTER_HEIGHT)
             is Spot.Chip -> Expected.Control(CHIPS[at.index], height = CHIP_HEIGHT)
             Spot.SortButton -> Expected.Control("Sort: ${ORDERS[sort]}", height = BUTTON_HEIGHT)
-            Spot.JumpButton -> Expected.Control("Jump to a letter", height = BUTTON_HEIGHT)
             is Spot.Letter -> Expected.Control("Jump to ${at.letter}", LETTER_WIDTH, LETTER_HEIGHT)
             is Spot.SortRow -> Expected.Control(ORDERS[at.order], height = ROW_HEIGHT)
             is Spot.TimeRow -> if (at.row == 0) Expected.Control("Any time", height = ROW_HEIGHT) else Expected.TimeRow(at.row)
@@ -176,8 +173,7 @@ internal class GridOracle(private val library: Library) {
         val leaves = when (val at = spot) {
             Spot.Card -> pressOnCard(key)
             is Spot.Chip -> pressOnChip(at.index, key)
-            Spot.SortButton -> pressOnButton(key, left = null, right = Spot.JumpButton) { openSort() }
-            Spot.JumpButton -> pressOnButton(key, left = Spot.SortButton, right = null) { enterLetters() }
+            Spot.SortButton -> pressOnSort(key)
             is Spot.Letter -> pressOnLetter(at.letter, key)
             is Spot.SortRow -> pressOnSortRow(at.order, key)
             is Spot.TimeRow -> pressOnTimeRow(at.row, key)
@@ -188,7 +184,7 @@ internal class GridOracle(private val library: Library) {
 
     private fun remember() {
         val at = spot
-        if (at == Spot.Card || at is Spot.Chip || at == Spot.SortButton || at == Spot.JumpButton) returnSpot = at
+        if (at == Spot.Card || at is Spot.Chip || at == Spot.SortButton) returnSpot = at
     }
 
     private fun pressOnCard(key: Int): Boolean {
@@ -196,11 +192,8 @@ internal class GridOracle(private val library: Library) {
         val rowEnd = minOf((row + 1) * COLUMNS, shown.size) - 1
         when (key) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (column > 0) place--
-            // Right from the last column reaches the letters; from the end of a short row, nothing.
-            KeyEvent.KEYCODE_DPAD_RIGHT -> when {
-                column == COLUMNS - 1 -> enterLetters()
-                place < rowEnd -> place++
-            }
+            // Right from the end of a row, a short last row's too, reaches the letters.
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (place == rowEnd) enterLetters() else place++
             // With none straight below, the last card of the next row.
             KeyEvent.KEYCODE_DPAD_DOWN -> if (row < lastRow) place = (place + COLUMNS).coerceAtMost(shown.lastIndex)
             KeyEvent.KEYCODE_DPAD_UP -> if (row == 0) spot = Spot.Chip(firstFilterInUse()) else place -= COLUMNS
@@ -253,20 +246,15 @@ internal class GridOracle(private val library: Library) {
         return false
     }
 
-    private fun pressOnButton(key: Int, left: Spot?, right: Spot?, select: () -> Unit): Boolean {
+    // Sort stands alone: Left and Right go nowhere.
+    private fun pressOnSort(key: Int): Boolean {
         when (key) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> left?.let { spot = it }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> right?.let { spot = it }
             KeyEvent.KEYCODE_DPAD_DOWN -> spot = Spot.Chip(firstFilterInUse())
             KeyEvent.KEYCODE_DPAD_UP -> return true
-            KeyEvent.KEYCODE_DPAD_CENTER -> select()
+            KeyEvent.KEYCODE_DPAD_CENTER -> spot = Spot.SortRow(sort)
             KeyEvent.KEYCODE_BACK -> return backToGrid()
         }
         return false
-    }
-
-    private fun openSort() {
-        spot = Spot.SortRow(sort)
     }
 
     // The letters open at the current one in a title order, else at the first with titles.

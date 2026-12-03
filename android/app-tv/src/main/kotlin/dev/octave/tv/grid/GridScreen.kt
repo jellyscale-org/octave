@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import dev.octave.tv.NoChasing
 import dev.octave.tv.moveToItem
 import dev.octave.tv.sample.SampleTitle
@@ -59,6 +60,7 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 private const val LARGE_TEXT_COLUMNS = 2
+private const val GRID_READ_AFTER_LETTERS = 2f
 
 // The letters sit this far from the screen's edge, and the grid's controls end this far before them.
 private val INDEX_END = 104.tvDp
@@ -131,6 +133,8 @@ internal fun GridScreen(grid: GridState) {
                         .semantics {
                             contentDescription = label
                             collectionInfo = CollectionInfo(rows.size, columns)
+                            // Read after the letters: a grid that keeps loading would leave them out of reach.
+                            traversalIndex = GRID_READ_AFTER_LETTERS
                         },
                     contentPadding = PaddingValues(bottom = Tokens.sysSpaceInsetY.tvDp),
                 ) {
@@ -156,7 +160,7 @@ private fun Modifier.indexPlacement(large: Boolean, aboveDefault: Boolean): Modi
     return bottom.padding(top = HEADING_TOP + Tokens.sysSizeControl.tvDp + Tokens.sysSpaceM.tvDp)
 }
 
-// At large text: the heading, Sort and Jump to a letter, then the quick filters, which scroll away.
+// At large text: the heading and Sort, then the quick filters, which scroll away.
 @Composable
 private fun LargeTextControls(grid: GridState) {
     Column(
@@ -271,13 +275,9 @@ private fun RowScope.GridCard(
             true
         }
         .focusProperties {
-            // Right from the last column reaches the letters.
+            // Right from the last card of a row, even a short last row's, reaches the letters.
             if (column == 0) left = FocusRequester.Cancel
-            right = when (column) {
-                columns - 1 -> grid.indexEntry() ?: FocusRequester.Cancel
-                lastColumn -> FocusRequester.Cancel
-                else -> FocusRequester.Default
-            }
+            if (column == lastColumn) right = grid.indexEntry() ?: FocusRequester.Cancel
         }
         .onFocusChanged {
             if (!it.isFocused) return@onFocusChanged

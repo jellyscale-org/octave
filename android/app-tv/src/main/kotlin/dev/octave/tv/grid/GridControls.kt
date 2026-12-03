@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -84,19 +83,19 @@ private fun KeyEvent.isDown() = type == KeyEventType.KeyDown
 // Canvas pixels, as `tvDp` gives them, for sizes worked out from the text size.
 private fun canvas(pixels: Float): Dp = (pixels / 2f).dp
 
-// The page heading and its count, then Sort and Jump to a letter. At large text the buttons take their own line.
+// The page heading and its count, then Sort. At large text Sort takes its own line.
 @Composable
 internal fun GridHeading(grid: GridState, modifier: Modifier = Modifier) {
     if (isLargeText()) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
             HeadingWords(grid)
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp)) { HeadingButtons(grid) }
+            SortButton(grid)
         }
         return
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         HeadingWords(grid, Modifier.weight(1f))
-        HeadingButtons(grid)
+        SortButton(grid)
     }
 }
 
@@ -140,36 +139,22 @@ private fun countWords(grid: GridState): String {
 }
 
 @Composable
-private fun HeadingButtons(grid: GridState) {
+private fun SortButton(grid: GridState) {
     val order = sharedWords(SharedR.string.sort_current, "order" to stringResource(grid.sort.words))
     ControlButton(
         order,
         Modifier
             .focusRequester(grid.sortButton)
             .onFocusChanged { if (it.isFocused) grid.focused(Spot.SortButton) }
-            .onPreviewKeyEvent { buttonKey(it, grid, toRight = grid.jumpButton) },
+            .onPreviewKeyEvent { sortKey(it, grid) },
     ) { grid.openSheet(Sheet.Sort) }
-    if (!isLargeText()) Spacer(Modifier.width(Tokens.sysSpaceS.tvDp))
-    ControlButton(
-        stringResource(SharedR.string.action_jump_to_letter),
-        Modifier
-            .focusRequester(grid.jumpButton)
-            .onFocusChanged { if (it.isFocused) grid.focused(Spot.JumpButton) }
-            .onPreviewKeyEvent { buttonKey(it, grid, toLeft = grid.sortButton) },
-    ) { grid.indexEntry()?.requestFocus() }
 }
 
-// Left and Right move between the two buttons and stop at their ends; Down reaches the quick filters.
-private fun buttonKey(
-    event: KeyEvent,
-    grid: GridState,
-    toLeft: FocusRequester? = null,
-    toRight: FocusRequester? = null,
-): Boolean {
+// Left and Right stop at Sort, which stands alone; Down reaches the quick filters.
+private fun sortKey(event: KeyEvent, grid: GridState): Boolean {
     if (!event.isDown()) return false
     when (event.key) {
-        Key.DirectionLeft -> toLeft?.requestFocus()
-        Key.DirectionRight -> toRight?.requestFocus()
+        Key.DirectionLeft, Key.DirectionRight -> Unit
         Key.DirectionDown -> grid.focusFilters()
         else -> return false
     }

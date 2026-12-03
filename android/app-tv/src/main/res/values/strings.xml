@@ -22,4 +22,6 @@
     <string name="finish_by_any_time">Any time</string>
     <!-- What a screen reader says for a letter in the letter index: "Jump to M". -->
     <string name="a11y_jump_to_letter">Jump to %1$s</string>
+    <!-- What a screen reader calls the letter index as a whole. -->
+    <string name="a11y_letters">Letters</string>
 </resources>
