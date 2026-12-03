@@ -1,0 +1,98 @@
+/* Signing in, and "Is this your own device?": one narrow column under the wordmark at every width. */
+
+.sign-in__main {
+  display: grid;
+  gap: var(--sys-space-m);
+  max-inline-size: 30rem;
+  margin: clamp(var(--sys-space-xl), 12vh, 8rem) auto 0;
+}
+
+.sign-in__main:focus-visible {
+  outline: none;
+}
+
+.sign-in__main .who__title {
+  overflow-wrap: anywhere;
+}
+
+.sign-in__address,
+.sign-in__hint {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+  overflow-wrap: anywhere;
+}
+
+.sign-in__address {
+  margin-block-end: var(--sys-space-m);
+}
+
+.sign-in__notes {
+  display: grid;
+  gap: var(--sys-space-m);
+}
+
+.sign-in__notes:empty {
+  display: none;
+}
+
+/* What happened last, in place above the button. */
+.sign-in__message {
+  display: grid;
+  gap: var(--sys-space-xs);
+  padding: var(--sys-space-m);
+  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.sign-in__message-title {
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+}
+
+.sign-in__message--warning .sign-in__message-title {
+  color: var(--sys-color-state-notice);
+}
+
+.sign-in__button,
+.device-answers__button {
+  inline-size: 100%;
+}
+
+.sign-in__button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.device-answers {
+  display: grid;
+  gap: var(--sys-space-l);
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.device-answers li {
+  display: grid;
+  gap: var(--sys-space-xs);
+}
+
+.device-answers__help {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+/* The quiet answer stays a link-like word at the start of its line, above its help. */
+.device-answers__button.button--quiet {
+  inline-size: auto;
+  justify-self: start;
+  padding-inline: var(--ref-space-0);
+}

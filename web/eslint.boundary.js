@@ -4,7 +4,8 @@
 // Each file allowed past one ban gets its own narrow exception in eslint.config.js.
 
 const network = "Only the one client may use the network (same origin, redirect: 'error').";
-const storage = "Only the preferences module may store its fixed non-secret preferences.";
+const storage = "Only the preferences module may store its fixed non-secret preferences, and only the page-key module a sign-in.";
+const keyNames = "Only the page-key module names where a sign-in is kept.";
 const markup = "No string becomes markup or code.";
 const documentOpen = "document.open rewrites the page or opens a window past the link guard.";
 const tabs = "Only the other-tabs module may message Octave's other tabs, and only that history must hide or ask.";
@@ -63,8 +64,8 @@ function propertySelectors(names) {
   ];
 }
 
-// Lifts only the bare global `allowedGlobal`; every property route to it stays banned.
-function rulesWithout({ allowedGlobal = "", allowDocumentOpen = false } = {}) {
+// Lifts only the bare globals named; every property route to them stays banned.
+function rulesWithout({ allowedGlobals = [], allowDocumentOpen = false, allowKeyNames = false } = {}) {
   const restrictedProperties = [
     { object: "document", property: "write", message: markup },
     { object: "document", property: "writeln", message: markup },
@@ -80,7 +81,7 @@ function rulesWithout({ allowedGlobal = "", allowDocumentOpen = false } = {}) {
     "no-restricted-globals": [
       "error",
       ...banned.flatMap(({ message, globals }) => globals
-        .filter((name) => name !== allowedGlobal)
+        .filter((name) => !allowedGlobals.includes(name))
         .map((name) => ({ name, message }))),
     ],
     "no-restricted-properties": ["error", ...restrictedProperties],
@@ -89,6 +90,11 @@ function rulesWithout({ allowedGlobal = "", allowDocumentOpen = false } = {}) {
       ...banned.flatMap(({ message, globals, properties }) =>
         propertySelectors([...globals, ...properties]).map((selector) => ({ selector, message })),
       ),
+      // Storage names under "octave.web.sign-in" hold the page key, its times and a sign-in under way.
+      ...(allowKeyNames ? [] : [
+        { selector: "Literal[value=/^octave\\.web\\.sign-in/]", message: keyNames },
+        { selector: "TemplateElement[value.cooked=/^octave\\.web\\.sign-in/]", message: keyNames },
+      ]),
       // Reading any global off the global object by reflection gets past the name checks above.
       {
         selector: "CallExpression[callee.object.name=/^(Reflect|Object)$/][callee.property.name=/^(get|getOwnPropertyDescriptors?)$/][arguments.0.name=/^(window|globalThis|self)$/]",
@@ -104,13 +110,28 @@ function rulesWithout({ allowedGlobal = "", allowDocumentOpen = false } = {}) {
 export const boundaryRules = rulesWithout();
 
 // The preferences module: the one place that stores the fixed, non-secret preferences.
-export const preferenceStorageRules = rulesWithout({ allowedGlobal: "localStorage" });
+export const preferenceStorageRules = rulesWithout({ allowedGlobals: ["localStorage"] });
+
+// The page-key module: the one place a sign-in is kept, in this origin's own storage.
+export const pageKeyStorageRules = rulesWithout({ allowedGlobals: ["localStorage", "sessionStorage"], allowKeyNames: true });
+
+// The one client: every request to the server (same origin, no redirect, the page key only there).
+export const serverClientRules = rulesWithout({ allowedGlobals: ["fetch"] });
 
 // The player's media client: the one place media and subtitles are fetched (same origin, no redirect, no credential).
-export const mediaClientRules = rulesWithout({ allowedGlobal: "fetch" });
+export const mediaClientRules = rulesWithout({ allowedGlobals: ["fetch"] });
 
 // The other-tabs module: tells Octave's other tabs to hide history or ask who's watching, and nothing else.
-export const tabMessageRules = rulesWithout({ allowedGlobal: "BroadcastChannel" });
+export const tabMessageRules = rulesWithout({ allowedGlobals: ["BroadcastChannel"] });
+
+// Only the sign-in's own modules may reach the page key.
+const pageKeyImporters = ["src/signIn/client.ts", "src/signIn/arrival.ts", "src/signIn/session.ts"];
+export const pageKeyImportRules = {
+  "no-restricted-imports": ["error", {
+    patterns: [{ group: ["**/pageKey", "**/pageKey.ts", "**/pageKey.js"], message: "Only the sign-in's own modules may reach the page key." }],
+  }],
+};
+export { pageKeyImporters };
 
 // The link guard: wraps document.open while a media link is held so three-argument calls cannot bypass window.open.
 export const linkGuardRules = rulesWithout({ allowDocumentOpen: true });

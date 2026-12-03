@@ -4,8 +4,10 @@ import { useNavigate } from "react-router";
 import { isolate, type Profile } from "../data/people.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { askEachTime, goStraight, historyOf, setShown, switchProfile, useWho, type WhoState } from "../data/who.ts";
+import { signOut, useSession } from "../signIn/session.ts";
 import { words } from "../words.ts";
 import { GoStraightConfirm } from "./GoStraightConfirm.tsx";
+import { SignOutConfirm } from "./SignOutConfirm.tsx";
 import { Icon } from "./Icons.tsx";
 import type { MenuPoint } from "./menuPlacement.ts";
 import { pointBelow, ProfileMenu, type ProfileMenuItem } from "./ProfileMenu.tsx";
@@ -26,6 +28,8 @@ interface Actions {
   settings: () => void;
   confirmGoingStraight: () => void;
   askEachTime: () => void;
+  // Only a browser signed in through the server can sign out; a sample build's people can't.
+  confirmSignOut: (() => void) | null;
 }
 
 // The account menu's items, in the order that keeps one press from ever showing history.
@@ -39,10 +43,11 @@ function accountItems(who: WhoState, person: Profile, actions: Actions): Profile
   const asking = { id: "ask-each-time", label: words["who.askEachTime"](), onSelect: actions.askEachTime };
   const straight = { id: "go-straight", label: `${words["who.goStraight"]({ name })}…`, help: words["who.goStraightHelp"]({ name }), onSelect: actions.confirmGoingStraight };
 
-  if (who.straight) return hidden ? [settings, show, asking] : [hide, settings, asking];
+  const signingOut = actions.confirmSignOut ? [{ id: "sign-out", label: words["action.signOut"](), onSelect: actions.confirmSignOut }] : [];
+  if (who.straight) return [...(hidden ? [settings, show, asking] : [hide, settings, asking]), ...signingOut];
   const items = hidden ? [switching, show, settings] : [hide, switching, settings];
   if (who.people.length === 1) items.push(straight);
-  return items;
+  return [...items, ...signingOut];
 }
 
 interface AccountMenuState {
@@ -68,6 +73,8 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
   const opener = useRef<HTMLElement | null>(null);
   const [menu, setMenu] = useState<AccountMenuState | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const canSignOut = useSession().status === "signed-in";
   const hidden = historyOf(who) === null;
 
   // Back to what opened the menu, or to the account button when the line it was opened from has gone.
@@ -120,6 +127,12 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
       if (!askEachTime()) viewer.notify(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
       else viewer.notify(words["toast.askingEachTime"]());
     },
+    confirmSignOut: canSignOut
+      ? () => {
+        setMenu(null);
+        setConfirmingSignOut(true);
+      }
+      : null,
   };
 
   function finishGoingStraight(confirmed: boolean) {
@@ -145,6 +158,17 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
       )}
       {confirming && (
         <GoStraightConfirm person={person} onCancel={() => finishGoingStraight(false)} onConfirm={() => finishGoingStraight(true)} />
+      )}
+      {confirmingSignOut && (
+        <SignOutConfirm
+          person={person}
+          shared={!who.straight}
+          onCancel={() => {
+            setConfirmingSignOut(false);
+            returnFocus();
+          }}
+          onConfirm={() => void signOut()}
+        />
       )}
     </>
   );

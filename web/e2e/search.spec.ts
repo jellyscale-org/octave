@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { initialScreenReady, screenReady } from "./ready.ts";
-import { appAddress, releaseAddress } from "./servers.ts";
+import { appAddress, fakeServerAddress } from "./servers.ts";
+import { seedSignIn } from "./signIn.ts";
 import { watchPolicy } from "./violations.ts";
 
 const fieldName = "Search films and shows";
@@ -116,7 +117,7 @@ test("IME composition never submits early", async ({ page }) => {
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
 });
 
-test("no results and empty libraries explain what happens next", async ({ page }) => {
+test("no results and empty libraries explain what happens next", async ({ page, request }) => {
   const violations = await watchPolicy(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -133,7 +134,8 @@ test("no results and empty libraries explain what happens next", async ({ page }
   expect(errors).toEqual([]);
   expect(await violations()).toEqual([]);
 
-  await page.goto(`${releaseAddress}#/search?q=winter`);
+  await seedSignIn(page, request);
+  await page.goto(`${fakeServerAddress}#/search?q=winter`);
   await expect(page.getByText("No films or shows here yet")).toBeVisible();
   await expect(page.getByText("Films and shows appear here as soon as they’re added to the collection.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);

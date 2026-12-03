@@ -52,6 +52,6 @@ export default defineConfig({
   preview: {
     host: "127.0.0.1",
     strictPort: true,
-    headers: { "Content-Security-Policy": contentSecurityPolicy },
+    headers: { "Content-Security-Policy": contentSecurityPolicy, "Referrer-Policy": "no-referrer" },
   },
 });
