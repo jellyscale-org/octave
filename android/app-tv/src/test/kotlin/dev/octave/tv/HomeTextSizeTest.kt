@@ -23,13 +23,13 @@ class HomeTextSizeTest {
     fun largerTextKeepsFocusOnTheSameCardInSight() {
         compose.openWithRemote(compose.activityRule.scenario)
         repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
-        compose.assertFocused("Nine Winters North")
+        compose.assertFocused("Harbour Lights")
 
         RuntimeEnvironment.setFontScale(1.3f)
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
 
-        compose.assertFocused("Nine Winters North")
+        compose.assertFocused("Harbour Lights")
         val bounds = compose.focusedBounds()
         assertTrue("the card is at $bounds", bounds.left >= SAFE_SIDE && bounds.right <= SAFE_RIGHT)
         compose.assertRingAroundFocus(LARGE_PICTURE)

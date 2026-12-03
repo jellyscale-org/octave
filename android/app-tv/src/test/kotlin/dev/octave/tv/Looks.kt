@@ -11,7 +11,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -34,23 +35,26 @@ private const val RING_MIDDLE = 6
 private const val WORD_PIXELS = 100
 
 // The ink the palette draws words in. A test asks that words are shown or hidden, never which ink they take.
-private val inkColors = listOf(StandardColors.textPrimary, StandardColors.textSecondary)
+private val inkColors = listOf(StandardColors.textPrimary, StandardColors.textSecondary, StandardColors.textDisplay)
 
 // A control by its name: a tab by its words, a card by the start of what a screen reader says.
-internal fun control(name: String): SemanticsMatcher =
-    (hasText(name) or hasContentDescription("$name, no picture", substring = true)) and hasClickAction()
+internal fun control(name: String): SemanticsMatcher = (hasText(name) or namedFirst(name)) and hasClickAction()
 
-internal fun AndroidComposeTestRule<*, MainActivity>.card(name: String): SemanticsNodeInteraction =
+private fun namedFirst(name: String) = SemanticsMatcher("named $name first") { node ->
+    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("$name, ") }
+}
+
+internal fun AndroidComposeTestRule<*, *>.card(name: String): SemanticsNodeInteraction =
     onNode(control(name))
 
-internal fun AndroidComposeTestRule<*, MainActivity>.assertFocused(name: String) {
+internal fun AndroidComposeTestRule<*, *>.assertFocused(name: String) {
     card(name).assertIsFocused()
 }
 
-internal fun AndroidComposeTestRule<*, MainActivity>.focusedBounds(): Rect =
+internal fun AndroidComposeTestRule<*, *>.focusedBounds(): Rect =
     onNode(isFocused()).fetchSemanticsNode().boundsInRoot
 
-internal fun AndroidComposeTestRule<*, MainActivity>.screen(): Bitmap {
+internal fun AndroidComposeTestRule<*, *>.screen(): Bitmap {
     waitForIdle()
     return onRoot().captureToImage().asAndroidBitmap()
 }
@@ -75,11 +79,12 @@ internal fun Bitmap.assertNoWords(area: Rect) {
 }
 
 // The ring is drawn outside the focused card's picture, which starts at the card's top left corner:
-// 6 px out is the middle of the ring on the top and both sides. A large card is wider than its picture.
-internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictureWidth: Int? = null) {
+// 6 px out is the middle of the ring on the top and both sides. A large card is wider than its picture, which is
+// as wide as `pictureWidth`, or else as the picture the card draws.
+internal fun AndroidComposeTestRule<*, *>.assertRingAroundFocus(pictureWidth: Int? = null) {
     val card = focusedBounds()
     val screen = screen()
-    val right = pictureWidth?.let { card.left + it } ?: card.right
+    val right = card.left + (pictureWidth?.toFloat() ?: focusedArea("card-picture").width)
     val edges = listOf(
         card.left + 40 to card.top - RING_MIDDLE,
         card.left - RING_MIDDLE to card.top + 40,
@@ -91,11 +96,11 @@ internal fun AndroidComposeTestRule<*, MainActivity>.assertRingAroundFocus(pictu
 }
 
 // Where the focused card lays out a named part of itself, so words are read only where they belong.
-internal fun AndroidComposeTestRule<*, MainActivity>.focusedArea(tag: String): Rect =
+internal fun AndroidComposeTestRule<*, *>.focusedArea(tag: String): Rect =
     onNode(hasTestTag(tag) and hasAnyAncestor(isFocused()), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
 // The ring marks the focused card, which draws its words in its caption, under its picture, never on the picture.
-internal fun AndroidComposeTestRule<*, MainActivity>.assertFocusedCaption(pictureWidth: Int? = null) {
+internal fun AndroidComposeTestRule<*, *>.assertFocusedCaption(pictureWidth: Int? = null) {
     assertRingAroundFocus(pictureWidth)
     screen().assertWords(focusedArea("card-caption"))
 }
