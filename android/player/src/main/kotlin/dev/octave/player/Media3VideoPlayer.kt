@@ -170,7 +170,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
             return
         }
         // Progressive only: one file, which cannot name further addresses.
-        val source = ProgressiveMediaSource.Factory(dataSources)
+        val source = ProgressiveMediaSource.Factory(dataSources, Extractors)
             .setLoadErrorHandlingPolicy(FinalRefusals)
             .createMediaSource(MediaItem.fromUri(link))
         player.setMediaSource(source, media.startPositionMs)
