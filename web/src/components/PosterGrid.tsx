@@ -48,13 +48,23 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
   const restoreFocus = useRef(false);
   const previousColumns = useRef(0);
 
-  // Capture focus before the windowing listener changes the rows for a new width.
+  // Capture focus before the windowing listener changes the rows for a new width. One resize can change the columns
+  // more than once, as the layout around the grid follows, so focus is kept until the viewer next acts.
   useLayoutEffect(() => {
     const rememberFocus = () => {
       restoreFocus.current = Boolean(grid.current?.contains(document.activeElement));
     };
+    const forget = () => {
+      restoreFocus.current = false;
+    };
     window.addEventListener("resize", rememberFocus);
-    return () => window.removeEventListener("resize", rememberFocus);
+    document.addEventListener("keydown", forget, { capture: true });
+    document.addEventListener("pointerdown", forget, { capture: true });
+    return () => {
+      window.removeEventListener("resize", rememberFocus);
+      document.removeEventListener("keydown", forget, { capture: true });
+      document.removeEventListener("pointerdown", forget, { capture: true });
+    };
   }, []);
 
   const { columns, segments, rowCount } = useRowWindow(grid, titles.length, active);
@@ -63,7 +73,12 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
     if (previousColumns.current === columns) return;
     previousColumns.current = columns;
     if (!restoreFocus.current) return;
-    restoreFocus.current = false;
+    const focused = document.activeElement;
+    const movedAway = focused !== null && focused !== document.body && !grid.current?.contains(focused);
+    if (movedAway) {
+      restoreFocus.current = false;
+      return;
+    }
     const card = grid.current?.querySelector<HTMLElement>(`[data-index="${active}"]`);
     card?.focus({ preventScroll: true });
     card?.scrollIntoView({ block: "nearest", inline: "nearest" });

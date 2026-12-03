@@ -173,10 +173,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words[kind === "films" ? "heading.films" : "heading.shows"]()}</h1>
         <p className="browse__count" aria-live="polite">{countWords}</p>
         {!narrow && hasTitles && (
-          <div className="browse__tools">
-            {layout === "compact" && <LetterIndex mode="menu" available={available} current={current} onChoose={chooseLetter} />}
-            {sortMenu("button button--secondary browse__sort")}
-          </div>
+          <div className="browse__tools">{sortMenu("button button--secondary browse__sort")}</div>
         )}
         <p className="browse__status" role="status">{status}</p>
       </div>
@@ -250,9 +247,9 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             </button>
           )}
         </div>
-        {layout === "wide" && hasTitles && (
+        {!narrow && hasTitles && (
           <div className="browse__letters">
-            <LetterIndex mode="index" available={available} current={current} onChoose={chooseLetter} />
+            <LetterIndex available={available} current={current} onChoose={chooseLetter} />
           </div>
         )}
         {narrow && hasTitles && <LetterStrip available={available} current={current} onChoose={chooseLetter} />}

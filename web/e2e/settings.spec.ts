@@ -48,10 +48,10 @@ test("single-key shortcuts persist and control both search and letter keys", asy
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${appAddress}#/films`);
-  const letters = page.getByRole("navigation", { name: "Jump to a letter" });
+  const letters = page.getByRole("navigation", { name: "Letters" });
   await letters.focus();
   await page.keyboard.press("m");
-  await expect(page.getByRole("button", { name: "Jump to a letter #" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "Jump to #" })).toHaveAttribute("aria-current", "true");
 
   await page.goto(settings);
   await singleKeys.click();

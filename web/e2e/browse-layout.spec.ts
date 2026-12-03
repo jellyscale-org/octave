@@ -48,9 +48,15 @@ for (const size of sizes) {
     await insideWindow(page, page.getByRole("menu", { name: /Ice Bound/ }));
     await page.keyboard.press("Escape");
 
-    if (size.width >= 900 && size.height >= 700) {
-      await expect(page.getByRole("navigation", { name: "Jump to a letter" })).toBeVisible();
-    } else if (size.width <= 700) {
+    if (size.width > 700) {
+      // A short window keeps the index, folded, with every letter inside the window and no Jump to a letter.
+      await expect(page.getByRole("button", { name: "Jump to a letter", exact: true })).toHaveCount(0);
+      const index = page.getByRole("navigation", { name: "Letters" });
+      await index.focus();
+      await page.keyboard.press("End");
+      await insideWindow(page, index);
+      await expect(page.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
+    } else {
       // Deep in the list the line of controls has gone; a viewer scrolls up to bring it back, then presses.
       const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
       await page.mouse.move(size.width / 2, size.height / 2);
@@ -59,18 +65,12 @@ for (const size of sizes) {
       await jump.click();
       const sheet = page.getByRole("dialog", { name: "Jump to a letter" });
       await insideWindow(page, sheet);
-      await expect(sheet.getByRole("button", { name: "Jump to a letter Z" })).toBeInViewport({ ratio: 1 });
+      await expect(sheet.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Escape");
 
       await page.getByRole("button", { name: /^Filters/ }).click();
       await insideWindow(page, page.getByRole("dialog", { name: "Filters" }));
       await expect(page.getByRole("button", { name: "Show 40 titles" })).toBeInViewport({ ratio: 1 });
-      await page.keyboard.press("Escape");
-    } else {
-      await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
-      await insideWindow(page, page.getByRole("menu", { name: "Jump to a letter" }));
-      await page.keyboard.press("End");
-      await expect(page.getByRole("menuitemradio").last()).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Escape");
     }
 
@@ -87,14 +87,20 @@ for (const width of [320, 390, 720]) {
       await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), textSize);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
-      const names = [/^Sort/, "Jump to a letter", "Not watched yet", "In progress", "Finish by: any time", "Search"];
-      if (width <= 700) names.unshift(/^Filters/);
+      const names = [/^Sort/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
+      if (width <= 700) names.unshift(/^Filters/, "Jump to a letter");
       for (const name of names) {
         const control = page.getByRole("button", { name, exact: typeof name === "string" });
         await control.focus();
         await expect(control).toBeInViewport({ ratio: 1 });
       }
       await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
+      if (width > 700) {
+        const index = page.getByRole("navigation", { name: "Letters" });
+        await index.focus();
+        await page.keyboard.press("End");
+        await expect(page.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
+      }
     });
   }
 }

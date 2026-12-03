@@ -7,17 +7,27 @@
   align-self: stretch;
 }
 
+/* A short or zoomed window lets the header scroll away, so the index has the window's whole height. */
 .letter-index {
+  --index-top: var(--sys-space-s);
   position: sticky;
-  inset-block-start: calc(var(--header-block-size) + var(--sys-space-s));
-  max-block-size: calc(100dvh - var(--header-block-size) - var(--sys-space-l));
+  inset-block-start: var(--index-top);
+  max-block-size: calc(100dvh - var(--index-top) - var(--sys-space-s));
   overflow-y: auto;
   border-radius: var(--ref-radius-small);
   scrollbar-width: none;
 }
 
+@media (min-height: @breakpoint(ref.breakpoint.height.short)) {
+  .letter-index {
+    --index-top: calc(var(--header-block-size) + var(--sys-space-s));
+  }
+}
+
+/* Folded, the letters read down each column in turn; the script sets how many rows fit. */
 .letter-index__list {
   display: grid;
+  grid-auto-flow: column;
   margin: var(--ref-space-0);
   padding: var(--ref-space-0);
   list-style: none;
@@ -156,8 +166,10 @@
   cursor: default;
 }
 
+/* Without hover, as on a tablet's browser, each letter is a 48 px square target. */
 @media (hover: none) {
   .letter-index__letter {
+    min-inline-size: calc(var(--sys-size-target-min) * 2);
     min-block-size: calc(var(--sys-size-target-min) * 2);
   }
 }
