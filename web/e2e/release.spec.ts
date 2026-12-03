@@ -1,11 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { screenReady } from "./ready.ts";
-import { releaseAddress } from "./servers.ts";
+import { emptyBrowser, fakeServerAddress } from "./servers.ts";
+import { seedSignIn } from "./signIn.ts";
+
+// A release build signed in through the local fake server, which serves no titles yet.
+test.use({ storageState: emptyBrowser });
+
+test.beforeEach(async ({ page, request }) => {
+  await seedSignIn(page, request);
+});
 
 test("skip links focus an empty release library", async ({ page }) => {
   for (const kind of ["films", "shows"]) {
     const heading = kind === "films" ? "Films" : "Shows";
-    await page.goto(`${releaseAddress}#/${kind}`);
+    await page.goto(`${fakeServerAddress}#/${kind}`);
     await screenReady(page, heading);
     const skip = page.getByRole("link", { name: `Skip to ${kind}` });
     await skip.focus();
@@ -15,7 +23,7 @@ test("skip links focus an empty release library", async ({ page }) => {
 });
 
 test("a release build's Home has nothing invented: no lead, rows or pictures", async ({ page }) => {
-  await page.goto(releaseAddress);
+  await page.goto(fakeServerAddress);
   await screenReady(page, "Home");
   await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
@@ -24,32 +32,19 @@ test("a release build's Home has nothing invented: no lead, rows or pictures", a
 });
 
 test("a release build shows no invented titles", async ({ page }) => {
-  await page.goto(`${releaseAddress}?crowd=50#/films`);
+  await page.goto(`${fakeServerAddress}?crowd=50#/films`);
   await expect(page.getByText("No films here yet")).toBeVisible();
   await expect(page.getByRole("grid")).toHaveCount(0);
-  await page.goto(`${releaseAddress}#/title/browse-ice-bound`);
+  await page.goto(`${fakeServerAddress}#/title/browse-ice-bound`);
   await screenReady(page, "This isn’t available any more.");
   await expect(page.getByRole("heading", { name: "Ice Bound" })).toHaveCount(0);
 });
 
-test("a release build invents nobody: no question, no names, and the account button opens Settings", async ({ page }) => {
-  await page.goto(`${releaseAddress}#/who`);
+test("a release build invents nobody: only the one signed-in person, who has an account menu", async ({ page }) => {
+  await page.goto(`${fakeServerAddress}?people=3#/`);
   await screenReady(page, "Home");
-  await expect(page.getByRole("heading", { name: "Who’s watching?" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Account:/ })).toHaveCount(0);
-  await expect(page.getByText(/Robin|Sam|Watching with others/)).toHaveCount(0);
-  await page.getByRole("link", { name: "Account", exact: true }).click();
-  await screenReady(page, "Settings");
-  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Account" })).toHaveCount(0);
-});
-
-test("with nobody signed in, Back after a reload returns to the page", async ({ page }) => {
-  await page.goto(`${releaseAddress}#/films`);
-  await screenReady(page, "Films");
-  await page.getByRole("link", { name: "Shows", exact: true }).click();
-  await screenReady(page, "Shows");
-  await page.reload();
-  await screenReady(page, "Shows");
-  await page.goBack();
-  await screenReady(page, "Films");
+  await expect(page.getByText(/Robin|Sam/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Account: Viewer" }).click();
+  await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
 });

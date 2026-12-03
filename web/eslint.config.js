@@ -1,7 +1,17 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
-import { boundaryRules, linkGuardRules, mediaClientRules, preferenceStorageRules, tabMessageRules } from "./eslint.boundary.js";
+import {
+  boundaryRules,
+  linkGuardRules,
+  mediaClientRules,
+  pageKeyImporters,
+  pageKeyImportRules,
+  pageKeyStorageRules,
+  preferenceStorageRules,
+  serverClientRules,
+  tabMessageRules,
+} from "./eslint.boundary.js";
 
 export default defineConfig(
   globalIgnores(["dist", "dist-probe", "dist-release", "dist-preview", "test-results", "playwright-report"]),
@@ -22,7 +32,10 @@ export default defineConfig(
     languageOptions: { globals: { window: "readonly", setTimeout: "readonly", setInterval: "readonly" } },
     rules: boundaryRules,
   },
+  { ignores: ["e2e/**", "budgets/**", ...pageKeyImporters], rules: pageKeyImportRules },
   { files: ["src/data/preferences.ts"], rules: preferenceStorageRules },
+  { files: ["src/signIn/pageKey.ts"], rules: pageKeyStorageRules },
+  { files: ["src/signIn/client.ts"], rules: serverClientRules },
   { files: ["src/player/mediaFetch.ts"], rules: mediaClientRules },
   { files: ["src/player/linkGuard.ts"], rules: linkGuardRules },
   { files: ["src/data/otherTabs.ts"], rules: tabMessageRules },

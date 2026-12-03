@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { restamp, stampEntries } from "./entries.ts";
 import { hearOtherTabs, tellOtherTabs } from "./otherTabs.ts";
-import { signedInPeople, type Profile } from "./people.ts";
+import { signedInPeople, subscribePeople, type Profile } from "./people.ts";
 import { forgetGoingStraight, loadPreferences, savePreferences, subscribePreferences } from "./preferences.ts";
 
 // Whose history can show, and when. Fail safe: a shared browser draws nothing personal until someone
@@ -222,6 +222,24 @@ subscribePreferences(() => {
   const straight = storedGoesStraight(state.people);
   if (straight !== state.straight) set({ straight });
 });
+
+// Signing in or out changes who is signed in here: start again, as a new page would.
+subscribePeople(() => {
+  const people = signedInPeople();
+  const same = people.length === state.people.length && people.every((person, index) => person.id === state.people[index]?.id);
+  if (same) return;
+  resume = null;
+  returning = null;
+  playerStart = undefined;
+  set(startingState());
+});
+
+// After a sign-in on a shared browser: choosing its person opens the page asked for at sign-in.
+export function returnAfterChoice(path: string): void {
+  const [only] = state.people;
+  if (!only || state.chosen) return;
+  resume = { path, focusKey: undefined, scrollY: 0, personId: only.id, playerTime: undefined };
+}
 
 hearOtherTabs((message) => {
   if (message === "hide") {

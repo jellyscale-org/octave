@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { words } from "../src/words.ts";
 import { screenReady } from "./ready.ts";
-import { appAddress, probeAddress, releaseAddress } from "./servers.ts";
+import { appAddress, fakeServerAddress, probeAddress } from "./servers.ts";
+import { seedSignIn } from "./signIn.ts";
 import { watchPolicy } from "./violations.ts";
 
 const film = `${appAddress}#/watch/glasshouse`;
@@ -581,8 +582,9 @@ test("document.open and right-clicking a media link cannot open the private addr
   expect(asked()).toBe(before);
 });
 
-test("a release build has nothing to play yet and says so", async ({ page }) => {
-  await page.goto(`${releaseAddress}#/watch/glasshouse`);
+test("a release build has nothing to play yet and says so", async ({ page, request }) => {
+  await seedSignIn(page, request);
+  await page.goto(`${fakeServerAddress}#/watch/glasshouse`);
   await expect(page.getByRole("alert")).toContainText(words["reason.server.nothing-to-play.title"]({ kind: "other" }));
   await expect(page.locator("video")).toHaveCount(0);
 });

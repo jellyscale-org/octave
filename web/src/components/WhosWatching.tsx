@@ -3,8 +3,10 @@ import { useNavigate } from "react-router";
 import { isolate, type Profile } from "../data/people.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { choose, goStraight, useWho } from "../data/who.ts";
+import { signOut, useSession } from "../signIn/session.ts";
 import { words } from "../words.ts";
 import { GoStraightConfirm } from "./GoStraightConfirm.tsx";
+import { SignOutConfirm } from "./SignOutConfirm.tsx";
 import { Icon } from "./Icons.tsx";
 import type { MenuPoint } from "./menuPlacement.ts";
 import { pointBelow, ProfileMenu, type ProfileMenuItem } from "./ProfileMenu.tsx";
@@ -110,6 +112,8 @@ export function WhosWatching() {
   const heading = useRef<HTMLHeadingElement>(null);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [confirming, setConfirming] = useState<{ person: Profile; opener: HTMLElement | null } | null>(null);
+  const [signingOut, setSigningOut] = useState<{ person: Profile; opener: HTMLElement | null } | null>(null);
+  const canSignOut = useSession().status === "signed-in";
   const onlyOne = who.people.length === 1;
 
   // As on any page Octave loads, focus starts on the heading, so a stray Enter chooses nobody.
@@ -136,14 +140,24 @@ export function WhosWatching() {
       help: words["who.withOthersHelp"]({ name }),
       onSelect: () => start(open.person, true),
     }];
-    if (!onlyOne) return items;
+    if (onlyOne) {
+      items.push({
+        id: "go-straight",
+        label: words["who.goStraight"]({ name }),
+        help: words["who.goStraightHelp"]({ name }),
+        onSelect: () => {
+          setMenu(null);
+          setConfirming({ person: open.person, opener: open.opener });
+        },
+      });
+    }
+    if (!canSignOut) return items;
     items.push({
-      id: "go-straight",
-      label: words["who.goStraight"]({ name }),
-      help: words["who.goStraightHelp"]({ name }),
+      id: "sign-out",
+      label: words["who.signOutAction"]({ name }),
       onSelect: () => {
         setMenu(null);
-        setConfirming({ person: open.person, opener: open.opener });
+        setSigningOut({ person: open.person, opener: open.opener });
       },
     });
     return items;
@@ -200,6 +214,17 @@ export function WhosWatching() {
           person={confirming.person}
           onCancel={cancelGoingStraight}
           onConfirm={() => confirmGoingStraight(confirming.person)}
+        />
+      )}
+      {signingOut && (
+        <SignOutConfirm
+          person={signingOut.person}
+          shared
+          onCancel={() => {
+            signingOut.opener?.focus({ preventScroll: true });
+            setSigningOut(null);
+          }}
+          onConfirm={() => void signOut()}
         />
       )}
     </div>

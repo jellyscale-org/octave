@@ -1,4 +1,6 @@
 import { samplePeople } from "./sample.ts";
+import { sessionState, subscribeSession } from "../signIn/session.ts";
+import { words } from "../words.ts";
 
 // Vite replaces this at build time, so a release build drops the sample module entirely.
 const useSample = import.meta.env.DEV || import.meta.env.VITE_SAMPLE_DATA === "true";
@@ -20,8 +22,13 @@ export function isolate(name: string): string {
   return `⁨${name}⁩`;
 }
 
-// Who is signed in on this browser. Nobody until sign-in is built, except in a sample build.
+// The one person a web sign-in holds. The server gives no account name or id yet, so both are fixed here.
+export const signedInPerson: Profile = { id: "web", name: words["who.unnamedPerson"]() };
+
+// Who is signed in on this browser: the web holds one sign-in; a sample build invents its people.
 export function signedInPeople(): readonly Profile[] {
-  if (!useSample) return [];
-  return samplePeople().map((person) => ({ id: person.id, name: cleanName(person.name) }));
+  if (useSample) return samplePeople().map((person) => ({ id: person.id, name: cleanName(person.name) }));
+  return sessionState().status === "signed-in" ? [signedInPerson] : [];
 }
+
+export const subscribePeople = subscribeSession;

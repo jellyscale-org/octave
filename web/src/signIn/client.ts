@@ -1,0 +1,122 @@
+import { decodeRefusal } from "../contract/answers.ts";
+import type { Refusal } from "../contract/models.ts";
+import { noteAccepted, readKey } from "./pageKey.ts";
+
+// The one client: every request to the server goes through here. Only to this page's own origin, never
+// redirected, with the browser's own cookie and the page key. Errors carry no address, key or body.
+
+export type Answer =
+  | { kind: "ok"; status: number; body: unknown }
+  | { kind: "refused"; status: number; refusal: Refusal }
+  | { kind: "foreign"; status: number }
+  | { kind: "no-answer" };
+
+const operations = {
+  identity: { method: "GET", path: "/api" },
+  me: { method: "GET", path: "/api/v1/me" },
+  finishWebSignIn: { method: "POST", path: "/api/v1/sign-in/web" },
+  signOut: { method: "POST", path: "/api/v1/sign-out" },
+} as const;
+
+export type Operation = keyof typeof operations;
+
+const pageKeyHeader = "Jellyscale-Page-Key";
+// The contract asks apps to wait at least 15 seconds for an answer.
+const answerWait = 30_000;
+
+interface CallOptions {
+  body?: object;
+  // A key not yet kept, for the one request that needs it before it is.
+  key?: string;
+}
+
+const endedListeners = new Set<(key: string) => void>();
+
+// Told when the server no longer accepts the key this browser still holds.
+export function onSignInEnded(listener: (key: string) => void): () => void {
+  endedListeners.add(listener);
+  return () => endedListeners.delete(listener);
+}
+
+function ownAddress(path: string): URL | null {
+  const address = new URL(path, window.location.origin);
+  return address.origin === window.location.origin ? address : null;
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return undefined;
+  }
+}
+
+function refusalOf(body: unknown): Refusal | null {
+  try {
+    return decodeRefusal(body);
+  } catch {
+    return null;
+  }
+}
+
+async function send(operation: Operation, options: CallOptions, key: string | null): Promise<Answer> {
+  const { method, path } = operations[operation];
+  const address = ownAddress(path);
+  if (!address) return { kind: "no-answer" };
+  const headers = new Headers({ Accept: "application/json" });
+  if (key) headers.set(pageKeyHeader, key);
+  if (options.body) headers.set("Content-Type", "application/json");
+  let response: Response;
+  try {
+    response = await fetch(address, {
+      method,
+      headers,
+      body: options.body ? JSON.stringify(options.body) : null,
+      mode: "same-origin",
+      credentials: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      // The server checks where a request came from; this sends only the origin, and only here.
+      referrerPolicy: "strict-origin",
+      signal: AbortSignal.timeout(answerWait),
+    });
+  } catch {
+    return { kind: "no-answer" };
+  }
+  // A redirect or an opaque answer is never followed or read.
+  if (response.status === 0 || response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+    return { kind: "no-answer" };
+  }
+  const body = await readBody(response);
+  if (response.ok) {
+    if (key) noteAccepted(key);
+    return { kind: "ok", status: response.status, body };
+  }
+  const refusal = refusalOf(body);
+  if (!refusal) return { kind: "foreign", status: response.status };
+  return { kind: "refused", status: response.status, refusal };
+}
+
+function notSignedIn(answer: Answer): boolean {
+  return answer.kind === "refused" && answer.refusal.reason === "not-signed-in";
+}
+
+export async function callServer(operation: Operation, options: CallOptions = {}): Promise<Answer> {
+  const sent = options.key ?? readKey();
+  const answer = await send(operation, options, sent);
+  if (!notSignedIn(answer) || sent === null || options.key) return answer;
+  const current = readKey();
+  // Another tab signed in meanwhile: its key is this browser's now.
+  if (current !== null && current !== sent) return send(operation, options, current);
+  if (current === sent) endedListeners.forEach((listener) => listener(sent));
+  return answer;
+}
+
+// Signing in starts as a navigation of this tab, never a request or a frame. Only what the contract names goes in it.
+export function leaveForSignIn(challenge: string, state: string, returnTo: string): boolean {
+  const address = ownAddress("/api/v1/sign-in/web");
+  if (!address) return false;
+  address.search = new URLSearchParams({ challenge, state, return: returnTo }).toString();
+  window.location.assign(address.href);
+  return true;
+}
