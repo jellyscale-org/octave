@@ -10,12 +10,13 @@
 | # | From | Up | Down | Left | Right | Select | Hold Select | Back |
 |---|---|---|---|---|---|---|---|---|
 | W3 | A name | — | Its Options | The name before; from the first, — | The next name, then Add a person | Opens their Home (09, B2) | Their menu | Leaves Octave (09, B15) |
-| W4 | An Options control | Its name | — | The Options before; from the first, — | The next Options; from the last, — | Their menu | Their menu | Its name |
-| W5 | Add a person | — | — | The last name | — | The code screen (09, B11) | As Select | Leaves Octave |
+| W4 | An Options control | Its name | At large text, the hints (W9); otherwise — | The Options before; from the first, — | The next Options; from the last, — | Their menu | Their menu | Its name |
+| W5 | Add a person | — | At large text, the hints (W9); otherwise — | The last name | — | The code screen (09, B11) | As Select | Leaves Octave |
 
 - **W6.** Focus opens on whoever chose last; on their Options if they last watched with others (09, B1).
 - **W7.** With more people than fit, the row scrolls to keep focus whole inside the safe area, and the Options line scrolls with it. A tile the edge cuts shows its plain plate, with no initial, name or Options.
 - **W8.** After a menu closes unchanged, focus returns to the Options or the name that opened it.
+- **W9. The hints at large text.** Down from any Options control or Add a person focuses the hints under the people as one reading block with the ring, as on a film's page (BP4). Up and Down scroll it by whole lines, with a chevron where more follow; Up from its first line, or Back, returns focus to the Options or Add a person it came from. So every hint, the warning that anyone can choose any name included, is reachable at 200%. Below large text the hints always show whole and take no focus.
 
 ### Presses
 
@@ -75,7 +76,7 @@ Screen 09's line after going straight begins, on the next Home only.
 
 The question comes back at the moments screen 09 lists (B7). On the TV:
 
-- **CB1. Put away** means Octave is no longer in front: the Home button, another app, the TV asleep or off, and another input where the TV reports it. The TV's screensaver, Ambient Mode, is not put away: Octave stays the app behind it, and the 30 minutes of B7 keep counting under it. Android TV starts Ambient Mode after 10 minutes without a press, and Octave holds it off only while a film the viewer started is playing ([Ambient Mode](https://developer.android.com/training/tv/playback/ambient-mode); TV-BU and TV-BY in [TV app quality](https://developer.android.com/docs/quality-guidelines/tv-app-quality)).
+- **CB1. Put away** means Octave is no longer in front: the Home button, another app, the TV asleep or off, and another input where the TV reports it. The TV's screensaver, Ambient Mode, is not put away: Octave stays the app behind it, and the 30 minutes of B7 keep counting under it. Android TV starts Ambient Mode after 10 minutes without a press, and Octave holds it off only while a film the viewer started is playing ([Ambient Mode](https://developer.android.com/training/tv/playback/ambient-mode); TV-BU and TV-BY in [TV app quality](https://developer.android.com/docs/quality-guidelines/tv-app-quality)). Where Octave can't tell Ambient Mode from being put away, it treats it as put away, so the Home button always brings the question back.
 - **CB1a. Waking from the screensaver.** Within Ambient Mode's own 30 minutes, the TV returns to Octave: its first frame is the page as it was, or Who's watching? if B7's 30 minutes ran out under the screensaver. After that, the TV goes to its own Home screen, and opening Octave again asks (CB3).
 - **CB2. As it is put away,** in this order: a film playing pauses and its place is reported; the media session ends and its title and artwork are cleared; the screen is covered with the plain ground, so a picture kept for recent apps holds nothing of anyone. Android TV already asks a video app to pause when the viewer leaves ([TV-NP](https://developer.android.com/docs/quality-guidelines/tv-app-quality)).
 - **CB3. On return,** the first frame is Who's watching?, focus on the person who was watching (on their Options if they were watching with others). Choosing them returns to the page and focus they left; from the player, to the paused picture with the band shown ([player](player.md), P3).
