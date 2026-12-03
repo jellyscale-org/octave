@@ -67,21 +67,21 @@ class GridQuickPressTest {
     // Back and Down come before the card just reached is drawn: it must be the one returned to, and kept.
     @Test
     fun quickRightBackDownReturnsToTheNewCard() =
-        assertBackReturnsToTheNewCard(KEYCODE_DPAD_RIGHT, "The Anchorite’s Garden")
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_RIGHT, "The Cartographer’s Daughter")
 
     @Test
     fun quickDownBackDownReturnsToTheNewCard() =
-        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Cartographer of Fog")
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Grandad’s 80th")
 
     @Test
     @Config(fontScale = 2f)
     fun atLargeTextQuickRightBackDownReturnsToTheNewCard() =
-        assertBackReturnsToTheNewCard(KEYCODE_DPAD_RIGHT, "The Anchorite’s Garden")
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_RIGHT, "The Cartographer’s Daughter")
 
     @Test
     @Config(fontScale = 2f)
     fun atLargeTextQuickDownBackDownReturnsToTheNewCard() =
-        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Ashfall Ledger")
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Copper Sky")
 
     private fun assertBackReturnsToTheNewCard(move: Int, card: String) {
         compose.openFilms()
@@ -112,6 +112,7 @@ class GridQuickPressTest {
         repeat(40) { burst ->
             val pressed = IntArray(random.nextInt(2, 5)) { keys.random(random) }
             compose.pressTogether(*pressed)
+            compose.leaveTheLetters()
             val bounds = compose.focusedBounds()
             assertEquals("burst $burst ${pressed.toList()}", top, bounds.top, 1f)
             assertTrue("burst $burst ends at ${bounds.bottom}", bounds.bottom <= 1080 - 54)
@@ -139,7 +140,7 @@ class GridQuickPressTest {
     }
 
     private companion object {
-        const val ROW_FIVE_FIRST = "Orchard Under Glass"
-        const val LARGE_ROW_FIVE_FIRST = "The Complete and Unabridged Account of the Winter the Harbour Clock Ran Backwards"
+        const val ROW_FIVE_FIRST = "Salt Road Postcards"
+        const val LARGE_ROW_FIVE_FIRST = "Ironwood"
     }
 }

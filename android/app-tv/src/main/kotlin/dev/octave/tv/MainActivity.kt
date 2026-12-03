@@ -24,9 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.octave.tv.grid.Collection
 import dev.octave.tv.grid.GridScreen
+import dev.octave.tv.grid.GridSheets
 import dev.octave.tv.grid.GridState
+import dev.octave.tv.grid.Tonight
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
 import dev.octave.tv.ui.theme.DeviceOctaveTheme
@@ -48,8 +51,14 @@ class MainActivity : ComponentActivity() {
 private fun AppShell() {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var home by rememberSaveable(stateSaver = HomeState.Saver) { mutableStateOf(HomeState()) }
-    val films = rememberSaveable(saver = GridState.saver(Collection.Films)) { GridState(Collection.Films) }
-    val shows = rememberSaveable(saver = GridState.saver(Collection.Shows)) { GridState(Collection.Shows) }
+    // The time to finish by is one choice for Films and Shows.
+    val tonight = rememberSaveable(saver = Tonight.Saver) { Tonight() }
+    val films = rememberSaveable(saver = GridState.saver(Collection.Films, tonight)) {
+        GridState(Collection.Films, tonight)
+    }
+    val shows = rememberSaveable(saver = GridState.saver(Collection.Shows, tonight)) {
+        GridState(Collection.Shows, tonight)
+    }
     val topBar = remember { TopBarState() }
 
     fun gridOn(shown: Tab): GridState? = when (shown) {
@@ -71,65 +80,78 @@ private fun AppShell() {
 
     fun isComposed(shown: Tab) = composed.get() === screenOn(shown)
 
-    // Down from the top bar, to the screen's own place. It waits for the chosen screen: moving before then
-    // would enter the one before, and change its place.
+    // Down from the top bar, to what the screen had focused last. It waits for the chosen screen: moving before
+    // then would enter the one before, and change its place.
     fun goDown(): Boolean {
         if (!isComposed(tab)) return false
         if (tab == Tab.Home) home.focusFirstRow()
-        gridOn(tab)?.focusPlace()
+        gridOn(tab)?.focusLast()
         return true
     }
 
-    // Home scrolls back to its top; a grid stays on the card the viewer left.
-    BackToTopBar(topBar) {
+    // A grid's sheet, controls and letters take Back first. Then Home scrolls back to its top; a grid stays on the
+    // card the viewer left.
+    BackToTopBar(topBar, stays = { gridOn(tab)?.back() == true }) {
         if (tab == Tab.Home) home.showRow(0)
         topBar.focus(tab)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(OctaveColors.ground)
-            .padding(top = Tokens.sysSpaceInsetY.tvDp),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
-    ) {
-        TopBar(
-            state = topBar,
-            current = tab,
-            onSelect = { selected ->
-                tab = selected
-                // Choosing Home opens it afresh, on its opening focus.
-                if (selected == Tab.Home) home = HomeState()
-                // A grid still composed does not open again, so its card is asked for here.
-                if (isComposed(selected)) gridOn(selected)?.focusPlace()
-            },
-            onDown = ::goDown,
-        )
-        if (tab == Tab.Home) {
-            HomeScreen(home)
-            return@Column
-        }
-        val grid = gridOn(tab)
-        if (grid == null) {
-            PlaceholderScreen(stringResource(tab.label))
-            return@Column
+    val shownGrid = gridOn(tab)
+    // Behind an open sheet, nothing is read out.
+    val behindSheet = if (shownGrid?.sheet != null) Modifier.clearAndSetSemantics {} else Modifier
+    Box(Modifier.fillMaxSize().background(OctaveColors.ground)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .then(behindSheet)
+                .padding(top = Tokens.sysSpaceInsetY.tvDp),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
+        ) {
+            TopBar(
+                state = topBar,
+                current = tab,
+                onSelect = { selected ->
+                    tab = selected
+                    // Choosing Home opens it afresh, on its opening focus.
+                    if (selected == Tab.Home) home = HomeState()
+                    // A grid still composed does not open again, so its card is asked for here.
+                    if (isComposed(selected)) gridOn(selected)?.focusPlace()
+                },
+                onDown = ::goDown,
+            )
+            Screen(tab, home, shownGrid)
         }
         // Nothing drawn for one grid is carried over to the other.
-        key(grid) { GridScreen(grid) }
+        if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }
     }
+}
+
+@Composable
+private fun Screen(tab: Tab, home: HomeState, grid: GridState?) {
+    if (tab == Tab.Home) {
+        HomeScreen(home)
+        return
+    }
+    if (grid == null) {
+        PlaceholderScreen(stringResource(tab.label))
+        return
+    }
+    key(grid) { GridScreen(grid) }
 }
 
 // Back goes to the top bar; with focus already there it is the system's, and leaves Octave. Where focus is gets
 // read when Back is pressed: a handler switched on and off by recomposition is a frame late for a quick key pair.
+// `stays` answers whether the screen kept Back for itself.
 @Composable
-private fun BackToTopBar(topBar: TopBarState, goToTopBar: () -> Unit) {
+private fun BackToTopBar(topBar: TopBarState, stays: () -> Boolean, goToTopBar: () -> Unit) {
     val dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+    val latestStays by rememberUpdatedState(stays)
     val latestGoToTopBar by rememberUpdatedState(goToTopBar)
     DisposableEffect(dispatcher, topBar) {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!topBar.hasFocus) {
-                    latestGoToTopBar()
+                    if (!latestStays()) latestGoToTopBar()
                     return
                 }
                 // Stand aside and let the same Back through.

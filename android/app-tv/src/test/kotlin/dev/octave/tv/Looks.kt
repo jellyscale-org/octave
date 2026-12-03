@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
@@ -37,8 +38,9 @@ private const val WORD_PIXELS = 100
 // The ink the palette draws words in. A test asks that words are shown or hidden, never which ink they take.
 private val inkColors = listOf(StandardColors.textPrimary, StandardColors.textSecondary, StandardColors.textDisplay)
 
-// A control by its name: a tab by its words, a card by the start of what a screen reader says.
-internal fun control(name: String): SemanticsMatcher = (hasText(name) or namedFirst(name)) and hasClickAction()
+// A control by its name: a tab by its words, a letter by what a screen reader says, a card by the start of it.
+internal fun control(name: String): SemanticsMatcher =
+    (hasText(name) or hasContentDescription(name) or namedFirst(name)) and hasClickAction()
 
 private fun namedFirst(name: String) = SemanticsMatcher("named $name first") { node ->
     node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("$name, ") }
@@ -103,4 +105,11 @@ internal fun AndroidComposeTestRule<*, *>.focusedArea(tag: String): Rect =
 internal fun AndroidComposeTestRule<*, *>.assertFocusedCaption(pictureWidth: Int? = null) {
     assertRingAroundFocus(pictureWidth)
     screen().assertWords(focusedArea("card-caption"))
+}
+
+// A burst that ends in the letter index leaves it with Left, which returns to a card.
+internal fun AndroidComposeTestRule<*, MainActivity>.leaveTheLetters() {
+    val focused = onNode(isFocused()).fetchSemanticsNode()
+    val name = focused.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().firstOrNull().orEmpty()
+    if (name.startsWith("Jump to ")) press(android.view.KeyEvent.KEYCODE_DPAD_LEFT)
 }

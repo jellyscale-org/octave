@@ -38,18 +38,21 @@ class GridLargeTextTest {
     @Config(fontScale = 2f)
     fun largestTextShowsTwoCardsAcross() = assertTwoAcross()
 
+    // Right from the second column reaches the letters, at the current one, and Left returns.
     private fun assertTwoAcross() {
         compose.openFilms()
         compose.assertRingAroundFocus(LARGE_PICTURE_WIDTH)
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("The Anchorite’s Garden")
+        compose.assertFocused("The Cartographer’s Daughter")
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("The Anchorite’s Garden")
+        compose.assertFocused("Jump to C")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("The Cartographer’s Daughter")
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.assertFocused("Blossom Freight")
+        compose.assertFocused("East of the Orchard")
         compose.press(KEYCODE_DPAD_LEFT)
         compose.press(KEYCODE_DPAD_LEFT)
-        compose.assertFocused("Ashfall Ledger")
+        compose.assertFocused("Copper Sky")
     }
 
     @Test
@@ -62,8 +65,12 @@ class GridLargeTextTest {
         compose.onNode(hasText("39 films")).assertDoesNotExist()
         compose.press(KEYCODE_DPAD_UP)
 
-        compose.assertFocused("Amber Crossing")
+        compose.assertFocused("Bumper Cars")
         compose.onNode(hasText("39 films")).assertIsDisplayed()
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("All")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("Sort: Title, A to Z")
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Films")
     }
@@ -110,8 +117,6 @@ class GridLargeTextTest {
     }
 
     private companion object {
-        const val SAFE_FOOT = 1080 - 54
         const val LARGE_PICTURE_WIDTH = 200
-        const val LAST_FILM = "潮見坂の郵便番号"
     }
 }

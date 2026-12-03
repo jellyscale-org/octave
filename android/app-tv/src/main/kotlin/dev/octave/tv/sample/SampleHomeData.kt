@@ -75,7 +75,7 @@ private val continueWatching = listOf(
         "Velvet Static",
         SampleKind.Film(1987, 96),
         "A night-shift cab driver picks up a fare who knows the route home a little too well.",
-        SampleProgress(0.75f, 24),
+        SampleProgress(0.4f, 58),
         wideOnly("velvet-static"),
     ),
     SampleCard(

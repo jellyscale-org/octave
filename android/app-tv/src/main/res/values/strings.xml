@@ -17,4 +17,9 @@
     <string name="format_episode_time_left">%1$s, %2$s</string>
     <!-- What a title is, on the plate: "Film, 2023"; "Show, 2 seasons". -->
     <string name="format_kind_detail">%1$s, %2$s</string>
+    <!-- The Finish by sheet: its heading, and its first choice, which takes the time off. -->
+    <string name="finish_by_heading">Finish by</string>
+    <string name="finish_by_any_time">Any time</string>
+    <!-- What a screen reader says for a letter in the letter index: "Jump to M". -->
+    <string name="a11y_jump_to_letter">Jump to %1$s</string>
 </resources>

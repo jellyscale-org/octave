@@ -41,8 +41,20 @@ internal class RowScroller(
     // the focused row at the top. A glide still running would make that wait: unconfined, it stops as it is told.
     fun catchUp() {
         if (!isUndrawn) return
+        jumpTo(topItem(focusedRow))
+    }
+
+    // Lays the list out at once with this item at the top, so that a card just brought there can take focus in the
+    // same step, and so that a list changed by a filter is laid out with its new titles.
+    fun jumpTo(item: Int) {
         glide?.cancel()
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { list.scrollToItem(topItem(focusedRow)) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { list.scrollToItem(item) }
+    }
+
+    // Brings a row to the top while focus stays elsewhere, gliding or, with reduced motion, jumping.
+    fun glideTo(item: Int, reducedMotion: Boolean) {
+        glide?.cancel()
+        glide = scope.launch(Dispatchers.Unconfined) { list.moveToItem(item, reducedMotion) }
     }
 
     // The row below already peeks, so it is glided to, or jumped to with reduced motion. Runs again after every move.
