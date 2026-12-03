@@ -47,9 +47,17 @@
   }
 }
 
-/* "Sorted by title, A to Z, to jump to M." after a letter switched the order; empty otherwise. */
-.browse__status {
+/* "Sorted by title, A to Z, to jump to M." after a letter switched the order, with Back to the earlier order;
+   empty otherwise. */
+.browse__switched {
+  display: flex;
   flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sys-space-s);
+}
+
+.browse__status {
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);

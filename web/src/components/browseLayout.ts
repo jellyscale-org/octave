@@ -17,7 +17,7 @@ export function focusControl(key: string) {
   const found = Array.from(document.querySelectorAll<HTMLElement>(`[data-control="${CSS.escape(key)}"]`));
   const visible = found.find((element) => element.getClientRects().length > 0);
   if (!visible) return;
-  const target = visible.matches("button, [tabindex]") ? visible : visible.querySelector<HTMLElement>("button");
+  const target = visible.matches("button, [tabindex]") ? visible : (visible.querySelector<HTMLElement>('[tabindex="0"]') ?? visible.querySelector<HTMLElement>("button"));
   target?.focus({ preventScroll: true });
 }
 

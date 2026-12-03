@@ -177,6 +177,7 @@
   <string name="sort_oldest_added">Oldest added</string>
   <string name="sort_current">Sort: {order}</string>
   <string name="letters_switched_to_title">Sorted by title, A to Z, to jump to {letter}.</string>
+  <string name="letters_back_to_order">Back to {order}</string>
   <string name="filter_all">All</string>
   <string name="filter_not_watched">Not watched yet</string>
   <string name="filter_in_progress">In progress</string>

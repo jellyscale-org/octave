@@ -1,27 +1,80 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { letters } from "../data/browse.ts";
 import { words } from "../words.ts";
 import { letterLabel } from "./LetterIndex.tsx";
-import { Sheet } from "./Sheet.tsx";
 
 interface StripProps {
   available: readonly string[];
   current: string | undefined;
+  // Moves the grid while the finger is down, in title order only; undefined in another order.
+  onPreview: ((letter: string) => void) | undefined;
   onChoose: (letter: string, focusCard: boolean) => void;
 }
 
-function letterAt(strip: HTMLElement, clientY: number): string {
-  const box = strip.getBoundingClientRect();
-  const position = Math.floor(((clientY - box.top) / box.height) * letters.length);
-  return letters[Math.max(0, Math.min(letters.length - 1, position))] ?? letters[0];
+interface Gesture {
+  startScroll: number;
+  letter: string | undefined;
 }
 
-// A narrow window's letters down the edge: one drag target, its letters drawn small. Screen readers and the keyboard
-// use Jump to a letter's grid instead, so the strip is hidden from them.
-export function LetterStrip({ available, current, onChoose }: StripProps) {
-  const [shown, setShown] = useState<string | undefined>(undefined);
-  const last = useRef<string | undefined>(undefined);
-  const strip = useRef<HTMLDivElement>(null);
+// Room a drawn letter needs, as a share of its type size, before the strip draws only every second or third one.
+const readableSpot = 1.15;
+const widestStride = 3;
+
+function spotAt(strip: HTMLElement, clientY: number): number {
+  const box = strip.getBoundingClientRect();
+  const spot = Math.floor(((clientY - box.top) / box.height) * letters.length);
+  return Math.max(0, Math.min(letters.length - 1, spot));
+}
+
+// A spot with no titles chooses the next letter that has some, or the last one when none follow.
+function letterFor(spot: number, available: readonly string[]): string | undefined {
+  const following = letters.slice(spot).find((letter) => available.includes(letter));
+  return following ?? available.at(-1);
+}
+
+function isOffSideways(strip: HTMLElement, clientX: number): boolean {
+  const box = strip.getBoundingClientRect();
+  return clientX < box.left || clientX > box.right;
+}
+
+// Where 27 letters can't be drawn readably, every second letter is drawn with a dot between, then every third.
+function useStride(strip: RefObject<HTMLElement | null>): number {
+  const [stride, setStride] = useState(1);
+  useLayoutEffect(() => {
+    const element = strip.current;
+    if (!element) return;
+    const measure = () => {
+      const spot = element.clientHeight / letters.length;
+      const needed = parseFloat(getComputedStyle(element).fontSize) * readableSpot;
+      if (spot <= 0 || !Number.isFinite(needed)) return;
+      setStride(Math.min(widestStride, Math.max(1, Math.ceil(needed / spot))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [strip]);
+  return stride;
+}
+
+function glyph(position: number, stride: number, letter: string): string {
+  const step = position % stride;
+  if (step === 0) return letter;
+  if (step === 1) return "·";
+  return "";
+}
+
+// A narrow window's letters down the right edge. Touch and pointer use it as one control, like a slider: the letter
+// under the finger shows large, lifting chooses it, and sliding off sideways cancels. For the keyboard and screen
+// readers it is the "Letters" region: a button for each letter with titles, one Tab stop with arrows inside.
+export function LetterStrip({ available, current, onPreview, onChoose }: StripProps) {
+  const [pressed, setPressed] = useState<string | undefined>(undefined);
+  const [focused, setFocused] = useState<string | undefined>(undefined);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const gesture = useRef<Gesture | undefined>(undefined);
+  const strip = useRef<HTMLElement>(null);
+  const stride = useStride(strip);
+  const roving = focused !== undefined && available.includes(focused) ? focused : (current ?? available[0]);
 
   // It stays where the grid starts at the top of the page, so it never moves under a dragging finger.
   useLayoutEffect(() => {
@@ -34,85 +87,113 @@ export function LetterStrip({ available, current, onChoose }: StripProps) {
     return () => observer.disconnect();
   }, []);
 
-  function follow(event: PointerEvent<HTMLDivElement>) {
-    const letter = letterAt(event.currentTarget, event.clientY);
-    setShown(letter);
-    if (letter === last.current || !available.includes(letter)) return;
-    last.current = letter;
-    onChoose(letter, false);
+  function goBack(held: Gesture) {
+    if (onPreview) window.scrollTo({ top: held.startScroll, behavior: "instant" });
   }
 
-  function end() {
-    last.current = undefined;
-    setShown(undefined);
+  function follow(event: PointerEvent<HTMLElement>) {
+    const held = gesture.current;
+    if (!held) return;
+    if (isOffSideways(event.currentTarget, event.clientX)) {
+      if (held.letter !== undefined) goBack(held);
+      held.letter = undefined;
+      setPressed(undefined);
+      return;
+    }
+    const letter = letterFor(spotAt(event.currentTarget, event.clientY), available);
+    setPressed(letter);
+    if (letter === undefined || letter === held.letter) return;
+    held.letter = letter;
+    onPreview?.(letter);
   }
+
+  function lift() {
+    const letter = gesture.current?.letter;
+    gesture.current = undefined;
+    setPressed(undefined);
+    if (letter !== undefined) onChoose(letter, false);
+  }
+
+  function cancel() {
+    const held = gesture.current;
+    gesture.current = undefined;
+    setPressed(undefined);
+    if (held?.letter !== undefined) goBack(held);
+  }
+
+  function focusLetter(letter: string | undefined) {
+    if (letter === undefined) return;
+    strip.current?.querySelector<HTMLElement>(`[data-letter="${CSS.escape(letter)}"]`)?.focus();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const at = roving === undefined ? -1 : available.indexOf(roving);
+    const moves: Record<string, () => string | undefined> = {
+      ArrowDown: () => available[(at + 1) % available.length],
+      ArrowUp: () => available[(Math.max(at, 0) - 1 + available.length) % available.length],
+      Home: () => available[0],
+      End: () => available.at(-1),
+    };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    focusLetter(move());
+  }
+
+  const large = pressed ?? (keyboardFocus ? focused : undefined);
 
   return (
     <div className="browse__strip-room">
-      <div
+      <nav
         className="letter-strip"
+        id="browse-letters"
         ref={strip}
-        aria-hidden="true"
+        data-control="jump"
+        aria-label={words["nav.letters"]()}
+        onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          setFocused(event.target.dataset["letter"]);
+          setKeyboardFocus(event.target.matches(":focus-visible"));
+        }}
+        onBlur={() => setKeyboardFocus(false)}
         onPointerDown={(event) => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
+          gesture.current = { startScroll: window.scrollY, letter: undefined };
           follow(event);
         }}
-        onPointerMove={(event) => {
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event);
-        }}
-        onPointerUp={end}
-        onPointerCancel={end}
+        onPointerMove={follow}
+        onPointerUp={lift}
+        onPointerCancel={cancel}
       >
-        {letters.map((letter) => {
-          let className = "letter-strip__letter";
-          if (!available.includes(letter)) className += " letter-strip__letter--none";
-          if (letter === current) className += " letter-strip__letter--current";
-          return <span className={className} key={letter}>{letter}</span>;
-        })}
-        {shown && <span className="letter-strip__bubble">{shown}</span>}
-      </div>
+        <ol className="letter-strip__list">
+          {letters.map((letter, position) => {
+            const drawn = glyph(position, stride, letter);
+            if (!available.includes(letter)) {
+              return <li className="letter-strip__letter letter-strip__letter--none" key={letter} aria-hidden="true">{drawn}</li>;
+            }
+            return (
+              <li className="letter-strip__spot" key={letter}>
+                <button
+                  className="letter-strip__letter"
+                  type="button"
+                  data-letter={letter}
+                  tabIndex={letter === roving ? 0 : -1}
+                  aria-label={letterLabel(letter)}
+                  aria-current={letter === current ? "true" : undefined}
+                  // A pointer chooses through the strip on lift; this is the keyboard's or a screen reader's press.
+                  onClick={(event) => {
+                    if (event.detail === 0) onChoose(letter, true);
+                  }}
+                >
+                  {drawn}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {large && <span className="letter-strip__bubble" aria-hidden="true">{large}</span>}
+      </nav>
     </div>
-  );
-}
-
-// Jump to a letter in a narrow window: a grid of letters, each a large target, the way to any letter with one tap.
-export function LetterSheetButton({ available, onChoose }: Omit<StripProps, "current">) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="chip" type="button" data-control="jump" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <span>{words["action.jumpToLetter"]()}</span>
-      </button>
-      {open && (
-        <Sheet title={words["action.jumpToLetter"]()} place="bottom" onClose={() => setOpen(false)}>
-          {(close) => (
-            <>
-              <ul className="letter-grid">
-                {letters.map((letter) => (
-                  <li key={letter}>
-                    <button
-                      className="letter-grid__letter"
-                      type="button"
-                      aria-label={letterLabel(letter)}
-                      disabled={!available.includes(letter)}
-                      onClick={() => {
-                        close();
-                        onChoose(letter, true);
-                      }}
-                    >
-                      {letter}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="sheet__actions">
-                <button className="button button--secondary" type="button" onClick={close}>{words["action.cancel"]()}</button>
-              </div>
-            </>
-          )}
-        </Sheet>
-      )}
-    </>
   );
 }
