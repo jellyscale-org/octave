@@ -37,6 +37,9 @@ fun VideoPlayer(context: Context, client: OkHttpClient): VideoPlayer = Media3Vid
 // shortcut: one fixed buffer size, unmeasured; tune it against the low-memory TV gate on the real box.
 private const val BUFFER_BYTES = 32 * 1024 * 1024
 
+// Only Dolby Digital and Dolby Digital Plus passed through have changed speed safely on a device; DTS hung one.
+private val SPEED_SAFE_PASSTHROUGH = setOf(MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC)
+
 @OptIn(UnstableApi::class)
 private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoPlayer, Player.Listener {
     private val mediaClient = client.newBuilder()
@@ -74,6 +77,12 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     // its decoder has started while paused.
     private var switchWaitsForSound = false
     private var beforeSwitch: Choices? = null
+
+    // Asked for during a sound switch, to apply once it ends.
+    private var heldAudioId: String? = null
+    private var heldSpeed: Float? = null
+
+    private var released = false
 
     override var state = PlayerState()
         private set
@@ -121,10 +130,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     }
 
     override fun selectAudio(id: String) {
-        startSwitch(player.currentTracks.wouldSwitchTo(C.TRACK_TYPE_AUDIO, id), sound = true)
-        audioId = id
-        applyChoices()
-        applySpeed()
+        requestAudio(id)
         publish()
     }
 
@@ -136,10 +142,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     }
 
     override fun setSpeed(speed: Float) {
-        // Taken before the change, so that a failure goes back to the speed from before it.
-        val before = choices()
-        wantedSpeed = speed
-        applySpeed(before)
+        requestSpeed(speed)
         publish()
     }
 
@@ -151,6 +154,9 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
         reopeningSound = false
         endSwitch()
         switchFailed = false
+        // The speed is kept across loads; a sound track asked for belongs to the media before.
+        heldSpeed?.let { wantedSpeed = it }
+        forgetHeld()
         audioId = media.audioId
         subtitleChoice = media.subtitles
         chapters = media.chapters
@@ -189,6 +195,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     override fun positionMs(): Long = player.currentPosition
 
     override fun release() {
+        if (released) return
+        released = true
         listener = null
         subtitles.show(null)
         frameRate.show(null)
@@ -219,16 +227,17 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     override fun onPlayerError(error: PlaybackException) {
         val fallback = beforeSwitch
         if (!switchPending || fallback == null) return fail(failureFor(error.errorCode))
-        // The change broke playback: put back what played before it, where it was.
+        // The change broke playback: put back what played before it, where it was, and nothing asked for meanwhile.
         audioId = fallback.audioId
         subtitleChoice = fallback.subtitles
         wantedSpeed = fallback.speed
-        applySpeed()
+        forgetHeld()
         // Preparing again starts the sound afresh, so no reopening is needed.
         reopeningSound = false
         endSwitch()
         switchFailed = true
         applyChoices()
+        applySpeed(reopens = false)
         player.prepare()
         publish()
     }
@@ -246,6 +255,47 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     }
 
     private fun choices() = Choices(audioId, subtitleChoice, wantedSpeed)
+
+    // One sound switch at a time: a sound track or speed asked for during one waits for it to end.
+    private fun soundSwitching() = switchPending && switchWaitsForSound
+
+    private fun requestAudio(id: String) {
+        if (soundSwitching()) {
+            heldAudioId = id
+            return
+        }
+        startSwitch(player.currentTracks.wouldSwitchTo(C.TRACK_TYPE_AUDIO, id), sound = true)
+        audioId = id
+        applyChoices()
+        applySpeed()
+    }
+
+    private fun requestSpeed(speed: Float) {
+        if (soundSwitching()) {
+            heldSpeed = speed
+            return
+        }
+        // Taken before the change, so that a failure goes back to the speed from before it.
+        val before = choices()
+        wantedSpeed = speed
+        applySpeed(before)
+    }
+
+    private fun forgetHeld() {
+        heldAudioId = null
+        heldSpeed = null
+    }
+
+    /** The switch worked: what was asked for meanwhile applies now, and so does the speed it held at normal. */
+    private fun finishSwitch() {
+        endSwitch()
+        val audio = heldAudioId
+        val speed = heldSpeed
+        forgetHeld()
+        audio?.let(::requestAudio)
+        if (speed == null) return applySpeed()
+        requestSpeed(speed)
+    }
 
     private fun startSwitch(switches: Boolean, sound: Boolean, before: Choices = choices()) {
         if (!switches) return
@@ -267,19 +317,28 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
 
     private fun passesThrough(sound: Format?): Boolean = sound?.sampleMimeType?.let { renderers.sink?.passesThrough(it) } == true
 
-    private fun speedChangeable(sound: Format?): Boolean = sound == null || !passesThrough(sound) || decoders.canDecode(sound)
+    private fun speedUnavailable(sound: Format?): SpeedUnavailable? {
+        if (sound == null || !passesThrough(sound)) return null
+        if (sound.sampleMimeType !in SPEED_SAFE_PASSTHROUGH) return SpeedUnavailable.FORMAT_PASSED_THROUGH
+        if (!decoders.canDecode(sound)) return SpeedUnavailable.CANNOT_DECODE
+        return null
+    }
 
-    // Sound passed through keeps its own speed, so other speeds decode it here, or stay normal where it cannot be.
-    private fun applySpeed(before: Choices = choices()) {
+    /**
+     * Sound passed through keeps its own speed, so other speeds decode it here, or stay normal where they cannot.
+     * [reopens] is false where playback is prepared afresh anyway.
+     */
+    private fun applySpeed(before: Choices = choices(), reopens: Boolean = true) {
         val sound = playingSound()
-        val speed = if (speedChangeable(sound)) wantedSpeed else 1f
+        val speed = if (speedUnavailable(sound) == null) wantedSpeed else 1f
         val sink = renderers.sink
         val decode = speed != 1f
         if (sink != null && sink.decodeOnly != decode) {
             sink.decodeOnly = decode
-            if (passesThrough(sound)) reopenSound(before)
+            if (reopens && passesThrough(sound)) reopenSound(before)
         }
-        player.setPlaybackSpeed(speed)
+        // Sound that may still pass through must not change speed, so another speed waits until the new sound plays.
+        player.setPlaybackSpeed(if (soundSwitching()) 1f else speed)
     }
 
     private fun reopenSound(before: Choices = choices()) {
@@ -291,6 +350,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
 
     // A sound system or TV was switched on or off: start the sound again on an output that works now.
     private fun onSoundOutputChanged() {
+        // Heard from the sound output, which can tell after the player has gone.
+        if (released) return
         applySpeed()
         val encoded = playingSound()?.sampleMimeType.let { it != null && it != MimeTypes.AUDIO_RAW }
         if (encoded && !reopeningSound) reopenSound()
@@ -298,12 +359,12 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     }
 
     private fun onSoundStarts() {
-        if (switchApplied && !player.playWhenReady) endSwitch()
+        if (switchApplied && !player.playWhenReady) finishSwitch()
         publish()
     }
 
     private fun onSoundPlays() {
-        if (switchApplied) endSwitch()
+        if (switchApplied) finishSwitch()
         publish()
     }
 
@@ -335,6 +396,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private fun fail(reason: PlayerFailure) {
         failure = reason
         endSwitch()
+        forgetHeld()
         player.playWhenReady = false
         player.stop()
         publish()
@@ -343,7 +405,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private fun publish() {
         syncFrameRate()
         val settled = player.playbackState == Player.STATE_ENDED || (!switchWaitsForSound && player.playbackState == Player.STATE_READY)
-        if (switchApplied && settled) endSwitch()
+        if (switchApplied && settled) finishSwitch()
         val sound = playingSound()
         val size = player.videoSize
         val next = PlayerState(
@@ -360,7 +422,7 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
             chapter = chapterPlaying(),
             picture = facts.picture(player),
             sound = facts.sound(player),
-            speedChangeable = speedChangeable(sound),
+            speedUnavailable = speedUnavailable(sound),
             speedLosesSurround = passesThrough(sound),
             switchingTrack = switchPending,
             trackSwitchFailed = switchFailed,

@@ -31,8 +31,9 @@ interface VideoPlayer {
 
     /**
      * 1 is normal; the pitch stays. Kept across loads until this player is released. Sound passed through to a
-     * sound system is decoded here at other speeds, and passed through again at normal speed. Where this device
-     * cannot decode it, the speed stays normal until the sound changes: see [PlayerState.speedChangeable].
+     * sound system is decoded here at other speeds, and passed through again at normal speed. Where it cannot be,
+     * the speed stays normal until the sound changes: see [PlayerState.speedUnavailable]. A speed or sound track
+     * asked for while the sound is switching applies once that switch ends, and is dropped if it fails.
      */
     fun setSpeed(speed: Float)
 
@@ -100,8 +101,8 @@ data class PlayerState(
     val picture: PictureFacts? = null,
     /** Null until sound plays. */
     val sound: SoundFacts? = null,
-    /** False while the sound passes to a sound system that this device cannot decode: the speed stays normal. */
-    val speedChangeable: Boolean = true,
+    /** Why the speed stays normal for the sound playing; null while it can change. */
+    val speedUnavailable: SpeedUnavailable? = null,
     /** The sound passes to a sound system at normal speed; at other speeds it is decoded here, losing Dolby Atmos and DTS. */
     val speedLosesSurround: Boolean = false,
     /** A chosen sound or subtitle track, or a change of speed that changes the sound output, is still being applied. */
@@ -111,6 +112,17 @@ data class PlayerState(
 ) {
     /** Whether the media is moving now. */
     val isPlaying get() = phase == PlayerPhase.READY && playWhenReady && !suppressed
+
+    val speedChangeable get() = speedUnavailable == null
+}
+
+/** Why the speed stays normal. Each applies only while the sound passes to a sound system as it is. */
+enum class SpeedUnavailable {
+    /** This device cannot decode the sound. */
+    CANNOT_DECODE,
+
+    /** DTS, DTS-HD and TrueHD stay at normal speed; only Dolby Digital and Dolby Digital Plus may change it. */
+    FORMAT_PASSED_THROUGH,
 }
 
 /** [BUFFERING] covers the first load and a stall; [PlayerState.durationMs] and the first frame tell them apart. */

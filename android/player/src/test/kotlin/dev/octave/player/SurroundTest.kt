@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.media.MediaCrypto
 import android.media.MediaFormat
 import android.net.Uri
+import android.os.Looper
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
@@ -24,19 +25,25 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.MediaCodecInfoBuilder
 import org.robolectric.shadows.ShadowAudioTrack
 import org.robolectric.shadows.ShadowMediaCodec
 import org.robolectric.shadows.ShadowMediaCodecList
 import java.nio.ByteBuffer
+import java.time.Duration
 
 private const val AC3_DECODER = "test.ac3.decoder"
+private const val DTS_DECODER = "test.dts.decoder"
 
 // One AC-3 frame decoded: 1536 samples of six 16-bit channels.
 private const val DECODED_FRAME_BYTES = 1536 * 6 * 2
 
-/** `surround.mkv` is four seconds of silent AC-3 5.1 sound, made with ffmpeg. A receiver is mimicked by the HDMI plug broadcast. */
+/**
+ * `surround.mkv` is four seconds of silent AC-3 5.1 sound and `dts.mkv` two seconds of silent DTS 5.1 sound, made with
+ * ffmpeg. A receiver is mimicked by the HDMI plug broadcast.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 @OptIn(UnstableApi::class)
@@ -50,6 +57,7 @@ class SurroundTest {
     @Before
     fun start() {
         ShadowAudioTrack.addAllowedNonPcmEncoding(AudioFormat.ENCODING_AC3)
+        ShadowAudioTrack.addAllowedNonPcmEncoding(AudioFormat.ENCODING_DTS)
         MediaCodecUtil.clearDecoderInfoCache()
         plugReceiver(true)
         player = VideoPlayer(context, okhttp3.OkHttpClient())
@@ -83,7 +91,21 @@ class SurroundTest {
         player.setSpeed(1.5f)
 
         assertEquals(1f, player.state.speed)
-        assertFalse(player.state.speedChangeable)
+        assertEquals(SpeedUnavailable.CANNOT_DECODE, player.state.speedUnavailable)
+        assertEquals(SoundOutput.PASSED_THROUGH, player.state.sound?.output)
+    }
+
+    @Test
+    fun keepsNormalSpeedForDtsPassedThroughAndSaysWhy() {
+        addDecoder(DTS_DECODER, MimeTypes.AUDIO_DTS)
+        play("dts.mkv")
+
+        player.setSpeed(1.5f)
+        idle()
+
+        assertEquals(1f, player.state.speed)
+        assertEquals(SpeedUnavailable.FORMAT_PASSED_THROUGH, player.state.speedUnavailable)
+        assertFalse(player.state.switchingTrack)
         assertEquals(SoundOutput.PASSED_THROUGH, player.state.sound?.output)
     }
 
@@ -93,11 +115,10 @@ class SurroundTest {
         play()
 
         player.setSpeed(1.5f)
-        waitUntil(player) { player.state.sound?.output == SoundOutput.DECODED }
+        waitUntil(player) { player.state.sound?.output == SoundOutput.DECODED && player.state.speed == 1.5f }
 
-        assertEquals(1.5f, player.state.speed)
         assertEquals(AC3_DECODER, player.state.sound?.decoder)
-        assertTrue(player.state.speedChangeable)
+        assertNull(player.state.speedUnavailable)
         assertTrue("the warning stays while decoding", player.state.speedLosesSurround)
 
         player.setSpeed(1f)
@@ -105,6 +126,25 @@ class SurroundTest {
 
         assertNull(player.state.sound?.decoder)
         assertEquals(null, player.state.failure)
+    }
+
+    @Test
+    fun aSpeedAskedForDuringASoundSwitchWaitsForItToEnd() {
+        addAc3Decoder()
+        play()
+        val seen = recordStates()
+
+        player.setSpeed(1.5f)
+        player.setSpeed(1f)
+        waitUntil(player) {
+            seen.any { it.sound?.output == SoundOutput.DECODED } &&
+                player.state.sound?.output == SoundOutput.PASSED_THROUGH &&
+                !player.state.switchingTrack
+        }
+
+        assertEquals(1f, player.state.speed)
+        assertNull(player.state.failure)
+        assertTrue("another speed while still passed through", seen.none { it.speed != 1f && it.sound?.output == SoundOutput.PASSED_THROUGH })
     }
 
     @Test
@@ -121,6 +161,38 @@ class SurroundTest {
     }
 
     @Test
+    fun aFailedSpeedChangeGoesBackToTheSpeedBeforeItAndDropsWhatWasAskedMeanwhile() {
+        addAc3Decoder(starts = false)
+        play()
+        val seen = recordStates()
+
+        player.setSpeed(1.5f)
+        player.setSpeed(2f)
+        waitUntil(player) { player.state.trackSwitchFailed }
+        waitUntil(player) { player.state.sound?.output == SoundOutput.PASSED_THROUGH && player.state.isPlaying }
+        idle()
+
+        assertEquals(1f, player.state.speed)
+        assertTrue("a speed shown that never played", seen.all { it.speed == 1f })
+        assertNull(player.state.failure)
+    }
+
+    @Test
+    fun releasesWhileASpeedChangeIsUnderWay() {
+        addAc3Decoder()
+        play()
+        player.setSpeed(1.5f)
+        assertTrue(player.state.switchingTrack)
+        val heard = recordStates()
+
+        player.release()
+        plugReceiver(false)
+        idle()
+
+        assertTrue("heard after release: $heard", heard.isEmpty())
+    }
+
+    @Test
     fun keepsPlayingOnTheTvWhenTheReceiverIsSwitchedOff() {
         addAc3Decoder()
         play()
@@ -132,14 +204,22 @@ class SurroundTest {
         assertNull(player.state.failure)
     }
 
-    private fun play() {
-        player.load(Media(film()))
+    private fun play(name: String = "surround.mkv") {
+        player.load(Media(film(name)))
         waitUntil(player) { player.state.sound?.output == SoundOutput.PASSED_THROUGH && !player.state.switchingTrack }
     }
 
-    private fun film(): String {
-        val file = folder.newFile("surround.mkv")
-        javaClass.getResourceAsStream("/surround.mkv")!!.use { input -> file.outputStream().use(input::copyTo) }
+    private fun recordStates(): List<PlayerState> {
+        val seen = mutableListOf<PlayerState>()
+        player.setListener { seen += it }
+        return seen
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+
+    private fun film(name: String): String {
+        val file = folder.newFile(name)
+        checkNotNull(javaClass.getResourceAsStream("/$name")).use { input -> file.outputStream().use(input::copyTo) }
         return Uri.fromFile(file).toString()
     }
 
@@ -147,20 +227,19 @@ class SurroundTest {
     private fun plugReceiver(on: Boolean) {
         val plug = Intent(AudioManager.ACTION_HDMI_AUDIO_PLUG)
             .putExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, if (on) 1 else 0)
-            .putExtra(AudioManager.EXTRA_ENCODINGS, intArrayOf(AudioFormat.ENCODING_AC3))
+            .putExtra(AudioManager.EXTRA_ENCODINGS, intArrayOf(AudioFormat.ENCODING_AC3, AudioFormat.ENCODING_DTS))
             .putExtra(AudioManager.EXTRA_MAX_CHANNEL_COUNT, 8)
         context.sendStickyBroadcast(plug)
     }
 
     // A decoder that turns each AC-3 frame into the same length of silence, or one that cannot start.
-    private fun addAc3Decoder(starts: Boolean = true) {
-        val format = MediaFormat.createAudioFormat(MimeTypes.AUDIO_AC3, 48_000, 6)
+    private fun addAc3Decoder(starts: Boolean = true) = addDecoder(AC3_DECODER, MimeTypes.AUDIO_AC3, starts)
+
+    private fun addDecoder(name: String, mime: String, starts: Boolean = true) {
+        val format = MediaFormat.createAudioFormat(mime, 48_000, 6)
         val capabilities = MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder().setMediaFormat(format).build()
-        ShadowMediaCodecList.addCodec(MediaCodecInfoBuilder.newBuilder().setName(AC3_DECODER).setCapabilities(capabilities).build())
-        ShadowMediaCodec.addDecoder(
-            AC3_DECODER,
-            ShadowMediaCodec.CodecConfig(64 * 1024, DECODED_FRAME_BYTES, Silence(starts)),
-        )
+        ShadowMediaCodecList.addCodec(MediaCodecInfoBuilder.newBuilder().setName(name).setCapabilities(capabilities).build())
+        ShadowMediaCodec.addDecoder(name, ShadowMediaCodec.CodecConfig(64 * 1024, DECODED_FRAME_BYTES, Silence(starts)))
         MediaCodecUtil.clearDecoderInfoCache()
     }
 }
