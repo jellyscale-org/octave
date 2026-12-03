@@ -68,6 +68,9 @@ internal fun dolbyVisionProfile(codecs: String?): Int? {
     return parts.getOrNull(1)?.toIntOrNull()
 }
 
+/** The sound's channel count, or null where the file leaves it out (an AAC header can leave it to an element Media3 does not read, and say 0). */
+internal fun knownChannels(format: Format): Int? = format.channelCount.takeIf { it > 0 }
+
 internal fun atmosIn(format: String?): Boolean? {
     if (format == MimeTypes.AUDIO_E_AC3_JOC) return true
     if (format in NEVER_ATMOS) return false

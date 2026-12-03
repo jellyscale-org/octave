@@ -72,6 +72,14 @@ class FactsTest {
         assertEquals(null, atmosIn(MimeTypes.AUDIO_E_AC3))
     }
 
+    @Test
+    fun saysChannelsOnlyWhereTheFileGivesARealCount() {
+        val sound = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC)
+        assertEquals(6, knownChannels(sound.setChannelCount(6).build()))
+        assertEquals(null, knownChannels(sound.setChannelCount(0).build()))
+        assertEquals(null, knownChannels(sound.setChannelCount(Format.NO_VALUE).build()))
+    }
+
     private fun picture(transfer: Int?): Format {
         val colour = transfer?.let { ColorInfo.Builder().setColorTransfer(it).setColorSpace(C.COLOR_SPACE_BT2020).build() }
         return Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H265).setColorInfo(colour).build()

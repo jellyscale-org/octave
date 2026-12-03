@@ -64,7 +64,7 @@ internal fun Tracks.audioTracks(): List<AudioTrack> = ofType(C.TRACK_TYPE_AUDIO)
         id = group.mediaTrackGroup.id,
         language = format.knownLanguage(),
         name = format.label,
-        channels = format.channelCount.takeIf { it != Format.NO_VALUE },
+        channels = knownChannels(format),
         isDefault = format.isMarked(C.SELECTION_FLAG_DEFAULT),
         audioDescription = format.hasRole(C.ROLE_FLAG_DESCRIBES_VIDEO),
         commentary = format.hasRole(C.ROLE_FLAG_COMMENTARY),
