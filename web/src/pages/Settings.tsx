@@ -6,7 +6,7 @@ import { useFocusOnNavigate } from "../components/focus.ts";
 import { ShortcutList } from "../components/Shortcuts.tsx";
 import type { SkipStep } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
-import { isolate } from "../data/people.ts";
+import { personWords } from "../data/personWords.ts";
 import { askEachTime, goStraight, useWho } from "../data/who.ts";
 import { words } from "../words.ts";
 
@@ -127,7 +127,7 @@ function AccountSettings() {
   const [confirming, setConfirming] = useState(false);
   const [only] = who.people;
   if (!only || !who.chosen) return null;
-  const name = isolate(only.name);
+  const said = personWords(only);
 
   if (who.people.length > 1) {
     return (
@@ -147,7 +147,7 @@ function AccountSettings() {
     setConfirming(false);
     goStraightChoice.current?.focus();
     if (!confirmed || !only) return;
-    if (goStraight(only.id)) viewer.notify(words["toast.goingStraight"]({ name }));
+    if (goStraight(only.id)) viewer.notify(said.toastGoingStraight);
     else viewer.notify(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
   }
 
@@ -168,9 +168,9 @@ function AccountSettings() {
         </label>
         <label className="tick">
           <input type="radio" name="whos-watching" ref={goStraightChoice} checked={who.straight} onChange={() => setConfirming(true)} />
-          <span>{words["settings.goStraight"]({ name })}</span>
+          <span>{said.goStraight}</span>
         </label>
-        <p className="setting__help" id="whos-watching-help">{words["settings.whosWatchingHelp"]({ name })}</p>
+        <p className="setting__help" id="whos-watching-help">{said.whosWatchingHelp}</p>
       </fieldset>
       {confirming && (
         <GoStraightConfirm person={only} onCancel={() => finishGoingStraight(false)} onConfirm={() => finishGoingStraight(true)} />

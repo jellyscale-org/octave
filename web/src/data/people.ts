@@ -1,13 +1,13 @@
 import { samplePeople } from "./sample.ts";
 import { sessionState, subscribeSession } from "../signIn/session.ts";
-import { words } from "../words.ts";
 
 // Vite replaces this at build time, so a release build drops the sample module entirely.
 const useSample = import.meta.env.DEV || import.meta.env.VITE_SAMPLE_DATA === "true";
 
 export interface Profile {
   id: string;
-  name: string;
+  // Null when the server gives none, as for a web sign-in today.
+  name: string | null;
 }
 
 // Controls and direction overrides would let a name reorder or hide the words around it.
@@ -22,8 +22,8 @@ export function isolate(name: string): string {
   return `⁨${name}⁩`;
 }
 
-// The one person a web sign-in holds. The server gives no account name or id yet, so both are fixed here.
-export const signedInPerson: Profile = { id: "web", name: words["who.unnamedPerson"]() };
+// The one sign-in a browser holds. The server gives no account name or id yet: it stays unnamed, with a fixed id.
+export const signedInPerson: Profile = { id: "web", name: null };
 
 // Who is signed in on this browser: the web holds one sign-in; a sample build invents its people.
 export function signedInPeople(): readonly Profile[] {

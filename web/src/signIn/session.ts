@@ -4,21 +4,21 @@ import { forgetGoingStraight, loadPreferences, savePreferences } from "../data/p
 import { arrival } from "./arrival.ts";
 import { callServer, leaveForSignIn, onSignInEnded, type Answer } from "./client.ts";
 import { deviceName } from "./deviceName.ts";
+import { returnAddress } from "./returnAddress.ts";
 import {
   beginPending,
   canHash,
+  clearOwnMark,
   forgetSignIn,
   isRoute,
   keepSignIn,
   leaveNotice,
   otherTabSigningIn,
   readKey,
-  readSignIn,
   subscribeSignIn,
   takeNotice,
   type Notice,
   type PendingSignIn,
-  type StoredSignIn,
 } from "./pageKey.ts";
 
 // Whether this browser is signed in, and what the sign-in screen says. A sample build signs in its invented
@@ -41,7 +41,7 @@ export type SessionStatus =
 
 export type SessionNotice =
   | { kind: "signed-out" }
-  | { kind: "ended"; hint: "unused" | "limit" | null }
+  | { kind: "ended" }
   | { kind: "refused"; reason: string; action: string }
   | { kind: "failed" }
   | { kind: "no-answer" }
@@ -57,25 +57,9 @@ export interface SessionState {
   readonly askDevice: boolean;
 }
 
-const day = 24 * 60 * 60_000;
-// The server ends a web sign-in after 14 days unused and 30 days at most, and doesn't say which.
-const unusedLimit = 14 * day;
-const longestSignIn = 30 * day;
-
 function noticeOf(notice: Notice | null): SessionNotice | null {
   if (notice === null) return null;
-  if (notice === "signed-out") return { kind: "signed-out" };
-  if (notice === "ended-unused") return { kind: "ended", hint: "unused" };
-  if (notice === "ended-limit") return { kind: "ended", hint: "limit" };
-  return { kind: "ended", hint: null };
-}
-
-function endedBecause(stored: StoredSignIn | null): Notice {
-  if (!stored) return "ended";
-  const now = Date.now();
-  if (now - stored.signedInAt >= longestSignIn) return "ended-limit";
-  if (now - stored.lastAcceptedAt >= unusedLimit) return "ended-unused";
-  return "ended";
+  return notice === "signed-out" ? { kind: "signed-out" } : { kind: "ended" };
 }
 
 function problemOf(answer: Answer): SessionNotice {
@@ -151,7 +135,7 @@ async function verify() {
   const answer = await callServer("me");
   if (state.status !== "checking") return;
   if (answer.kind === "refused" && answer.refusal.reason === "not-signed-in") {
-    end(endedBecause(readSignIn()));
+    end("ended");
     return;
   }
   if (answer.kind !== "ok") {
@@ -213,11 +197,6 @@ function currentRoute(): string {
   return isRoute(route) ? route : "/";
 }
 
-function returnAddress(): string {
-  const address = `${window.location.pathname}${window.location.search}`;
-  return address.length <= 1024 ? address : window.location.pathname;
-}
-
 // Only a press starts this. It checks the server is there and can sign in a browser before leaving.
 export async function startSignIn(): Promise<void> {
   if (state.status !== "signed-out") return;
@@ -236,7 +215,7 @@ export async function startSignIn(): Promise<void> {
     fail({ kind: "storage-blocked" });
     return;
   }
-  if (!leaveForSignIn(pending.challenge, pending.state, returnAddress())) fail({ kind: "failed" });
+  if (!leaveForSignIn(pending.challenge, pending.state, returnAddress(window.location.pathname, window.location.search))) fail({ kind: "failed" });
 }
 
 // Signs out at the server, then forgets everything here whatever it answered.
@@ -264,7 +243,8 @@ export function hideForCache(): void {
 // Restored from the back-forward cache: the server says whether this browser is still signed in before anything shows.
 export function checkAfterRestore(): void {
   if (state.status === "leaving") {
-    set({ status: "signed-out", notice: null });
+    clearOwnMark();
+    set({ status: "signed-out", notice: null, otherTab: otherTabSigningIn() });
     return;
   }
   if (!held && state.status !== "checking") return;
@@ -291,7 +271,7 @@ function otherTabChanged() {
 }
 
 if (!useSample) {
-  onSignInEnded(() => end(endedBecause(readSignIn())));
+  onSignInEnded(() => end("ended"));
   subscribeSignIn(otherTabChanged);
   if (arrival.kind === "code") void finish(arrival.code, arrival.pending);
   else if (state.status === "checking") void verify();

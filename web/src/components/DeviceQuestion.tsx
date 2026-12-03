@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { isolate, signedInPerson } from "../data/people.ts";
+import { signedInPerson } from "../data/people.ts";
+import { personWords } from "../data/personWords.ts";
 import { goStraight, returnAfterChoice } from "../data/who.ts";
 import { answerDeviceQuestion } from "../signIn/session.ts";
 import { words } from "../words.ts";
@@ -24,7 +25,7 @@ function personal() {
 // Asked only in the page load right after a sign-in completes, before anything of the person shows.
 export function DeviceQuestion() {
   const heading = useRef<HTMLHeadingElement>(null);
-  const name = isolate(signedInPerson.name);
+  const onlyMeHelp = personWords(signedInPerson).onlyMeHelp;
 
   // Focus starts on the heading, so no single press answers.
   useLayoutEffect(() => {
@@ -51,7 +52,7 @@ export function DeviceQuestion() {
             <button className="button button--primary device-answers__button" type="button" aria-describedby="only-me-help" onClick={personal}>
               {words["device.onlyMe"]()}
             </button>
-            <p className="device-answers__help" id="only-me-help">{words["device.onlyMeHelp"]({ name })}</p>
+            <p className="device-answers__help" id="only-me-help">{onlyMeHelp}</p>
           </li>
           <li>
             <button className="button button--secondary device-answers__button" type="button" aria-describedby="others-too-help" onClick={shared}>

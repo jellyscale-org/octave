@@ -11,6 +11,7 @@ import {
   seedSignIn,
   signInButton,
   signInHeading,
+  signInKey,
   storedSignIn,
 } from "./signIn.ts";
 import { watchPolicy } from "./violations.ts";
@@ -83,8 +84,11 @@ test("Others use it too leads through Who's watching? to the page asked for", as
   await signInFrom(page, `${fakeServerAddress}#/shows`);
   await page.getByRole("button", { name: "Others use it too" }).click();
   await expect(question(page)).toBeFocused();
-  await page.getByRole("list", { name: "Who’s watching?" }).getByRole("button", { name: "Viewer", exact: true }).click();
+  // The server gives no account name, so nobody is invented: the one sign-in is "This account".
+  await page.getByRole("list", { name: "Who’s watching?" }).getByRole("button", { name: "This account", exact: true }).click();
   await screenReady(page, "Shows");
+  await expect(page.getByRole("button", { name: "Account", exact: true })).toBeVisible();
+  await expect(page.getByText("Viewer")).toHaveCount(0);
 });
 
 test("Escape is Decide later, and a reload before answering is shared", async ({ page }) => {
@@ -98,8 +102,8 @@ test("Escape is Decide later, and a reload before answering is shared", async ({
 
 // Signs out through the account menu, then signs in again and answers with Escape.
 async function signInFromSignedIn(page: Page) {
-  await page.getByRole("button", { name: "Options for Viewer" }).click();
-  await page.getByRole("menuitem", { name: /^Sign out/ }).click();
+  await page.getByRole("button", { name: "Options for this account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "You’re signed out" })).toBeVisible();
   await expect(signInButton(page)).toBeFocused();
@@ -195,15 +199,15 @@ test("a stolen page key alone signs nobody in, and is dropped", async ({ page, r
   expect(await storedSignIn(page)).toBeNull();
 });
 
-for (const [age, words] of [
-  [{ signedInDaysAgo: 31 }, "A sign-in in this browser lasts 30 days at most"],
-  [{ usedDaysAgo: 15 }, "A sign-in in this browser ends after 14 days without use"],
-] as const) {
-  test(`an ended sign-in says what most likely ended it: ${words}`, async ({ page, request }) => {
+// The approved words never say why a sign-in ended, however old it was.
+for (const age of [{ signedInDaysAgo: 31 }, { usedDaysAgo: 15 }, {}]) {
+  test(`an ended sign-in shows the signed-out words and never guesses why: ${JSON.stringify(age)}`, async ({ page, request }) => {
     const seed = await seedSignIn(page, request, age);
     await endAtServer(request, seed);
     await page.goto(fakeServerAddress);
-    await expect(page.getByText(words)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You’ve been signed out." })).toBeVisible();
+    await expect(page.getByText("Sign in again to keep watching. Your place in every film and show is kept.", { exact: true })).toBeVisible();
+    await expect(page.getByText(/most likely|days/)).toHaveCount(0);
     expect(await storedSignIn(page)).toBeNull();
   });
 }
@@ -255,7 +259,8 @@ test("signing out ends the sign-in, clears this browser and every open tab, and 
   await other.goto(`${fakeServerAddress}#/films`);
   await screenReady(other, "Films");
 
-  await page.getByRole("button", { name: /^Account: Viewer/ }).click();
+  await page.evaluate(() => Object.assign(window, { beforeSignOut: true }));
+  await page.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   const confirm = page.getByRole("dialog", { name: "Sign out?" });
   await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
@@ -263,6 +268,9 @@ test("signing out ends the sign-in, clears this browser and every open tab, and 
 
   await expect(page.getByRole("heading", { name: "You’re signed out" })).toBeVisible();
   await expect(signInButton(page)).toBeFocused();
+  // A new page: nothing this one held in memory survives.
+  expect(await page.evaluate(() => "beforeSignOut" in window)).toBe(false);
+  expect(await page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).type)).toBe("reload");
   expect(await storedSignIn(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("octave.web.preferences"))).not.toContain("\"goStraight\":\"web\"");
   expect((await context.cookies(fakeServerAddress)).some((cookie) => cookie.name === "jellyscale")).toBe(false);
@@ -303,4 +311,67 @@ test("the sign-in page works with the keyboard alone at a phone's width and 200%
   await expect(deviceQuestion(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Only I use it" })).toBeInViewport();
+});
+
+test("a foreign state returning while this tab's own sign-in is under way is ignored, and the own one still finishes", async ({ page, context }) => {
+  const sent = recordRequests(page);
+  await chooseOutcome(context, "provider");
+  await page.goto(`${fakeServerAddress}#/films`);
+  await page.keyboard.press("Enter");
+  const provider = page.getByRole("link", { name: "Continue" });
+  await expect(provider).toBeVisible();
+  const ownPage = page.url();
+
+  await page.goto(`${fakeServerAddress}#state=${randomText()}&code=${randomText()}`);
+  await expect(signInButton(page)).toBeFocused();
+  await expect(page).toHaveURL(`${fakeServerAddress}#/`);
+  expect(finishes(sent)).toHaveLength(0);
+
+  await page.goto(ownPage);
+  await provider.click();
+  await expect(deviceQuestion(page)).toBeFocused();
+  expect(finishes(sent)).toHaveLength(1);
+});
+
+test("when another tab signs in again, a request refused with the old key is sent once more with the new one", async ({ page, context, request }) => {
+  const first = await seedSignIn(page, request);
+  const second: { session: string; key: string } = await (await request.post(`${fakeServerAddress}fake/session`)).json();
+  const other = await context.newPage();
+  await other.goto(`${fakeServerAddress}fake/blank`);
+  const sent = recordRequests(page);
+  // The other tab's new sign-in lands while this tab's request with the old key is on its way.
+  let refused = false;
+  await page.route("**/api/v1/me", async (route) => {
+    if (refused) return route.fallback();
+    refused = true;
+    await context.addCookies([{ name: "jellyscale", value: second.session, url: fakeServerAddress, httpOnly: true, sameSite: "Strict" }]);
+    await other.evaluate(([name, key]) => {
+      localStorage.setItem(name, JSON.stringify({ key, signedInAt: Date.now(), lastAcceptedAt: Date.now() }));
+    }, [signInKey, second.key] as const);
+    await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ service: "jellyscale", reason: "not-signed-in", action: "sign-in" }) });
+  });
+  await page.goto(`${fakeServerAddress}#/films`);
+  await screenReady(page, "Films");
+  const asked = sent.filter((item) => item.url === `${fakeServerAddress}api/v1/me`).map((item) => item.pageKey);
+  expect(asked).toEqual([first.key, second.key]);
+  expect(JSON.parse(await storedSignIn(page) ?? "null")?.key).toBe(second.key);
+});
+
+test("a sign-in that can't start because the address was refused leaves no 'signing in' mark for other tabs", async ({ page, context }) => {
+  await chooseOutcome(context, "query-invalid-request");
+  await page.goto(fakeServerAddress);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Octave couldn’t do that." })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(fakeServerAddress);
+  await expect(signInButton(other)).toBeFocused();
+  await expect(other.getByText("Signing in is under way in another tab.")).toHaveCount(0);
+});
+
+test("a query the server's return rule refuses is left out of the return address, and sign-in still finishes", async ({ page }) => {
+  await page.goto(`${fakeServerAddress}?note=a|b#/films`);
+  await expect(signInButton(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(deviceQuestion(page)).toBeFocused();
+  await expect(page).toHaveURL(`${fakeServerAddress}#/films`);
 });

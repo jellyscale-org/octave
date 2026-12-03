@@ -40,11 +40,11 @@ test("a release build shows no invented titles", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ice Bound" })).toHaveCount(0);
 });
 
-test("a release build invents nobody: only the one signed-in person, who has an account menu", async ({ page }) => {
+test("a release build invents nobody: only the one sign-in, unnamed, with an account menu", async ({ page }) => {
   await page.goto(`${fakeServerAddress}?people=3#/`);
   await screenReady(page, "Home");
-  await expect(page.getByText(/Robin|Sam/)).toHaveCount(0);
-  await page.getByRole("button", { name: "Account: Viewer" }).click();
+  await expect(page.getByText(/Robin|Sam|Viewer/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
 });

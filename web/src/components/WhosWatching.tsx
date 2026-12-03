@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { useNavigate } from "react-router";
-import { isolate, type Profile } from "../data/people.ts";
+import type { Profile } from "../data/people.ts";
+import { personWords } from "../data/personWords.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { choose, goStraight, useWho } from "../data/who.ts";
 import { signOut, useSession } from "../signIn/session.ts";
@@ -30,6 +31,7 @@ interface PlateProps {
 
 // A person's initial and name, then their Options. Holding, right-click and the menu key open the same menu.
 function PersonPlate({ person, menuOpen, onChoose, onMenu }: PlateProps) {
+  const said = personWords(person);
   const nameButton = useRef<HTMLButtonElement>(null);
   const options = useRef<HTMLButtonElement>(null);
   const hold = useRef<number | null>(null);
@@ -86,14 +88,14 @@ function PersonPlate({ person, menuOpen, onChoose, onMenu }: PlateProps) {
       onContextMenu={onContextMenu}
     >
       <button className="who-person__choose" type="button" ref={nameButton} onClick={onChoose} onKeyDown={onNameKeyDown}>
-        <span className="who-person__initial" aria-hidden="true">{Array.from(person.name)[0] ?? ""}</span>
-        <bdi className="who-person__name">{person.name}</bdi>
+        <span className="who-person__initial" aria-hidden="true">{said.initial ?? <Icon name="account" />}</span>
+        <bdi className="who-person__name">{said.name}</bdi>
       </button>
       <button
         className="icon-button who-person__options"
         type="button"
         ref={options}
-        aria-label={words["who.options"]({ name: person.name })}
+        aria-label={said.options}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => onMenu(pointBelow(options.current), false, options.current)}
@@ -133,18 +135,18 @@ export function WhosWatching() {
   }
 
   function itemsFor(open: OpenMenu): ProfileMenuItem[] {
-    const name = isolate(open.person.name);
+    const said = personWords(open.person);
     const items: ProfileMenuItem[] = [{
       id: "with-others",
       label: words["who.withOthers"](),
-      help: words["who.withOthersHelp"]({ name }),
+      help: said.withOthersHelp,
       onSelect: () => start(open.person, true),
     }];
     if (onlyOne) {
       items.push({
         id: "go-straight",
-        label: words["who.goStraight"]({ name }),
-        help: words["who.goStraightHelp"]({ name }),
+        label: said.goStraight,
+        help: said.goStraightHelp,
         onSelect: () => {
           setMenu(null);
           setConfirming({ person: open.person, opener: open.opener });
@@ -154,7 +156,7 @@ export function WhosWatching() {
     if (!canSignOut) return items;
     items.push({
       id: "sign-out",
-      label: words["who.signOutAction"]({ name }),
+      label: words["action.signOut"](),
       onSelect: () => {
         setMenu(null);
         setSigningOut({ person: open.person, opener: open.opener });
@@ -174,7 +176,7 @@ export function WhosWatching() {
       cancelGoingStraight();
       return;
     }
-    viewer.notify(words["toast.goingStraight"]({ name: isolate(person.name) }));
+    viewer.notify(personWords(person).toastGoingStraight);
     navigate("/", { replace: true });
   }
 
@@ -202,7 +204,7 @@ export function WhosWatching() {
       </main>
       {menu && (
         <ProfileMenu
-          name={words["who.options"]({ name: menu.person.name })}
+          name={personWords(menu.person).options}
           items={itemsFor(menu)}
           point={menu.point}
           byPointer={menu.byPointer}
@@ -218,7 +220,6 @@ export function WhosWatching() {
       )}
       {signingOut && (
         <SignOutConfirm
-          person={signingOut.person}
           shared
           onCancel={() => {
             signingOut.opener?.focus({ preventScroll: true });

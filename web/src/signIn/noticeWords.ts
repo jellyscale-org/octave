@@ -38,20 +38,13 @@ function refusedWords(reason: string): NoticeWords {
   }
 }
 
-function endedWords(hint: "unused" | "limit" | null): NoticeWords {
-  const title = words["reason.server.not-signed-in.title"](unnamed);
-  const again = words["reason.server.not-signed-in.body"]();
-  if (hint === "unused") return { title, body: `${words["signIn.endedUnused"]()} ${again}` };
-  if (hint === "limit") return { title, body: `${words["signIn.endedLimit"]()} ${again}` };
-  return { title, body: again };
-}
-
 export function noticeWords(notice: SessionNotice): NoticeWords {
   switch (notice.kind) {
     case "signed-out":
       return { title: words["signIn.signedOutTitle"](), body: words["signIn.signedOutBody"]() };
+    // Never says why it ended.
     case "ended":
-      return endedWords(notice.hint);
+      return { title: words["reason.server.not-signed-in.title"](unnamed), body: words["reason.server.not-signed-in.body"]() };
     case "refused":
       return refusedWords(notice.reason);
     case "no-answer":

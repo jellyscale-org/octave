@@ -95,6 +95,9 @@ function rulesWithout({ allowedGlobals = [], allowDocumentOpen = false, allowKey
         { selector: "Literal[value=/^octave\\.web\\.sign-in/]", message: keyNames },
         { selector: "TemplateElement[value.cooked=/^octave\\.web\\.sign-in/]", message: keyNames },
       ]),
+      // The page key is reached only by a static import that lint can see; a built module name could be anything.
+      { selector: "ImportExpression[source.value=/pageKey/]", message: "Only the sign-in's own modules may reach the page key, and never by import()." },
+      { selector: "ImportExpression[source.type!='Literal']", message: "import() names its module in a plain string, so lint can see what it loads." },
       // Reading any global off the global object by reflection gets past the name checks above.
       {
         selector: "CallExpression[callee.object.name=/^(Reflect|Object)$/][callee.property.name=/^(get|getOwnPropertyDescriptors?)$/][arguments.0.name=/^(window|globalThis|self)$/]",

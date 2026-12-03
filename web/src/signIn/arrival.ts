@@ -1,4 +1,4 @@
-import { isRoute, takePending, type PendingSignIn } from "./pageKey.ts";
+import { clearOwnMark, isRoute, takePending, type PendingSignIn } from "./pageKey.ts";
 
 // Imported first by main.tsx, so it runs before the router or anything else reads the address.
 // The server returns from sign-in with `#state=…&code=…` or `#state=…&reason=…&action=…`; those leave the
@@ -44,6 +44,8 @@ function fromQuery(query: URLSearchParams): Arrival {
   if (query.has("state")) return { kind: "none" };
   const reason = single(query, "reason");
   if (reason === null || !queryReasons.includes(reason)) return { kind: "none" };
+  // The server refused to start this tab's sign-in.
+  clearOwnMark();
   return { kind: "refused", reason, action: single(query, "action") ?? "retry" };
 }
 
