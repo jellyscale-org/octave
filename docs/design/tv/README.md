@@ -23,7 +23,7 @@ What is approved, proposed and still open is in [status.md](status.md).
 | # | Rule |
 |---|---|
 | FO1 | **The ring** (`sys.focus.ring-width` outside a gap of `sys.focus.ring-offset`) shows focus on everything: pictures, cards, buttons, tabs, quick filters, mood choices, people's tiles and their Options, fields, the account button, the timeline, episode rows, and the rows of menus, sheets, Settings' panes and Search's letters. Its corners are the item's corners widened by the gap and the ring, so the two stay concentric: small, large and full alike |
-| FO2 | **No fill.** The shared design lets the TV fill a list row, menu item or letter key instead; the TV doesn't use it, because a rose row (luminance about 0.46) would be the brightest thing on a sheet, against review criterion C6 |
+| FO2 | **No fill.** The shared design lets the TV fill a list row, menu item or letter key instead; the TV doesn't use it, because a rose row (luminance about 0.46) would be the brightest thing on a sheet, against review criterion C6. Approved: menus and lists on the TV take the ring, never a rose fill |
 | FO3 | A row in a sheet or list takes the ring round the whole row, inside the sheet's content width; its check, chevron or switch keep their own colours |
 | FO4 | A dialog's buttons (Cancel, Keep going, Sign out) take the ring, as buttons, though the dialog sits over a sheet |
 | FO5 | The ring meets review criterion T2: 4 px, past 3:1 on the ground and both raised tones (7.5:1 or more) |
