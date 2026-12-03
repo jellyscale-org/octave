@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeDevice, decodeIdentity, decodeMe, decodeRefusal, nextAction } from "../../web/src/contract/answers.ts";
+import { decodeDevice, decodeDeviceList, decodeIdentity, decodeMe, decodeRefusal, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
 import { renderContractModels } from "./emit-contract.mjs";
 import { readJson } from "./token-source.mjs";
 
@@ -40,6 +40,12 @@ test("every published example answer decodes", () => {
       assert.equal(decodeMe(example).isOperator, example.isOperator);
     } else if (schema === "#/components/schemas/Device") {
       assert.equal(decodeDevice(example).credential, example.credential);
+    } else if (schema === "#/components/schemas/DeviceList") {
+      const list = decodeDeviceList(example);
+      assert.equal(list.devices.length, example.devices.length);
+      assert.equal(list.devices[0].id, example.devices[0].id);
+    } else if (schema === "#/components/schemas/WebDevice") {
+      assert.equal(decodeWebDevice(example).device.id, example.device.id);
     } else {
       assert.equal(example.openapi, "3.1.0");
     }
@@ -104,16 +110,52 @@ test("booleans and string patterns keep their types in both models", () => {
   assert.match(kotlin, /val token: String,/);
 });
 
+test("references, nullable strings, maps and formats keep their wire types in both models", () => {
+  const document = {
+    components: {
+      schemas: {
+        Owner: {
+          type: "object",
+          required: ["name"],
+          properties: { name: { type: ["string", "null"] } },
+        },
+        Holder: {
+          type: "object",
+          properties: {
+            owner: { $ref: "#/components/schemas/Owner" },
+            owners: { type: "array", items: { $ref: "#/components/schemas/Owner" } },
+            counts: { type: "object", additionalProperties: { type: "array", items: { type: "string" } } },
+            seen: { type: "string", format: "date-time", description: "When it was seen." },
+          },
+        },
+      },
+    },
+    "x-actions": {},
+  };
+  const outputs = renderContractModels(document);
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.match(typescript, /name: string \| null;/);
+  assert.match(typescript, /owner\?: Owner;/);
+  assert.match(typescript, /owners\?: readonly Owner\[\];/);
+  assert.match(typescript, /counts\?: Readonly<Record<string, readonly string\[\]>>;/);
+  assert.match(typescript, /seen\?: string;/);
+  assert.match(kotlin, /val name: String\?,/);
+  assert.match(kotlin, /val owner: Owner\? = null,/);
+  assert.match(kotlin, /val owners: List<Owner>\? = null,/);
+  assert.match(kotlin, /val counts: Map<String, List<String>>\? = null,/);
+});
+
 test("a schema the models cannot express stops generation", () => {
   const unsupported = [
     { type: "integer" },
     { type: "number" },
-    { $ref: "#/components/schemas/Other" },
+    { type: ["string", "integer"] },
+    { $ref: "other.json#/owner" },
     { type: "string", enum: ["one"] },
     { allOf: [{ type: "string" }] },
     { oneOf: [{ type: "string" }] },
     { anyOf: [{ type: "string" }] },
-    { type: ["string", "null"] },
     { type: "object" },
   ];
   for (const schema of unsupported) {

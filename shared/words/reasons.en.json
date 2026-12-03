@@ -1,5 +1,5 @@
 {
-  "$description": "What Octave says when the server refuses and when something fails on the device, in ICU MessageFormat. Contract reasons and actions use their names in shared/contract/contract.json. A server entry marked 'workingName' serves an approved design state whose contract name is not known. An entry with 'use' reuses another entry's approved words; 'octave.unknown-reason' is the design's general message. docs/design/voice.md says how the server is named.",
+  "$description": "What Octave says when the server refuses and when something fails on the device, in ICU MessageFormat. Contract reasons and actions use their names in shared/contract/contract.json. A server entry marked 'workingName' serves an approved design state whose contract name is not known. An entry with 'use' reuses another entry's approved words; 'octave.unknown-reason' is the design's general message. An entry marked 'designReview' covers a contract reason or action the design has not drawn, so it reuses approved words until design approves its own. docs/design/voice.md says how the server is named.",
   "status": "pinned-contract-covered",
   "locale": "en",
   "arguments": {
@@ -20,6 +20,7 @@
   },
   "actions": {
     "retry": {"label": "action.tryAgain", "withCountdown": "action.tryNow", "meaning": "The same request may work later; with a retry time, Octave counts down and tries again by itself."},
+    "reload": {"label": "action.ok", "meaning": "What Octave holds is out of date; it reads it again before going on.", "designReview": true},
     "sign-in": {"label": "action.signIn", "meaning": "The device must sign in again."},
     "choose-another": {"label": "action.back", "meaning": "Pick something else; each reason names a better label where it can.", "workingName": true},
     "ask-operator": {"label": "action.ok", "sentence": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}", "meaning": "Only whoever runs the server can change this."},
@@ -123,6 +124,12 @@
       "use": "octave.sign-in-failed",
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}"
     },
+    "provider-did-not-ask": {
+      "when": "The sign-in service let the person in without asking them to prove who they are just then, or did not say when it asked.",
+      "use": "octave.sign-in-failed",
+      "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",
+      "designReview": true
+    },
     "provider-unavailable": {
       "when": "The sign-in service cannot be reached or its answer cannot be checked.",
       "shown": "inline",
@@ -146,6 +153,26 @@
     "version-not-served": {
       "when": "The server does not serve the contract version asked for.",
       "use": "octave.unknown-reason"
+    },
+    "wrong-origin": {
+      "when": "The browser did not say the request came from Octave Web at the server’s own address, so the server refused it.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "device-not-found": {
+      "when": "No device signed in as this person has that id: it is already signed out, or the id is wrong.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "request-timed-out": {
+      "when": "The request took too long to reach the server.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "too-busy": {
+      "when": "Too many requests are in progress or were sent recently.",
+      "use": "octave.unknown-reason",
+      "designReview": true
     }
   },
   "octave": {

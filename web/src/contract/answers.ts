@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Device, type Identity, type IdentityVersion, type Me, type Refusal } from "./models.ts";
+import { actions, service, type Action, type Device, type DeviceList, type Identity, type IdentityVersion, type Me, type Refusal, type SignedInDevice, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -71,6 +71,29 @@ export function decodeMe(body: unknown): Me {
 export function decodeDevice(body: unknown): Device {
   const answer = object(body, "the device answer");
   return { credential: text(field(answer, "credential"), "credential") };
+}
+
+function signedInDevice(value: unknown): SignedInDevice {
+  const entry = object(value, "a device");
+  const name = field(entry, "name");
+  return {
+    id: text(field(entry, "id"), "device.id"),
+    app: text(field(entry, "app"), "device.app"),
+    name: name === null ? null : text(name, "device.name"),
+    signedInAt: text(field(entry, "signedInAt"), "device.signedInAt"),
+    lastUsedAt: text(field(entry, "lastUsedAt"), "device.lastUsedAt"),
+    current: bool(field(entry, "current"), "device.current"),
+  };
+}
+
+export function decodeDeviceList(body: unknown): DeviceList {
+  const answer = object(body, "the device list");
+  return { devices: array(field(answer, "devices"), "devices").map(signedInDevice) };
+}
+
+export function decodeWebDevice(body: unknown): WebDevice {
+  const answer = object(body, "the web device answer");
+  return { device: signedInDevice(field(answer, "device")) };
 }
 
 export function nextAction(refusal: Refusal): Action {
