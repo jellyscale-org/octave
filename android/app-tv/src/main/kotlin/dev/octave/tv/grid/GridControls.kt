@@ -308,7 +308,7 @@ private fun FilterChip(
         }
         if (isMenu) {
             Spacer(Modifier.width(CHEVRON_GAP.tvDp))
-            Icon(SharedR.drawable.ic_down, CHEVRON_SIZE.tvDp, words)
+            Icon(SharedR.drawable.ic_down, canvas(CHEVRON_SIZE * scale), words)
         }
     }
 }

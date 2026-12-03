@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -170,10 +171,11 @@ private fun SheetRow(
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val height = if (isLargeText()) Tokens.sysLargeTextControl else Tokens.sysSizeTargetMin
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = Tokens.sysSizeTargetMin.tvDp)
+            .heightIn(min = height.tvDp)
             .focusRequester(requester)
             .focusProperties { canFocus = open() }
             .onFocusChanged {
@@ -187,6 +189,7 @@ private fun SheetRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OctaveText(label, style, Modifier.weight(1f))
-        if (chosen) Icon(SharedR.drawable.ic_check, CHECK_SIZE, OctaveColors.textAccent)
+        // The check grows with the words beside it.
+        if (chosen) Icon(SharedR.drawable.ic_check, CHECK_SIZE * LocalDensity.current.fontScale, OctaveColors.textAccent)
     }
 }
