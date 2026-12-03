@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useViewer } from "../data/viewer.tsx";
+import { beforeAsk, notePlayerTime } from "../data/who.ts";
 import { Band, type PlayerMenu } from "./Band.tsx";
 import { CantPlay } from "./CantPlay.tsx";
 import type { PlayerSource } from "./engine.ts";
@@ -17,6 +18,8 @@ export interface PlayerProps {
   kind: string;
   back: { to: string; word: string };
   source: PlayerSource;
+  // Where to wait, paused, after the question came back and the same person was chosen.
+  startAt?: number;
 }
 
 function toggleSubtitles(engine: EngineHandle, lastChosen: string | undefined) {
@@ -47,7 +50,7 @@ function useBandSize(band: HTMLElement | null, container: HTMLElement | null) {
   }, [band, container]);
 }
 
-export function Player({ title, episode, kind, back, source }: PlayerProps) {
+export function Player({ title, episode, kind, back, source, startAt }: PlayerProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [bandBox, setBandBox] = useState<HTMLDivElement | null>(null);
@@ -61,7 +64,7 @@ export function Player({ title, episode, kind, back, source }: PlayerProps) {
 
   const state = useVideoState(video);
   const controls = useControls(video, container, skipStep);
-  const engine = useEngine(video, source);
+  const engine = useEngine(video, source, startAt);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
   const band = useBand(state.paused || menu !== undefined || bandHeld);
   useBandSize(bandBox, container);
@@ -70,6 +73,15 @@ export function Player({ title, episode, kind, back, source }: PlayerProps) {
     if (id !== undefined) lastSubtitle.current = id;
     engine.chooseSubtitles(id);
   };
+
+  // The question is coming back: pause first, as any pause does, and keep the place for this person.
+  useEffect(() => {
+    if (!video) return;
+    return beforeAsk(() => {
+      video.pause();
+      notePlayerTime(video.currentTime);
+    });
+  }, [video]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

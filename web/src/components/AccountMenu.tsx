@@ -1,0 +1,194 @@
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
+import { useNavigate } from "react-router";
+import { isolate, type Profile } from "../data/people.ts";
+import { useViewer } from "../data/viewer.tsx";
+import { askEachTime, goStraight, historyOf, setShown, switchProfile, useWho, type WhoState } from "../data/who.ts";
+import { words } from "../words.ts";
+import { GoStraightConfirm } from "./GoStraightConfirm.tsx";
+import { Icon } from "./Icons.tsx";
+import type { MenuPoint } from "./menuPlacement.ts";
+import { pointBelow, ProfileMenu, type ProfileMenuItem } from "./ProfileMenu.tsx";
+
+// Hiding or showing history keeps the page where it was, even as the line under the header comes or goes.
+export function keepInPlace(change: () => void) {
+  const content = document.getElementById("content");
+  const before = content?.getBoundingClientRect().top;
+  flushSync(change);
+  const after = content?.isConnected ? content.getBoundingClientRect().top : undefined;
+  if (before === undefined || after === undefined || before === after) return;
+  window.scrollBy({ top: after - before, behavior: "instant" });
+}
+
+interface Actions {
+  hide: () => void;
+  show: () => void;
+  settings: () => void;
+  confirmGoingStraight: () => void;
+  askEachTime: () => void;
+}
+
+// The account menu's items, in the order that keeps one press from ever showing history.
+function accountItems(who: WhoState, person: Profile, actions: Actions): ProfileMenuItem[] {
+  const name = isolate(person.name);
+  const hidden = historyOf(who) === null;
+  const hide = { id: "with-others", label: words["who.withOthers"](), help: words["who.withOthersHere"]({ name }), onSelect: actions.hide };
+  const show = { id: "stop-with-others", label: words["who.stopWithOthers"](), help: words["who.stopWithOthersHelp"]({ name }), onSelect: actions.show };
+  const switching = { id: "switch", label: words["who.switchProfile"](), onSelect: switchProfile };
+  const settings = { id: "settings", label: words["nav.settings"](), onSelect: actions.settings };
+  const asking = { id: "ask-each-time", label: words["who.askEachTime"](), onSelect: actions.askEachTime };
+  const straight = { id: "go-straight", label: `${words["who.goStraight"]({ name })}…`, help: words["who.goStraightHelp"]({ name }), onSelect: actions.confirmGoingStraight };
+
+  if (who.straight) return hidden ? [settings, show, asking] : [hide, settings, asking];
+  const items = hidden ? [switching, show, settings] : [hide, switching, settings];
+  if (who.people.length === 1) items.push(straight);
+  return items;
+}
+
+interface AccountMenuState {
+  point: MenuPoint;
+  byPointer: boolean;
+}
+
+export interface AccountMenu {
+  person: Profile;
+  hidden: boolean;
+  open: boolean;
+  button: RefObject<HTMLButtonElement | null>;
+  openFrom: (opener: HTMLElement | null) => void;
+  layer: ReactNode;
+}
+
+// Nobody is signed in until sign-in is built, except in a sample build: then there is no account menu.
+export function useAccountMenu(person: Profile | null): AccountMenu | null {
+  const who = useWho();
+  const viewer = useViewer();
+  const navigate = useNavigate();
+  const button = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const [menu, setMenu] = useState<AccountMenuState | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const hidden = historyOf(who) === null;
+
+  // Back to what opened the menu, or to the account button when the line it was opened from has gone.
+  function returnFocus() {
+    const target = opener.current?.isConnected ? opener.current : button.current;
+    target?.focus({ preventScroll: true });
+  }
+
+  function close() {
+    setMenu(null);
+    returnFocus();
+  }
+
+  function openFrom(element: HTMLElement | null) {
+    if (menu) {
+      close();
+      return;
+    }
+    opener.current = element;
+    setMenu({ point: pointBelow(element), byPointer: false });
+  }
+
+  const actions: Actions = {
+    hide: () => {
+      keepInPlace(() => {
+        setMenu(null);
+        setShown(false);
+      });
+      returnFocus();
+    },
+    show: () => {
+      keepInPlace(() => {
+        setMenu(null);
+        setShown(true);
+      });
+      returnFocus();
+    },
+    settings: () => {
+      setMenu(null);
+      navigate("/settings");
+    },
+    confirmGoingStraight: () => {
+      setMenu(null);
+      setConfirming(true);
+    },
+    askEachTime: () => {
+      setMenu(null);
+      if (!askEachTime()) viewer.notify(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
+      else viewer.notify(words["toast.askingEachTime"]());
+    },
+  };
+
+  function finishGoingStraight(confirmed: boolean) {
+    setConfirming(false);
+    returnFocus();
+    if (!confirmed || !person) return;
+    if (goStraight(person.id)) viewer.notify(words["toast.goingStraight"]({ name: isolate(person.name) }));
+    else viewer.notify(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
+  }
+
+  if (!person) return null;
+  const layer = (
+    <>
+      {menu && (
+        <ProfileMenu
+          name={words["who.account"]({ name: person.name })}
+          heading={person.name}
+          items={accountItems(who, person, actions)}
+          point={menu.point}
+          byPointer={menu.byPointer}
+          onClose={close}
+        />
+      )}
+      {confirming && (
+        <GoStraightConfirm person={person} onCancel={() => finishGoingStraight(false)} onConfirm={() => finishGoingStraight(true)} />
+      )}
+    </>
+  );
+
+  return { person, hidden, open: menu !== null, button, openFrom, layer };
+}
+
+// The person's initial; while their history is hidden, with a mark, and named so, so the mode shows in two places.
+export function AccountButton({ account }: { account: AccountMenu }) {
+  const { person, hidden } = account;
+  const label = hidden ? words["who.accountWithOthers"]({ name: person.name }) : words["who.account"]({ name: person.name });
+  return (
+    <button
+      className={hidden ? "header__account account account--hidden" : "header__account account"}
+      type="button"
+      ref={account.button}
+      aria-label={label}
+      title={label}
+      aria-haspopup="menu"
+      aria-expanded={account.open}
+      onClick={(event) => account.openFrom(event.currentTarget)}
+    >
+      <span className="account__initial" aria-hidden="true">{Array.from(person.name)[0] ?? ""}</span>
+      {hidden && <span className="account__mark" aria-hidden="true"><Icon name="hidden" /></span>}
+    </button>
+  );
+}
+
+// In view while watching with others, read before the page, and a way to the account menu.
+export function WithOthersLine({ account }: { account: AccountMenu }) {
+  const name = isolate(account.person.name);
+  return (
+    // Present while empty, so screen readers announce the line when it appears.
+    <div className="with-others" aria-live="polite">
+      {account.hidden && (
+        <button
+          className="with-others__line"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={account.open}
+          onClick={(event) => account.openFrom(event.currentTarget)}
+        >
+          <Icon name="hidden" />
+          <span>{words["who.withOthersLine"]({ name })}</span>
+        </button>
+      )}
+    </div>
+  );
+}

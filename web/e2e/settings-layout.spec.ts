@@ -46,6 +46,8 @@ for (const { text, ...size } of [
     await expectFocusedInView(page);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Account", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     const singleKeys = page.getByRole("switch", { name: "Single-key shortcuts" });
     await expect(singleKeys).toBeFocused();
     await expectFocusedInView(page);
@@ -66,6 +68,7 @@ for (const { text, ...size } of [
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
     const autoplay = page.getByRole("switch", { name: "Play the next episode by itself" });
     await expect(autoplay).toBeFocused();
     await expectFocusedInView(page);
@@ -77,6 +80,33 @@ for (const { text, ...size } of [
     await expectFocusedInView(page);
     await page.keyboard.press("ArrowDown");
     await expect(skipStep).toHaveValue("30");
+
+    // Who's watching?: going straight asks first, with Cancel focused and in view.
+    await page.getByRole("link", { name: "Account", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeFocused();
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press("Tab");
+    const goStraight = page.getByRole("radio", { name: /^Go straight to .*Robin.*’s library$/ });
+    await expect(goStraight).toBeFocused();
+    await expect(goStraight).toBeChecked();
+    await expectFocusedInView(page);
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("heading", { level: 1, name: "Who’s watching?" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    // The same person returns to the page they were on.
+    await screenReady(page, "Settings");
+    const ask = page.getByRole("radio", { name: "Ask each time" });
+    await ask.focus();
+    await page.keyboard.press("ArrowDown");
+    const cancel = page.getByRole("dialog").getByRole("button", { name: "Cancel" });
+    await expect(cancel).toBeFocused();
+    await expectFocusedInView(page);
+    await page.keyboard.press("Tab");
+    await expectFocusedInView(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(ask).toBeChecked();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);

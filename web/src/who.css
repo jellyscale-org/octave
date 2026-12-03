@@ -1,0 +1,400 @@
+/* Who's watching?, the account button and its line, and what comes back with the question. */
+
+/* ---------- The question ---------- */
+
+.who {
+  container: who / inline-size;
+  min-block-size: 100dvh;
+  padding: var(--sys-space-l) var(--sys-space-gutter) var(--sys-space-2xl);
+}
+
+.who__brand {
+  display: block;
+  inline-size: calc(var(--sys-size-avatar) * 3.3);
+  block-size: var(--sys-size-avatar);
+  background-color: var(--sys-color-text-primary);
+  -webkit-mask: url("../public/wordmark.svg") center / contain no-repeat;
+  mask: url("../public/wordmark.svg") center / contain no-repeat;
+}
+
+.who__main {
+  display: grid;
+  justify-items: center;
+  gap: var(--sys-space-xl);
+  max-inline-size: 60rem;
+  margin: clamp(var(--sys-space-xl), 12vh, 8rem) auto 0;
+  text-align: center;
+}
+
+.who__title {
+  color: var(--sys-color-text-display);
+  font-family: var(--sys-type-display-font-family);
+  font-size: var(--sys-type-display-font-size);
+  font-weight: var(--sys-type-display-font-weight);
+  line-height: var(--sys-type-display-line-height);
+  letter-spacing: var(--sys-type-display-letter-spacing);
+}
+
+.who__title:focus-visible {
+  outline: none;
+}
+
+.who__people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sys-space-xl);
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.who-person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  inline-size: 10rem;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.who-person__choose {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-items: center;
+  gap: var(--sys-space-s);
+  padding: var(--ref-space-0);
+  color: var(--sys-color-text-primary);
+  background: transparent;
+  border: var(--ref-space-0);
+  font: inherit;
+  cursor: pointer;
+}
+
+.who-person__choose:focus-visible {
+  outline: none;
+}
+
+.who-person__initial {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--ref-radius-small);
+  background: var(--sys-color-surface-placeholder);
+  color: var(--sys-color-text-display);
+  font-family: var(--sys-type-display-font-family);
+  font-size: var(--sys-type-display-font-size);
+  font-weight: var(--sys-type-display-font-weight);
+  line-height: 1;
+}
+
+.who-person__choose:hover .who-person__initial {
+  background: var(--sys-color-surface-raised);
+}
+
+.who-person__choose:focus-visible .who-person__initial {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+.who-person__name {
+  display: block;
+  min-block-size: var(--sys-size-control);
+  align-content: center;
+  /* Centred, clear of the Options button beside it; a word too long for its line breaks with a hyphen. */
+  padding-inline: var(--sys-size-control);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+}
+
+.who-person__choose:focus-visible .who-person__name {
+  text-decoration: underline;
+  text-decoration-thickness: var(--ref-border-rule);
+  text-underline-offset: var(--sys-space-xs);
+}
+
+.who-person__options {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  border-radius: var(--ref-radius-full);
+}
+
+.who__notes {
+  display: grid;
+  gap: var(--sys-space-s);
+  max-inline-size: 52ch;
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.who__notes p:first-child {
+  color: var(--sys-color-text-primary);
+}
+
+/* A narrow window or large text: each person takes the whole width, one a row. */
+@container who (max-width: 44rem) {
+  .who__main {
+    justify-items: stretch;
+    text-align: start;
+  }
+
+  .who__people {
+    display: grid;
+    justify-content: stretch;
+    gap: var(--sys-space-s);
+  }
+
+  .who-person {
+    align-items: center;
+    column-gap: var(--sys-space-s);
+    inline-size: auto;
+  }
+
+  .who-person__choose {
+    display: flex;
+    grid-column: 1;
+    min-inline-size: 0;
+    align-items: center;
+    gap: var(--sys-space-m);
+    padding: var(--sys-space-xs);
+    text-align: start;
+  }
+
+  .who-person__initial {
+    flex: none;
+    inline-size: calc(var(--sys-size-control) * 1.5);
+    font-size: var(--sys-type-heading-font-size);
+  }
+
+  .who-person__name {
+    padding-inline: var(--ref-space-0);
+  }
+
+  .who-person__options {
+    align-self: center;
+  }
+}
+
+/* ---------- The account button and the line under the header ---------- */
+
+.account {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--sys-size-control);
+  block-size: var(--sys-size-control);
+  flex: none;
+  padding: var(--ref-space-0);
+  border: var(--ref-border-rule) solid var(--sys-color-surface-control);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-weight: var(--sys-type-label-font-weight);
+  cursor: pointer;
+}
+
+.account--hidden {
+  border-style: dashed;
+  border-color: var(--sys-color-line-strong);
+}
+
+.account__mark {
+  position: absolute;
+  inset-block-end: calc(var(--sys-space-xs) * -1);
+  inset-inline-end: calc(var(--sys-space-xs) * -1);
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-ground);
+}
+
+.account__mark .icon {
+  inline-size: calc(var(--sys-size-icon) * 0.7);
+  block-size: calc(var(--sys-size-icon) * 0.7);
+}
+
+.with-others {
+  flex: 1 1 100%;
+  margin-inline: calc(var(--header-inset) * -1);
+}
+
+.with-others:empty {
+  position: absolute;
+}
+
+.with-others__line {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  gap: var(--sys-space-s);
+  padding: var(--sys-space-s) var(--header-inset);
+  border: var(--ref-space-0);
+  border-block: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  background: var(--sys-color-surface-raised);
+  color: var(--sys-color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.with-others__line span {
+  text-decoration: underline;
+  text-decoration-color: var(--sys-color-line-strong);
+  text-underline-offset: var(--sys-space-xs);
+}
+
+.with-others__line:focus-visible {
+  outline-offset: calc(var(--sys-focus-ring-width) * -1);
+}
+
+/* ---------- Menus and the confirmation ---------- */
+
+.menu__heading {
+  padding: var(--sys-space-s) var(--sys-space-m) var(--sys-space-xs);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-label-font-family);
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+.menu__item--profile {
+  display: grid;
+  gap: 2px;
+}
+
+.menu__help {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+.menu__item--profile:focus-visible .menu__help,
+.menu__item--profile:hover .menu__help {
+  color: inherit;
+}
+
+.confirm {
+  max-block-size: calc(100dvh - var(--sys-space-2xl));
+  overflow-y: auto;
+  color: var(--sys-color-text-primary);
+}
+
+.confirm::backdrop {
+  background: var(--comp-sheet-scrim);
+}
+
+.confirm__body {
+  display: grid;
+  gap: var(--sys-space-s);
+}
+
+.confirm__points {
+  display: grid;
+  gap: var(--sys-space-xs);
+  padding-inline-start: 1.2em;
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-note-font-family);
+  font-size: var(--sys-type-note-font-size);
+  line-height: var(--sys-type-note-line-height);
+}
+
+/* ---------- Home's line after going straight, and Still here? ---------- */
+
+.straight-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-xs) var(--sys-space-m);
+  margin-block-end: var(--sys-space-l);
+  padding: var(--sys-space-s) var(--sys-space-m);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  border-radius: var(--ref-radius-small);
+}
+
+.straight-line__words {
+  flex: 1 1 20rem;
+}
+
+.straight-line__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-xs);
+}
+
+.still-here {
+  position: fixed;
+  z-index: 45;
+  inset-inline: var(--sys-space-m);
+  inset-block-end: var(--sys-space-m);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-s) var(--sys-space-l);
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: var(--sys-space-m) var(--sys-space-l);
+  border: var(--ref-border-rule) solid var(--sys-color-accent-mark);
+  background: var(--comp-sheet-fill);
+  box-shadow: 0 4px 16px var(--sys-color-scrim);
+}
+
+.still-here__title {
+  flex: 1 1 100%;
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+.still-here p {
+  flex: 1 1 16rem;
+}
+
+.icon--hidden {
+  --icon-source: url("../public/icons/hidden.svg");
+}
+
+/* Without hover, every control here is a 48 px target. */
+@media (hover: none) {
+  .account,
+  .with-others__line,
+  .who-person__name {
+    min-block-size: calc(var(--sys-size-target-min) * 2);
+  }
+
+  .account {
+    inline-size: calc(var(--sys-size-target-min) * 2);
+  }
+}
+
+/* ---------- Settings: Who's watching? ---------- */
+
+.setting--choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sys-space-xs);
+  margin: var(--ref-space-0);
+  padding-inline: var(--ref-space-0);
+  border: var(--ref-space-0);
+  border-block: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+}
+
+.setting--choice legend {
+  float: inline-start;
+  margin-block-end: var(--sys-space-s);
+  padding: var(--ref-space-0);
+}
+
+.setting__value {
+  align-self: center;
+  color: var(--sys-color-text-secondary);
+}

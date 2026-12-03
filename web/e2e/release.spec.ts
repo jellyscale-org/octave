@@ -31,3 +31,14 @@ test("a release build shows no invented titles", async ({ page }) => {
   await screenReady(page, "This isn’t available any more.");
   await expect(page.getByRole("heading", { name: "Ice Bound" })).toHaveCount(0);
 });
+
+test("a release build invents nobody: no question, no names, and the account button opens Settings", async ({ page }) => {
+  await page.goto(`${releaseAddress}#/who`);
+  await screenReady(page, "Home");
+  await expect(page.getByRole("heading", { name: "Who’s watching?" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Account:/ })).toHaveCount(0);
+  await expect(page.getByText(/Robin|Sam|Watching with others/)).toHaveCount(0);
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await screenReady(page, "Settings");
+  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Account" })).toHaveCount(0);
+});

@@ -22,6 +22,7 @@ interface TitleRowProps {
 
 // A shelf: one line of cards that scrolls sideways, with no scrollbar.
 export function TitleRow({ row, note, seeAll }: TitleRowProps) {
+  const viewer = useViewer();
   const track = useRef<HTMLUListElement>(null);
   const section = useRef<HTMLElement>(null);
   const cards = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -192,7 +193,7 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
                 key: placeKey(title),
                 watched: placeWatched(title),
                 standsForEpisode: row.id === "continue-watching",
-                onContinue: onContinue(title.id),
+                onContinue: onContinue(title.id, viewer.historyOf),
                 hasPlace: Boolean(title.place),
                 showDetails: true,
                 afterRemove: () => afterRemove(index),

@@ -7,6 +7,7 @@ const network = "Only the one client may use the network (same origin, redirect:
 const storage = "Only the preferences module may store its fixed non-secret preferences.";
 const markup = "No string becomes markup or code.";
 const documentOpen = "document.open rewrites the page or opens a window past the link guard.";
+const tabs = "Only the other-tabs module may message Octave's other tabs, and only that history must hide or ask.";
 
 const banned = [
   {
@@ -29,6 +30,11 @@ const banned = [
     message: storage,
     globals: ["localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore"],
     properties: ["cookie", "storage"],
+  },
+  {
+    message: tabs,
+    globals: ["BroadcastChannel", "MessageChannel"],
+    properties: [],
   },
   {
     message: markup,
@@ -102,6 +108,9 @@ export const preferenceStorageRules = rulesWithout({ allowedGlobal: "localStorag
 
 // The player's media client: the one place media and subtitles are fetched (same origin, no redirect, no credential).
 export const mediaClientRules = rulesWithout({ allowedGlobal: "fetch" });
+
+// The other-tabs module: tells Octave's other tabs to hide history or ask who's watching, and nothing else.
+export const tabMessageRules = rulesWithout({ allowedGlobal: "BroadcastChannel" });
 
 // The link guard: wraps document.open while a media link is held so three-argument calls cannot bypass window.open.
 export const linkGuardRules = rulesWithout({ allowDocumentOpen: true });

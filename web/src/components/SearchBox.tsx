@@ -44,7 +44,7 @@ export function SearchBox() {
   const routeState = readSearchState(location.search);
   const filters = onResults ? routeState : { kind: "all" as const, notWatched: lastSearchNotWatched() };
   const matches = useMemo(
-    () => filterSearchTitles(searchTitles(query), filters, viewer),
+    () => filterSearchTitles(searchTitles(query, viewer.historyOf), filters, viewer),
     [query, filters.kind, filters.notWatched, viewer],
   );
   const suggestions = matches.slice(0, suggestionLimit);

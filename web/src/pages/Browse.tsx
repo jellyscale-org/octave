@@ -54,7 +54,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const pendingJump = useRef<PendingJump | undefined>(undefined);
   const grid = useRef<PosterGridHandle>(null);
 
-  const allTitles = useMemo(() => library(kind), [kind]);
+  const allTitles = useMemo(() => library(kind, viewer.historyOf), [kind, viewer.historyOf]);
   const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
   const offersFinish = useMemo(() => carriesRunningTimes(allTitles), [allTitles]);
   const state = useMemo(() => {

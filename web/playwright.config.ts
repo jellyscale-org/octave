@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { appAddress, prefixedAddress, probeAddress, releaseAddress } from "./e2e/servers.ts";
+import { appAddress, goesStraightToRobin, prefixedAddress, probeAddress, releaseAddress } from "./e2e/servers.ts";
 
 // The scripts build first; these only serve what was built, under the policy.
 const servers = [
@@ -13,7 +13,7 @@ export default defineConfig({
   testDir: "e2e",
   forbidOnly: Boolean(process.env.CI),
   // The app is going dark only, so its screens are checked as a viewer in a dark room sees them.
-  use: { colorScheme: "dark" },
+  use: { colorScheme: "dark", storageState: goesStraightToRobin },
   webServer: servers.map((server) => ({ ...server, reuseExistingServer: false })),
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } },

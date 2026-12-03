@@ -1,7 +1,7 @@
 // Lab Core Web Vitals in installed Chrome: the median of five cold loads at 10 Mbit/s, 40 ms and a 4x slower CPU.
 // Interaction to Next Paint needs something to interact with; measure it with the first control.
 import { devices, expect, test, type Browser, type BrowserContextOptions } from "@playwright/test";
-import { appAddress } from "../e2e/servers.ts";
+import { appAddress, goesStraightToRobin } from "../e2e/servers.ts";
 
 declare global {
   interface Window {
@@ -12,7 +12,7 @@ declare global {
 const bytesPerSecond = 10_000_000 / 8;
 
 async function measureColdLoad(browser: Browser, options: BrowserContextOptions) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ storageState: goesStraightToRobin, ...options });
   const page = await context.newPage();
   const session = await context.newCDPSession(page);
   await session.send("Network.enable");

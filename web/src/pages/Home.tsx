@@ -5,6 +5,7 @@ import { stateSearch } from "../data/browse.ts";
 import type { HomeRow } from "../data/display.ts";
 import { homeRows } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
+import { StraightLine } from "../components/StraightLine.tsx";
 import { words } from "../words.ts";
 
 const recentlyAddedGrid = { pathname: "/films", search: stateSearch({ sort: "newest", filters: [] }) };
@@ -25,7 +26,7 @@ function Rows({ rows }: { rows: readonly HomeRow[] }) {
 export function Home() {
   const heading = useFocusOnNavigate();
   const viewer = useViewer();
-  const rows = homeRows().map((row) => {
+  const rows = homeRows(viewer.historyOf).map((row) => {
     if (row.id !== "continue-watching") return row;
     return { ...row, titles: row.titles.filter((title) => viewer.isOnContinue(title.id, true)) };
   });
@@ -36,6 +37,7 @@ export function Home() {
   return (
     <div className="home">
       <h1 className="visually-hidden" tabIndex={-1} ref={heading}>{words["heading.home"]()}</h1>
+      <StraightLine onClose={() => heading.current?.focus({ preventScroll: true })} />
       {lead && <Lead title={lead} />}
       {!lead && (
         <div className="home__empty">

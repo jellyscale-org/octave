@@ -48,8 +48,8 @@ export function Search() {
   const viewer = useViewer();
   const grid = useRef<PosterGridHandle>(null);
   const state = readSearchState(location.search);
-  const library = useMemo(() => searchableTitles(), []);
-  const matches = useMemo(() => searchTitles(state.query), [state.query]);
+  const library = useMemo(() => searchableTitles(viewer.historyOf), [viewer.historyOf]);
+  const matches = useMemo(() => searchTitles(state.query, viewer.historyOf), [state.query, viewer.historyOf]);
   const shown = useMemo(() => filterSearchTitles(matches, state, viewer), [matches, state.kind, state.notWatched, viewer]);
   const hasQuery = state.query.trim().length > 0;
 
@@ -89,7 +89,7 @@ export function Search() {
               <span>{words[kind.word]()}</span>
             </button>
           ))}
-          {canFilterUnwatched() && (
+          {canFilterUnwatched(viewer.historyOf) && (
             <button
               className="chip"
               type="button"
