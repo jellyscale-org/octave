@@ -59,6 +59,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const [switchedFor, setSwitchedFor] = useState<string | undefined>(undefined);
   const [earlier, setEarlier] = useState<EarlierOrder | undefined>(undefined);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Only a window too short for the strip below the line of controls has it beside the line.
+  const [stripBesideLine, setStripBesideLine] = useState(false);
   const pendingJump = useRef<PendingJump | undefined>(undefined);
   const pendingScroll = useRef<number | undefined>(undefined);
   const grid = useRef<PosterGridHandle>(null);
@@ -192,9 +194,12 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   let lineClass = "browse__line";
   if (stuck) lineClass += " browse__line--stuck";
   if (tucked) lineClass += " browse__line--tucked";
+  let pageClass = "browse";
+  if (narrow) pageClass += " browse--narrow";
+  if (narrow && stripBesideLine) pageClass += " browse--strip-beside-line";
 
   return (
-    <div className={narrow ? "browse browse--narrow" : "browse"}>
+    <div className={pageClass}>
       <div className="browse__head">
         <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words[kind === "films" ? "heading.films" : "heading.shows"]()}</h1>
         <p className="browse__count" aria-live="polite">{countWords}</p>
@@ -290,6 +295,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             current={current}
             onPreview={byTitle ? (letter) => grid.current?.jump(letter, false) : undefined}
             onChoose={chooseLetter}
+            onBesideLine={setStripBesideLine}
           />
         )}
       </div>

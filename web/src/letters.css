@@ -67,36 +67,44 @@
 
 /* ---------- A narrow window's letter strip ---------- */
 
-/* The strip's column: what of its 48 px the right gutter doesn't already give. */
-.browse--narrow .browse__line-scroll {
+/* The strip sits below the line of controls, which takes the window's whole width. Only in a window too short for
+   that, where the strip rises beside the line, does the line end short of it. */
+.browse--strip-beside-line .browse__line-scroll {
   margin-inline-end: calc(var(--sys-size-target-min) * 2);
 }
 
-.browse--narrow .browse__line .chip {
+.browse--strip-beside-line .browse__line .chip {
   max-inline-size: calc(100vw - var(--page-inset) - var(--sys-size-target-min) * 2 - var(--sys-space-s));
 }
 
+/* The strip's column beside the grid: what of its 48 px the right gutter doesn't already give. */
 .browse__strip-room {
   inline-size: max(var(--ref-space-0), calc(var(--sys-size-target-min) * 2 - var(--page-inset)));
 }
 
-/* One control down the window's right edge, 48 px wide, its letters drawn small. It stays put from where the grid
-   starts at the top of the page, so it never moves under a dragging finger; in a short window it rises beside the
-   line of controls, which ends short of it. */
+/* One control down the window's right edge, 48 px wide, its letters drawn small. Its size and place come from the
+   window with its browser bars shown (svh) and from where the grid starts at the top of the page, so scrolling never
+   grows, shrinks or moves it under a dragging finger. It is centred in the window where that keeps it below the line
+   of controls, and otherwise starts level with the grid; in a short window it rises beside the line of controls,
+   which ends short of it. */
 .letter-strip {
   --strip-height: clamp(
     calc(var(--sys-size-target-min) * 9),
-    100dvh - var(--strip-start, 50dvh) - var(--sys-space-m),
-    calc(var(--sys-size-target-min) * 27)
+    100svh - var(--strip-start, 50svh) - var(--sys-space-s),
+    calc(var(--sys-size-target-min) * 18)
   );
   position: fixed;
   z-index: 11;
-  inset-block-start: min(var(--strip-start, 50dvh), 100dvh - var(--strip-height) - var(--sys-space-m));
+  inset-block-start: min(
+    max(var(--strip-start, 50svh), 50svh - var(--strip-height) / 2),
+    100svh - var(--strip-height) - var(--sys-space-s)
+  );
   inset-inline-end: var(--ref-space-0);
   inline-size: calc(var(--sys-size-target-min) * 2);
   block-size: var(--strip-height);
   font-family: var(--sys-type-card-title-font-family);
-  font-size: var(--sys-type-meta-font-size);
+  /* Small enough for all 27 letters on the smallest upright phone at the browser's default text size. */
+  font-size: 0.75rem;
   font-weight: var(--sys-type-card-title-font-weight);
   line-height: 1;
   cursor: ns-resize;
