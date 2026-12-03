@@ -42,7 +42,7 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 | State | Shows |
 |---|---|
 | `with-place` | A film with a place: Resume from 1:02:15 focused, 1 h 12 min left |
-| `preview` | Previews turned on: the trailer playing muted in the picture's place |
+| `preview` | A trailer playing muted in the picture's place, where one may play by itself |
 | `long-title` | An 84-character title, set smaller so the actions stay in view |
 | `room` | The same layout on a phone |
 | `more-menu` | Remove from Continue watching; Mark as watched; Clear your place (pattern: Sheet) |
@@ -63,7 +63,7 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
 | B3 | **The place line** shows how far the viewer got, in rose, with the time left. It is a progress bar to assistive technology ("Nine Winters North, 1 h 12 min left") | — | — |
 | B4 | **The actions are one column on the TV.** Up and Down move along it; Right from it does nothing, because the picture isn't focusable; Down past More reaches the note when it is cut. Focus is the rose ring and nothing scales. Start over appears only when there is a place | D-pad | — |
 | B5 | **Trailer** plays the trailer full screen in the ordinary player (screen 07), with sound and the device's captions. It appears only when the server has one beside the film. Back returns here | Select | Tap |
-| B6 | **Previews are off** unless the viewer turns on "Play trailers by themselves" (screen 08). Then, after focus rests on the page for 3 s, the trailer plays once, without sound, in the picture's place, with a thin line showing how far it has played. Play/Pause stops it; Trailer plays it with sound. Never with reduced motion or on a TV with large text, which the setting says, and it stops before the film starts. Until jellyscale serves trailers there is nothing to preview, and the setting doesn't show | Play/Pause stops it | — |
+| B6 | **Previews follow "Play trailers by themselves"** (screen 08, B7; [motion.md](../motion.md), What plays by itself). Where a trailer may play by itself, after focus rests on the page for 3 s it plays once, without sound, in the picture's place, with a thin line showing how far it has played. Back stops it first and does nothing else; Play/Pause stops it too. Once stopped, or played to its end, it doesn't start again until the page is opened again. Trailer plays it with sound. Never with reduced motion or on a TV with large text, which the setting says, and it stops before the film starts. Until jellyscale serves trailers there is nothing to preview, and the setting doesn't show | Back stops it first; Play/Pause stops it | — |
 | B7 | **More** holds what is done less often, in the [title menu](../title-menu.md)'s order: Remove from Continue watching while the film is on it, Mark as watched (or not watched), and Clear your place while the viewer has one. Removing keeps the place and says "Removed from Continue watching. Your place is kept.", with Undo on touch and the web where the server can put the title back ([components.md](../components.md), Toast). Clear your place asks first ([the confirmation](../title-menu.md#clear-your-place)) | Select opens a side sheet; Back closes it | A bottom sheet |
 | B8 | **The whole title shows here,** however long, set smaller past three lines (see Layout): this page is about one film. Lists and cards are where titles are cut | — | — |
 | B9 | **A long note** stops at three lines (four above the default text size on the TV) and ends with an underlined More. The note then becomes focusable, and its focus is the rose ring. Selecting it opens the whole note in a side sheet (TV) or expands it in place (phone). A note that fits is not focusable | Down from More; Select opens it | Tap More |
@@ -109,6 +109,6 @@ Until jellyscale serves trailers, Trailer doesn't appear and everything below it
   - People, once served, follow the facts and are read with them.
 
   The press counts hold.
-- A preview never plays with reduced motion. Octave can't check someone else's trailer for flashing, so previews start off.
+- A preview never plays with reduced motion, and never one that failed a flashing check. Until jellyscale says which trailers passed, previews start off on every device and play only if the viewer turns them on; the setting's help says Octave can't check them for flashing yet.
 
 **On a low-memory TV,** a preview needs a small buffer of its own and stops before the film starts; Trailer uses the ordinary player.
