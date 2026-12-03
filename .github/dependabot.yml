@@ -18,6 +18,12 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
+    ignore:
+      # Kotlin 2.4.21 supports up to Gradle 9.7 and AGP 9.3; take patches on those lines only.
+      - dependency-name: "gradle-wrapper"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "com.android.*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /web
     schedule:
@@ -27,3 +33,10 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # Web targets Node 24; keep @types/node on 24.x until Node moves.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint 8.74.0 requires typescript <6.1.0.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
