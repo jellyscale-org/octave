@@ -54,6 +54,11 @@ private const val TOUCH_TARGET = 48
 private const val TAB_HEIGHT = 28
 private const val AVATAR = 28
 
+// Rows in a sheet are this tall, and this far apart, top to top: a row and the gap after it.
+private const val SHEET_ROW_HEIGHT = 36
+private const val SHEET_ROW_PITCH = 40
+private val CLOCK_TIME = Regex("""^\d{1,2}:\d{2}( ?[APap]\.?[Mm]\.?)?$""")
+
 private val DIRECTIONS = listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT)
 
 private sealed interface Step {
@@ -86,6 +91,9 @@ class FocusTest {
 
     // Where a failed run's screenshot is left for focus-gate.sh to fetch. One run per process method.
     private var failureShot = ""
+
+    // The middle of Any time when last checked, the times being below it.
+    private var anyTimeMiddle: Int? = null
 
     private fun run(seed: Int) {
         failureShot = "focus-gate-failure-seed$seed.png"
@@ -136,11 +144,14 @@ class FocusTest {
         add(Step.Tap(KEYCODE_DPAD_UP))
         add(Step.Hold(KEYCODE_DPAD_RIGHT, HomeOracle.BAR_SIZE + 1))
         addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN))
-        // Films, then Shows, each walked to its short last row; then Home again, which opens it afresh.
+        // Films, then Shows, each walked through its letters to its short last row, then through its filters, Sort
+        // and both sheets; then Home again, which opens it afresh. Each walk ends on the top bar.
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
-        addAll(gridWalk(FILM_TITLES.size))
+        addAll(gridWalk())
+        addAll(controlsWalk(upsToFilters = 6))
         addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
-        addAll(gridWalk(SHOW_TITLES.size))
+        addAll(gridWalk())
+        addAll(controlsWalk(upsToFilters = 4))
         addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
         // Home chosen again while its rows are scrolled.
         HomeOracle.ROW_SIZES.asReversed().forEach { size ->
@@ -165,14 +176,42 @@ class FocusTest {
         add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT)))
     }
 
-    // From the grid's first card: along its first row, down past the end from the last column, along the last
-    // row, up a row, then Back and Down to the same card, and Back to the top bar.
-    private fun gridWalk(titles: Int): List<Step> = buildList {
+    // From the grid's first card: along its first row into the letters, down them while the grid follows, Left to
+    // choose one, then down to the short last row and along it, up a row, Back and Down to the same card, and Back to
+    // the top bar.
+    private fun gridWalk(): List<Step> = buildList {
         add(Step.Hold(KEYCODE_DPAD_RIGHT, 7))
-        repeat(titles / 6 + 1) { add(Step.Tap(KEYCODE_DPAD_DOWN)) }
+        addAll(List(7) { Step.Tap(KEYCODE_DPAD_DOWN) })
         add(Step.Tap(KEYCODE_DPAD_RIGHT))
         add(Step.Hold(KEYCODE_DPAD_LEFT, 6))
+        addAll(List(5) { Step.Tap(KEYCODE_DPAD_DOWN) })
+        addAll(List(3) { Step.Tap(KEYCODE_DPAD_RIGHT) })
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
+    }
+
+    // From the top bar: down to the card left and up to the quick filters, through Finish by's sheet and Back, each
+    // filter on and off, Sort's sheet to Newest added, the letters in that order, Jump to a letter switching back to
+    // title order, Sort's sheet closed by Back, and Back to the top bar.
+    private fun controlsWalk(upsToFilters: Int): List<Step> = buildList {
+        add(Step.Tap(KEYCODE_DPAD_DOWN))
+        addAll(List(upsToFilters) { Step.Tap(KEYCODE_DPAD_UP) })
+        addAll(List(4) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(List(6) { Step.Tap(KEYCODE_DPAD_DOWN) })
+        addAll(List(5) { Step.Tap(KEYCODE_DPAD_UP) })
+        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
+        addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
+        addAll(List(4) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+        addAll(List(6) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+        addAll(List(3) { Step.Tap(KEYCODE_DPAD_DOWN) })
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK))
     }
 
     private fun taps(vararg keys: Int): List<Step> = keys.map { Step.Tap(it) }
@@ -183,6 +222,8 @@ class FocusTest {
         if (roll < 66) return Step.Tap(oracle.movingKeys.random(random))
         if (roll < 76) return Step.Hold(DIRECTIONS.random(random), random.nextInt(3, 10))
         if (roll < 86) return Step.Burst(List(random.nextInt(3, 7)) { DIRECTIONS.random(random) })
+        // Select in Finish by's sheet would choose a time.
+        if (roll < 92 && !oracle.maySelect) return Step.Tap(oracle.movingKeys.random(random))
         if (roll < 88) return Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
         if (roll < 92) return Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT))
         if (roll < 96) return Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK))
@@ -262,12 +303,41 @@ class FocusTest {
             is Expected.Card -> problemWithCard(focused.bounds, expected, screenshot)
             is Expected.Tab -> problemWithTab(focused.bounds, screenshot)
             Expected.Account -> problemWithAccount(focused.bounds, screenshot)
+            is Expected.Control -> problemWithControl(focused, expected, screenshot)
+            is Expected.TimeRow -> problemWithTimeRow(focused, expected, screenshot)
         }
     }
 
-    private fun isNamed(label: String, expected: Expected): Boolean {
-        if (expected is Expected.Card) return label.startsWith("${expected.name}, ")
-        return label == expected.name
+    private fun isNamed(label: String, expected: Expected): Boolean = when (expected) {
+        is Expected.Card -> label.startsWith("${expected.name}, ")
+        is Expected.TimeRow -> CLOCK_TIME.matches(label)
+        else -> label == expected.name
+    }
+
+    // A control is reported at least as large as a touch target, shared with its neighbours, so what is drawn is
+    // found from where its name is drawn: level with it, and across, for a control narrower than a touch target, at
+    // its middle, else at the middle of the width reported. What is drawn must be whole inside the safe area, with the
+    // ring on all four sides of it.
+    private fun problemWithControl(focused: Focused, control: Expected.Control, screenshot: Bitmap): String? {
+        val middleY = focused.content.centerY()
+        val middleX = if (control.width != null) focused.content.centerX() else focused.bounds.centerX()
+        val halfWidth = control.width?.let { px(it) / 2 } ?: (focused.bounds.width() / 2)
+        val halfHeight = px(control.height) / 2
+        val drawn = Rect(middleX - halfWidth, middleY - halfHeight, middleX + halfWidth, middleY + halfHeight)
+        val safe = drawn.left >= px(SAFE_SIDE) && drawn.right <= screenshot.width - px(SAFE_SIDE)
+        if (!safe || drawn.top < 0 || drawn.bottom > px(SAFE_FOOT)) return "OUTSIDE THE SAFE AREA"
+        val ringed = isRinged(screenshot, drawn, halfWidth + px(RING_MIDDLE), halfHeight + px(RING_MIDDLE))
+        if (!ringed) return "NO VISIBLE FOCUS RING"
+        if (control.name == "Any time") anyTimeMiddle = middleY
+        return null
+    }
+
+    // A time is the row-th below Any time: the right row, not only a time.
+    private fun problemWithTimeRow(focused: Focused, time: Expected.TimeRow, screenshot: Bitmap): String? {
+        val anyTime = anyTimeMiddle ?: return "WRONG focus: a time before Any time was seen"
+        val expectedMiddle = anyTime + time.row * px(SHEET_ROW_PITCH)
+        if (abs(focused.content.centerY() - expectedMiddle) > px(2)) return "WRONG focus: another time"
+        return problemWithControl(focused, Expected.Control(time.name, height = SHEET_ROW_HEIGHT), screenshot)
     }
 
     // The reported bounds are cut to what is on screen, so anything smaller than its full size is clipped.

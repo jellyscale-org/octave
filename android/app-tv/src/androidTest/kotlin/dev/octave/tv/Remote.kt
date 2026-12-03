@@ -10,7 +10,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 private const val REPEAT_MILLIS = 50L
 
-internal data class Focused(val label: String?, val bounds: Rect, val visible: Boolean)
+// `content` is where the node that names it is drawn: the control's own bounds, or those of the child Compose gives
+// its name to, which for a small control are what is drawn, not the larger touch target the control reports.
+internal data class Focused(val label: String?, val bounds: Rect, val visible: Boolean, val content: Rect)
 
 // Real key events through the system, and focus as the system reports it: nothing reaches inside the app.
 internal class Remote(private val automation: UiAutomation) {
@@ -56,13 +58,17 @@ internal class Remote(private val automation: UiAutomation) {
         automation.clearCache()
         val node = automation.rootInActiveWindow?.deepestFocused() ?: return null
         val bounds = Rect().also(node::getBoundsInScreen)
-        return Focused(node.name()?.toString(), bounds, node.isVisibleToUser)
+        val named = node.namer()
+        val content = Rect().also { (named ?: node).getBoundsInScreen(it) }
+        return Focused(named?.spoken()?.toString(), bounds, node.isVisibleToUser, content)
     }
 
-    // What a screen reader would say: the description, else the words. Compose reports the name of a control
-    // with children on a child node of its own.
-    private fun AccessibilityNodeInfo.name(): CharSequence? = spoken()
-        ?: (0 until childCount).firstNotNullOfOrNull { getChild(it)?.spoken() }
+    // What a screen reader would say comes from the description, else the words. Compose reports the name of a
+    // control with children on a child node of its own.
+    private fun AccessibilityNodeInfo.namer(): AccessibilityNodeInfo? {
+        if (spoken() != null) return this
+        return (0 until childCount).firstNotNullOfOrNull { index -> getChild(index)?.takeIf { it.spoken() != null } }
+    }
 
     private fun AccessibilityNodeInfo.spoken(): CharSequence? = contentDescription ?: text
 
