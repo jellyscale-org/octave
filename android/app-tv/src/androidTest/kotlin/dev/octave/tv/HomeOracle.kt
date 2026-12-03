@@ -12,6 +12,15 @@ internal sealed interface Expected {
 
     data class Tab(override val name: String) : Expected
 
+    // A control drawn smaller than the touch target Android reports it as, centred in it: its drawn size in dp, its
+    // width that of what Android reports where none is given.
+    data class Control(override val name: String, val width: Int? = null, val height: Int) : Expected
+
+    // A time in the Finish by sheet, the row-th below Any time. Its words depend on the clock.
+    data class TimeRow(val row: Int) : Expected {
+        override val name = "a time, $row below Any time"
+    }
+
     data object Account : Expected {
         override val name = "Account"
     }
@@ -73,13 +82,16 @@ internal class HomeOracle {
     // Every row keeps its own place.
     private val columns = IntArray(ROWS.size)
 
-    private val grids = mapOf(FILMS to GridOracle(FILM_TITLES), SHOWS to GridOracle(SHOW_TITLES))
+    private val grids = mapOf(FILMS to GridOracle(FILM_LIBRARY), SHOWS to GridOracle(SHOW_LIBRARY))
     private val grid get() = grids[currentTab]
 
     val inBar get() = !inRows
 
     // Whether Down from the top bar has somewhere to go.
     val hasContent get() = currentTab == HOME || grid != null
+
+    // Select would choose a time in Finish by, which the gate never does.
+    val maySelect get() = !inRows || grid?.maySelect ?: true
 
     // Keys that move focus or change the screen, so checked taps mostly do something.
     val movingKeys: List<Int>
@@ -123,10 +135,7 @@ internal class HomeOracle {
     }
 
     private fun pressInGrid(shownGrid: GridOracle, key: Int) {
-        val leaves = key == KeyEvent.KEYCODE_BACK ||
-            (key == KeyEvent.KEYCODE_DPAD_UP && shownGrid.onFirstRow)
-        if (leaves) return enterBar()
-        shownGrid.press(key)
+        if (shownGrid.press(key)) enterBar()
     }
 
     private fun pressInRows(key: Int) {
@@ -161,18 +170,21 @@ internal class HomeOracle {
         }
     }
 
-    // Down from the top bar enters Home's first row, or a grid at its card. Search has nothing to press.
+    // Down from the top bar enters Home's first row, or a grid at what it had focused last. Search has nothing to
+    // press.
     private fun down() {
         if (!hasContent) return
         inRows = true
         row = 0
+        grid?.enterFromBar()
     }
 
     private fun select() {
         if (barStop == ACCOUNT) return
         currentTab = barStop
         // A grid opens on the card the viewer left.
-        if (grid != null) {
+        grid?.let {
+            it.open()
             inRows = true
             return
         }
