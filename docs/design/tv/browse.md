@@ -8,7 +8,7 @@ Every row of cards on the TV: Home's rows, a mood's titles and More like this.
 
 | # | Rule |
 |---|---|
-| RC1 | **Every card in the focused row keeps its caption,** wherever the card sits: wholly inside the safe area, wholly on screen but reaching into a side margin, or cut by either edge of the screen. The edge cuts the caption where it cuts the picture |
+| RC1 | **Every card in the focused row keeps its caption,** wherever the card sits: wholly inside the safe area, wholly on screen but reaching into a side margin, or cut by either edge of the screen. The edge cuts the caption where it cuts the picture. Approved, and kept at the screen's edges although Android TV's quality list asks for no text cut off by them (TV-OV) |
 | RC2 | **A caption is drawn once, with its card, and moves with it.** No caption shows, hides, fades or changes because of where its card sits or what has focus. Focus changes only the ring: a focused card's words, their colour and the ground under them stay as they were |
 | RC3 | **A type card's words** follow its card, cut by the edge with it; where its slot is too small for its words it shows only its initial, wherever it sits |
 | RC4 | **Focus rests only on a card wholly inside the safe area.** Left or Right scrolls the row, in the same step as focus moves, just far enough that the newly focused card is whole inside its inset; the card beyond it is then cut or in the margin, with its caption |
