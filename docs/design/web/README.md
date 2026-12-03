@@ -44,9 +44,9 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 ## Pointer, touch and size
 
 - A poster or an episode row is a real link: middle-click and Ctrl-click open it in a new tab.
-- Targets are at least 24 by 24 CSS px, and without hover at least 48.
+- Targets are at least 24 by 24 CSS px, and without hover at least 48. The one exception is the letter strip of the narrow layout: touch and pointer act on it as a whole, choosing the letter at the spot, so it is one target of at least 48 px wide, as WCAG counts a slider ([Understanding 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), note 1); its letters are buttons only for screen readers and the keyboard.
 - A title that is cut shows whole in a tooltip.
-- **A narrow or zoomed window keeps every function.** At 200% zoom and at 320 px wide nothing is lost and the page never scrolls sideways; a row scrolls inside itself. What a narrow layout puts away stays one step off: filters behind Filters, the letters' grid behind Jump to a letter.
+- **A narrow or zoomed window keeps every function.** At 200% zoom and at 320 px wide nothing is lost and the page never scrolls sideways; a row scrolls inside itself. What a narrow layout puts away stays one step off: filters behind Filters; the letters stay in the strip.
 - A function leaves only where the device itself provides it: the volume slider, without hover.
 
 ## Words
