@@ -57,7 +57,7 @@ export function FilmPage({ title }: { title: DisplayTitle }) {
               title,
               key: title.id,
               watched,
-              onContinue: onContinue(title.id),
+              onContinue: onContinue(title.id, viewer.historyOf),
               hasPlace: Boolean(title.place),
               showDetails: false,
             }}

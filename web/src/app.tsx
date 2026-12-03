@@ -2,6 +2,8 @@ import { lazy, Suspense, useRef } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router";
 import { ViewerProvider } from "./data/viewer.tsx";
 import { Shell } from "./components/Shell.tsx";
+import { WhoGate } from "./components/WhoGate.tsx";
+import { WhosWatching } from "./components/WhosWatching.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Browse } from "./pages/Browse.tsx";
 import { Search } from "./pages/Search.tsx";
@@ -34,7 +36,9 @@ export function App() {
   return (
     <HashRouter>
       <ViewerProvider>
-        <Screens />
+        <WhoGate question={<WhosWatching />}>
+          <Screens />
+        </WhoGate>
       </ViewerProvider>
     </HashRouter>
   );

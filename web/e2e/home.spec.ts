@@ -280,7 +280,7 @@ for (const { text, ...size } of [
       }), name).toBe(true);
     }
     expect(reached).toEqual(expect.arrayContaining([
-      "Home", "Films", "Shows", "Search films and shows", "Search", "Account",
+      "Home", "Films", "Shows", "Search films and shows", "Search", "Account: Robin",
       "Resume Saltmarsh Radio", "Details",
       "Scroll Continue watching forward", "Resume The Long Quiet 1 h 56 min, 24 min left", "The Long Quiet",
       "See all Recently added", "Scroll Recently added forward", last,
@@ -297,7 +297,7 @@ for (const width of [320, 640]) {
     await screenReady(page, "Home");
     const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(pageOverflow).toBeLessThanOrEqual(0);
-    await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "Search" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
   });

@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
-import { boundaryRules, linkGuardRules, mediaClientRules, preferenceStorageRules } from "./eslint.boundary.js";
+import { boundaryRules, linkGuardRules, mediaClientRules, preferenceStorageRules, tabMessageRules } from "./eslint.boundary.js";
 
 export default defineConfig(
   globalIgnores(["dist", "dist-probe", "dist-release", "dist-preview", "test-results", "playwright-report"]),
@@ -25,4 +25,5 @@ export default defineConfig(
   { files: ["src/data/preferences.ts"], rules: preferenceStorageRules },
   { files: ["src/player/mediaFetch.ts"], rules: mediaClientRules },
   { files: ["src/player/linkGuard.ts"], rules: linkGuardRules },
+  { files: ["src/data/otherTabs.ts"], rules: tabMessageRules },
 );

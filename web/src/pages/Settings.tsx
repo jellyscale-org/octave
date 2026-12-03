@@ -1,14 +1,18 @@
+import { useRef, useState } from "react";
 import { NavLink, Navigate, useParams } from "react-router";
+import { GoStraightConfirm } from "../components/GoStraightConfirm.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { ShortcutList } from "../components/Shortcuts.tsx";
 import type { SkipStep } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
+import { isolate } from "../data/people.ts";
+import { askEachTime, goStraight, useWho } from "../data/who.ts";
 import { words } from "../words.ts";
 
-const groups = ["keyboard", "playback"] as const;
+const allGroups = ["keyboard", "playback", "account"] as const;
 const skipSteps: readonly SkipStep[] = [5, 10, 30];
-const groupWords = { keyboard: "heading.keyboard", playback: "heading.playback" } as const;
+const groupWords = { keyboard: "heading.keyboard", playback: "heading.playback", account: "heading.account" } as const;
 
 interface SwitchSettingProps {
   id: string;
@@ -115,11 +119,77 @@ function PlaybackSettings() {
   );
 }
 
+// Whether this browser asks who's watching. Asking acts at once; going straight asks first.
+function AccountSettings() {
+  const who = useWho();
+  const viewer = useViewer();
+  const goStraightChoice = useRef<HTMLInputElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [only] = who.people;
+  if (!only || !who.chosen) return null;
+  const name = isolate(only.name);
+
+  if (who.people.length > 1) {
+    return (
+      <ul className="settings__list">
+        <li className="setting">
+          <div className="setting__words">
+            <span className="setting__label">{words["settings.whosWatching"]()}</span>
+            <p className="setting__help">{words["settings.alwaysAsks"]()}</p>
+          </div>
+          <span className="setting__value">{words["settings.askEachTime"]()}</span>
+        </li>
+      </ul>
+    );
+  }
+
+  function finishGoingStraight(confirmed: boolean) {
+    setConfirming(false);
+    goStraightChoice.current?.focus();
+    if (!confirmed || !only) return;
+    if (goStraight(only.id)) viewer.notify(words["toast.goingStraight"]({ name }));
+    else viewer.notify(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
+  }
+
+  return (
+    <>
+      <fieldset className="setting setting--choice" aria-describedby="whos-watching-help">
+        <legend className="setting__label">{words["settings.whosWatching"]()}</legend>
+        <label className="tick">
+          <input
+            type="radio"
+            name="whos-watching"
+            checked={!who.straight}
+            onChange={() => {
+              if (askEachTime()) viewer.notify(words["toast.askingEachTime"]());
+            }}
+          />
+          <span>{words["settings.askEachTime"]()}</span>
+        </label>
+        <label className="tick">
+          <input type="radio" name="whos-watching" ref={goStraightChoice} checked={who.straight} onChange={() => setConfirming(true)} />
+          <span>{words["settings.goStraight"]({ name })}</span>
+        </label>
+        <p className="setting__help" id="whos-watching-help">{words["settings.whosWatchingHelp"]({ name })}</p>
+      </fieldset>
+      {confirming && (
+        <GoStraightConfirm person={only} onCancel={() => finishGoingStraight(false)} onConfirm={() => finishGoingStraight(true)} />
+      )}
+    </>
+  );
+}
+
+const groupPanels = { keyboard: KeyboardSettings, playback: PlaybackSettings, account: AccountSettings };
+
 export function Settings() {
   const heading = useFocusOnNavigate();
+  const signedIn = useWho().people.length > 0;
+  // The account group appears once someone is signed in here.
+  const groups = signedIn ? allGroups : allGroups.filter((item) => item !== "account");
   const { group = "keyboard" } = useParams();
   const selected = groups.find((item) => item === group);
   if (!selected) return <Navigate to="/settings/keyboard" replace />;
+  const Panel = groupPanels[selected];
   return (
     <div className="settings">
       <h1 className="settings__heading" tabIndex={-1} ref={heading}>{words["heading.settings"]()}</h1>
@@ -136,7 +206,7 @@ export function Settings() {
       </nav>
       <section className="settings__panel" aria-labelledby={`${selected}-heading`}>
         <h2 className="settings__panel-heading" id={`${selected}-heading`}>{words[groupWords[selected]]()}</h2>
-        {selected === "keyboard" ? <KeyboardSettings /> : <PlaybackSettings />}
+        <Panel />
       </section>
     </div>
   );

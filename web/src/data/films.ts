@@ -6,10 +6,10 @@ const useSample = import.meta.env.DEV || import.meta.env.VITE_SAMPLE_DATA === "t
 
 // The test films `e2e/films/make.ts` writes; a sample build serves them from its own folder.
 // Films play the original file; shows play the converted stream.
-export function sampleSource(title: DisplayTitle): PlayerSource | undefined {
+export function sampleSource(kind: DisplayTitle["kind"]): PlayerSource | undefined {
   if (!useSample) return undefined;
   const films = new URL("films/", document.baseURI);
-  if (title.kind === "film") {
+  if (kind === "film") {
     return {
       link: new URL("file/film.webm", films).href,
       kind: "file",

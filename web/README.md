@@ -16,7 +16,7 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 | `pnpm budgets` | first-load size; lab Core Web Vitals in Chrome |
 | `pnpm build && pnpm preview` | the release build under the policy |
 
-`pnpm e2e` and `pnpm budgets` serve on ports 4173–4175 of this machine.
+`pnpm e2e` and `pnpm budgets` serve on ports 4173–4176 of this machine. Most specs run as a browser that goes straight to its one sample person; the Who's watching? specs start from an empty, shared browser.
 
 ## The build
 
@@ -25,13 +25,14 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 - The tests' probe page is built apart, into `dist-probe/`; a release holds no debug page.
 - Sample titles and written art live in `src/data/sample.ts`. They ship only in the dev server or a build made with `VITE_SAMPLE_DATA=true`; `pnpm e2e` and `pnpm budgets` make such a build. A plain `pnpm build` removes the module, checked against `dist/` after building.
 - No React Aria component that announces is used: its `innerHTML` assignment is refused by Trusted Types, and no default policy is created. Search uses a native combobox and a plain throttled status element.
-- Recent searches last for this open app only. `src/data/preferences.ts` is the one storage boundary: it validates and persists only single-key shortcuts, autoplay, the skip step, and the separate Films and Shows sorts. `/` focuses Search while single-key shortcuts are on.
+- Recent searches last for this open app only, each person's apart. `src/data/preferences.ts` is the one storage boundary: it validates and persists only single-key shortcuts, autoplay, the skip step, the separate Films and Shows sorts, filters and Finish by, and for Who's watching? the account id this browser goes straight to and whether that person's history was last hidden. Nothing else of anyone's is stored. `/` focuses Search while single-key shortcuts are on.
+- Who's watching? (`src/data/who.ts`) is shown only to someone signed in. Until sign-in is built, a release build has nobody signed in, so it shows no question, names or account menu. A sample build signs in one invented person; `?people=3` before the # signs in three. Each history entry Octave writes carries a random id for the choice it was made under (`src/data/entries.ts`), so Back and Forward never draw a page from an earlier choice.
 - `pnpm budgets` does not measure Interaction to Next Paint yet.
 
 ## Security rules
 
 - `security-policy.ts` is the Content-Security-Policy. Whatever serves a release must send it as a header; `pnpm preview` does.
-- Lint (`eslint.boundary.js`) forbids network calls, workers, storage and HTML injection in app code, and `eslint-disable` comments are ignored. The one storage exception is bare `localStorage` in `src/data/preferences.ts`; even there, member access such as `window.localStorage` stays refused. It catches mistakes; the policy is what the browser enforces.
+- Lint (`eslint.boundary.js`) forbids network calls, workers, storage, messages to other tabs and HTML injection in app code, and `eslint-disable` comments are ignored. The one storage exception is bare `localStorage` in `src/data/preferences.ts`; even there, member access such as `window.localStorage` stays refused. The one tab-message exception is `BroadcastChannel` in `src/data/otherTabs.ts`, which sends only "hide" or "ask". It catches mistakes; the policy is what the browser enforces.
 - The one network client is not written yet. It brings the only exception to the network rule, with same origin and `redirect: "error"`.
 
 ## What the policy meets, tried 2026-11-28

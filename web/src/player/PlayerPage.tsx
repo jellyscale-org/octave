@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { episodeName, placeEpisode, type DisplayTitle, type Episode, type Season } from "../data/display.ts";
 import { sampleSource } from "../data/films.ts";
 import { findTitle } from "../data/home.ts";
+import { useViewer } from "../data/viewer.tsx";
+import { takePlayerStart } from "../data/who.ts";
 import { words } from "../words.ts";
 import { CantPlay } from "./CantPlay.tsx";
 import { Player } from "./Player.tsx";
@@ -36,12 +38,15 @@ function episodeLine(title: DisplayTitle, search: URLSearchParams): string | und
 export default function PlayerPage() {
   const { titleId } = useParams();
   const [search] = useSearchParams();
-  const title = findTitle(titleId);
-  const source = useMemo(() => (title ? sampleSource(title) : undefined), [title]);
+  const title = findTitle(titleId, useViewer().historyOf);
+  const kind = title?.kind ?? "other";
+  // By kind alone: hiding the history in place changes the title's facts, never the film playing.
+  const source = useMemo(() => (kind === "other" ? undefined : sampleSource(kind)), [kind]);
+  // Where this person's film paused when the question came back; otherwise it starts from the beginning.
+  const [startAt] = useState(takePlayerStart);
   const back = title?.kind === "show"
     ? { to: `/title/${title.id}`, word: words["action.backToShow"]() }
     : { to: title ? `/title/${title.id}` : "/", word: words["action.backToDetails"]() };
-  const kind = title?.kind ?? "other";
 
   if (!title || !source) {
     return (
@@ -51,5 +56,5 @@ export default function PlayerPage() {
     );
   }
   // A new title gets a new <video>: an element that held one engine is not reused by the next.
-  return <Player key={title.id} title={title.name} episode={episodeLine(title, search)} kind={kind} back={back} source={source} />;
+  return <Player key={title.id} title={title.name} episode={episodeLine(title, search)} kind={kind} back={back} source={source} startAt={startAt} />;
 }

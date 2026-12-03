@@ -49,9 +49,9 @@ export function letterOf(title: DisplayTitle): string {
   return first >= "A" && first <= "Z" ? first : "#";
 }
 
-export function library(kind: BrowseKind): readonly DisplayTitle[] {
+export function library(kind: BrowseKind, historyOf: string | null): readonly DisplayTitle[] {
   const unique = new Map<string, DisplayTitle>();
-  const titles = sampleLibrary();
+  const titles = sampleLibrary(historyOf);
   titles.forEach((title, index) => {
     if (title.kind !== (kind === "films" ? "film" : "show")) return;
     if (!unique.has(title.id)) unique.set(title.id, { ...title, added: title.added ?? titles.length - index });

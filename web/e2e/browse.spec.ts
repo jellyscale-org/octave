@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { initialScreenReady, screenReady } from "./ready.ts";
-import { appAddress } from "./servers.ts";
+import { appAddress, goesStraightToRobin } from "./servers.ts";
 
 const films = `${appAddress}#/films`;
 const shows = `${appAddress}#/shows`;
@@ -111,7 +111,7 @@ test("a length filter from an old address or kept on this device is ignored", as
   await expect(page).toHaveURL(/#\/films\?filter=in-progress$/);
   await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
 
-  await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ filmsFilters: ["under", "in-progress"], showsFilters: ["under"] })));
+  await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ goStraight: "robin", filmsFilters: ["under", "in-progress"], showsFilters: ["under"] })));
   await page.goto(films);
   await page.reload();
   await expect(page.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");
@@ -383,7 +383,7 @@ test("a narrow window's Jump to a letter opens a grid of letters that switches o
 test("a finger dragged along a narrow window's letters moves the grid, not the page under it", async ({ browser, browserName }) => {
   // Only Chromium takes touch moves from a test, through its DevTools protocol.
   test.skip(browserName !== "chromium", "touch moves need Chromium");
-  const context = await browser.newContext({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, storageState: goesStraightToRobin });
   const page = await context.newPage();
   await page.goto(films);
   await screenReady(page, "Films");

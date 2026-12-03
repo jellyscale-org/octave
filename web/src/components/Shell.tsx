@@ -10,6 +10,8 @@ import { Link, NavLink, useLocation } from "react-router";
 import { stateSearch, type BrowseKind } from "../data/browse.ts";
 import type { Preferences } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
+import { useWho } from "../data/who.ts";
+import { AccountButton, useAccountMenu, WithOthersLine } from "./AccountMenu.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 import { SearchBox } from "./SearchBox.tsx";
@@ -27,6 +29,7 @@ function browseAddress(kind: BrowseKind, preferences: Readonly<Preferences>) {
 
 export function Shell({ children, mainRef }: ShellProps) {
   const viewer = useViewer();
+  const account = useAccountMenu(useWho().chosen);
   const { pathname } = useLocation();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutOpener = useRef<HTMLElement | null>(null);
@@ -130,14 +133,19 @@ export function Shell({ children, mainRef }: ShellProps) {
         </nav>
         <div className="header__end">
           <SearchBox />
-          <Link className="icon-button header__account" to="/settings/keyboard" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
-            <Icon name="account" />
-          </Link>
+          {account && <AccountButton account={account} />}
+          {!account && (
+            <Link className="icon-button header__account" to="/settings/keyboard" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
+              <Icon name="account" />
+            </Link>
+          )}
         </div>
+        {account && <WithOthersLine account={account} />}
       </header>
       <main className="main" id="content" tabIndex={-1} ref={mainRef}>
         {children}
       </main>
+      {account?.layer}
       {shortcutsOpen && (
         <div
           className="sheet-scrim"

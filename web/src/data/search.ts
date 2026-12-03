@@ -19,35 +19,38 @@ interface SearchEntry {
 }
 
 const collator = new Intl.Collator();
-let cachedEntries: readonly SearchEntry[] | undefined;
+// One list for each person whose history may show, and one with nobody's.
+const cachedEntries = new Map<string | null, readonly SearchEntry[]>();
 let rememberedNotWatched = false;
 
 function normalize(value: string): string {
   return value.toLocaleLowerCase();
 }
 
-function entries(): readonly SearchEntry[] {
-  if (cachedEntries) return cachedEntries;
+function entries(historyOf: string | null): readonly SearchEntry[] {
+  const cached = cachedEntries.get(historyOf);
+  if (cached) return cached;
   const unique = new Map<string, DisplayTitle>();
-  for (const title of sampleLibrary()) {
+  for (const title of sampleLibrary(historyOf)) {
     if (!unique.has(title.id)) unique.set(title.id, title);
   }
-  cachedEntries = [...unique.values()].map((title) => {
+  const made = [...unique.values()].map((title) => {
     const name = normalize(title.name);
     const sorted = normalize(sortName(title));
     return { title, name, sortName: sorted };
   });
-  return cachedEntries;
+  cachedEntries.set(historyOf, made);
+  return made;
 }
 
-export function searchableTitles(): readonly DisplayTitle[] {
-  return entries().map((entry) => entry.title);
+export function searchableTitles(historyOf: string | null): readonly DisplayTitle[] {
+  return entries(historyOf).map((entry) => entry.title);
 }
 
-export function searchTitles(query: string): DisplayTitle[] {
+export function searchTitles(query: string, historyOf: string | null): DisplayTitle[] {
   const needle = normalize(query.trim());
   if (!needle) return [];
-  const matches = entries().flatMap((entry) => {
+  const matches = entries(historyOf).flatMap((entry) => {
     const titleStarts = entry.name.startsWith(needle);
     const wordStarts = entry.sortName.startsWith(needle) || entry.name.includes(` ${needle}`);
     if (!titleStarts && !wordStarts) return [];
@@ -61,8 +64,8 @@ export function searchTitles(query: string): DisplayTitle[] {
   return matches.map(({ entry }) => entry.title);
 }
 
-export function canFilterUnwatched(): boolean {
-  return entries().some((entry) => entry.title.watched !== undefined);
+export function canFilterUnwatched(historyOf: string | null): boolean {
+  return entries(historyOf).some((entry) => entry.title.watched !== undefined);
 }
 
 export function filterSearchTitles(
@@ -70,7 +73,7 @@ export function filterSearchTitles(
   state: Pick<SearchState, "kind" | "notWatched">,
   viewer: ViewerValue,
 ): DisplayTitle[] {
-  const filterWatched = state.notWatched && canFilterUnwatched();
+  const filterWatched = state.notWatched && canFilterUnwatched(viewer.historyOf);
   return titles.filter((title) => {
     if (state.kind === "films" && title.kind !== "film") return false;
     if (state.kind === "shows" && title.kind !== "show") return false;

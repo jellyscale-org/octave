@@ -80,7 +80,7 @@ for (const width of [320, 390, 720]) {
         await control.focus();
         await expect(control).toBeInViewport({ ratio: 1 });
       }
-      await expect(page.getByRole("link", { name: "Account" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
     });
   }
 }

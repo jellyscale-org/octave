@@ -13,13 +13,15 @@ export interface EngineHandle {
 }
 
 // Starts the engine for the source, holds the navigation guard while it runs, and starts again on retry.
-export function useEngine(video: HTMLVideoElement | null, source: PlayerSource): EngineHandle {
+// Given a place to start at, it waits there, paused.
+export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, startAt?: number): EngineHandle {
   const [tracks, setTracks] = useState(noTracks);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const engine = useRef<Engine | undefined>(undefined);
   const startup = useRef<AbortController | undefined>(undefined);
-  const resumeAt = useRef(0);
+  const resumeAt = useRef(startAt ?? 0);
+  const waitPaused = useRef(startAt !== undefined);
 
   useEffect(() => {
     if (!video) return;
@@ -43,6 +45,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource):
       (started) => {
         if (cancelled || controller.signal.aborted) return started.destroy();
         engine.current = started;
+        if (waitPaused.current) return;
         video.play().catch(() => undefined);
       },
       () => {
@@ -67,6 +70,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource):
 
   const retry = useCallback(() => {
     resumeAt.current = video?.currentTime ?? 0;
+    waitPaused.current = false;
     setTracks(noTracks);
     setFailed(false);
     setAttempt((count) => count + 1);

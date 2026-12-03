@@ -42,7 +42,7 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
   const [activeEpisode, setActiveEpisode] = useState(0);
   const side = useFitsWindow<HTMLDivElement>(sideSpare);
 
-  const showOnContinue = viewer.isOnContinue(title.id, onContinue(title.id));
+  const showOnContinue = viewer.isOnContinue(title.id, onContinue(title.id, viewer.historyOf));
   const showMore = (showOnContinue && serverCan.placeActions) || (serverCan.placeActions && serverCan.markWholeShow);
   const hasPlace = next ? viewer.hasPlace(episodeKey(title, next.season, next.episode), Boolean(next.episode.place)) : false;
   const place = hasPlace ? next?.episode.place : undefined;

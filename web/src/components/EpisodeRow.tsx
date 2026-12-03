@@ -58,7 +58,7 @@ export function EpisodeRow({ title, season, episode, index, active, now, onKeyDo
           episode,
           key,
           watched,
-          onContinue: Boolean(episode.place) && onContinue(title.id),
+          onContinue: Boolean(episode.place) && onContinue(title.id, viewer.historyOf),
           hasPlace: Boolean(episode.place),
           showDetails: false,
         }}

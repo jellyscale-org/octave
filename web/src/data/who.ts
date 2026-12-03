@@ -1,0 +1,228 @@
+import { useSyncExternalStore } from "react";
+import { restamp, settleArrival, stampEntries } from "./entries.ts";
+import { hearOtherTabs, tellOtherTabs } from "./otherTabs.ts";
+import { signedInPeople, type Profile } from "./people.ts";
+import { loadPreferences, savePreferences, subscribePreferences } from "./preferences.ts";
+
+// Whose history can show, and when. Fail safe: a shared browser draws nothing personal until someone
+// chooses, and asks again whenever the person in front of it may have changed. Only the id of the
+// person this browser goes straight to is stored; everything else lives in this page's memory.
+export interface WhoState {
+  readonly people: readonly Profile[];
+  // Who is watching now; nobody while the question shows.
+  readonly chosen: Profile | null;
+  // False while watching with others.
+  readonly shown: boolean;
+  // A new one for each choice; every history entry is stamped with the one it was made under.
+  readonly choice: string;
+  // This browser opens straight to its one person's library, without asking.
+  readonly straight: boolean;
+  // Home's one line, once, after going straight begins.
+  readonly straightLine: boolean;
+  readonly stillHere: boolean;
+}
+
+// Where the viewer was when the question came back, so choosing the same person returns them there.
+export interface ReturnView {
+  path: string;
+  focusKey: string | undefined;
+  scrollY: number;
+}
+
+interface Resume extends ReturnView {
+  personId: string;
+  playerTime: number | undefined;
+}
+
+function newChoice(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// Personal only while exactly one person is signed in and this browser goes straight to their library.
+// Anything else, a stored choice that can't be read included, is shared.
+export function goesStraight(people: readonly Profile[], goStraight: string | null): boolean {
+  const [only] = people;
+  return people.length === 1 && only !== undefined && only.id === goStraight;
+}
+
+function storedGoesStraight(people: readonly Profile[]): boolean {
+  return goesStraight(people, loadPreferences().goStraight);
+}
+
+function startingState(): WhoState {
+  const people = signedInPeople();
+  const [only] = people;
+  const quiet = { straightLine: false, stillHere: false };
+  if (!only || !storedGoesStraight(people)) return { people, chosen: null, shown: false, choice: newChoice(), straight: false, ...quiet };
+  // The same choice on every load, so a browser that goes straight keeps its own Back entries.
+  return { people, chosen: only, shown: !loadPreferences().withOthers, choice: `straight-${only.id}`, straight: true, ...quiet };
+}
+
+let state = startingState();
+stampEntries(() => state.choice);
+let resume: Resume | null = null;
+let returning: ReturnView | null = null;
+let playerStart: number | undefined;
+let playerTime: number | undefined;
+const listeners = new Set<() => void>();
+const beforeAsking = new Set<() => void>();
+
+function set(patch: Partial<WhoState>) {
+  // A typed address still open belongs to the choice it was opened under, not the next one.
+  if (patch.choice !== undefined) settleArrival();
+  state = { ...state, ...patch };
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function whoState(): WhoState {
+  return state;
+}
+
+export function useWho(): WhoState {
+  return useSyncExternalStore(subscribe, whoState);
+}
+
+export function isAsking(current: WhoState): boolean {
+  return current.people.length > 0 && current.chosen === null;
+}
+
+// The person whose history may show now: nobody while the question shows or while watching with others.
+export function historyOf(current: WhoState): string | null {
+  if (!current.shown) return null;
+  return current.chosen?.id ?? null;
+}
+
+// The player pauses and notes its place here before the question is drawn.
+export function beforeAsk(listener: () => void): () => void {
+  beforeAsking.add(listener);
+  return () => beforeAsking.delete(listener);
+}
+
+export function notePlayerTime(time: number): void {
+  playerTime = time;
+}
+
+// After the same person is chosen again: where their film was paused, taken once.
+export function takePlayerStart(): number | undefined {
+  const start = playerStart;
+  playerStart = undefined;
+  return start;
+}
+
+export function takeReturningView(): ReturnView | null {
+  const view = returning;
+  returning = null;
+  return view;
+}
+
+function clearMediaPresence() {
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => undefined);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
+}
+
+function currentView(): ReturnView {
+  const focused = document.activeElement;
+  return {
+    path: window.location.hash.replace(/^#/, "") || "/",
+    focusKey: focused instanceof HTMLElement ? focused.dataset.focusKey : undefined,
+    scrollY: window.scrollY,
+  };
+}
+
+// In this order: the film pauses, nothing of it stays in the system's controls, then the question replaces the page.
+function askNow() {
+  const chosen = state.chosen;
+  if (!chosen) return;
+  playerTime = undefined;
+  beforeAsking.forEach((listener) => listener());
+  clearMediaPresence();
+  resume = { ...currentView(), personId: chosen.id, playerTime };
+  set({ chosen: null, shown: false, choice: newChoice(), straightLine: false, stillHere: false });
+}
+
+// The question comes back, unless this browser goes straight to its one person's library.
+export function ask(): void {
+  if (state.straight) return;
+  askNow();
+}
+
+// Choosing the same person again, either way, returns them to the page they were on.
+export function choose(personId: string, withOthers: boolean): ReturnView | null {
+  const person = state.people.find((candidate) => candidate.id === personId);
+  if (!person) return null;
+  if (withOthers) tellOtherTabs("hide");
+  const back = resume?.personId === personId ? resume : null;
+  resume = null;
+  returning = back && { path: back.path, focusKey: back.focusKey, scrollY: back.scrollY };
+  playerStart = back?.playerTime;
+  set({ chosen: person, shown: !withOthers, choice: newChoice(), stillHere: false });
+  return returning;
+}
+
+// Watching with others, on or off in place. Hiding reaches every tab; showing only this one.
+export function setShown(shown: boolean, fromOtherTab = false): void {
+  if (!state.chosen || state.shown === shown) return;
+  if (!shown && !fromOtherTab) tellOtherTabs("hide");
+  set({ shown, choice: newChoice() });
+  restamp();
+  if (state.straight) savePreferences({ ...loadPreferences(), withOthers: !shown });
+}
+
+export function switchProfile(): void {
+  tellOtherTabs("ask");
+  askNow();
+}
+
+// Only while one person is signed in. It never ends watching with others; from the question it opens their library.
+export function goStraight(personId: string): boolean {
+  const [only] = state.people;
+  if (state.people.length !== 1 || only?.id !== personId) return false;
+  const withOthers = state.chosen !== null && !state.shown;
+  if (!savePreferences({ ...loadPreferences(), goStraight: personId, withOthers })) return false;
+  if (!state.chosen) {
+    choose(personId, false);
+    // From the question, going straight opens their Home.
+    returning = null;
+    playerStart = undefined;
+  }
+  set({ straight: true, straightLine: true });
+  return true;
+}
+
+// Hides at once, here and in every tab, even when the choice can't be stored.
+export function askEachTime(): boolean {
+  const saved = savePreferences({ ...loadPreferences(), goStraight: null, withOthers: false });
+  set({ straight: false });
+  tellOtherTabs("ask");
+  askNow();
+  return saved;
+}
+
+export function closeStraightLine(): void {
+  set({ straightLine: false });
+}
+
+export function setStillHere(stillHere: boolean): void {
+  if (state.stillHere !== stillHere) set({ stillHere });
+}
+
+// Another tab going straight, or asking each time, changes how this browser opens; never what it shows now.
+subscribePreferences(() => {
+  const straight = storedGoesStraight(state.people);
+  if (straight !== state.straight) set({ straight });
+});
+
+hearOtherTabs((message) => {
+  if (message === "hide") {
+    setShown(false, true);
+    return;
+  }
+  askNow();
+});

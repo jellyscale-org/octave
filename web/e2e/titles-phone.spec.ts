@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { screenReady } from "./ready.ts";
-import { appAddress } from "./servers.ts";
+import { appAddress, goesStraightToRobin } from "./servers.ts";
 
 const film = `${appAddress}#/title/the-long-quiet`;
 const show = `${appAddress}#/title/saltmarsh-radio`;
@@ -9,7 +9,7 @@ const longEpisode = "The Map That Was Drawn on the Back of the Last Letter Home 
 const longMeta = "11 h 59 min left, ends at 11:59 PM";
 
 function phone(browser: Browser, browserName: string, width: number): Promise<BrowserContext> {
-  return browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 3, hasTouch: true, isMobile: browserName === "chromium" });
+  return browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 3, hasTouch: true, isMobile: browserName === "chromium", storageState: goesStraightToRobin });
 }
 
 // A phone's largest text: the browser's default size doubled, as its text size setting does.

@@ -205,7 +205,7 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
         key: placeKey(title),
         watched: placeWatched(title),
         hasPlace: started,
-        onContinue: onContinue(title.id),
+        onContinue: onContinue(title.id, viewer.historyOf),
         showDetails: true,
       }}
     >

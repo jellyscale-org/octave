@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { findTitle } from "../data/home.ts";
+import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { FilmPage } from "./FilmPage.tsx";
 import { ShowPage } from "./ShowPage.tsx";
@@ -8,7 +9,7 @@ import { ShowPage } from "./ShowPage.tsx";
 export function TitlePage() {
   const { titleId, seasonId } = useParams();
   const [search] = useSearchParams();
-  const title = findTitle(titleId);
+  const title = findTitle(titleId, useViewer().historyOf);
   if (!title) return <MissingTitle />;
   return title.kind === "film"
     ? <FilmPage key={title.id} title={title} />

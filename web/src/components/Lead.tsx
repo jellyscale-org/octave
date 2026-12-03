@@ -44,7 +44,7 @@ export function Lead({ title }: { title: DisplayTitle }) {
         key: placeKey(title),
         watched: placeWatched(title),
         standsForEpisode: true,
-        onContinue: onContinue(title.id),
+        onContinue: onContinue(title.id, viewer.historyOf),
         hasPlace: Boolean(title.place),
         showDetails: true,
         afterRemove,
