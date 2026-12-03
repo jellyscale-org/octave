@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app.tsx";
+import { revealKeyboardFocus } from "./components/revealFocus.ts";
 import "./tokens.css";
 import "./fonts.css";
 import "./app.css";
@@ -17,6 +18,8 @@ import "./title.css";
 import "./menu.css";
 import "./settings.css";
 import "./who.css";
+
+revealKeyboardFocus();
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html has no #root element");

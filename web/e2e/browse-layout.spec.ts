@@ -13,6 +13,15 @@ const sizes = [
   { width: 320, height: 640 },
 ];
 
+// Back on screen from top to bottom, below the header rather than behind it; its row scrolls sideways itself.
+async function expectBackInView(locator: ReturnType<Page["getByRole"]>) {
+  await expect.poll(() => locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const header = document.querySelector("header")?.getBoundingClientRect();
+    return box.top >= Math.max(0, header?.bottom ?? 0) - 1 && box.bottom <= window.innerHeight + 1;
+  })).toBe(true);
+}
+
 async function insideWindow(page: Page, locator: ReturnType<Page["getByRole"]>) {
   const box = await locator.boundingBox();
   const size = page.viewportSize();
@@ -42,7 +51,12 @@ for (const size of sizes) {
     if (size.width >= 900 && size.height >= 700) {
       await expect(page.getByRole("navigation", { name: "Jump to a letter" })).toBeVisible();
     } else if (size.width <= 700) {
-      await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
+      // Deep in the list the line of controls has gone; a viewer scrolls up to bring it back, then presses.
+      const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
+      await page.mouse.move(size.width / 2, size.height / 2);
+      await page.mouse.wheel(0, -200);
+      await expectBackInView(jump);
+      await jump.click();
       const sheet = page.getByRole("dialog", { name: "Jump to a letter" });
       await insideWindow(page, sheet);
       await expect(sheet.getByRole("button", { name: "Jump to a letter Z" })).toBeInViewport({ ratio: 1 });
