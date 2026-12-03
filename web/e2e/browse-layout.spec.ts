@@ -57,18 +57,14 @@ for (const size of sizes) {
       await insideWindow(page, index);
       await expect(page.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
     } else {
-      // Deep in the list the line of controls has gone; a viewer scrolls up to bring it back, then presses.
-      const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
+      // The letter strip stays whole inside the window; deep in the list the line of controls has gone, and a viewer
+      // scrolls up to bring it back, then presses.
+      await insideWindow(page, page.getByRole("navigation", { name: "Letters" }));
+      const filters = page.getByRole("button", { name: /^Filters/ });
       await page.mouse.move(size.width / 2, size.height / 2);
       await page.mouse.wheel(0, -200);
-      await expectBackInView(jump);
-      await jump.click();
-      const sheet = page.getByRole("dialog", { name: "Jump to a letter" });
-      await insideWindow(page, sheet);
-      await expect(sheet.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
-      await page.keyboard.press("Escape");
-
-      await page.getByRole("button", { name: /^Filters/ }).click();
+      await expectBackInView(filters);
+      await filters.click();
       await insideWindow(page, page.getByRole("dialog", { name: "Filters" }));
       await expect(page.getByRole("button", { name: "Show 40 titles" })).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Escape");
@@ -88,7 +84,7 @@ for (const width of [320, 390, 720]) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
       const names = [/^Sort/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
-      if (width <= 700) names.unshift(/^Filters/, "Jump to a letter");
+      if (width <= 700) names.unshift(/^Filters/);
       for (const name of names) {
         const control = page.getByRole("button", { name, exact: typeof name === "string" });
         await control.focus();

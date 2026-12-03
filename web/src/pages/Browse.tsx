@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from "react-router";
 import { ClearAll, QuickFilters, SortMenu, type FinishBy } from "../components/BrowseFilters.tsx";
 import { FilterSheet } from "../components/FilterSheet.tsx";
 import { LetterIndex } from "../components/LetterIndex.tsx";
-import { LetterSheetButton, LetterStrip } from "../components/LetterStrip.tsx";
+import { LetterStrip } from "../components/LetterStrip.tsx";
 import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
-import { useBrowseLayout } from "../components/browseLayout.ts";
+import { focusControl, useBrowseLayout } from "../components/browseLayout.ts";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { useReturningLine } from "../components/returningLine.ts";
 import { useMinuteClock } from "../components/useClock.ts";
@@ -22,6 +22,7 @@ import {
   minutesToGo,
   namesUnknownFilter,
   readState,
+  sortWord,
   stateSearch,
   type BrowseKind,
   type BrowseState,
@@ -38,6 +39,12 @@ interface PendingJump {
   focusCard: boolean;
 }
 
+// The order a letter switched away from, and the place in it, for Back to that order.
+interface EarlierOrder {
+  sort: SortId;
+  scroll: number;
+}
+
 export function Browse({ kind }: { kind: BrowseKind }) {
   const heading = useFocusOnNavigate();
   const viewer = useViewer();
@@ -50,8 +57,10 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const [currentLetter, setCurrentLetter] = useState<string>(letters[0]);
   // The letter a switch to title order was made for, said under the count until the next change.
   const [switchedFor, setSwitchedFor] = useState<string | undefined>(undefined);
+  const [earlier, setEarlier] = useState<EarlierOrder | undefined>(undefined);
   const [sheetOpen, setSheetOpen] = useState(false);
   const pendingJump = useRef<PendingJump | undefined>(undefined);
+  const pendingScroll = useRef<number | undefined>(undefined);
   const grid = useRef<PosterGridHandle>(null);
 
   const allTitles = useMemo(() => library(kind, viewer.historyOf), [kind, viewer.historyOf]);
@@ -82,6 +91,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
 
   function write(next: Partial<BrowseState>) {
     setSwitchedFor(undefined);
+    setEarlier(undefined);
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, ...next }) }, { replace: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -104,6 +114,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     pendingJump.current = undefined;
     queueMicrotask(() => grid.current?.jump(pending.letter, pending.focusCard));
   }, [byTitle, shown]);
+
+  // Back to the earlier order returns to the place in it, once the list is redrawn in that order.
+  useLayoutEffect(() => {
+    const scroll = pendingScroll.current;
+    if (scroll === undefined) return;
+    pendingScroll.current = undefined;
+    window.scrollTo({ top: scroll, behavior: "instant" });
+  }, [shown]);
 
   // The address and the page carry the filters; this device remembers them where its storage allows.
   function keep(filters: readonly FilterId[], finish: number | undefined) {
@@ -142,9 +160,17 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       grid.current?.jump(letter, focusCard);
       return;
     }
+    const from = { sort: state.sort, scroll: window.scrollY };
     if (!pickSort("titleAsc")) return;
     setSwitchedFor(letter);
+    setEarlier(from);
     pendingJump.current = { letter, focusCard };
+  }
+
+  function backToEarlier() {
+    if (!earlier || !pickSort(earlier.sort)) return;
+    pendingScroll.current = earlier.scroll;
+    focusControl("sort");
   }
 
   const count = (value: number) => words[kind === "films" ? "format.filmCount" : "format.showCount"]({ count: value });
@@ -175,7 +201,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         {!narrow && hasTitles && (
           <div className="browse__tools">{sortMenu("button button--secondary browse__sort")}</div>
         )}
-        <p className="browse__status" role="status">{status}</p>
+        <div className="browse__switched">
+          <p className="browse__status" role="status">{status}</p>
+          {switchedFor && earlier && (
+            <button className="button button--quiet browse__back" type="button" onClick={backToEarlier}>
+              {words["letters.backToOrder"]({ order: sortWord(earlier.sort) })}
+            </button>
+          )}
+        </div>
       </div>
       {viewer.preferenceError && <p className="browse__message" role="alert">{viewer.preferenceError}</p>}
       {narrow && hasTitles && (
@@ -194,7 +227,6 @@ export function Browse({ kind }: { kind: BrowseKind }) {
                 <span>{filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}</span>
               </button>
               {sortMenu("chip")}
-              <LetterSheetButton available={available} onChoose={chooseLetter} />
               <QuickFilters options={options} selected={state.filters} onToggle={toggleFilter} finish={finish} />
             </div>
           </div>
@@ -252,7 +284,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             <LetterIndex available={available} current={current} onChoose={chooseLetter} />
           </div>
         )}
-        {narrow && hasTitles && <LetterStrip available={available} current={current} onChoose={chooseLetter} />}
+        {narrow && hasTitles && (
+          <LetterStrip
+            available={available}
+            current={current}
+            onPreview={byTitle ? (letter) => grid.current?.jump(letter, false) : undefined}
+            onChoose={chooseLetter}
+          />
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { initialScreenReady, screenReady } from "./ready.ts";
 import { appAddress, goesStraightToRobin } from "./servers.ts";
 
@@ -349,8 +349,7 @@ test("responsive letter controls keep focus across the breakpoint", async ({ pag
   const index = page.getByRole("navigation", { name: "Letters" });
   await index.focus();
   await page.setViewportSize({ width: 390, height: 640 });
-  const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
-  await expect(jump).toBeFocused();
+  await expect(page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to #" })).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(index).toBeFocused();
   const sort = page.getByRole("button", { name: "Sort" });
@@ -406,48 +405,105 @@ test("a narrow window's Filters sheet applies each filter at once and clears the
   await expect(page.getByText(/^40 films$/)).toBeVisible();
 });
 
-test("a narrow window's Jump to a letter opens a grid of letters that switches order when needed", async ({ page }) => {
+const stripLetters = [..."#ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+
+// The spot of a letter on the strip, which is one control shared by 27 letters top to bottom.
+async function stripSpots(page: Page) {
+  const box = await page.getByRole("navigation", { name: "Letters" }).boundingBox();
+  if (!box) throw new Error("no letter strip");
+  expect(box.width).toBeGreaterThanOrEqual(48);
+  return {
+    box,
+    at: (letter: string) => ({ x: box.x + box.width / 2, y: box.y + (stripLetters.indexOf(letter) + 0.5) * (box.height / stripLetters.length) }),
+  };
+}
+
+test("a tap on a narrow window's letter strip in another order switches to title order, and Back returns to the place", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(`${films}?sort=newest`);
-  await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Jump to a letter" });
-  const letterM = sheet.getByRole("button", { name: "Jump to M" });
-  const box = await letterM.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(48);
-  expect(box?.height).toBeGreaterThanOrEqual(48);
-  await expect(sheet.getByRole("button", { name: "Jump to T" })).toBeDisabled();
-  await letterM.click();
-  await expect(sheet).toHaveCount(0);
-  await expect(page.locator(":focus")).toHaveAccessibleName(/^Marrow and Stone/);
-  await expect(page.getByRole("button", { name: /^Sort/ })).toHaveText("Sort: Title, A to Z");
-  await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to M.");
+  await screenReady(page, "Films");
+  await expect(page.getByRole("button", { name: "Jump to a letter", exact: true })).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+  const spots = await stripSpots(page);
 
-  await page.getByRole("button", { name: "Jump to a letter", exact: true }).click();
-  await sheet.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("button", { name: "Jump to a letter", exact: true })).toBeFocused();
+  // A spot whose letter has no films chooses the next letter that has some.
+  await page.mouse.click(spots.at("T").x, spots.at("T").y);
+  await expect(page.getByRole("button", { name: /^Sort/ })).toHaveText("Sort: Title, A to Z");
+  await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to U.");
+  await expect(page.getByRole("link", { name: /^Uphill/ })).toBeInViewport();
+
+  await page.getByRole("button", { name: "Back to Newest added" }).click();
+  await expect(page.getByRole("button", { name: /^Sort/ })).toHaveText("Sort: Newest added");
+  await expect(page).toHaveURL(/sort=newest/);
+  await expect(page.getByRole("status")).toHaveText("");
+  await expect(page.getByRole("button", { name: "Back to Newest added" })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
 });
 
-test("a finger dragged along a narrow window's letters moves the grid, not the page under it", async ({ browser, browserName }) => {
+test("a finger on a narrow window's letter strip shows the letter large, moves the grid, and cancels when slid off", async ({ browser, browserName }) => {
   // Only Chromium takes touch moves from a test, through its DevTools protocol.
   test.skip(browserName !== "chromium", "touch moves need Chromium");
   const context = await browser.newContext({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, storageState: goesStraightToRobin });
   const page = await context.newPage();
   await page.goto(films);
   await screenReady(page, "Films");
-  const strip = page.locator(".letter-strip");
-  const box = await strip.boundingBox();
-  if (!box) throw new Error("no letter strip");
-  expect(box.width).toBeGreaterThanOrEqual(48);
-  const finger = (letterIndex: number) => ({ x: box.x + box.width / 2, y: box.y + (letterIndex + 0.5) * (box.height / 27) });
+  const spots = await stripSpots(page);
   const touch = await context.newCDPSession(page);
-  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [finger(1)] });
-  for (let letterIndex = 2; letterIndex <= 13; letterIndex += 1) {
-    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [finger(letterIndex)] });
-  }
+  const large = page.locator(".letter-strip__bubble");
+  const drag = async (path: readonly { x: number; y: number }[]) => {
+    for (const [step, point] of path.entries()) {
+      await touch.send("Input.dispatchTouchEvent", { type: step === 0 ? "touchStart" : "touchMove", touchPoints: [point] });
+    }
+  };
+
+  await drag(["A", "E", "J", "M"].map(spots.at));
+  await expect(large).toHaveText("M");
   await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(large).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
   await expect(page.getByRole("link", { name: /^7 Days South/ })).not.toBeInViewport();
+
+  // Sliding off sideways before lifting puts the grid back where it was.
+  const off = { x: spots.box.x - 80, y: spots.at("Z").y };
+  await drag([spots.at("W"), spots.at("Z"), off]);
+  await expect(large).toHaveCount(0);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
+  await expect(page.getByRole("link", { name: /^Zero Hour/ })).not.toBeInViewport();
   await context.close();
+});
+
+test("a narrow window's letter strip is one Tab stop, reached by Skip to letters, whose arrows skip letters with no titles", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(`${films}?sort=newest`);
+  await initialScreenReady(page, "Films");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to letters" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const strip = page.getByRole("navigation", { name: "Letters" });
+  await expect(strip.getByRole("button", { name: "Jump to #" })).toBeFocused();
+  await expect(strip.getByRole("button", { name: "Jump to T" })).toHaveCount(0);
+
+  await page.keyboard.press("End");
+  await expect(strip.getByRole("button", { name: "Jump to Z" })).toBeFocused();
+  for (const letter of ["Y", "X", "W", "V", "U", "S"]) {
+    await page.keyboard.press("ArrowUp");
+    await expect(strip.getByRole("button", { name: `Jump to ${letter}` })).toBeFocused();
+  }
+  await expect(page.locator(".letter-strip__bubble")).toHaveText("S");
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator(":focus")).not.toHaveAccessibleName(/^Jump to/);
+  await page.keyboard.press("Tab");
+  await expect(strip.getByRole("button", { name: "Jump to S" })).toBeFocused();
+
+  // Nothing is chosen until Enter, which switches to title order and focuses the letter's first title.
+  await expect(page.getByRole("button", { name: /^Sort/ })).toHaveText("Sort: Newest added");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(":focus")).toHaveAccessibleName(/^Salt and Light/);
+  await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to S.");
 });
 
 test("a narrow window's line of controls goes as the page scrolls down and comes back on the way up", async ({ page }) => {
@@ -654,10 +710,7 @@ test.describe("Finish by", () => {
     await page.setViewportSize({ width: 390, height: 740 });
     await page.goto(`${films}?filter=not-watched&finish=21:15`);
     await expect(page.getByText("No films match these filters")).toBeVisible();
-    const jump = page.getByRole("button", { name: "Jump to a letter", exact: true });
-    await jump.click();
-    await expect(page.getByRole("dialog", { name: "Jump to a letter" }).getByRole("button", { disabled: false })).toHaveText(["Cancel"]);
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("navigation", { name: "Letters" }).getByRole("button")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Filters (2)" })).toBeVisible();
     await page.getByRole("button", { name: "Clear all" }).click();
     await expect(page.getByText(/^40 films$/)).toBeVisible();

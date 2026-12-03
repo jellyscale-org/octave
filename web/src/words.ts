@@ -195,6 +195,7 @@ export const words = {
   "sort.oldestAdded": () => `Oldest added`,
   "sort.current": ({ order }: { order: string | number }) => `Sort: ${order}`,
   "letters.switchedToTitle": ({ letter }: { letter: string | number }) => `Sorted by title, A to Z, to jump to ${letter}.`,
+  "letters.backToOrder": ({ order }: { order: string | number }) => `Back to ${order}`,
   "filter.all": () => `All`,
   "filter.notWatched": () => `Not watched yet`,
   "filter.inProgress": () => `In progress`,

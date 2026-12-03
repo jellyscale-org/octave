@@ -206,6 +206,7 @@
     "sort.oldestAdded": "Oldest added",
     "sort.current": "Sort: {order}",
     "letters.switchedToTitle": "Sorted by title, A to Z, to jump to {letter}.",
+    "letters.backToOrder": "Back to {order}",
 
     "filter.all": "All",
     "filter.notWatched": "Not watched yet",
