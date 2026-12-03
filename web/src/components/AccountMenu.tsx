@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
-import { isolate, type Profile } from "../data/people.ts";
+import type { Profile } from "../data/people.ts";
+import { personWords } from "../data/personWords.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { askEachTime, goStraight, historyOf, setShown, switchProfile, useWho, type WhoState } from "../data/who.ts";
 import { signOut, useSession } from "../signIn/session.ts";
@@ -34,14 +35,14 @@ interface Actions {
 
 // The account menu's items, in the order that keeps one press from ever showing history.
 function accountItems(who: WhoState, person: Profile, actions: Actions): ProfileMenuItem[] {
-  const name = isolate(person.name);
+  const said = personWords(person);
   const hidden = historyOf(who) === null;
-  const hide = { id: "with-others", label: words["who.withOthers"](), help: words["who.withOthersHere"]({ name }), onSelect: actions.hide };
-  const show = { id: "stop-with-others", label: words["who.stopWithOthers"](), help: words["who.stopWithOthersHelp"]({ name }), onSelect: actions.show };
+  const hide = { id: "with-others", label: words["who.withOthers"](), help: said.withOthersHere, onSelect: actions.hide };
+  const show = { id: "stop-with-others", label: words["who.stopWithOthers"](), help: said.stopWithOthersHelp, onSelect: actions.show };
   const switching = { id: "switch", label: words["who.switchProfile"](), onSelect: switchProfile };
   const settings = { id: "settings", label: words["nav.settings"](), onSelect: actions.settings };
   const asking = { id: "ask-each-time", label: words["who.askEachTime"](), onSelect: actions.askEachTime };
-  const straight = { id: "go-straight", label: `${words["who.goStraight"]({ name })}…`, help: words["who.goStraightHelp"]({ name }), onSelect: actions.confirmGoingStraight };
+  const straight = { id: "go-straight", label: `${said.goStraight}…`, help: said.goStraightHelp, onSelect: actions.confirmGoingStraight };
 
   const signingOut = actions.confirmSignOut ? [{ id: "sign-out", label: words["action.signOut"](), onSelect: actions.confirmSignOut }] : [];
   if (who.straight) return [...(hidden ? [settings, show, asking] : [hide, settings, asking]), ...signingOut];
@@ -139,7 +140,7 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
     setConfirming(false);
     returnFocus();
     if (!confirmed || !person) return;
-    if (goStraight(person.id)) viewer.notify(words["toast.goingStraight"]({ name: isolate(person.name) }));
+    if (goStraight(person.id)) viewer.notify(personWords(person).toastGoingStraight);
     else viewer.notify(`${words["reason.octave.octave-failed.title"]()} ${words["reason.octave.octave-failed.body"]()}`);
   }
 
@@ -148,8 +149,8 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
     <>
       {menu && (
         <ProfileMenu
-          name={words["who.account"]({ name: person.name })}
-          heading={person.name}
+          name={personWords(person).account}
+          heading={personWords(person).name}
           items={accountItems(who, person, actions)}
           point={menu.point}
           byPointer={menu.byPointer}
@@ -161,7 +162,6 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
       )}
       {confirmingSignOut && (
         <SignOutConfirm
-          person={person}
           shared={!who.straight}
           onCancel={() => {
             setConfirmingSignOut(false);
@@ -179,7 +179,8 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
 // The person's initial; while their history is hidden, with a mark, and named so, so the mode shows in two places.
 export function AccountButton({ account }: { account: AccountMenu }) {
   const { person, hidden } = account;
-  const label = hidden ? words["who.accountWithOthers"]({ name: person.name }) : words["who.account"]({ name: person.name });
+  const said = personWords(person);
+  const label = hidden ? said.accountWithOthers : said.account;
   return (
     <button
       className={hidden ? "header__account account account--hidden" : "header__account account"}
@@ -191,7 +192,9 @@ export function AccountButton({ account }: { account: AccountMenu }) {
       aria-expanded={account.open}
       onClick={(event) => account.openFrom(event.currentTarget)}
     >
-      <span className="account__initial" aria-hidden="true">{Array.from(person.name)[0] ?? ""}</span>
+      {said.initial === null
+        ? <Icon name="account" />
+        : <span className="account__initial" aria-hidden="true">{said.initial}</span>}
       {hidden && <span className="account__mark" aria-hidden="true"><Icon name="hidden" /></span>}
     </button>
   );
@@ -199,7 +202,7 @@ export function AccountButton({ account }: { account: AccountMenu }) {
 
 // In view while watching with others, read before the page, and a way to the account menu.
 export function WithOthersLine({ account }: { account: AccountMenu }) {
-  const name = isolate(account.person.name);
+  const line = personWords(account.person).withOthersLine;
   return (
     // Present while empty, so screen readers announce the line when it appears.
     <div className="with-others" aria-live="polite">
@@ -212,7 +215,7 @@ export function WithOthersLine({ account }: { account: AccountMenu }) {
           onClick={(event) => account.openFrom(event.currentTarget)}
         >
           <Icon name="hidden" />
-          <span>{words["who.withOthersLine"]({ name })}</span>
+          <span>{line}</span>
         </button>
       )}
     </div>

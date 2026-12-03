@@ -4,7 +4,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contentSecurityPolicy } from "../../security-policy.ts";
 
@@ -97,8 +97,29 @@ function challengeOf(key: string): string {
   return createHash("sha256").update(key).digest("base64url");
 }
 
+// A copy of jellyscale's validReturnAddress (internal/contract/web_checks.go at 2127b5f5): RFC 3986 unreserved or
+// reserved bytes other than #, valid percent-escapes, one leading slash, no // or encoded slash in the path,
+// at most 1,024 bytes, and never /api or under it.
+const returnBytes = /^[A-Za-z0-9\-._~:/?[\]@!$&'()*+,;=%]*$/;
+
+function decodedPath(path: string): string | null {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+}
+
 function allowedReturn(value: string): boolean {
-  return value.startsWith("/") && !value.startsWith("//") && !value.includes("#") && !value.toLowerCase().startsWith("/api") && value.length <= 1024;
+  if (value.length === 0 || Buffer.byteLength(value) > 1024 || !value.startsWith("/")) return false;
+  if (value[1] === "/" || value[1] === "\\") return false;
+  if (!returnBytes.test(value) || /%(?![0-9A-Fa-f]{2})/.test(value)) return false;
+  const [path = ""] = value.split("?");
+  if (path.includes("//") || /%(2f|5c)/i.test(path)) return false;
+  const decoded = decodedPath(path);
+  if (decoded === null) return false;
+  const cleaned = posix.normalize(decoded).replace(/(.)\/$/, "$1").toLowerCase();
+  return cleaned !== "/api" && !cleaned.startsWith("/api/");
 }
 
 function issueCode(pending: Pending): string {
@@ -116,6 +137,8 @@ function startWebSignIn(request: IncomingMessage, response: ServerResponse, quer
     return redirect(response, "/?reason=invalid-request&action=update-app");
   }
   const outcome = cookies(request).get("fake-outcome") ?? "code";
+  // As the server answers a request it won't take: back to the start, with no state.
+  if (outcome === "query-invalid-request") return redirect(response, "/?reason=invalid-request&action=update-app");
   if (outcome !== "code" && outcome !== "provider") {
     const action = reasons[outcome]?.action ?? "retry";
     return redirect(response, `${returnTo}#state=${state}&reason=${outcome}&action=${action}`);

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { isolate, type Profile } from "../data/people.ts";
+import type { Profile } from "../data/people.ts";
+import { personWords } from "../data/personWords.ts";
 import { words } from "../words.ts";
 
 interface GoStraightConfirmProps {
@@ -12,7 +13,7 @@ interface GoStraightConfirmProps {
 export function GoStraightConfirm({ person, onCancel, onConfirm }: GoStraightConfirmProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  const name = isolate(person.name);
+  const said = personWords(person);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -36,9 +37,9 @@ export function GoStraightConfirm({ person, onCancel, onConfirm }: GoStraightCon
         finish(onCancel);
       }}
     >
-      <h2 className="sheet__title" id="go-straight-title">{words["who.goStraightTitle"]({ name })}</h2>
+      <h2 className="sheet__title" id="go-straight-title">{said.goStraightTitle}</h2>
       <div className="confirm__body" id="go-straight-body">
-        <p>{words["who.goStraightBody"]({ name })}</p>
+        <p>{said.goStraightBody}</p>
         <ul className="confirm__points">
           <li>{words["who.goStraightHide"]()}</li>
           <li>{words["who.goStraightAsk"]()}</li>
@@ -50,7 +51,7 @@ export function GoStraightConfirm({ person, onCancel, onConfirm }: GoStraightCon
           {words["action.cancel"]()}
         </button>
         <button className="button button--primary" type="button" onClick={() => finish(onConfirm)}>
-          {words["who.goStraight"]({ name })}
+          {said.goStraight}
         </button>
       </div>
     </dialog>

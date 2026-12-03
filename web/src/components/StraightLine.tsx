@@ -1,4 +1,4 @@
-import { isolate } from "../data/people.ts";
+import { personWords } from "../data/personWords.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { askEachTime, closeStraightLine, historyOf, setShown, useWho } from "../data/who.ts";
 import { words } from "../words.ts";
@@ -9,11 +9,11 @@ export function StraightLine({ onClose }: { onClose: () => void }) {
   const who = useWho();
   const viewer = useViewer();
   if (!who.straight || !who.straightLine || !who.chosen || historyOf(who) === null) return null;
-  const name = isolate(who.chosen.name);
+  const line = personWords(who.chosen).straightLine;
 
   return (
     <div className="straight-line">
-      <p className="straight-line__words">{words["who.straightLine"]({ name })}</p>
+      <p className="straight-line__words">{line}</p>
       <div className="straight-line__actions">
         <button
           className="button button--quiet"

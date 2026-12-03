@@ -34,8 +34,8 @@ export interface PendingSignIn {
 }
 
 // What a page loaded after a sign-in ended says, read once.
-export type Notice = "signed-out" | "ended" | "ended-unused" | "ended-limit";
-const notices: readonly Notice[] = ["signed-out", "ended", "ended-unused", "ended-limit"];
+export type Notice = "signed-out" | "ended";
+const notices: readonly Notice[] = ["signed-out", "ended"];
 
 function record(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
@@ -211,6 +211,11 @@ function readMark(): { id: string; at: number } | null {
 function removeOwnMark(markId = readPending()?.markId): void {
   const mark = readMark();
   if (mark && mark.id === markId) removeLocal(markName);
+}
+
+// This tab's sign-in didn't go ahead: other tabs needn't wait for it.
+export function clearOwnMark(): void {
+  removeOwnMark();
 }
 
 // Another tab started a sign-in under ten minutes ago and hasn't finished.
