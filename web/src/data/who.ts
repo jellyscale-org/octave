@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { restamp, settleArrival, stampEntries } from "./entries.ts";
+import { restamp, stampEntries } from "./entries.ts";
 import { hearOtherTabs, tellOtherTabs } from "./otherTabs.ts";
 import { signedInPeople, type Profile } from "./people.ts";
-import { loadPreferences, savePreferences, subscribePreferences } from "./preferences.ts";
+import { forgetGoingStraight, loadPreferences, savePreferences, subscribePreferences } from "./preferences.ts";
 
 // Whose history can show, and when. Fail safe: a shared browser draws nothing personal until someone
 // chooses, and asks again whenever the person in front of it may have changed. Only the id of the
@@ -69,8 +69,6 @@ const listeners = new Set<() => void>();
 const beforeAsking = new Set<() => void>();
 
 function set(patch: Partial<WhoState>) {
-  // A typed address still open belongs to the choice it was opened under, not the next one.
-  if (patch.choice !== undefined) settleArrival();
   state = { ...state, ...patch };
   listeners.forEach((listener) => listener());
 }
@@ -167,12 +165,18 @@ export function choose(personId: string, withOthers: boolean): ReturnView | null
 }
 
 // Watching with others, on or off in place. Hiding reaches every tab; showing only this one.
-export function setShown(shown: boolean, fromOtherTab = false): void {
-  if (!state.chosen || state.shown === shown) return;
+// False when a browser that goes straight can't keep the history hidden for its next start: it asks each time instead.
+export function setShown(shown: boolean, fromOtherTab = false): boolean {
+  if (!state.chosen || state.shown === shown) return true;
   if (!shown && !fromOtherTab) tellOtherTabs("hide");
   set({ shown, choice: newChoice() });
   restamp();
-  if (state.straight) savePreferences({ ...loadPreferences(), withOthers: !shown });
+  if (!state.straight || savePreferences({ ...loadPreferences(), withOthers: !shown })) return true;
+  // Showing that can't be stored leaves the stored choice hidden, which is safe.
+  if (shown) return true;
+  forgetGoingStraight();
+  set({ straight: false });
+  return false;
 }
 
 export function switchProfile(): void {

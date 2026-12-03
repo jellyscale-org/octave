@@ -8,7 +8,7 @@ export const probeAddress = "http://127.0.0.1:4175/";
 function goingStraight(address: string) {
   return {
     origin: new URL(address).origin,
-    localStorage: [{ name: "octave.web.preferences", value: JSON.stringify({ goStraight: "robin" }) }],
+    localStorage: [{ name: "octave.web.preferences", value: JSON.stringify({ goStraight: "robin", withOthers: false }) }],
   };
 }
 

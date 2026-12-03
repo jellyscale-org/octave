@@ -62,14 +62,19 @@ test("a Finish by time that has passed resets, and one still ahead is kept", () 
 
 test("a stored going-straight choice that isn't an account id is dropped, so the browser asks", () => {
   for (const value of ["Robin <b>", "", 42, { id: "robin" }, "x".repeat(65)]) {
-    store({ goStraight: value, withOthers: "yes" });
-    const loaded = loadPreferences();
-    assert.equal(loaded.goStraight, null);
-    assert.equal(loaded.withOthers, false);
+    store({ goStraight: value });
+    assert.equal(loadPreferences().goStraight, null);
   }
-  store({ goStraight: "robin", withOthers: true });
+  store({ goStraight: "robin", withOthers: false });
   assert.equal(loadPreferences().goStraight, "robin");
-  assert.equal(loadPreferences().withOthers, true);
+  assert.equal(loadPreferences().withOthers, false);
+});
+
+test("a hidden-history choice that can't be read reads as hidden", () => {
+  for (const value of ["no", 0, null, undefined]) {
+    store({ goStraight: "robin", withOthers: value });
+    assert.equal(loadPreferences().withOthers, true);
+  }
 });
 
 test("saving refuses a name or free text in place of an account id", () => {

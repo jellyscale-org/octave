@@ -19,10 +19,12 @@ export function StraightLine({ onClose }: { onClose: () => void }) {
           className="button button--quiet"
           type="button"
           onClick={() => {
+            let kept = true;
             keepInPlace(() => {
               closeStraightLine();
-              setShown(false);
+              kept = setShown(false);
             });
+            if (!kept) viewer.notify(words["toast.askingEachTime"]());
             document.querySelector<HTMLElement>(".header__account")?.focus({ preventScroll: true });
           }}
         >

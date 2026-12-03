@@ -18,7 +18,7 @@ export interface Preferences {
   showsFinishBy: number | null;
   // Who's watching: the one person this browser opens straight to, by id only. Anything else asks.
   goStraight: string | null;
-  // Whether that person's history was last hidden here; read only while going straight.
+  // Whether that person's history was last hidden here; read only while going straight. Unreadable means hidden.
   withOthers: boolean;
 }
 
@@ -33,7 +33,7 @@ export const defaultPreferences: Readonly<Preferences> = {
   filmsFinishBy: null,
   showsFinishBy: null,
   goStraight: null,
-  withOthers: false,
+  withOthers: true,
 };
 
 const storageKey = "octave.web.preferences";
@@ -131,6 +131,16 @@ export function savePreferences(preferences: Readonly<Preferences>): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+// When a choice can't be saved, forgetting still can be: without going straight this browser asks who's watching.
+export function forgetGoingStraight(): void {
+  if (savePreferences({ ...loadPreferences(), goStraight: null })) return;
+  try {
+    localStorage.removeItem(storageKey);
+  } catch {
+    // Storage that can't be written or read gives nothing to go straight to: the browser asks anyway.
   }
 }
 
