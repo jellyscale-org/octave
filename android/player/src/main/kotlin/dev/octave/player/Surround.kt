@@ -8,6 +8,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -114,8 +115,8 @@ internal class Decoders(private val context: Context, private val screen: Screen
         return candidates.isNotEmpty() && candidates.none { it.isFormatFunctionallySupported(context, format) }
     }
 
-    /** Whether this device can decode [format] itself. Any thread. */
-    fun canDecode(format: Format): Boolean = softMatch(format).isNotEmpty()
+    /** Whether this device, or the decoder bundled with the player, can decode [format]. Any thread. */
+    fun canDecode(format: Format): Boolean = softMatch(format).isNotEmpty() || format.sampleMimeType?.let(FfmpegLibrary::supportsFormat) == true
 
     private fun softMatch(format: Format): List<MediaCodecInfo> = try {
         MediaCodecUtil.getDecoderInfosSoftMatch(this, format, false, false)
@@ -135,6 +136,8 @@ internal class SurroundRenderers(
 
     init {
         setMediaCodecSelector(decoders)
+        // The bundled FFmpeg decoder, after the device's own, for sound the device cannot decode.
+        setExtensionRendererMode(EXTENSION_RENDERER_MODE_ON)
     }
 
     override fun buildVideoRenderers(
