@@ -449,6 +449,7 @@
   <string name="reason_server_unknown_address_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_version_not_served_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_wrong_origin_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_wrong_origin_body">{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}</string>
   <string name="reason_server_device_not_found_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_request_timed_out_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_too_busy_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>

@@ -33,20 +33,32 @@ function stringify(value) {
     .replace(/\u2029/g, "\\u2029");
 }
 
+// Adds each entry of additions to holder[key], refusing a name defined twice,
+// as jellyscale's mergeInto does.
+function mergeInto(holder, key, additions) {
+  if (!additions) return;
+  holder[key] ??= {};
+  for (const [name, item] of Object.entries(additions)) {
+    if (name in holder[key]) throw new Error(`${key} ${name} is defined twice`);
+    holder[key][name] = item;
+  }
+}
+
+// Mirrors jellyscale's mergeDocument: contract.json is the base; every other
+// fragment adds its paths method by method, its reasons, actions, schemas and
+// security schemes.
 function joinFragments(fragments) {
-  const document = { ...fragments[0] };
+  const document = structuredClone(fragments[0]);
   for (const part of fragments.slice(1)) {
-    for (const path of Object.entries(part.paths ?? {})) {
-      document.paths ??= {};
-      document.paths[path[0]] = { ...document.paths[path[0]], ...path[1] };
+    for (const [path, methods] of Object.entries(part.paths ?? {})) {
+      mergeInto(document.paths ?? (document.paths = {}), path, methods);
     }
-    for (const section of ["x-reasons", "x-actions"]) {
-      if (part[section]) document[section] = { ...document[section], ...part[section] };
-    }
-    for (const schema of Object.entries(part.components?.schemas ?? {})) {
+    mergeInto(document, "x-reasons", part["x-reasons"]);
+    mergeInto(document, "x-actions", part["x-actions"]);
+    for (const section of ["schemas", "securitySchemes"]) {
+      if (!part.components?.[section]) continue;
       document.components ??= {};
-      document.components.schemas ??= {};
-      document.components.schemas[schema[0]] = schema[1];
+      mergeInto(document.components, section, part.components[section]);
     }
   }
   return canonical(document);
