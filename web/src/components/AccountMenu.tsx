@@ -92,11 +92,13 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
 
   const actions: Actions = {
     hide: () => {
+      let kept = true;
       keepInPlace(() => {
         setMenu(null);
-        setShown(false);
+        kept = setShown(false);
       });
       returnFocus();
+      if (!kept) viewer.notify(words["toast.askingEachTime"]());
     },
     show: () => {
       keepInPlace(() => {

@@ -111,7 +111,7 @@ test("a length filter from an old address or kept on this device is ignored", as
   await expect(page).toHaveURL(/#\/films\?filter=in-progress$/);
   await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
 
-  await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ goStraight: "robin", filmsFilters: ["under", "in-progress"], showsFilters: ["under"] })));
+  await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ goStraight: "robin", withOthers: false, filmsFilters: ["under", "in-progress"], showsFilters: ["under"] })));
   await page.goto(films);
   await page.reload();
   await expect(page.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");

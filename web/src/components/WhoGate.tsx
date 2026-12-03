@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import { entry, isTyped } from "../data/entries.ts";
+import { choiceOf } from "../data/entries.ts";
 import { ask, isAsking, setStillHere, takeReturningView, useWho, whoState } from "../data/who.ts";
 import { words } from "../words.ts";
 import { swallowRestOfPress } from "./menuDismiss.ts";
@@ -110,11 +110,10 @@ export function WhoGate({ question, children }: { question: ReactNode; children:
   const checkedLocation = useRef<object | null>(null);
   const awaitingChoice = useRef(false);
   const asking = isAsking(who);
-  // Back or Forward to an entry from an earlier choice: draw Home instead, and the entry becomes this choice's.
-  // An entry the router wrote without a stamp counts as an earlier choice's: the worst it does is draw Home.
+  // Back, Forward or an address to an entry not made under this choice draws Home instead, and becomes this
+  // choice's. With nobody signed in there is no choice to keep apart, so Back returns to the page.
   const freshPop = navigationType === "POP" && checkedLocation.current !== null && checkedLocation.current !== location;
-  const current = entry();
-  const fromEarlierChoice = !asking && freshPop && !isTyped(current) && current?.who !== who.choice;
+  const fromEarlierChoice = who.people.length > 0 && !asking && freshPop && choiceOf() !== who.choice;
   const onQuestion = location.pathname === questionPath;
 
   useAskWhenPutAway();

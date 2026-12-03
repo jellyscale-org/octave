@@ -42,3 +42,14 @@ test("a release build invents nobody: no question, no names, and the account but
   await screenReady(page, "Settings");
   await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Account" })).toHaveCount(0);
 });
+
+test("with nobody signed in, Back after a reload returns to the page", async ({ page }) => {
+  await page.goto(`${releaseAddress}#/films`);
+  await screenReady(page, "Films");
+  await page.getByRole("link", { name: "Shows", exact: true }).click();
+  await screenReady(page, "Shows");
+  await page.reload();
+  await screenReady(page, "Shows");
+  await page.goBack();
+  await screenReady(page, "Films");
+});

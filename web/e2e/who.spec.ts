@@ -301,3 +301,54 @@ test("with several people signed in, Settings says the browser always asks and o
   await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("button", { name: resume })).toHaveCount(0);
 });
+
+test("an address typed after another, with no press between, isn't drawn after a switch", async ({ page }) => {
+  await page.goto(`${appAddress}?people=2`);
+  await choose(page, "Robin");
+  await screenReady(page, "Home");
+  await page.goto(`${appAddress}?people=2#/search?q=winter`);
+  await expect(page.getByRole("combobox", { name: "Search films and shows" })).toHaveValue("winter");
+  await page.goto(`${appAddress}?people=2#/title/the-long-quiet`);
+  await expect(page.getByRole("heading", { level: 1, name: "The Long Quiet" })).toBeVisible();
+  const menu = await openAccountMenu(page);
+  await menu.getByRole("menuitem", { name: /^Switch profile/ }).click();
+  await choose(page, "Sam");
+  await screenReady(page, "Home");
+  await page.goBack();
+  await screenReady(page, "Home");
+  await expect(page).toHaveURL(`${appAddress}?people=2#/`);
+  await expect(page.getByRole("combobox", { name: "Search films and shows" })).toHaveValue("");
+});
+
+test("going straight, a stored hidden-history choice that can't be read keeps the history hidden", async ({ page }) => {
+  await page.goto(appAddress);
+  for (const withOthers of ["yes", null, 1]) {
+    await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+      key: storageKey,
+      value: JSON.stringify(withOthers === null ? { goStraight: "robin" } : { goStraight: "robin", withOthers }),
+    });
+    await page.reload();
+    await screenReady(page, "Home");
+    await expect(page.getByRole("button", { name: "Account: Robin, watching with others" })).toBeVisible();
+    await expect(page.getByRole("button", { name: resume })).toHaveCount(0);
+  }
+});
+
+test("going straight, when hiding history can't be kept, the browser asks from then on and says so", async ({ page }) => {
+  await page.goto(appAddress);
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ goStraight: "robin", withOthers: false })), storageKey);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage is full", "QuotaExceededError");
+    };
+  });
+  await page.reload();
+  await screenReady(page, "Home");
+  await expect(page.getByRole("button", { name: resume }).first()).toBeVisible();
+  const menu = await openAccountMenu(page);
+  await menu.getByRole("menuitem", { name: /^Watch with others/ }).click();
+  await expect(page.getByRole("button", { name: resume })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Octave will ask who’s watching each time it opens here." })).toBeVisible();
+  await page.reload();
+  await expect(question(page)).toBeVisible();
+});
