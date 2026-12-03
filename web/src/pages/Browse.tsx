@@ -185,8 +185,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         <>
           <div ref={marker} />
           <div className={lineClass} ref={line}>
-            {/* A control the keyboard reaches is brought whole into view, not left cut at the edge. */}
-            <div className="browse__line-scroll" onFocus={(event) => event.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
+            {/* A control the keyboard reaches is brought whole into view, not left cut at the edge. A press is
+                left alone: scrolling then would slide the page under the pointer, and the press would miss. */}
+            <div
+              className="browse__line-scroll"
+              onFocus={(event) => {
+                if (event.target.matches(":focus-visible")) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+              }}
+            >
               <button className="chip" type="button" data-control="filters" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
                 <span>{filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}</span>
               </button>
