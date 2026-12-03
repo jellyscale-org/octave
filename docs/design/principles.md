@@ -12,7 +12,7 @@ These rules apply to every Octave client: Android TV, Android phones and tablets
    - Every text pair reaches 4.5:1, and every focus change and meaningful line 3:1 (`shared/tokens/contrast-pairs.json`). The words of an inactive control reach 3:1, so the dimming itself says "not now".
    - No text is drawn on a picture.
 5. **One family.** An Octave client is recognisable as Octave on any device. Names, meanings, reason sentences and identity are shared; layout, navigation, interaction and density fit the device ([platforms.md](platforms.md)).
-6. **Calm.** Nothing moves, plays or reorders unless the viewer asked. Home keeps its order, and the device's reduced-motion setting is honoured.
+6. **Calm.** Nothing moves, plays or reorders unless the viewer asked, with one exception: on a TV, once focus has rested on a title, its trailer plays once, without sound, in its picture's frame, if it is known not to flash more than three times a second, or if the viewer chose to let trailers play before that can be known. One setting turns this off, and Back stops a trailer. Home keeps its order, and the device's reduced-motion setting is honoured: with it, no trailer plays.
 
 ## What makes it Dark room
 

@@ -7,6 +7,7 @@ How things change on screen, on every client. The durations and easings are toke
 Only scrolling moves anything across the screen: to keep focus in view, or because the viewer asked, as with a row's arrows on the web. What scrolls moves as one piece: a card's caption moves with its picture and never fades, hides or is redrawn on the way. Everything else changes in place:
 - **rings and fills change** when focus moves (`sys.motion.duration.focus`);
 - **plates and season lists crossfade** once focus has rested (`duration.dwell`, then `duration.crossfade`);
+- **a trailer plays in its picture's frame** once focus has rested for 3 s, where one may play by itself (below), and the picture crossfades back when it ends or stops;
 - **sheets, dialogs and the player's band fade in and out** (`duration.enter`, `duration.exit`).
 
 Nothing scales, slides, bounces or tilts when focus moves, and results never fly or rise into place: a quick filter's or a mood's titles appear at once.
@@ -30,8 +31,11 @@ Nothing scales, slides, bounces or tilts when focus moves, and results never fly
 
 ## What plays by itself
 
-- **Nothing plays, rotates or reorders unless the viewer asked.** Home keeps its order; Picked for today changes each morning and never while Octave is open.
-- **Previews are off unless the viewer turns them on** ([Settings](screens/08-settings.md)). Then a film's trailer plays once, without sound, in the picture's place, after focus rests on the page; never with reduced motion.
+- **Nothing plays, rotates or reorders unless the viewer asked,** except a trailer where focus rests, as below. Home keeps its order; Picked for today changes each morning and never while Octave is open.
+- **A trailer plays by itself only where it can't flash, or where the viewer chose to risk it,** under "Play trailers by themselves" ([Settings](screens/08-settings.md), B7):
+  - **Until jellyscale says whether each trailer passed a flashing check** (at most three flashes in any one second), the setting is off on every device. A viewer may turn it on; its help says Octave can't check trailers for flashing yet.
+  - **Once jellyscale says so,** the setting is on by default on a TV and off on phones and the web, and only a trailer that passed plays by itself. One that failed, or isn't checked yet, never does, whatever the setting.
+  - **Where one plays,** it plays once, without sound, in its picture's frame, after focus has rested for 3 s: in Home's plate ([Home](screens/05-home.md), B19) and on a film's page ([a film's details](screens/04-title-details.md), B6). Back stops it first, before doing anything else, and Play/Pause stops it too; once stopped, or played to its end, it doesn't play by itself again until Home or the page is opened afresh. Moving focus stops it. Then the picture returns. Never with reduced motion or at large text.
 - **The next episode plays after a countdown** that one press stops, and "Still watching?" stops after three episodes in a row without a press ([the player](screens/07-player.md)).
 
 ## Reduced motion
