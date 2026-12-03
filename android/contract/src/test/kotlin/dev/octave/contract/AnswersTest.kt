@@ -42,6 +42,18 @@ class AnswersTest {
                     example.getValue("credential").jsonPrimitive.content,
                     decodeDevice(example.toString()).credential,
                 )
+                "#/components/schemas/DeviceList" -> {
+                    val devices = decodeDeviceList(example.toString()).devices
+                    assertEquals(example.getValue("devices").jsonArray.size, devices.size)
+                    assertEquals(
+                        example.getValue("devices").jsonArray[0].jsonObject.getValue("id").jsonPrimitive.content,
+                        devices[0].id,
+                    )
+                }
+                "#/components/schemas/WebDevice" -> assertEquals(
+                    example.getValue("device").jsonObject.getValue("id").jsonPrimitive.content,
+                    decodeWebDevice(example.toString()).device.id,
+                )
                 else -> assertEquals("3.1.0", example.getValue("openapi").jsonPrimitive.content)
             }
         }

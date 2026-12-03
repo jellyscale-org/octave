@@ -28,6 +28,10 @@ fun decodeMe(body: String): Me = Json.decodeFromJsonElement(Me.serializer(), Jso
 
 fun decodeDevice(body: String): Device = Json.decodeFromJsonElement(Device.serializer(), Json.parseToJsonElement(body).withDeclaredNames(Device.serializer().descriptor))
 
+fun decodeDeviceList(body: String): DeviceList = Json.decodeFromJsonElement(DeviceList.serializer(), Json.parseToJsonElement(body).withDeclaredNames(DeviceList.serializer().descriptor))
+
+fun decodeWebDevice(body: String): WebDevice = Json.decodeFromJsonElement(WebDevice.serializer(), Json.parseToJsonElement(body).withDeclaredNames(WebDevice.serializer().descriptor))
+
 fun Refusal.nextAction(): Action = Action.entries.firstOrNull { it.wire == action } ?: Action.RETRY
 
 // Anything that does not name jellyscale is a foreign answer, to be judged by its HTTP status.

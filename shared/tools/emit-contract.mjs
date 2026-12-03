@@ -16,20 +16,49 @@ function quote(value) {
 }
 
 const supportedKeywords = {
-  object: ["type", "properties", "required"],
-  array: ["type", "items", "example"],
-  string: ["type", "const", "example", "pattern"],
-  boolean: ["type", "example"],
+  object: ["type", "properties", "required", "additionalProperties", "example", "description"],
+  array: ["type", "items", "example", "description"],
+  string: ["type", "const", "example", "pattern", "format", "description"],
+  boolean: ["type", "example", "description"],
 };
+
+// The contract marks a field that may be null as ["string", "null"]; no other union is modelled.
+function schemaType(schema, name) {
+  if (!Array.isArray(schema.type)) return schema.type;
+  if ([...schema.type].sort().join() === "null,string") return "string";
+  throw new Error(`${name}: unsupported schema type in ${quote(schema)}`);
+}
+
+function isNullable(schema) {
+  return Array.isArray(schema.type);
+}
+
+function referenceName(schema, document) {
+  const prefix = "#/components/schemas/";
+  const name = schema.$ref?.startsWith(prefix) ? schema.$ref.slice(prefix.length) : "";
+  if (!name || !document.components?.schemas?.[name]) {
+    throw new Error(`unsupported reference ${quote(schema.$ref)}`);
+  }
+  return name;
+}
 
 // Guessing a type would ship a model that silently misreads the server, so stop instead.
 function assertSupported(schema, name) {
-  if (!Object.hasOwn(supportedKeywords, schema.type)) {
+  if (Object.hasOwn(schema, "$ref")) {
+    const unknown = Object.keys(schema).filter((keyword) => keyword !== "$ref");
+    if (unknown.length > 0) throw new Error(`${name}: unsupported schema keywords: ${unknown.join(", ")}`);
+    return;
+  }
+  const type = schemaType(schema, name);
+  if (!Object.hasOwn(supportedKeywords, type)) {
     throw new Error(`${name}: unsupported schema type in ${quote(schema)}`);
   }
-  const unknown = Object.keys(schema).filter((keyword) => !supportedKeywords[schema.type].includes(keyword));
+  const unknown = Object.keys(schema).filter((keyword) => !supportedKeywords[type].includes(keyword));
   if (unknown.length > 0) throw new Error(`${name}: unsupported schema keywords: ${unknown.join(", ")}`);
-  if (schema.type === "object" && !schema.properties) throw new Error(`${name}: unsupported object without properties`);
+  if (type === "object" && !schema.properties && !schema.additionalProperties) {
+    throw new Error(`${name}: unsupported object without properties`);
+  }
+  if (type === "object" && schema.additionalProperties) assertSupported(schema.additionalProperties, name);
 }
 
 function assertSupportedModel(schema, name) {
@@ -50,7 +79,7 @@ function renderTypeScript(document) {
   const lines = [header];
   for (const [name, schema] of Object.entries(document.components.schemas)) {
     assertSupportedModel(schema, name);
-    emitTypeScriptObject(name, schema, lines);
+    emitTypeScriptObject(name, schema, lines, document);
   }
   for (const [key, value] of constants(document)) lines.push(`export const ${key} = ${quote(value)};`);
   const actions = Object.keys(document["x-actions"]).map(quote).join(", ");
@@ -58,33 +87,38 @@ function renderTypeScript(document) {
   return lines.join("\n");
 }
 
-function emitTypeScriptObject(name, schema, lines) {
+function emitTypeScriptObject(name, schema, lines, document) {
   assertSupported(schema, name);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
     const optional = required.has(key) ? "" : "?";
-    const type = typeScriptType(property, nestedName(name, key), lines);
+    const type = typeScriptType(property, nestedName(name, key), lines, document);
     return `  ${key}${optional}: ${type};`;
   });
   lines.push(`export interface ${name} {`, ...fields, "}", "");
 }
 
-function typeScriptType(schema, name, lines) {
+function typeScriptType(schema, name, lines, document) {
+  if (Object.hasOwn(schema, "$ref")) return referenceName(schema, document);
   assertSupported(schema, name);
-  if (schema.type === "array") return `readonly ${typeScriptType(schema.items, name, lines)}[]`;
-  if (schema.type === "boolean") return "boolean";
-  if (schema.type === "object") {
-    emitTypeScriptObject(name, schema, lines);
+  const type = schemaType(schema, name);
+  if (type === "array") return `readonly ${typeScriptType(schema.items, name, lines, document)}[]`;
+  if (type === "boolean") return "boolean";
+  if (type === "object" && schema.additionalProperties) {
+    return `Readonly<Record<string, ${typeScriptType(schema.additionalProperties, name, lines, document)}>>`;
+  }
+  if (type === "object") {
+    emitTypeScriptObject(name, schema, lines, document);
     return name;
   }
-  return "string";
+  return isNullable(schema) ? "string | null" : "string";
 }
 
 function renderKotlin(document) {
   const lines = [header, "package dev.octave.contract", "", "import kotlinx.serialization.Serializable", ""];
   for (const [name, schema] of Object.entries(document.components.schemas)) {
     assertSupportedModel(schema, name);
-    emitKotlinObject(name, schema, lines);
+    emitKotlinObject(name, schema, lines, document);
   }
   for (const [key, value] of constants(document)) lines.push(`const val ${key} = ${quote(value)}`);
   lines.push("enum class Action(val wire: String) {");
@@ -95,26 +129,31 @@ function renderKotlin(document) {
   return lines.join("\n");
 }
 
-function emitKotlinObject(name, schema, lines) {
+function emitKotlinObject(name, schema, lines, document) {
   assertSupported(schema, name);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
-    const type = kotlinType(property, nestedName(name, key), lines);
-    const optional = required.has(key) ? "" : "? = null";
+    const type = kotlinType(property, nestedName(name, key), lines, document);
+    const optional = required.has(key) ? "" : type.endsWith("?") ? " = null" : "? = null";
     return `    val ${key}: ${type}${optional},`;
   });
   lines.push("@Serializable", `data class ${name}(`, ...fields, ")", "");
 }
 
-function kotlinType(schema, name, lines) {
+function kotlinType(schema, name, lines, document) {
+  if (Object.hasOwn(schema, "$ref")) return referenceName(schema, document);
   assertSupported(schema, name);
-  if (schema.type === "array") return `List<${kotlinType(schema.items, name, lines)}>`;
-  if (schema.type === "boolean") return "Boolean";
-  if (schema.type === "object") {
-    emitKotlinObject(name, schema, lines);
+  const type = schemaType(schema, name);
+  if (type === "array") return `List<${kotlinType(schema.items, name, lines, document)}>`;
+  if (type === "boolean") return "Boolean";
+  if (type === "object" && schema.additionalProperties) {
+    return `Map<String, ${kotlinType(schema.additionalProperties, name, lines, document)}>`;
+  }
+  if (type === "object") {
+    emitKotlinObject(name, schema, lines, document);
     return name;
   }
-  return "String";
+  return isNullable(schema) ? "String?" : "String";
 }
 
 export function renderContractModels(document = readJson("shared/contract/contract.json")) {
