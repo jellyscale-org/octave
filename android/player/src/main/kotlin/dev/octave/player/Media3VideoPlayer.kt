@@ -333,7 +333,8 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
         val speed = if (speedUnavailable(sound) == null) wantedSpeed else 1f
         val sink = renderers.sink
         val decode = speed != 1f
-        if (sink != null && sink.decodeOnly != decode) {
+        // With the sound off, as while it reopens, its format is unknown: flipping now would undo the reopen.
+        if (sound != null && sink != null && sink.decodeOnly != decode) {
             sink.decodeOnly = decode
             if (reopens && passesThrough(sound)) reopenSound(before)
         }
@@ -352,9 +353,10 @@ private class Media3VideoPlayer(context: Context, client: OkHttpClient) : VideoP
     private fun onSoundOutputChanged() {
         // Heard from the sound output, which can tell after the player has gone.
         if (released) return
-        applySpeed()
+        // The new output may pass the sound through, so it restarts first and its speed waits for it.
         val encoded = playingSound()?.sampleMimeType.let { it != null && it != MimeTypes.AUDIO_RAW }
         if (encoded && !reopeningSound) reopenSound()
+        applySpeed()
         publish()
     }
 

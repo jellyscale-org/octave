@@ -9,7 +9,8 @@ import org.robolectric.shadows.ShadowAudioTrack
 
 /**
  * Robolectric's audio output plays everything the moment it is written, so a short clip can end before a test acts on it.
- * This one plays sound only as fast as the test moves the clock, and only while playing.
+ * It also counts sound passed through in bytes, not frames, so Media3 never hears it start playing and a switch to it
+ * never ends. This one plays sound only as fast as the test moves the clock, and only while playing.
  */
 @Implements(AudioTrack::class)
 class PacedAudioTrack : ShadowAudioTrack() {
