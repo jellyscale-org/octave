@@ -147,6 +147,6 @@ private fun BackToTopBar(topBar: TopBarState, goToTopBar: () -> Unit) {
 @Composable
 private fun PlaceholderScreen(title: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        OctaveText(title, OctaveType.title)
+        OctaveText(title, OctaveType.heading)
     }
 }

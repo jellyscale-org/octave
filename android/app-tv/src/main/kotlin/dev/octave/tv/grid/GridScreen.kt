@@ -142,7 +142,7 @@ private fun GridHeading(collection: Collection) {
     ) {
         OctaveText(
             stringResource(collection.heading),
-            OctaveType.title,
+            OctaveType.heading,
             Modifier.alignByBaseline().semantics { heading() },
         )
         OctaveText(

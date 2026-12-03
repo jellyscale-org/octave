@@ -126,6 +126,6 @@ class ReducedMotionTest {
 
     private companion object {
         const val FIRST = "Saltmarsh Radio"
-        const val SECOND = "Harbour of Small Lights"
+        const val SECOND = "Nine Winters North"
     }
 }

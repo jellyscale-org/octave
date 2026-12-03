@@ -41,6 +41,7 @@ internal fun AndroidComposeTestRule<*, ComponentActivity>.showToRemote(
     home: HomeState,
     reducedMotion: Boolean = false,
 ) {
+    drawPicturesInStep()
     InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     scenario.recreate()
     runOnUiThread {

@@ -24,8 +24,9 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     // False if the card is not there to take focus.
     fun focusPlace(): Boolean = cards[place].requestFocus(FocusDirection.Enter)
 
-    // Set once the row's captions would pass the safe area: its pictures give way before its words.
-    var smallPictures by mutableStateOf(false)
+    // How many steps the row's pictures have shrunk since its captions would pass the safe area: pictures give way
+    // before words.
+    var shrinkSteps by mutableIntStateOf(0)
 
     // The row's drawn height in pixels, heading and captions included.
     var height by mutableIntStateOf(0)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.octave.tv.NoChasing
 import dev.octave.tv.moveToItem
 import dev.octave.tv.ui.theme.isLargeText
@@ -38,22 +41,22 @@ internal fun KeepComposed() {
 }
 
 // Above the default text size the plate grows, and a row's captions can pass the safe area under it. Its
-// pictures then give way, and keep the smaller size, so the row never jumps back and forth.
-// shortcut: only the first of foundations' steps (pictures to three quarters; words keep the card's width). It
-// is enough for the sample titles up to 129%; narrow the plate's picture next if real titles need more.
+// pictures then give way a step at a time, and keep the smaller size, so the row never jumps back and forth.
+// shortcut: the row's pictures shrink, but the plate's picture never narrows (foundations' middle step), and words
+// keep the card's width. Enough for the sample titles up to 129%; narrow the plate's picture if real titles need it.
 @Composable
 private fun ShrinkPicturesToFit(list: LazyListState, row: RowState) {
     if (LocalDensity.current.fontScale <= 1f) return
     val safeBottom = with(LocalDensity.current) { Tokens.sysSpaceInsetY.tvDp.roundToPx() }
     LaunchedEffect(list, row) {
+        // Read again after each step, which changes the row's height.
         snapshotFlow {
             val room = list.layoutInfo.viewportSize.height - safeBottom
-            room > 0 && row.height > room
-        }.collect { overflows -> if (overflows) row.smallPictures = true }
+            (room > 0 && row.height > room) to row.shrinkSteps
+        }.collect { (overflows, steps) -> if (overflows && steps < MOST_SHRINK_STEPS) row.shrinkSteps = steps + 1 }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeScreen(home: HomeState) {
     val large = isLargeText()
@@ -62,42 +65,58 @@ internal fun HomeScreen(home: HomeState) {
     // Opening focus: Continue watching's first card.
     LaunchedEffect(home) { home.focusTopRow() }
     LaunchedEffect(home, home.rowMoves) { home.list.moveToItem(home.topRow, reducedMotion) }
+    // Above the default text size the plate takes its words' height, which moves the top of the rows: the row under
+    // the plate is put back there at once, wherever a scroll under way was heading.
+    LaunchedEffect(home) {
+        snapshotFlow { home.list.layoutInfo.viewportSize.height }
+            .collect { height -> if (height > 0) home.list.scrollToItem(home.topRow) }
+    }
 
     Column(Modifier.fillMaxSize()) {
         // At large text the plate gives way: each card is the plate for its title.
         if (!large) {
             Plate(home.focused)
         }
-        // The column scrolls a whole row at a time, to the focused one.
-        CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
-            LazyColumn(
-                state = home.list,
-                modifier = Modifier.weight(1f).padding(top = Tokens.sysSpaceM.tvDp),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
-            ) {
-                itemsIndexed(home.rows) { rowIndex, rowState ->
-                    // The last row needs the height below it to sit under the plate.
-                    val isLast = rowIndex == home.rows.lastIndex
-                    val size = if (isLast) Modifier.fillParentMaxHeight() else Modifier
-                    val captioned = remember(home) { { rowIndex <= home.topRow } }
-                    // Down from the top bar goes to the first row even before the scroll back to it is drawn.
-                    if (rowIndex == 0) {
-                        KeepComposed()
-                    }
-                    if (!large) {
-                        ShrinkPicturesToFit(home.list, rowState)
-                    }
-                    // The box is stretched for the last row; the row inside it keeps its own height.
-                    Box(size) {
-                        HomeRow(
-                            state = rowState,
-                            large = large,
-                            captioned = captioned,
-                            onFocus = { home.showRow(rowIndex) },
-                            onFocusCard = { home.focused = rowState.row.cards[it] },
-                            modifier = Modifier.onSizeChanged { rowState.height = it.height },
-                        )
-                    }
+        val rowsTop = if (large) 0.dp else Tokens.sysSpaceL.tvDp
+        BoxWithConstraints(Modifier.weight(1f).padding(top = rowsTop)) {
+            HomeRows(home, large, listHeight = maxHeight)
+        }
+    }
+}
+
+// The column scrolls a whole row at a time, to the focused one.
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
+        LazyColumn(
+            state = home.list,
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
+        ) {
+            itemsIndexed(home.rows) { rowIndex, rowState ->
+                // The last row needs the height below it to sit under the plate.
+                val isLast = rowIndex == home.rows.lastIndex
+                val size = if (isLast) Modifier.fillParentMaxHeight() else Modifier
+                val captioned = remember(home) { { rowIndex <= home.topRow } }
+                // Down from the top bar goes to the first row even before the scroll back to it is drawn.
+                if (rowIndex == 0) {
+                    KeepComposed()
+                }
+                if (!large) {
+                    ShrinkPicturesToFit(home.list, rowState)
+                }
+                // The box is stretched for the last row; the row inside it keeps its own height.
+                Box(size) {
+                    HomeRow(
+                        state = rowState,
+                        large = large,
+                        captioned = captioned,
+                        listHeight = listHeight,
+                        onFocus = { home.showRow(rowIndex) },
+                        onFocusCard = { home.focused = rowState.row.cards[it] },
+                        modifier = Modifier.onSizeChanged { rowState.height = it.height },
+                    )
                 }
             }
         }

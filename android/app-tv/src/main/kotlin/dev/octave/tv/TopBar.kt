@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,15 +31,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
@@ -45,6 +50,7 @@ import dev.octave.tv.sample.SampleHomeData
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 
@@ -63,6 +69,17 @@ class TopBarState {
         tabs.getValue(tab).requestFocus()
     }
 }
+
+// Android's touch target, which the system reports a smaller control as.
+private val MIN_TARGET = 48.dp
+
+// A tab's height as drawn: its label between padding, inside the bar's height.
+private val TAB_PADDING_X = 14.tvDp
+private val TAB_PADDING_Y = 10.tvDp
+private val TAB_HEIGHT = 56.tvDp
+
+// The wordmark keeps its size at every text size: it is a logo, not text.
+private val WORDMARK_HEIGHT = 34.tvDp
 
 // `onDown` answers whether focus may leave downwards.
 @Composable
@@ -84,20 +101,23 @@ fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: ()
                 }
             }
             .focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painter = painterResource(R.drawable.wordmark),
+            painter = painterResource(SharedR.drawable.wordmark),
             contentDescription = stringResource(R.string.app_name),
+            // The tabs start further from the wordmark than from each other.
+            modifier = Modifier
+                .padding(end = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceM.tvDp)
+                .height(WORDMARK_HEIGHT),
+            contentScale = ContentScale.FillHeight,
             colorFilter = ColorFilter.tint(OctaveColors.textPrimary),
         )
-        Spacer(Modifier.width(Tokens.sysSpaceXl.tvDp))
         Tab.entries.forEach { tab ->
             TopBarTab(
                 label = stringResource(tab.label),
                 current = tab == current,
-                height = height,
                 modifier = Modifier.focusRequester(state.tabs.getValue(tab)),
                 onClick = { onSelect(tab) },
             )
@@ -107,28 +127,34 @@ fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: ()
     }
 }
 
+// A tab: secondary words at rest, primary with a rose bar along its foot when current, and the ring when focused.
 @Composable
-private fun TopBarTab(label: String, current: Boolean, height: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun TopBarTab(label: String, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
-    val color = when {
-        focused -> colors.textOnFocus
-        current -> colors.tabTextSelected
-        else -> colors.tabTextRest
-    }
+    val color = if (current) colors.tabTextSelected else colors.tabTextRest
     Box(
         modifier
-            .heightIn(min = height.tvDp)
+            .heightIn(min = TAB_HEIGHT)
+            // Never narrower than a touch target, so its ring is where its reported bounds say.
+            .widthIn(min = MIN_TARGET)
             .onFocusChanged { focused = it.isFocused }
             .semantics { selected = current }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .focusRing(focused, colors.focusRing)
             .drawBehind {
-                if (focused) drawRect(colors.focusFill)
-                if (!current || focused) return@drawBehind
+                if (!current) return@drawBehind
+                // Inside the tab's foot, clear of the ring's gap.
                 val bar = Tokens.sysFocusRingWidth.tvDp.toPx()
-                drawRect(colors.tabIndicator, Offset(0f, size.height - bar), Size(size.width, bar))
+                val inset = TAB_PADDING_X.toPx()
+                drawRoundRect(
+                    colors.tabIndicator,
+                    Offset(inset, size.height - bar),
+                    Size(size.width - 2 * inset, bar),
+                    CornerRadius(bar / 2),
+                )
             }
-            .padding(horizontal = Tokens.sysSpaceM.tvDp, vertical = Tokens.sysSpaceXs.tvDp),
+            .padding(horizontal = TAB_PADDING_X, vertical = TAB_PADDING_Y),
         contentAlignment = Alignment.Center,
     ) {
         OctaveText(label, OctaveType.label, color = color)
@@ -136,7 +162,7 @@ private fun TopBarTab(label: String, current: Boolean, height: Int, modifier: Mo
 }
 
 // The avatar is drawn at its own size inside a larger target, which reaches into the margin.
-// shortcut: Select does nothing until Settings exists.
+// shortcut: Select does nothing until the account menu exists.
 @Composable
 private fun AccountButton(avatar: Dp) {
     var focused by remember { mutableStateOf(false) }
@@ -155,14 +181,11 @@ private fun AccountButton(avatar: Dp) {
         Box(
             Modifier
                 .size(avatar)
-                .background(if (focused) OctaveColors.focusFill else OctaveColors.surfaceControl),
+                .focusRing(focused, OctaveColors.focusRing, corner = avatar / 2)
+                .background(OctaveColors.surfaceControl, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            OctaveText(
-                SampleHomeData.ACCOUNT_INITIAL,
-                OctaveType.label,
-                color = if (focused) OctaveColors.textOnFocus else OctaveColors.textPrimary,
-            )
+            OctaveText(SampleHomeData.ACCOUNT_INITIAL, OctaveType.cardTitle)
         }
     }
 }

@@ -48,9 +48,10 @@ private const val RING_REACH = 4
 // Pixels in a line's exact colour: fewer than even a year draws.
 private const val LINE_LEAST = 30
 
-// Android reports a small control at its 48 dp touch target, centred on what is drawn.
+// Android reports a small control at its 48 dp touch target, centred on what is drawn: a tab 28 dp tall and at least
+// as wide as the target, and the round account button 28 dp across.
 private const val TOUCH_TARGET = 48
-private const val TAB_HEIGHT = 32
+private const val TAB_HEIGHT = 28
 private const val AVATAR = 28
 
 private val DIRECTIONS = listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT)
@@ -312,32 +313,33 @@ class FocusTest {
             (area.left until area.right).count { x -> isShade(screenshot.getPixel(x, y), wanted) }
         }
 
-    // A focused tab is a pink block.
+    // A focused tab has the ring round it, outside its full width and its drawn height.
     private fun problemWithTab(bounds: Rect, screenshot: Bitmap): String? {
         if (!isAbout(bounds.height(), TOUCH_TARGET)) return "CLIPPED focus"
-        val above = px((TOUCH_TARGET - TAB_HEIGHT) / 2 + 2)
-        if (!isFilled(screenshot, bounds, px(2), above)) return "NO VISIBLE FOCUS FILL"
+        val out = px(TAB_HEIGHT / 2 + RING_MIDDLE)
+        val sides = px(RING_MIDDLE)
+        if (!isRinged(screenshot, bounds, bounds.width() / 2 + sides, out)) return "NO VISIBLE FOCUS RING"
         return null
     }
 
-    // The avatar fills pink inside its larger target.
+    // The round avatar has the ring round it, inside its larger target.
     private fun problemWithAccount(bounds: Rect, screenshot: Bitmap): String? {
         val whole = isAbout(bounds.width(), TOUCH_TARGET) && isAbout(bounds.height(), TOUCH_TARGET)
         if (!whole) return "CLIPPED focus"
-        val inset = px((TOUCH_TARGET - AVATAR) / 2 + 2)
-        if (!isFilled(screenshot, bounds, inset, inset)) return "NO VISIBLE FOCUS FILL"
+        val out = px(AVATAR / 2 + RING_MIDDLE)
+        if (!isRinged(screenshot, bounds, out, out)) return "NO VISIBLE FOCUS RING"
         return null
     }
 
-    // The middle of each edge, away from the words.
-    private fun isFilled(screenshot: Bitmap, bounds: Rect, aside: Int, above: Int): Boolean {
+    // The middle of each edge of a ring centred on the bounds, `across` and `down` from its centre.
+    private fun isRinged(screenshot: Bitmap, bounds: Rect, across: Int, down: Int): Boolean {
         val points = listOf(
-            bounds.left + aside to bounds.centerY(),
-            bounds.right - aside to bounds.centerY(),
-            bounds.centerX() to bounds.top + above,
-            bounds.centerX() to bounds.bottom - above,
+            bounds.centerX() - across to bounds.centerY(),
+            bounds.centerX() + across to bounds.centerY(),
+            bounds.centerX() to bounds.centerY() - down,
+            bounds.centerX() to bounds.centerY() + down,
         )
-        return points.all { (x, y) -> isShade(screenshot.getPixel(x, y), PINK_RGB) }
+        return points.all { (column, line) -> isShade(screenshot.getPixel(column, line), PINK_RGB) }
     }
 
     private fun isShade(pixel: Int, wanted: Int): Boolean = listOf(16, 8, 0).all { shift ->

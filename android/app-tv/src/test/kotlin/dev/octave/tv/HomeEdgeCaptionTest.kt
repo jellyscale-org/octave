@@ -20,10 +20,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import dev.octave.design.R as SharedR
+import dev.octave.tv.home.HomeState
+import dev.octave.tv.home.RowState
+import dev.octave.tv.sample.SampleCard
+import dev.octave.tv.sample.SampleKind
+import dev.octave.tv.sample.SampleRow
 
 private const val CARDS = 40
 private const val INSET = 96f
 private const val CAPTION_FOOT = 72
+
+// A card with this much on screen has words of its caption there too: its titles fill both their lines.
+private const val SOME_OF_IT = 60
 
 // Fewer pixels than even a year draws in its exact colour.
 private const val SHOWN = 30
@@ -36,8 +45,8 @@ private const val SETTLE_FRAMES = 90
 // A card as drawn in one frame: where it is on screen and how many pixels of words its caption draws.
 private data class Seen(val title: String, val left: Float, val right: Float, val words: Int)
 
-// In the focused row a caption stays shown from when it appears until its card leaves at the start: never while
-// it passes the right margin, and never as the row moves under it.
+// In the focused row a caption stays shown from when it appears until its card leaves the screen: never while it
+// passes either margin or either edge cuts it, and never as the row moves under it.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P)
@@ -47,7 +56,7 @@ class HomeEdgeCaptionTest {
 
     @Test
     fun noCaptionBlinksAsRightIsPressedAgainAndAgain() {
-        compose.showToRemote(compose.activityRule.scenario, longRowHome(CARDS))
+        compose.showToRemote(compose.activityRule.scenario, longTitledHome())
         val frames = mutableListOf<List<Seen>>()
         repeat(TAPS) {
             compose.send(KeyEvent(KeyEvent.ACTION_DOWN, KEYCODE_DPAD_RIGHT))
@@ -60,8 +69,7 @@ class HomeEdgeCaptionTest {
 
     @Test
     fun noCaptionBlinksAsRightIsHeld() {
-        val home = longRowHome(CARDS)
-        compose.showToRemote(compose.activityRule.scenario, home)
+        compose.showToRemote(compose.activityRule.scenario, longTitledHome())
         val frames = compose.holdWatching(KEYCODE_DPAD_RIGHT, presses = 25, everyMillis = 50) { compose.cards() }
         assertNoCaptionVanishes(frames)
     }
@@ -81,13 +89,21 @@ class HomeEdgeCaptionTest {
     private fun assertNoCaptionVanishes(frames: List<List<Seen>>) {
         frames.zipWithNext().forEachIndexed { index, (before, after) ->
             val shown = before.filter { it.words > SHOWN }.map { it.title }.toSet()
-            val vanished = after.filter { it.title in shown && it.left >= INSET && it.words == 0 }
+            val vanished = after.filter { it.title in shown && it.right - it.left >= SOME_OF_IT && it.words == 0 }
             assertEquals("captions gone in frame ${index + 1}", emptyList<Seen>(), vanished)
         }
     }
 }
 
 private val anyCard = hasContentDescription("Poster ", substring = true) and hasClickAction()
+
+// Home as one long row of posters whose titles fill both lines of their captions.
+private fun longTitledHome(): HomeState {
+    val posters = List(CARDS) {
+        SampleCard("Poster ${it + 1}, whose title fills two lines", SampleKind.Film(2000 + it), "A note.")
+    }
+    return HomeState(listOf(RowState(SampleRow(SharedR.string.heading_recently_added, false, posters))))
+}
 
 // Every card laid out in the row, with the words drawn in its caption, which is the foot of the card.
 private fun AndroidComposeTestRule<*, ComponentActivity>.cards(): List<Seen> {
