@@ -105,6 +105,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Send every server request through the app's one authenticated client; never open a network path around it.
 - Send the credential only to the signed-in server's origin; follow no redirect with it; treat a 3xx answer and a status of 0 as errors. Send app requests to no other origin except the platform's own sign-in, store and update services, and an identity provider the server names.
 - Keep the credential only in the platform's protected store (in a browser, where page scripts cannot read it); persist it no other way.
+- In a browser, keep a key the server requires together with that credential, and that signs no one in alone, only in the origin's own storage, and handle it as a token.
 - Keep the account credential out of the media link; keep the media link out of every log, store, screen and address bar.
 - Use plain HTTP in a native app only to this device or the home network, and only after a warning.
 - Add no third-party SDK or service: no analytics, crash reporting, advertising or vendor services.
