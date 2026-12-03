@@ -160,6 +160,7 @@ for (const [outcome, title] of [
   test(`a sign-in refused with ${outcome} says so above Sign in`, async ({ page, context }) => {
     await chooseOutcome(context, outcome);
     await page.goto(`${fakeServerAddress}#/films`);
+    await expect(signInButton(page)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(signInButton(page)).toBeFocused();
@@ -171,6 +172,7 @@ for (const [outcome, title] of [
 test("Back from the sign-in page finds Sign in ready, and another tab offers to wait for it", async ({ page, context }) => {
   await chooseOutcome(context, "provider");
   await page.goto(`${fakeServerAddress}#/films`);
+  await expect(signInButton(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Sign-in service" })).toBeVisible();
 
@@ -242,6 +244,7 @@ test("a browser that blocks storage starts no sign-in and says why", async ({ pa
   });
   const sent = recordRequests(page);
   await page.goto(fakeServerAddress);
+  await expect(signInButton(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("This browser isn’t letting Octave keep a sign-in.", { exact: false })).toBeVisible();
   await expect(signInButton(page)).toBeFocused();
@@ -317,6 +320,7 @@ test("a foreign state returning while this tab's own sign-in is under way is ign
   const sent = recordRequests(page);
   await chooseOutcome(context, "provider");
   await page.goto(`${fakeServerAddress}#/films`);
+  await expect(signInButton(page)).toBeFocused();
   await page.keyboard.press("Enter");
   const provider = page.getByRole("link", { name: "Continue" });
   await expect(provider).toBeVisible();
@@ -360,6 +364,7 @@ test("when another tab signs in again, a request refused with the old key is sen
 test("a sign-in that can't start because the address was refused leaves no 'signing in' mark for other tabs", async ({ page, context }) => {
   await chooseOutcome(context, "query-invalid-request");
   await page.goto(fakeServerAddress);
+  await expect(signInButton(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Octave couldn’t do that." })).toBeVisible();
   const other = await context.newPage();
