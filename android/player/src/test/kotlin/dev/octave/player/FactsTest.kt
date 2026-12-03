@@ -25,6 +25,14 @@ class FactsTest {
     }
 
     @Test
+    fun takesAnMkvFrameRateOnlyFromASaneStatedFrameDuration() {
+        assertEquals(24_000f / 1_001f, checkNotNull(statedFrameRate(41_708_333)), 0.001f)
+        assertEquals("none stated", null, statedFrameRate(0))
+        assertEquals("a million frames a second", null, statedFrameRate(1_000))
+        assertEquals("one frame in two seconds", null, statedFrameRate(2_000_000_000))
+    }
+
+    @Test
     fun asksForTheFilmsFrameRateOnlyWhileItIsOnScreen() {
         assertEquals(23.976f, frameRateToAsk(23.976f, onScreen = true))
         assertEquals(null, frameRateToAsk(23.976f, onScreen = false))
