@@ -41,11 +41,11 @@ private const val DTS_DECODER = "test.dts.decoder"
 private const val DECODED_FRAME_BYTES = 1536 * 6 * 2
 
 /**
- * `surround.mkv` is four seconds of silent AC-3 5.1 sound and `dts.mkv` two seconds of silent DTS 5.1 sound, made with
- * ffmpeg. A receiver is mimicked by the HDMI plug broadcast.
+ * Silent 5.1 sound made with ffmpeg: `surround.mkv` is four seconds of AC-3, `dts-long.mkv` twenty seconds of DTS, and
+ * `ac3-dts.mkv` twenty seconds with an AC-3 track and a DTS track. A receiver is mimicked by the HDMI plug broadcast.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], shadows = [PacedAudioTrack::class])
 @OptIn(UnstableApi::class)
 class SurroundTest {
     @get:Rule
@@ -98,7 +98,7 @@ class SurroundTest {
     @Test
     fun keepsNormalSpeedForDtsPassedThroughAndSaysWhy() {
         addDecoder(DTS_DECODER, MimeTypes.AUDIO_DTS)
-        play("dts.mkv")
+        play("dts-long.mkv")
 
         player.setSpeed(1.5f)
         idle()
@@ -107,6 +107,63 @@ class SurroundTest {
         assertEquals(SpeedUnavailable.FORMAT_PASSED_THROUGH, player.state.speedUnavailable)
         assertFalse(player.state.switchingTrack)
         assertEquals(SoundOutput.PASSED_THROUGH, player.state.sound?.output)
+    }
+
+    @Test
+    fun keepsDtsAtNormalSpeedWhenTheReceiverIsSwitchedOffAndOnAgain() {
+        addDecoder(DTS_DECODER, MimeTypes.AUDIO_DTS)
+        play("dts-long.mkv")
+        player.setSpeed(1.5f)
+        plugReceiver(false)
+        waitUntil(player) { player.state.sound?.output == SoundOutput.DECODED && !player.state.switchingTrack }
+        val seen = recordStates()
+
+        plugReceiver(true)
+        waitUntil(player) { seen.any { it.switchingTrack } }
+        waitUntil(player) { settled(seen) }
+
+        assertEquals(SoundOutput.PASSED_THROUGH, player.state.sound?.output)
+        assertEquals(1f, player.state.speed)
+        assertTrue("another speed while passed through", seen.none(::fastWhilePassedThrough))
+    }
+
+    @Test
+    fun switchingToADtsTrackAtAnotherSpeedPassesItThroughAtNormalSpeed() {
+        addAc3Decoder()
+        addDecoder(DTS_DECODER, MimeTypes.AUDIO_DTS)
+        play("ac3-dts.mkv")
+        player.setSpeed(1.5f)
+        waitUntil(player) { player.state.sound?.output == SoundOutput.DECODED && player.state.speed == 1.5f && !player.state.switchingTrack }
+        val seen = recordStates()
+        val dts = player.state.audioTracks.first { !it.selected }.id
+
+        player.selectAudio(dts)
+        waitUntil(player) { settled(seen) && player.state.sound?.format == MimeTypes.AUDIO_DTS }
+
+        assertEquals(SoundOutput.PASSED_THROUGH, player.state.sound?.output)
+        assertEquals(1f, player.state.speed)
+        assertTrue("another speed while passed through", seen.none(::fastWhilePassedThrough))
+    }
+
+    @Test
+    fun aDtsFilmLoadedAfterAnotherSpeedPlaysPassedThroughAtNormalSpeedAndTheSpeedIsKept() {
+        addAc3Decoder()
+        addDecoder(DTS_DECODER, MimeTypes.AUDIO_DTS)
+        play()
+        player.setSpeed(1.5f)
+        waitUntil(player) { player.state.sound?.output == SoundOutput.DECODED && player.state.speed == 1.5f && !player.state.switchingTrack }
+        val seen = recordStates()
+
+        player.load(Media(film("dts-long.mkv")))
+        waitUntil(player) { settled(seen) && player.state.sound?.format == MimeTypes.AUDIO_DTS }
+
+        assertEquals(SoundOutput.PASSED_THROUGH, player.state.sound?.output)
+        assertEquals(1f, player.state.speed)
+        assertEquals(SpeedUnavailable.FORMAT_PASSED_THROUGH, player.state.speedUnavailable)
+        assertTrue("another speed while passed through", seen.none(::fastWhilePassedThrough))
+
+        player.load(Media(film("surround.mkv", copy = "surround-again.mkv")))
+        waitUntil(player) { player.state.sound?.output == SoundOutput.DECODED && player.state.speed == 1.5f && !player.state.switchingTrack }
     }
 
     @Test
@@ -136,11 +193,7 @@ class SurroundTest {
 
         player.setSpeed(1.5f)
         player.setSpeed(1f)
-        waitUntil(player) {
-            seen.any { it.sound?.output == SoundOutput.DECODED } &&
-                player.state.sound?.output == SoundOutput.PASSED_THROUGH &&
-                !player.state.switchingTrack
-        }
+        waitUntil(player) { settled(seen) && seen.any { it.sound?.output == SoundOutput.DECODED } }
 
         assertEquals(1f, player.state.speed)
         assertNull(player.state.failure)
@@ -217,8 +270,17 @@ class SurroundTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
 
-    private fun film(name: String): String {
-        val file = folder.newFile(name)
+    // Done switching with the sound passed through; reaching the end first means the switch never settled.
+    private fun settled(seen: List<PlayerState>): Boolean {
+        val summary = seen.takeLast(12).map { "${it.phase}/${it.speed}/${it.sound?.format}/${it.sound?.output}/${it.switchingTrack}" }
+        assertTrue("never settled: $summary", player.state.phase != PlayerPhase.ENDED)
+        return player.state.sound?.output == SoundOutput.PASSED_THROUGH && !player.state.switchingTrack
+    }
+
+    private fun fastWhilePassedThrough(state: PlayerState) = state.speed != 1f && state.sound?.output == SoundOutput.PASSED_THROUGH
+
+    private fun film(name: String, copy: String = name): String {
+        val file = folder.newFile(copy)
         checkNotNull(javaClass.getResourceAsStream("/$name")).use { input -> file.outputStream().use(input::copyTo) }
         return Uri.fromFile(file).toString()
     }
