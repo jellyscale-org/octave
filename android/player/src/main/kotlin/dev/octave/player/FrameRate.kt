@@ -76,11 +76,16 @@ internal class FrameRate : SurfaceHolder.Callback {
 
     private fun chooseMode(shown: SurfaceView) {
         val window = shown.context.activity()?.window ?: return
-        val display = shown.display ?: return
-        val mode = if (rate == NO_RATE) null else modeFor(rate, display.mode, display.supportedModes.toList())
-        val modeId = mode?.modeId ?: NO_MODE
+        // Giving the mode back needs no display: the view may already be off screen.
+        val modeId = if (rate == NO_RATE) NO_MODE else matchingModeId(shown) ?: return
         if (window.attributes.preferredDisplayModeId == modeId) return
         window.attributes = window.attributes.apply { preferredDisplayModeId = modeId }
+    }
+
+    /** Null while the view is on no display; [NO_MODE] where no mode matches. */
+    private fun matchingModeId(shown: SurfaceView): Int? {
+        val display = shown.display ?: return null
+        return modeFor(rate, display.mode, display.supportedModes.toList())?.modeId ?: NO_MODE
     }
 }
 

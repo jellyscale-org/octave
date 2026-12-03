@@ -91,6 +91,17 @@ class FrameRateTest {
     }
 
     @Test
+    fun returnsTheTvToItsOwnModeWhenThePictureWasTakenOffScreenFirst() {
+        frameRate.show(view)
+        frameRate.request(FILM_RATE)
+
+        activity.setContentView(SurfaceView(activity))
+        frameRate.show(null)
+
+        assertEquals(NO_MODE, chosenMode())
+    }
+
+    @Test
     fun leavesTheTvAloneWhereNoModeMatches() {
         frameRate.show(view)
 
