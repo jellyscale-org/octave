@@ -213,7 +213,7 @@ class HomeNavigationTest {
         compose.assertFocusedCaption()
     }
 
-    // In the focused row, below large text, the right edge may cut a caption.
+    // In the focused row, below large text, the right edge may cut a caption; the picture still holds no words.
     @Test
     fun aCardTheRightEdgeCutsShowsItsCaption() = assertTheRightCutCardShowsItsCaption()
 
@@ -225,8 +225,11 @@ class HomeNavigationTest {
         val cut = compose.card("Harbour Lights").fetchSemanticsNode().boundsInRoot
         assertEquals("the card is not cut by the edge", SCREEN_WIDTH, cut.right, 0f)
 
-        // The caption's lines are the foot of the card, drawn right up to the edge.
-        compose.screen().assertWords(cut.copy(top = cut.bottom - CAPTION_FOOT))
+        // The caption's lines are the foot of the card, drawn right up to the edge; none are drawn on the picture.
+        val screen = compose.screen()
+        screen.assertWords(cut.copy(top = cut.bottom - CAPTION_FOOT))
+        val picture = hasTestTag("card-picture") and hasAnyAncestor(control("Harbour Lights"))
+        screen.assertNoWords(compose.onNode(picture, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
