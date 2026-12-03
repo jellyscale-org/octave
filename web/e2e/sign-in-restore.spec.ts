@@ -53,6 +53,7 @@ test("coming back from the sign-in page by the back-forward cache clears this ta
   });
   await chooseOutcome(context, "provider");
   await page.goto(fakeServerAddress);
+  await expect(signInButton(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Continue" })).toBeVisible();
   await page.evaluate(() => history.back());
