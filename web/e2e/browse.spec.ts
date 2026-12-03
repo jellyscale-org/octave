@@ -315,8 +315,7 @@ test("in a short window, Skip to letters reaches the folded index, whose arrows 
   await page.keyboard.press("ArrowLeft");
   await expect(current).toHaveAccessibleName("Jump to #");
   await page.keyboard.press("ArrowRight");
-  const nextColumn = await current.getAttribute("aria-label");
-  expect(nextColumn).not.toBe("Jump to #");
+  await expect(current).not.toHaveAccessibleName("Jump to #");
   await page.keyboard.press("ArrowLeft");
   await expect(current).toHaveAccessibleName("Jump to #");
   await page.keyboard.press("End");
@@ -324,6 +323,24 @@ test("in a short window, Skip to letters reaches the folded index, whose arrows 
   await expect(index.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
   await index.press("Enter");
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Zero Hour/);
+});
+
+test("on a touch screen just past the narrow layout, every letter is reachable without the index scrolling", async ({ browser, browserName }) => {
+  const context = await browser.newContext({
+    viewport: { width: 701, height: 800 },
+    hasTouch: true,
+    isMobile: browserName === "chromium",
+    storageState: goesStraightToRobin,
+  });
+  const page = await context.newPage();
+  await page.goto(films);
+  await screenReady(page, "Films");
+  const index = page.getByRole("navigation", { name: "Letters" });
+  await expect.poll(() => index.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+  for (const letter of ["#", "A", "M", "N", "Z"]) {
+    await expect(index.getByRole("button", { name: `Jump to ${letter}` })).toBeInViewport({ ratio: 1 });
+  }
+  await context.close();
 });
 
 test("responsive letter controls keep focus across the breakpoint", async ({ page }) => {

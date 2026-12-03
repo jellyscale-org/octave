@@ -20,8 +20,9 @@ const mostColumns = 3;
 function rowsThatFit(index: HTMLElement): number {
   const letter = index.querySelector<HTMLElement>("button");
   const room = parseFloat(getComputedStyle(index).maxBlockSize);
-  if (!letter || !Number.isFinite(room) || room <= 0) return letters.length;
-  const columns = Math.min(mostColumns, Math.max(1, Math.ceil((letters.length * letter.offsetHeight) / room)));
+  if (!letter || letter.offsetHeight <= 0 || !Number.isFinite(room) || room <= 0) return letters.length;
+  const rowsFit = Math.max(1, Math.floor(room / letter.offsetHeight));
+  const columns = Math.min(mostColumns, Math.ceil(letters.length / rowsFit));
   return Math.ceil(letters.length / columns);
 }
 
@@ -33,9 +34,11 @@ function useRows(index: RefObject<HTMLElement | null>): number {
     const measure = () => setRows(rowsThatFit(element));
     // Measured before the first paint, as the index's width sets how many posters fit beside it.
     measure();
-    // The window, zoom, text size and the header's height all change the room; each resizes the window or the page.
+    // The window, zoom, text size and the header's height all change the room; each resizes the window, the page or
+    // the index.
     const observer = new ResizeObserver(measure);
     observer.observe(document.documentElement);
+    observer.observe(element);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
