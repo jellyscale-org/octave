@@ -224,7 +224,7 @@ Provisional; the owner can veto.
 3. Plain HTTP: the web's sign-in and approval pages warn above the buttons when the browser reports no secure context; the words name the sign-in service, not a password (#435, #446).
 4. No development-server sign-in proxy. It would hold the credential outside the browser's protected store and add a second signed-in path, for a gap the contract's examples cover.
 5. Swift tokens and words come with the Apple app's first code.
-6. The serving needs in milestone 13 may be filed on jellyscale's board, after searching both, in general wording, labelled `from:fluster` and web.
+6. The serving needs in milestone 13 may be filed on jellyscale's board, after searching both, in general wording, labelled `from:octave` and web.
 7. The design may be approved in two parts (milestone 3); it was.
 8. Models: no free model on security tests; Sonnet 5.5 for `change-review`, design fixes and player and playback tests; Session code is sign-in and has no password path.
 9. **Replaces the password first stop and milestone 11 (#435, provisional; the owner can veto):** no client or library takes a name, password, passkey, sign-up or invitation, debug builds included; web and phones use the operator's page, a TV is approved. Default languages and the storage budget belong to completion, not the first web release. No admin screen is built before the owner approves its design.

@@ -92,7 +92,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 - Treat jellyscale and Octave as two products in two repositories, each with its own Product Owner, plan and releases.
 - Treat jellyscale's published API contract as the source of truth for the server; build against its test server and example answers.
-- File every jellyscale request as an issue on `jellyscale-org/jellyscale`, labelled `from:fluster`, for its Product Owner to evaluate; never edit the jellyscale repository.
+- File every jellyscale request as an issue on `jellyscale-org/jellyscale`, labelled `from:octave`, and add it to jellyscale's project board, for its Product Owner to evaluate; never edit the jellyscale repository.
 - Name your platform in each request, and add jellyscale's platform label where one exists.
 - Write each request in general wording, with its evidence and what is unproven.
 - Search both boards before filing a request.
