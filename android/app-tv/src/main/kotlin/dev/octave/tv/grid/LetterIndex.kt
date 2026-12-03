@@ -31,10 +31,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import dev.octave.tv.R
@@ -55,32 +58,44 @@ private const val BAR_SHARE = 0.6f
 
 private val letterStyle = OctaveType.meta.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 
+private val FOLDED = LETTERS.chunked((LETTERS.size + COLUMNS_AT_LARGE_TEXT - 1) / COLUMNS_AT_LARGE_TEXT)
+
+// Read after the controls above the grid and before the grid itself.
+private const val READ_BEFORE_GRID = 1f
+
 // `#` and A to Z down the trailing edge, spread over its whole height; at large text in three columns, read down each
-// in turn. Up and Down move between the letters with titles and stop at the ends; Left leaves; Right does nothing.
+// in turn. Up and Down move between the letters with titles, in reading order, and stop at the ends. Left leaves; at
+// large text Left and Right move between the columns, and Left leaves from the first.
 @Composable
 internal fun LetterIndex(grid: GridState, modifier: Modifier = Modifier) {
-    val keys = Modifier
+    val large = isLargeText()
+    val name = stringResource(R.string.a11y_letters)
+    val group = modifier
+        .semantics {
+            contentDescription = name
+            isTraversalGroup = true
+            traversalIndex = READ_BEFORE_GRID
+        }
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.DirectionUp -> grid.moveInIndex(-1)
                 Key.DirectionDown -> grid.moveInIndex(1)
-                Key.DirectionLeft -> grid.leaveIndex()
-                Key.DirectionRight -> Unit
+                Key.DirectionLeft -> if (large) grid.moveAcrossIndex(FOLDED, -1) else grid.leaveIndex()
+                Key.DirectionRight -> if (large) grid.moveAcrossIndex(FOLDED, 1)
                 else -> return@onPreviewKeyEvent false
             }
             true
         }
         .focusGroup()
-    if (!isLargeText()) {
-        Column(modifier.then(keys).fillMaxHeight().width(LETTER_WIDTH)) {
+    if (!large) {
+        Column(group.fillMaxHeight().width(LETTER_WIDTH)) {
             LETTERS.forEach { Letter(grid, it, Modifier.weight(1f).fillMaxWidth()) }
         }
         return
     }
-    val perColumn = (LETTERS.size + COLUMNS_AT_LARGE_TEXT - 1) / COLUMNS_AT_LARGE_TEXT
-    Row(modifier.then(keys), horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp)) {
-        LETTERS.chunked(perColumn).forEach { letters ->
+    Row(group, horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp)) {
+        FOLDED.forEach { letters ->
             Column {
                 letters.forEach { Letter(grid, it, Modifier.widthIn(min = LETTER_WIDTH * 2)) }
             }
@@ -116,7 +131,7 @@ private fun Letter(grid: GridState, letter: Char, modifier: Modifier) {
                 contentDescription = name
                 if (!hasTitles) disabled()
             }
-            .clickable(interactionSource = null, indication = null) { grid.chooseLetter(letter) }
+            .clickable(interactionSource = null, indication = null, role = Role.Button) { grid.chooseLetter(letter) }
             .focusRing(focused, colors.focusRing)
             .drawBehind {
                 if (!current) return@drawBehind

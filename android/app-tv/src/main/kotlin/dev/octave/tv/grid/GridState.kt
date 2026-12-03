@@ -11,6 +11,7 @@ import androidx.compose.ui.focus.FocusRequester
 import dev.octave.tv.sample.SampleGridData
 import dev.octave.tv.sample.SampleTitle
 import java.util.Locale
+import kotlin.math.abs
 import dev.octave.design.R as SharedR
 
 // The two ways into the collection. `kind` chooses the words of the empty-result message.
@@ -36,8 +37,6 @@ internal sealed interface Spot {
     data class Filter(val chip: Chip) : Spot
 
     data object SortButton : Spot
-
-    data object JumpButton : Spot
 
     data object Index : Spot
 
@@ -116,7 +115,6 @@ internal class GridState(
     val cards = collection.titles.associate { it.title to FocusRequester() }
     val chips = Chip.entries.associateWith { FocusRequester() }
     val sortButton = FocusRequester()
-    val jumpButton = FocusRequester()
     val letters = LETTERS.associateWith { FocusRequester() }
     val sortRows = Sort.entries.associateWith { FocusRequester() }
 
@@ -166,7 +164,6 @@ internal class GridState(
             Spot.Card -> focusPlace()
             is Spot.Filter -> focusChip(last.chip)
             Spot.SortButton -> focusControl(sortButton)
-            Spot.JumpButton -> focusControl(jumpButton)
             Spot.Index, Spot.InSheet -> focusPlace()
         }
     }
@@ -255,8 +252,7 @@ internal class GridState(
         if (shown.isEmpty()) focusChip(Chip.All)
     }
 
-    // Jump to a letter, and Right from the last column: the current letter in a title order, else the first with
-    // titles.
+    // Right from the end of a row: the focused title's letter in a title order, else the first with titles.
     fun indexEntry(): FocusRequester? {
         val letter = currentLetter ?: LETTERS.firstOrNull { it in letterStarts } ?: return null
         return letters.getValue(letter)
@@ -277,6 +273,28 @@ internal class GridState(
         val next = withTitles.getOrNull(withTitles.indexOf(letter) + step) ?: return
         letters.getValue(next).requestFocus()
     }
+
+    // At large text, where the letters fold into columns, Right and Left move along a row of the fold: to that row's
+    // letter in the next column with titles, or the nearest one with titles there, the earlier on a tie. Left from the
+    // first column leaves, as Left does in one column.
+    fun moveAcrossIndex(columns: List<List<Char>>, step: Int) {
+        val letter = indexLetter ?: return
+        val from = columns.indexOfFirst { letter in it }
+        val row = columns[from].indexOf(letter)
+        val landing = generateSequence(from + step) { it + step }
+            .takeWhile { it in columns.indices }
+            .firstNotNullOfOrNull { nearestWithTitles(columns[it], row) }
+        if (landing != null) {
+            letters.getValue(landing).requestFocus()
+            return
+        }
+        if (step < 0) leaveIndex()
+    }
+
+    private fun nearestWithTitles(column: List<Char>, row: Int): Char? = column.withIndex()
+        .filter { it.value in letterStarts }
+        .minByOrNull { abs(it.index - row) }
+        ?.value
 
     // Choosing a letter focuses its first title, first switching to title order where the list is in another.
     fun chooseLetter(letter: Char) {

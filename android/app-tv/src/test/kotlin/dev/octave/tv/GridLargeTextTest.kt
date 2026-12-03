@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
@@ -80,9 +81,10 @@ class GridLargeTextTest {
     fun atLargeTextEveryCardIsWholeWithItsWords() {
         compose.openFilms()
 
-        // Twenty rows of two, the last holding one card.
+        // Twenty rows of two, the last holding one card, from which Right would enter the letters.
         repeat(20) { row ->
             assertLargeCardIsWhole("row ${row + 1}, left")
+            if (row == 19) return@repeat
             compose.press(KEYCODE_DPAD_RIGHT)
             assertLargeCardIsWhole("row ${row + 1}, right")
             compose.press(KEYCODE_DPAD_DOWN)
@@ -105,6 +107,57 @@ class GridLargeTextTest {
         compose.assertFocused("Zinc Roof Diaries")
         // Still half the row.
         assertEquals(width, compose.focusedBounds().width, 1f)
+    }
+
+    // The letters fold into three columns, read down each in turn: # to H, I to Q, R to Z. Up and Down go through
+    // every letter in that order; Right and Left move along a row of the fold, to the nearest letter with titles where
+    // that row's has none; Left from the first column returns to the grid, choosing the letter in title order.
+    @Test
+    @Config(fontScale = 1.3f)
+    fun atLargeTextTheFoldedLettersMoveByColumnAndRow() {
+        compose.openFilms()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Jump to C")
+
+        listOf("L", "U", "U").forEach { letter ->
+            compose.press(KEYCODE_DPAD_RIGHT)
+            compose.assertFocused("Jump to $letter")
+        }
+        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
+        compose.assertFocused("Jump to C")
+        // From the foot of the first column to the head of the next.
+        listOf("E", "G", "H", "I").forEach { letter ->
+            compose.press(KEYCODE_DPAD_DOWN)
+            compose.assertFocused("Jump to $letter")
+        }
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("Jump to H")
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Jump to Q")
+        // Z has no films: the nearest letter with some in its column.
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Jump to Y")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("Jump to P")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("Jump to G")
+
+        compose.press(KEYCODE_DPAD_LEFT)
+
+        compose.assertFocused("The Glass Sea")
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atLargeTextBackFromAnyColumnOfLettersReturnsToTheCardLeft() {
+        compose.openFilms()
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Jump to L")
+
+        compose.press(KEYCODE_BACK)
+
+        compose.assertFocused("The Cartographer’s Daughter")
     }
 
     private fun assertLargeCardIsWhole(where: String) {

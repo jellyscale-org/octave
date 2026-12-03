@@ -47,10 +47,12 @@ What is approved, proposed and still open is in [status.md](status.md).
 |---|---|---|
 | F1 | Films and Shows, a card with none below | Down: the last card of the next row; on the last row, — |
 | F2 | Quick filters | Up: Sort. Down: the card last focused, else the first |
-| F3 | Sort and Jump to a letter, always there; Sort's label names the order in use | Down: quick filters. Left and Right: each other. Up: top bar |
+| F3 | Sort, always there beside the heading and alone: there is no Jump to a letter button. Its label names the order in use | Down: quick filters. Left and Right: —. Up: top bar |
 | F4 | Sort sheet | Select applies and closes, focus on the first card |
-| F5 | Letter index | At the first and last letter, Up and Down stop. Right: — |
-| F6 | Jump to a letter, sorted other than by title | Enters the letters at the first letter with titles. Choosing one switches to title order and focuses that letter's first title (02, B5) |
+| F5 | Letter index, entered with Right from the last card of any row, a short last row's included: at the focused title's letter in title order | At the first and last letter, Up and Down stop. Right: — (at large text, F7). Back: the card left (02, B5) |
+| F6 | Letter index, sorted other than by title | Right enters at the first letter with titles, and the grid stays as it is while Up and Down move. Select switches to title order and focuses that letter's first title; Left returns to the card it came from, nothing changed (02, B5) |
+| F7 | Letter index at large text, folded into three columns: `#` to H, I to Q, R to Z | Up and Down: every letter with titles in reading order, from the foot of one column to the head of the next. Right and Left: the same row's letter in the next or previous column, or where it has no titles the nearest letter there with titles, the earlier on a tie; a column with none is passed over. Left from the first column: as Left in one column. Back: the card left |
+| F8 | Letter index, for a screen reader | A group named "Letters", each letter a button named "Jump to M", read after Sort and the quick filters and before the grid. At large text, where the heading and quick filters scroll with the grid, it is read before them too |
 | S1 | A show's episode row, on More | Left: the row |
 | Q1 | Search's letters | Up from the first line: top bar. Down from the last: — |
 | Q2 | Voice | Closing the platform's voice input returns to Voice |

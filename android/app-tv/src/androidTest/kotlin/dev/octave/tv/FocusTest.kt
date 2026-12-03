@@ -177,8 +177,8 @@ class FocusTest {
     }
 
     // From the grid's first card: along its first row into the letters, down them while the grid follows, Left to
-    // choose one, then down to the short last row and along it, up a row, Back and Down to the same card, and Back to
-    // the top bar.
+    // choose one, then down to the short last row and along it into the letters, Back to its last card, up a row, Back
+    // and Down to the same card, and Back to the top bar.
     private fun gridWalk(): List<Step> = buildList {
         add(Step.Hold(KEYCODE_DPAD_RIGHT, 7))
         addAll(List(7) { Step.Tap(KEYCODE_DPAD_DOWN) })
@@ -186,12 +186,13 @@ class FocusTest {
         add(Step.Hold(KEYCODE_DPAD_LEFT, 6))
         addAll(List(5) { Step.Tap(KEYCODE_DPAD_DOWN) })
         addAll(List(3) { Step.Tap(KEYCODE_DPAD_RIGHT) })
-        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
+        addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
     }
 
     // From the top bar: down to the card left and up to the quick filters, through Finish by's sheet and Back, each
-    // filter on and off, Sort's sheet to Newest added, the letters in that order, Jump to a letter switching back to
-    // title order, Sort's sheet closed by Back, and Back to the top bar.
+    // filter on and off with the short row's end entering the letters, Sort's sheet to Newest added, the letters in
+    // that order left unchanged and entered again to choose one, switching back to title order, Sort's sheet closed by
+    // Back, and Back to the top bar.
     private fun controlsWalk(upsToFilters: Int): List<Step> = buildList {
         add(Step.Tap(KEYCODE_DPAD_DOWN))
         addAll(List(upsToFilters) { Step.Tap(KEYCODE_DPAD_UP) })
@@ -203,11 +204,10 @@ class FocusTest {
         addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
         addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
         addAll(List(4) { Step.Tap(KEYCODE_DPAD_RIGHT) })
-        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER))
+        addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER))
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
         addAll(List(6) { Step.Tap(KEYCODE_DPAD_RIGHT) })
-        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT))
-        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT))
         addAll(List(3) { Step.Tap(KEYCODE_DPAD_DOWN) })
         add(Step.Tap(KEYCODE_DPAD_CENTER))
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_BACK))

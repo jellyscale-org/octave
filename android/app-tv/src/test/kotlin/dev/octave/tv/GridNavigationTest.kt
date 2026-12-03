@@ -47,7 +47,7 @@ class GridNavigationTest {
         compose.assertFocusedCaption()
         compose.onNode(hasText("39 films")).assertIsDisplayed()
         compose.onNode(hasText("Sort: Title, A to Z")).assertIsDisplayed()
-        compose.onNode(hasText("Jump to a letter")).assertIsDisplayed()
+        compose.onNode(hasText("Jump to a letter")).assertDoesNotExist()
     }
 
     // Leading articles are ignored: The Long Quiet files under L, after Lantern Ferry.
@@ -133,9 +133,6 @@ class GridNavigationTest {
         compose.assertFocused(LAST_FILM)
         compose.assertFocusedCaption()
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.assertFocused(LAST_FILM)
-        // The short row's last card is not in the last column: Right goes nowhere.
-        compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused(LAST_FILM)
 
         compose.press(KEYCODE_DPAD_UP)
@@ -240,7 +237,7 @@ class GridNavigationTest {
         compose.assertFocusedCaption()
     }
 
-    // From the quick filters, Sort or Jump to a letter, Back returns to the card left, not to the top bar.
+    // From the quick filters or Sort, Back returns to the card left, not to the top bar.
     @Test
     fun backFromTheControlsAboveReturnsToTheGrid() {
         compose.openFilms()
@@ -256,14 +253,13 @@ class GridNavigationTest {
 
         compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("Jump to a letter")
+        compose.assertFocused("Sort: Title, A to Z")
         compose.press(KEYCODE_BACK)
         compose.assertFocused("The Cartographer’s Daughter")
         assertFalse(compose.activity.isFinishing)
     }
 
-    // The quick filters and the buttons stop at their ends; Right never jumps from the filters to the letters.
+    // The quick filters and Sort stop at their ends; Right never jumps from them to the letters.
     @Test
     fun theControlsAboveTheGridStopAtTheirEnds() {
         compose.openFilms()
@@ -278,8 +274,8 @@ class GridNavigationTest {
         compose.assertFocused("Sort: Title, A to Z")
         compose.press(KEYCODE_DPAD_LEFT)
         compose.assertFocused("Sort: Title, A to Z")
-        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
-        compose.assertFocused("Jump to a letter")
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Sort: Title, A to Z")
     }
 
     @Test
@@ -370,16 +366,17 @@ class GridNavigationTest {
         assertFalse(compose.activity.isFinishing)
     }
 
-    // The row above has not scrolled away yet, and its cards reach further right than the short last row.
+    // The row above has not scrolled away yet, and its cards reach further right than the short last row: Right still
+    // enters the letters from the short row's end.
     @Test
-    fun aQuickRightAtTheEndOfTheShortLastRowStaysThere() {
+    fun aQuickRightAtTheEndOfTheShortLastRowEntersTheLetters() {
         compose.openFilms()
         repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
         repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.pressTogether(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT)
 
-        compose.assertFocused(LAST_FILM)
+        compose.assertFocused("Jump to #")
     }
 
     private fun assertFocusedCardIsWhole(top: Float, where: String) {

@@ -50,8 +50,6 @@ class GridTextSizeTest(private val textScale: Float) {
         assertFocusedWhole("All")
         compose.press(KEYCODE_DPAD_UP)
         assertFocusedWhole("Sort: Title, A to Z")
-        compose.press(KEYCODE_DPAD_RIGHT)
-        assertFocusedWhole("Jump to a letter")
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Films")
     }
@@ -75,12 +73,12 @@ class GridTextSizeTest(private val textScale: Float) {
         assertFocusedWhole("The Cartographer’s Daughter")
     }
 
+    // Along the first row into the letters, up to the first, and down through every one in reading order.
     @Test
     fun everyLetterWithTitlesIsReachedWhole() {
-        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_CENTER)
-        compose.press(KEYCODE_DPAD_UP)
+        val columns = if (textScale >= 1.3f) 2 else 6
+        repeat(columns) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(LETTERS_WITH_FILMS.size) { compose.press(KEYCODE_DPAD_UP) }
         LETTERS_WITH_FILMS.forEachIndexed { index, letter ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
             assertFocusedWhole("Jump to $letter")
