@@ -117,6 +117,7 @@ class FocusTest {
             check(oracle, quietAfter(step)) {
                 "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}"
             }
+            oracle.settle()
             if (step is Step.Tap) taps++
         }
         Log.i("FocusTest", "seed $seed: $taps checked single taps, no wrong, lost or clipped focus")
@@ -131,9 +132,10 @@ class FocusTest {
         instrumentation.startActivitySync(intent)
     }
 
-    // Every run first visits each row to its end, the whole top bar, every tab and the risky key pairs, then
-    // goes at random.
+    // Every run first opens a film's page and a show's from Home, then visits each row to its end, the whole top bar,
+    // every tab, a page from each grid and the risky key pairs, then goes at random.
     private fun tour(): List<Step> = buildList {
+        addAll(homePages())
         HomeOracle.ROW_SIZES.forEach { size ->
             add(Step.Hold(KEYCODE_DPAD_RIGHT, size + 1))
             add(Step.Tap(KEYCODE_DPAD_LEFT))
@@ -147,9 +149,11 @@ class FocusTest {
         // Films, then Shows, each walked through its letters to its short last row, then through its filters, Sort
         // and both sheets; then Home again, which opens it afresh. Each walk ends on the top bar.
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+        addAll(filmFromFilms())
         addAll(gridWalk())
         addAll(controlsWalk(upsToFilters = 6))
         addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+        addAll(showsFromShows())
         addAll(gridWalk())
         addAll(controlsWalk(upsToFilters = 4))
         addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
@@ -215,6 +219,99 @@ class FocusTest {
     }
 
     private fun taps(vararg keys: Int): List<Step> = keys.map { Step.Tap(it) }
+
+    private fun times(count: Int, key: Int): List<Step> = List(count) { Step.Tap(key) }
+
+    // From Continue watching's first card: Recently added's first film opens its page, quickly too, and Back returns
+    // to the card; then a show of numbered episodes. It ends where it began.
+    private fun homePages(): List<Step> = buildList {
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+        addAll(filmWalk(actions = 2))
+        add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN)))
+        add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_RIGHT)))
+        add(Step.Tap(KEYCODE_DPAD_LEFT))
+        add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_BACK)))
+        add(Step.Hold(KEYCODE_DPAD_RIGHT, 8))
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(numberedShowWalk())
+        add(Step.Hold(KEYCODE_DPAD_LEFT, 8))
+        add(Step.Tap(KEYCODE_DPAD_UP))
+    }
+
+    // From a film's page on its first action: along the actions to both ends, the keys that do nothing there, quick
+    // pairs, and Back to the card.
+    private fun filmWalk(actions: Int): List<Step> = buildList {
+        addAll(times(actions, KEYCODE_DPAD_DOWN))
+        addAll(times(actions, KEYCODE_DPAD_UP))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER))
+        add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)))
+        add(Step.Burst(listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP)))
+        add(Step.Tap(KEYCODE_BACK))
+    }
+
+    // From a show's page whose episodes are known by number, two seasons of six: Tonight to Stop after and back,
+    // both seasons, held Down to the end of one, Down straight after Left, and Back a part at a time.
+    private fun numberedShowWalk(): List<Step> = buildList {
+        add(Step.Tap(KEYCODE_DPAD_DOWN))
+        addAll(times(4, KEYCODE_DPAD_RIGHT))
+        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_UP))
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN))
+        add(Step.Hold(KEYCODE_DPAD_DOWN, 8))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_BACK))
+        add(Step.Burst(listOf(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN)))
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK))
+    }
+
+    // From Films' first card: Nine Winters North, the third row's last card, its page, and back to the first card.
+    private fun filmFromFilms(): List<Step> = buildList {
+        addAll(times(2, KEYCODE_DPAD_DOWN))
+        addAll(times(5, KEYCODE_DPAD_RIGHT))
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(filmWalk(actions = 3))
+        addAll(times(5, KEYCODE_DPAD_LEFT))
+        addAll(times(2, KEYCODE_DPAD_UP))
+    }
+
+    // From Shows' first card: Saltmarsh Radio, under way in its second season, then Orrery Lane, whose seven
+    // seasons are a list, each page and back to the first card.
+    private fun showsFromShows(): List<Step> = buildList {
+        addAll(times(2, KEYCODE_DPAD_DOWN))
+        addAll(times(4, KEYCODE_DPAD_RIGHT))
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(showUnderWayWalk())
+        addAll(times(4, KEYCODE_DPAD_LEFT))
+        addAll(times(2, KEYCODE_DPAD_UP))
+        add(Step.Tap(KEYCODE_DPAD_DOWN))
+        addAll(times(5, KEYCODE_DPAD_RIGHT))
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(manySeasonsWalk())
+        addAll(times(5, KEYCODE_DPAD_LEFT))
+        add(Step.Tap(KEYCODE_DPAD_UP))
+    }
+
+    // Tonight: two episodes, Stop after on, back up to the action; the list from the place to its end, the next
+    // season and its rows, back along the tabs, Right and Down together into another season, and Back out.
+    private fun showUnderWayWalk(): List<Step> = buildList {
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_UP))
+        addAll(times(3, KEYCODE_DPAD_DOWN))
+        add(Step.Hold(KEYCODE_DPAD_DOWN, 5))
+        addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT))
+        add(Step.Burst(listOf(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN)))
+        addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_BACK))
+    }
+
+    // The Season button's list to its end, a season chosen and its rows, the list opened again and closed with Back,
+    // and Back out.
+    private fun manySeasonsWalk(): List<Step> = buildList {
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+        add(Step.Hold(KEYCODE_DPAD_DOWN, 8))
+        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        add(Step.Burst(listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP)))
+        addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_BACK))
+    }
 
     private fun randomStep(random: Random, oracle: HomeOracle): Step {
         if (oracle.inBar) return randomBarStep(random, oracle)
@@ -304,12 +401,14 @@ class FocusTest {
             is Expected.Tab -> problemWithTab(focused.bounds, screenshot)
             Expected.Account -> problemWithAccount(focused.bounds, screenshot)
             is Expected.Control -> problemWithControl(focused, expected, screenshot)
+            is Expected.Row -> problemWithRow(focused, expected, screenshot)
             is Expected.TimeRow -> problemWithTimeRow(focused, expected, screenshot)
         }
     }
 
     private fun isNamed(label: String, expected: Expected): Boolean = when (expected) {
         is Expected.Card -> label.startsWith("${expected.name}, ")
+        is Expected.Row -> label.startsWith("${expected.name}, ")
         is Expected.TimeRow -> CLOCK_TIME.matches(label)
         else -> label == expected.name
     }
@@ -331,6 +430,10 @@ class FocusTest {
         if (control.name == "Any time") anyTimeMiddle = middleY
         return null
     }
+
+    // An episode row is drawn as large as it is reported, the ring round all four sides.
+    private fun problemWithRow(focused: Focused, row: Expected.Row, screenshot: Bitmap): String? =
+        problemWithControl(focused, Expected.Control(row.name, height = row.height), screenshot)
 
     // A time is the row-th below Any time: the right row, not only a time.
     private fun problemWithTimeRow(focused: Focused, time: Expected.TimeRow, screenshot: Bitmap): String? {

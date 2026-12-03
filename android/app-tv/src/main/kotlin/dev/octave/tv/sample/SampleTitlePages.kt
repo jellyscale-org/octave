@@ -89,28 +89,33 @@ private val saltmarshSeasons = listOf(
         2,
         listOf(
             SampleEpisodeFacts(
-                1, "Back on Air", 51, "The station reopens, and the first caller asks for a song nobody has played in " +
-                    "forty years.", still(1), watched = true,
+                1, "Back on Air", 51,
+                "The station reopens, and the first caller asks for a song nobody has played in forty years.",
+                still(1), watched = true,
             ),
             SampleEpisodeFacts(
-                2, "Spring Tide", 53, "Flood warnings for the whole coast, and a fisherman who refuses to leave his " +
-                    "boat.", still(2), watched = true,
+                2, "Spring Tide", 53,
+                "Flood warnings for the whole coast, and a fisherman who refuses to leave his boat.",
+                still(2), watched = true,
             ),
             SampleEpisodeFacts(
-                3, "The Lighthouse Keeper", 49, "A request line call from the lighthouse, which has been empty since " +
-                    "the war.", still(3), watched = true,
+                3, "The Lighthouse Keeper", 49,
+                "A request line call from the lighthouse, which has been empty since the war.",
+                still(3), watched = true,
             ),
             SampleEpisodeFacts(
-                4, "The Night Ferry", 54, "The night ferry hasn’t run in twenty years. Tonight someone is waiting for " +
-                    "it on the slipway.", still(4), place = SampleProgress(0.6f, 22),
+                4, "The Night Ferry", 54,
+                "The night ferry hasn’t run in twenty years. Tonight someone is waiting for it on the slipway.",
+                still(4), place = SampleProgress(0.6f, 22),
             ),
             SampleEpisodeFacts(
-                5, "Interference", 54, "A second signal breaks into the broadcast, on a frequency the station doesn’t " +
-                    "own.", still(5),
+                5, "Interference", 54,
+                "A second signal breaks into the broadcast, on a frequency the station doesn’t own.",
+                still(5),
             ),
             SampleEpisodeFacts(
-                6, "Last Request", 51, "The village gathers round the one wireless that still works, to hear who " +
-                    "the last request is for.", still(6),
+                6, "Last Request", 51,
+                "The village gathers round the one wireless that still works, to hear who the last request is for.",
             ),
             SampleEpisodeFacts(7, "Low Pressure", 56, "The storm turns, and the station goes dark for the first time."),
         ),

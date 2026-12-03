@@ -12,6 +12,9 @@ internal sealed interface Expected {
 
     data class Tab(override val name: String) : Expected
 
+    // An episode row, read as its number and title and then its facts, which hold a clock time.
+    data class Row(override val name: String, val height: Int) : Expected
+
     // A control drawn smaller than the touch target Android reports it as, centred in it: its drawn size in dp, its
     // width that of what Android reports where none is given.
     data class Control(override val name: String, val width: Int? = null, val height: Int) : Expected
@@ -82,7 +85,13 @@ internal class HomeOracle {
     // Every row keeps its own place.
     private val columns = IntArray(ROWS.size)
 
-    private val grids = mapOf(FILMS to GridOracle(FILM_LIBRARY), SHOWS to GridOracle(SHOW_LIBRARY))
+    // A film's or show's page, open over the screen it was opened from.
+    private var page: PageOracle? = null
+
+    private val grids = mapOf(
+        FILMS to GridOracle(FILM_LIBRARY, ::openPage),
+        SHOWS to GridOracle(SHOW_LIBRARY, ::openPage),
+    )
     private val grid get() = grids[currentTab]
 
     val inBar get() = !inRows
@@ -90,12 +99,20 @@ internal class HomeOracle {
     // Whether Down from the top bar has somewhere to go.
     val hasContent get() = currentTab == HOME || grid != null
 
-    // Select would choose a time in Finish by, which the gate never does.
-    val maySelect get() = !inRows || grid?.maySelect ?: true
+    // Select would choose a time in Finish by, or open a page the gate holds no copy of: it does neither.
+    val maySelect: Boolean
+        get() {
+            if (page != null || !inRows) return true
+            return grid?.maySelect ?: maySelectInRows()
+        }
+
+    // On Continue watching Select resumes, which does nothing yet; elsewhere it opens the title's page.
+    private fun maySelectInRows(): Boolean = row == 0 || ROWS[row].titles[columns[row]] in PAGES
 
     // Keys that move focus or change the screen, so checked taps mostly do something.
     val movingKeys: List<Int>
         get() {
+            page?.let { return it.movingKeys }
             if (!inRows) return barKeys()
             return grid?.movingKeys ?: rowKeys()
         }
@@ -106,8 +123,7 @@ internal class HomeOracle {
         if (row < ROWS.lastIndex) add(KeyEvent.KEYCODE_DPAD_DOWN)
         add(KeyEvent.KEYCODE_DPAD_UP)
         add(KeyEvent.KEYCODE_BACK)
-        // Select does nothing on a card yet: focus must stay.
-        add(KeyEvent.KEYCODE_DPAD_CENTER)
+        if (maySelectInRows()) add(KeyEvent.KEYCODE_DPAD_CENTER)
     }
 
     private fun barKeys() = buildList {
@@ -119,6 +135,7 @@ internal class HomeOracle {
 
     val expected: Expected
         get() {
+            page?.let { return it.expected }
             if (inRows) {
                 grid?.let { return it.expected }
                 return Expected.Card(ROWS[row].titles[columns[row]], ROWS[row].width, ROWS[row].pictureHeight)
@@ -128,6 +145,11 @@ internal class HomeOracle {
         }
 
     fun press(key: Int) {
+        val shownPage = page
+        if (shownPage != null) {
+            if (shownPage.press(key)) page = null
+            return
+        }
         val shownGrid = grid
         if (inRows && shownGrid != null) return pressInGrid(shownGrid, key)
         if (inRows) return pressInRows(key)
@@ -146,7 +168,24 @@ internal class HomeOracle {
             KeyEvent.KEYCODE_DPAD_DOWN -> row = (row + 1).coerceAtMost(ROWS.lastIndex)
             KeyEvent.KEYCODE_DPAD_UP -> up()
             KeyEvent.KEYCODE_BACK -> enterBar()
+            KeyEvent.KEYCODE_DPAD_CENTER -> open(ROWS[row].titles[columns[row]])
         }
+    }
+
+    // Continue watching's cards resume, which does nothing yet.
+    private fun open(title: String) {
+        if (row == 0) return
+        openPage(title)
+    }
+
+    private fun openPage(title: String) {
+        val opened = PAGES[title] ?: error("the gate opened the page of $title, which it holds no copy of")
+        page = opened()
+    }
+
+    // Focus has rested after a step.
+    fun settle() {
+        page?.settle()
     }
 
     private fun up() {

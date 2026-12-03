@@ -105,7 +105,8 @@ private sealed interface Spot {
 }
 
 // One grid keeps its order, filters, card and last focus while the viewer is elsewhere.
-internal class GridOracle(private val library: Library) {
+// `onOpen` is told the title whose page Select opens.
+internal class GridOracle(private val library: Library, private val onOpen: (String) -> Unit) {
     private var sort = TITLE_ASCENDING
     private var notWatched = false
     private var inProgress = false
@@ -141,8 +142,13 @@ internal class GridOracle(private val library: Library) {
             is Spot.TimeRow -> if (at.row == 0) Expected.Control("Any time", height = ROW_HEIGHT) else Expected.TimeRow(at.row)
         }
 
-    // Select would choose a time, which the gate never does.
-    val maySelect: Boolean get() = (spot as? Spot.TimeRow)?.row?.let { it == 0 } ?: true
+    // Select would choose a time, or open a page the gate holds no copy of: it does neither.
+    val maySelect: Boolean
+        get() = when (val at = spot) {
+            is Spot.TimeRow -> at.row == 0
+            Spot.Card -> shown[place] in PAGES
+            else -> true
+        }
 
     // Keys that move focus or change the screen, so checked taps mostly do something.
     val movingKeys: List<Int>
@@ -198,6 +204,7 @@ internal class GridOracle(private val library: Library) {
             KeyEvent.KEYCODE_DPAD_DOWN -> if (row < lastRow) place = (place + COLUMNS).coerceAtMost(shown.lastIndex)
             KeyEvent.KEYCODE_DPAD_UP -> if (row == 0) spot = Spot.Chip(firstFilterInUse()) else place -= COLUMNS
             KeyEvent.KEYCODE_BACK -> return true
+            KeyEvent.KEYCODE_DPAD_CENTER -> onOpen(shown[place])
         }
         return false
     }

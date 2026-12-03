@@ -62,7 +62,8 @@ class PageTextSizeTest(private val textScale: Float) {
         // Left and Right go through Tonight in order, wherever it wraps; Down leaves it from its last line.
         repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
         assertFocusedWhole("1 episode")
-        val wrapped = compose.card("Stop after E4").fetchSemanticsNode().boundsInRoot.top >= compose.focusedBounds().bottom
+        val stopAfterTop = compose.card("Stop after E4").fetchSemanticsNode().boundsInRoot.top
+        val wrapped = stopAfterTop >= compose.focusedBounds().bottom
         compose.press(KEYCODE_DPAD_DOWN)
         if (wrapped) {
             assertFocusedWhole("Stop after E4")
@@ -75,7 +76,8 @@ class PageTextSizeTest(private val textScale: Float) {
         assertFocusedWhole("Season 1")
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_DOWN)
-        listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure").forEachIndexed { index, row ->
+        val rows = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
+        rows.forEachIndexed { index, row ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
             assertFocusedWhole(row)
         }
