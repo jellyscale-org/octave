@@ -84,9 +84,16 @@ internal fun HomeCard(card: SampleCard, wide: Boolean, shrinkSteps: Int, focused
     }
 }
 
-// A picture's caption: the title and one line of meta. Focus changes neither: the picture's ring marks it.
+// A picture's caption: the title and its meta, one line unless `metaLines` says more. Focus changes neither: the
+// picture's ring marks it.
 @Composable
-internal fun CardCaption(title: String, meta: String, showWords: () -> Boolean, metaStyle: TextStyle = OctaveType.meta) {
+internal fun CardCaption(
+    title: String,
+    meta: String,
+    showWords: () -> Boolean,
+    metaStyle: TextStyle = OctaveType.meta,
+    metaLines: Int = 1,
+) {
     Column(
         Modifier
             .padding(top = Tokens.sysSpaceS.tvDp)
@@ -95,7 +102,7 @@ internal fun CardCaption(title: String, meta: String, showWords: () -> Boolean, 
             .clearAndSetSemantics { testTag = "card-caption" },
     ) {
         OctaveText(title, OctaveType.cardTitle, maxLines = captionLines())
-        OctaveText(meta, metaStyle, color = OctaveColors.textSecondary, maxLines = 1)
+        OctaveText(meta, metaStyle, color = OctaveColors.textSecondary, maxLines = metaLines)
     }
 }
 

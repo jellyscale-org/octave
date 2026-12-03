@@ -29,7 +29,7 @@ internal fun timeLeft(minutes: Int): String {
 }
 
 @Composable
-private fun runningTime(minutes: Int): String =
+internal fun runningTime(minutes: Int): String =
     sharedWords(SharedR.string.format_duration, "hours" to minutes / 60, "minutes" to minutes % 60)
 
 // The clock, moved on at each new minute, so that when a title ends stays true.
@@ -47,7 +47,7 @@ private fun currentMinute(): Long {
 
 // A clock time in the device's locale and its 12- or 24-hour setting.
 @Composable
-private fun clockTime(at: Long): String = DateFormat.getTimeFormat(LocalContext.current).format(Date(at))
+internal fun clockTime(at: Long): String = DateFormat.getTimeFormat(LocalContext.current).format(Date(at))
 
 // The time left from the viewer's place, or the running time from the start, and when it ends if started now.
 // Nothing where the running time is not known.
@@ -87,7 +87,7 @@ private fun episodeLine(kind: SampleKind.Episode): String {
 }
 
 @Composable
-private fun spokenTimeLeft(minutes: Int): String {
+internal fun spokenTimeLeft(minutes: Int): String {
     val minutesLeft = pluralStringResource(R.plurals.a11y_minutes_left, minutes % 60, minutes % 60)
     if (minutes < 60) return minutesLeft
     val hours = pluralStringResource(R.plurals.a11y_hours, minutes / 60, minutes / 60)
