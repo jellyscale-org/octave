@@ -63,6 +63,10 @@ Home's, Films' and Shows' invented titles, and their pages, have invented pictur
 - Each picture is decoded off the main thread at the size it is drawn, never larger, and kept while there is room (16 MB).
 - They ship with the sample Home, so every build that has the sample Home carries them, release included, until Home shows a server's titles.
 
+## Title pages
+
+A film's page and a show's page have no More button, on the page or on an episode row: More opens the title menu, whose actions (mark as watched, remove from Continue watching, clear your place) wait for the server's place actions, a later stage of [the TV plan](../../docs/plans/018-android-tv.md). Each place is marked `shortcut:` in the code.
+
 ## Tests
 
 Home, Films and Shows, and the film and show pages they open, show invented content from `sample/`. `./gradlew check` runs their remote-control tests on a simulated 1080p TV (Robolectric), which read the drawn pixels where words and focus must be seen.

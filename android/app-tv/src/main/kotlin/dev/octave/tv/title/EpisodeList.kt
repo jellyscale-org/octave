@@ -192,6 +192,8 @@ private fun SeasonRows(state: ShowPageState, season: Int, spans: RowSpans, isWho
 // alone has a raised ground and a rose number: rose means "here". The list shows whole rows only, and the focused
 // one always.
 // shortcut: Select plays nothing until the player exists.
+// shortcut: no More at the row's end, which opens the episode menu; add it, with Right reaching it, once the server
+// can mark an episode watched and clear a place.
 @Composable
 private fun EpisodeRow(
     state: ShowPageState,
