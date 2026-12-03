@@ -16,7 +16,7 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 ## Every page
 
 - **Header:** the wordmark; Home, Films and Shows; the search box; the account button. A narrow window puts the wordmark and links on one line, then search and the account button.
-- **Skip links** come first: "Skip to content", and on Films and Shows "Skip to films" or "Skip to shows".
+- **Skip links** come first: "Skip to content", and on Films and Shows "Skip to films" or "Skip to shows", then "Skip to letters".
 - **Colour** is dark on every device, whatever its light or dark setting ([foundations.md](../foundations.md) §2). Where the window is tall enough, the header stays in view as the page scrolls, on the ground colour; in a short or zoomed window it scrolls away with the page.
 - **The primary action** is tinted rose, never filled.
 - **Nothing needs hover,** and nothing plays, opens or moves because the pointer is over it.
@@ -46,7 +46,7 @@ Each screen's purpose, states, words, server needs and the behaviour that does n
 - A poster or an episode row is a real link: middle-click and Ctrl-click open it in a new tab.
 - Targets are at least 24 by 24 CSS px, and without hover at least 48.
 - A title that is cut shows whole in a tooltip.
-- **A narrow or zoomed window keeps every function.** At 200% zoom and at 320 px wide nothing is lost and the page never scrolls sideways; a row scrolls inside itself. What a narrow layout puts away stays one step off: filters behind Filters, letters behind a Jump to a letter menu.
+- **A narrow or zoomed window keeps every function.** At 200% zoom and at 320 px wide nothing is lost and the page never scrolls sideways; a row scrolls inside itself. What a narrow layout puts away stays one step off: filters behind Filters, the letters' grid behind Jump to a letter.
 - A function leaves only where the device itself provides it: the volume slider, without hover.
 
 ## Words
