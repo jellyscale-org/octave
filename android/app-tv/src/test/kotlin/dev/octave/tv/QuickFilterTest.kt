@@ -6,12 +6,17 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -184,5 +189,17 @@ class QuickFilterTest {
 
         compose.assertFocused("Glasshouse")
         compose.assertFocusedCaption()
+    }
+
+    // The quick filters are one group for a screen reader, holding the four filters and nothing else.
+    @Test
+    fun theQuickFiltersAreOneGroup() {
+        val group = compose.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true) and
+                hasAnyChild(hasText("All")),
+        ).fetchSemanticsNode()
+
+        val names = group.children.map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
+        assertEquals(listOf("All", "Not watched yet", "In progress", "Finish by: any time"), names)
     }
 }

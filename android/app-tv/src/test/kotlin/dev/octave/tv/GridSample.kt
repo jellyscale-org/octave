@@ -60,11 +60,17 @@ private val deviceZone: TimeZone = TimeZone.getDefault()
 
 internal fun AndroidComposeTestRule<*, MainActivity>.setTheEvening(): TestClock {
     val clock = TestClock()
-    TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    setTheZone("UTC")
     TonightClock.now = { clock.now }
     Settings.System.putString(activity.contentResolver, Settings.System.TIME_12_24, "24")
     return clock
 }
+
+internal fun setTheZone(zone: String) = TimeZone.setDefault(TimeZone.getTimeZone(zone))
+
+// Half an hour before New York's clocks went back an hour in 2026: 00:20 on 1 November, daylight time.
+internal val BEFORE_THE_CLOCKS_GO_BACK: Long =
+    ZonedDateTime.of(2026, 11, 1, 4, 20, 0, 0, ZoneOffset.UTC).toInstant().toEpochMilli()
 
 // The clock is the app's own again for the next test.
 internal fun restoreTheClock() {

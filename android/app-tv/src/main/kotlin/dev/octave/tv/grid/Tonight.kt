@@ -25,18 +25,26 @@ private fun currentMinute(): Long {
     return now - now % MINUTE_MILLIS
 }
 
-// Five times half an hour apart, the first a whole or half hour at least 45 minutes away, in the device's time zone.
+// Five times half an hour apart on the wall clock, the first a whole or half hour at least 45 minutes away, in the
+// device's time zone. Across a change of clocks a wall time that does not exist, or comes again, is offered once.
 internal fun finishTimes(now: Long, zone: TimeZone = TimeZone.getDefault()): List<Long> {
-    val earliest = Calendar.getInstance(zone).apply {
-        timeInMillis = now
+    val first = Calendar.getInstance(zone).apply {
+        timeInMillis = now + EARLIEST_MINUTES * MINUTE_MILLIS
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
-        add(Calendar.MINUTE, EARLIEST_MINUTES)
+        val past = get(Calendar.MINUTE) % HALF_HOUR_MINUTES
+        if (past != 0) set(Calendar.MINUTE, get(Calendar.MINUTE) - past + HALF_HOUR_MINUTES)
     }
-    val pastHalfHour = earliest.get(Calendar.MINUTE) % HALF_HOUR_MINUTES
-    if (pastHalfHour != 0) earliest.add(Calendar.MINUTE, HALF_HOUR_MINUTES - pastHalfHour)
-    val first = earliest.timeInMillis
-    return List(TIMES_OFFERED) { first + it * HALF_HOUR_MINUTES * MINUTE_MILLIS }
+    val firstMinute = first.get(Calendar.MINUTE)
+    val times = mutableListOf(first.timeInMillis)
+    var step = 1
+    while (times.size < TIMES_OFFERED) {
+        // Set as wall-clock fields, so each step is half an hour on the clock, not of elapsed time.
+        val next = (first.clone() as Calendar).apply { set(Calendar.MINUTE, firstMinute + step * HALF_HOUR_MINUTES) }
+        if (next.timeInMillis > times.last()) times += next.timeInMillis
+        step++
+    }
+    return times
 }
 
 // The time to finish by, shared by Films and Shows and kept while Octave is open. The clock moves on a minute at a
@@ -48,7 +56,14 @@ internal class Tonight(finishBy: Long? = null) {
     // When the chosen time is, or none for any time.
     var finishBy by mutableStateOf(finishBy)
 
-    val times: List<Long> get() = finishTimes(now)
+    // The times offered, and the time in use among them in its place once the offered ones have moved past it.
+    val times: List<Long>
+        get() {
+            val offered = finishTimes(now)
+            val chosen = finishBy ?: return offered
+            if (chosen in offered) return offered
+            return (offered + chosen).sorted()
+        }
 
     // A chosen time that has passed returns to any time.
     fun tick() {

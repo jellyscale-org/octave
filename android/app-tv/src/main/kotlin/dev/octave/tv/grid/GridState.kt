@@ -120,7 +120,7 @@ internal class GridState(
     val letters = LETTERS.associateWith { FocusRequester() }
     val sortRows = Sort.entries.associateWith { FocusRequester() }
 
-    // Any time, then each time offered.
+    // Any time, then each time offered, then the time in use where the offered ones have moved past it.
     val finishRows = List(TIMES_IN_SHEET) { FocusRequester() }
 
     fun isOn(chip: Chip): Boolean = when (chip) {
@@ -223,8 +223,7 @@ internal class GridState(
     private fun sheetOpening(): FocusRequester {
         if (sheet == Sheet.Sort) return sortRows.getValue(sort)
         val chosen = tonight.finishBy ?: return finishRows.first()
-        val row = tonight.times.indexOf(chosen) + 1
-        return finishRows[row.coerceAtLeast(1)]
+        return finishRows[tonight.times.indexOf(chosen) + 1]
     }
 
     // Back from a sheet changes nothing: focus returns to what opened it. The sheet closes first, so that focus may
@@ -309,7 +308,7 @@ internal class GridState(
     }
 
     companion object {
-        private const val TIMES_IN_SHEET = 6
+        private const val TIMES_IN_SHEET = 7
 
         // shortcut: the order and filters are kept while Octave is open, as saved screen state, not on the device
         // across a restart as screen 02 asks; store them once a server's lists replace the sample.

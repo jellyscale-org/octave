@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.octave.tv.grid.Collection
 import dev.octave.tv.grid.GridScreen
 import dev.octave.tv.grid.GridSheets
@@ -97,13 +96,10 @@ private fun AppShell() {
     }
 
     val shownGrid = gridOn(tab)
-    // Behind an open sheet, nothing is read out.
-    val behindSheet = if (shownGrid?.sheet != null) Modifier.clearAndSetSemantics {} else Modifier
     Box(Modifier.fillMaxSize().background(OctaveColors.ground)) {
         Column(
             Modifier
                 .fillMaxSize()
-                .then(behindSheet)
                 .padding(top = Tokens.sysSpaceInsetY.tvDp),
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
         ) {

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -117,7 +118,9 @@ private fun SideSheet(
     )
     val width = if (isLargeText()) Tokens.sysLargeTextSheetWidth else Tokens.sysSizeSheetWidth
     val colors = OctaveColors
-    val hidden = if (open) Modifier else Modifier.clearAndSetSemantics {}
+    // Closed, it is not read out; open, a screen reader names it as it appears. Focus stays inside it, so what is
+    // behind the scrim is not reached.
+    val hidden = if (open) Modifier.semantics { paneTitle = heading } else Modifier.clearAndSetSemantics {}
     Box(
         Modifier
             .fillMaxSize()

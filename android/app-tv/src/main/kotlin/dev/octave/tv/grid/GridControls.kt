@@ -43,6 +43,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -201,7 +204,8 @@ internal fun QuickFilters(grid: GridState, modifier: Modifier = Modifier) {
     val finishLabel = finishByLabel(grid.tonight.finishBy)
     val finishWidth = widestFinishByLabel(grid.tonight)
     FlowRow(
-        modifier,
+        // One group for screen readers.
+        modifier.semantics { isTraversalGroup = true },
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
         verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
     ) {
@@ -216,6 +220,8 @@ internal fun QuickFilters(grid: GridState, modifier: Modifier = Modifier) {
                 label = label,
                 on = grid.isOn(chip),
                 isMenu = chip == Chip.FinishBy,
+                menuOpen = grid.sheet == Sheet.FinishBy,
+                closeMenu = grid::closeSheet,
                 labelWidth = if (chip == Chip.FinishBy) finishWidth else null,
                 modifier = Modifier
                     .focusRequester(grid.chips.getValue(chip))
@@ -271,6 +277,8 @@ private fun FilterChip(
     label: String,
     on: Boolean,
     isMenu: Boolean,
+    menuOpen: Boolean,
+    closeMenu: () -> Unit,
     labelWidth: Dp?,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -284,7 +292,16 @@ private fun FilterChip(
     val colors = OctaveColors
     val words = if (on) colors.textAccent else colors.textPrimary
     val action = if (isMenu) {
-        Modifier.clickable(interactionSource = null, indication = null, role = Role.DropdownList, onClick = onClick)
+        // A menu button: it says it opens a menu, and whether that menu is open.
+        Modifier
+            .semantics {
+                if (menuOpen) {
+                    collapse { closeMenu(); true }
+                } else {
+                    expand { onClick(); true }
+                }
+            }
+            .clickable(interactionSource = null, indication = null, role = Role.DropdownList, onClick = onClick)
     } else {
         Modifier.toggleable(on, interactionSource = null, indication = null, role = Role.Checkbox) { onClick() }
     }
