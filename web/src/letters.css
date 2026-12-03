@@ -141,7 +141,7 @@
   color: var(--sys-color-text-disabled);
 }
 
-.letter-strip__letter[aria-current="true"] {
+.letter-strip__letter--accent {
   color: var(--sys-color-text-accent);
 }
 

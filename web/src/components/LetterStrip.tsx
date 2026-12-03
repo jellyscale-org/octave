@@ -57,11 +57,23 @@ function useStride(strip: RefObject<HTMLElement | null>): number {
   return stride;
 }
 
+// The first and last letters are always drawn, so the strip's ends say where it starts and stops.
+function isDrawn(position: number, stride: number): boolean {
+  return position % stride === 0 || position === letters.length - 1;
+}
+
 function glyph(position: number, stride: number, letter: string): string {
+  if (isDrawn(position, stride)) return letter;
   const step = position % stride;
-  if (step === 0) return letter;
   if (step === 1) return "·";
   return "";
+}
+
+// The current letter is marked on the drawn spot at or above it, since its own spot may be a dot or blank.
+function accentPosition(current: string | undefined, stride: number): number {
+  const position = letters.findIndex((letter) => letter === current);
+  if (position < 0 || isDrawn(position, stride)) return position;
+  return position - (position % stride);
 }
 
 // A narrow window's letters down the right edge. Touch and pointer use it as one control, like a slider: the letter
@@ -72,6 +84,8 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
   const gesture = useRef<Gesture | undefined>(undefined);
+  // The click a browser sends after a strip gesture lifts; the gesture already chose.
+  const lifted = useRef(false);
   const strip = useRef<HTMLElement>(null);
   const stride = useStride(strip);
   const roving = focused !== undefined && available.includes(focused) ? focused : (current ?? available[0]);
@@ -109,6 +123,9 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
 
   function lift() {
     const letter = gesture.current?.letter;
+    lifted.current = gesture.current !== undefined;
+    // A lift off every letter brings no click, so the mark must not outlive this press.
+    window.setTimeout(() => (lifted.current = false));
     gesture.current = undefined;
     setPressed(undefined);
     if (letter !== undefined) onChoose(letter, false);
@@ -140,6 +157,7 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
     focusLetter(move());
   }
 
+  const accent = accentPosition(current, stride);
   const large = pressed ?? (keyboardFocus ? focused : undefined);
 
   return (
@@ -159,6 +177,7 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
         onPointerDown={(event) => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
+          lifted.current = false;
           gesture.current = { startScroll: window.scrollY, letter: undefined };
           follow(event);
         }}
@@ -169,21 +188,26 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
         <ol className="letter-strip__list">
           {letters.map((letter, position) => {
             const drawn = glyph(position, stride, letter);
+            const marked = position === accent ? " letter-strip__letter--accent" : "";
             if (!available.includes(letter)) {
-              return <li className="letter-strip__letter letter-strip__letter--none" key={letter} aria-hidden="true">{drawn}</li>;
+              return <li className={`letter-strip__letter letter-strip__letter--none${marked}`} key={letter} aria-hidden="true">{drawn}</li>;
             }
             return (
               <li className="letter-strip__spot" key={letter}>
                 <button
-                  className="letter-strip__letter"
+                  className={`letter-strip__letter${marked}`}
                   type="button"
                   data-letter={letter}
                   tabIndex={letter === roving ? 0 : -1}
                   aria-label={letterLabel(letter)}
                   aria-current={letter === current ? "true" : undefined}
-                  // A pointer chooses through the strip on lift; this is the keyboard's or a screen reader's press.
-                  onClick={(event) => {
-                    if (event.detail === 0) onChoose(letter, true);
+                  // A pointer chooses through the strip on lift; any other click is the keyboard's or a screen reader's press.
+                  onClick={() => {
+                    if (lifted.current) {
+                      lifted.current = false;
+                      return;
+                    }
+                    onChoose(letter, true);
                   }}
                 >
                   {drawn}

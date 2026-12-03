@@ -506,6 +506,15 @@ test("a narrow window's letter strip is one Tab stop, reached by Skip to letters
   await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to S.");
 });
 
+test("a screen reader's press on a strip letter, a click with no pointer gesture, jumps and focuses the first title", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(films);
+  await screenReady(page, "Films");
+  const letter = page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to S" });
+  await letter.dispatchEvent("click", { detail: 1 });
+  await expect(page.locator(":focus")).toHaveAccessibleName(/^Salt and Light/);
+});
+
 test("a narrow window's line of controls goes as the page scrolls down and comes back on the way up", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
