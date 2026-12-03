@@ -28,8 +28,15 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     // before words.
     var shrinkSteps by mutableIntStateOf(0)
 
-    // The row's drawn height in pixels, heading and captions included.
+    // The row's drawn height in pixels, heading and captions included, and how many steps its pictures had shrunk
+    // when it was measured.
     var height by mutableIntStateOf(0)
+    var heightSteps by mutableIntStateOf(0)
+
+    fun measured(height: Int) {
+        this.height = height
+        heightSteps = shrinkSteps
+    }
 }
 
 // A new one is Home as it opens.

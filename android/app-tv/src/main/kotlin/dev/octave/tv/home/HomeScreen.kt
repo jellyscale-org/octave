@@ -17,6 +17,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onSizeChanged
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.octave.tv.NoChasing
 import dev.octave.tv.moveToItem
 import dev.octave.tv.ui.theme.isLargeText
+import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -40,20 +43,39 @@ internal fun KeepComposed() {
     }
 }
 
-// Above the default text size the plate grows, and a row's captions can pass the safe area under it. Its
-// pictures then give way a step at a time, and keep the smaller size, so the row never jumps back and forth.
+// What decides a row's picture size, read together so a step is judged on one measurement.
+private data class Fit(val focused: Boolean, val room: Int, val height: Int, val measuredSteps: Int, val steps: Int)
+
+// Above the default text size the plate grows, and the focused row's captions can pass the safe area under it. Its
+// pictures then give way at once, a step at a time, and grow back a step at a time once the plate has settled and the
+// larger size fits again, so they end at the largest that keeps the words on screen.
 // shortcut: the row's pictures shrink, but the plate's picture never narrows (foundations' middle step), and words
 // keep the card's width. Enough for the sample titles up to 129%; narrow the plate's picture if real titles need it.
 @Composable
-private fun ShrinkPicturesToFit(list: LazyListState, row: RowState) {
-    if (LocalDensity.current.fontScale <= 1f) return
-    val safeBottom = with(LocalDensity.current) { Tokens.sysSpaceInsetY.tvDp.roundToPx() }
-    LaunchedEffect(list, row) {
-        // Read again after each step, which changes the row's height.
+private fun ShrinkPicturesToFit(list: LazyListState, row: RowState, isFocusedRow: () -> Boolean) {
+    val density = LocalDensity.current
+    if (density.fontScale <= 1f) return
+    val safeBottom = with(density) { Tokens.sysSpaceInsetY.tvDp.roundToPx() }
+    // How much taller the row is one step larger, rounded up.
+    val stepTaller = with(density) { (pictureHeight(pictureWidth(row.row.wide), row.row.wide) / 8).roundToPx() + 1 }
+    val tokens = OctaveTokens
+    val settle = (tokens.sysMotionDurationDwell + tokens.sysMotionDurationCrossfade).toLong()
+    LaunchedEffect(list, row, stepTaller, settle) {
         snapshotFlow {
             val room = list.layoutInfo.viewportSize.height - safeBottom
-            (room > 0 && row.height > room) to row.shrinkSteps
-        }.collect { (overflows, steps) -> if (overflows && steps < MOST_SHRINK_STEPS) row.shrinkSteps = steps + 1 }
+            Fit(isFocusedRow(), room, row.height, row.heightSteps, row.shrinkSteps)
+        }.collectLatest { fit ->
+            // Judged only on a height measured since the last step.
+            if (!fit.focused || fit.room <= 0 || fit.measuredSteps != fit.steps) return@collectLatest
+            if (fit.height > fit.room) {
+                if (fit.steps < MOST_SHRINK_STEPS) row.shrinkSteps = fit.steps + 1
+                return@collectLatest
+            }
+            if (fit.steps == 0 || fit.height + stepTaller > fit.room) return@collectLatest
+            // A plate still changing can be taller for a moment: grow only once nothing has moved for a while.
+            delay(settle)
+            row.shrinkSteps = fit.steps - 1
+        }
     }
 }
 
@@ -104,7 +126,7 @@ private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp) {
                     KeepComposed()
                 }
                 if (!large) {
-                    ShrinkPicturesToFit(home.list, rowState)
+                    ShrinkPicturesToFit(home.list, rowState) { home.topRow == rowIndex }
                 }
                 // The box is stretched for the last row; the row inside it keeps its own height.
                 Box(size) {
@@ -115,7 +137,7 @@ private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp) {
                         listHeight = listHeight,
                         onFocus = { home.showRow(rowIndex) },
                         onFocusCard = { home.focused = rowState.row.cards[it] },
-                        modifier = Modifier.onSizeChanged { rowState.height = it.height },
+                        modifier = Modifier.onSizeChanged { rowState.measured(it.height) },
                     )
                 }
             }
