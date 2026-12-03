@@ -9,6 +9,7 @@ interface StripProps {
   // Moves the grid while the finger is down, in title order only; undefined in another order.
   onPreview: ((letter: string) => void) | undefined;
   onChoose: (letter: string, focusCard: boolean) => void;
+  onBesideLine: (beside: boolean) => void;
 }
 
 interface Gesture {
@@ -17,7 +18,7 @@ interface Gesture {
 }
 
 // Room a drawn letter needs, as a share of its type size, before the strip draws only every second or third one.
-const readableSpot = 1.15;
+const readableSpot = 1;
 const widestStride = 3;
 
 function spotAt(strip: HTMLElement, clientY: number): number {
@@ -79,7 +80,7 @@ function accentPosition(current: string | undefined, stride: number): number {
 // A narrow window's letters down the right edge. Touch and pointer use it as one control, like a slider: the letter
 // under the finger shows large, lifting chooses it, and sliding off sideways cancels. For the keyboard and screen
 // readers it is the "Letters" region: a button for each letter with titles, one Tab stop with arrows inside.
-export function LetterStrip({ available, current, onPreview, onChoose }: StripProps) {
+export function LetterStrip({ available, current, onPreview, onChoose, onBesideLine }: StripProps) {
   const [pressed, setPressed] = useState<string | undefined>(undefined);
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -90,16 +91,21 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
   const stride = useStride(strip);
   const roving = focused !== undefined && available.includes(focused) ? focused : (current ?? available[0]);
 
-  // It stays where the grid starts at the top of the page, so it never moves under a dragging finger.
+  // Where the grid starts at the top of the page, which the strip stays below, so it never moves under a dragging
+  // finger. A window too short for that has it rise beside the line of controls, which then ends short of it.
   useLayoutEffect(() => {
     const element = strip.current;
     const grid = element?.parentElement?.parentElement;
     if (!element || !grid) return;
-    const measure = () => element.style.setProperty("--strip-start", `${grid.getBoundingClientRect().top + window.scrollY}px`);
+    const measure = () => {
+      const start = grid.getBoundingClientRect().top + window.scrollY;
+      element.style.setProperty("--strip-start", `${start}px`);
+      onBesideLine(element.getBoundingClientRect().top < start - 1);
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     return () => observer.disconnect();
-  }, []);
+  }, [onBesideLine]);
 
   function goBack(held: Gesture) {
     if (onPreview) window.scrollTo({ top: held.startScroll, behavior: "instant" });
