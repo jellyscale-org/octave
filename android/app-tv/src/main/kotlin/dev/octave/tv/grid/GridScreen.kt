@@ -71,7 +71,7 @@ private val HEADING_TOP = 12.tvDp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun GridScreen(grid: GridState) {
+internal fun GridScreen(grid: GridState, onOpen: (String) -> Unit) {
     val large = isLargeText()
     val reducedMotion = isReducedMotion()
     val columns = if (large) LARGE_TEXT_COLUMNS else Tokens.sysLayoutColumns
@@ -141,7 +141,7 @@ internal fun GridScreen(grid: GridState) {
                     if (large) {
                         item { LargeTextControls(grid) }
                     }
-                    gridRows(grid, { rows }, columns, list, controlItems, scroller)
+                    gridRows(grid, { rows }, columns, list, controlItems, scroller, onOpen)
                     // Room for the last row to scroll up to where every focused row sits.
                     item { Spacer(Modifier.fillParentMaxHeight()) }
                 }
@@ -179,6 +179,7 @@ private fun LazyListScope.gridRows(
     list: LazyListState,
     controlItems: Int,
     scroller: RowScroller,
+    onOpen: (String) -> Unit,
 ) {
     val shown = rows()
     if (shown.isEmpty()) {
@@ -203,6 +204,7 @@ private fun LazyListScope.gridRows(
                 val rowAtTop = (list.firstVisibleItemIndex - controlItems).coerceAtLeast(0)
                 scroller.move(from = grid.place / columns, to = rowIndex, rowAtTop = rowAtTop)
             },
+            onOpen = onOpen,
         )
     }
 }
@@ -229,6 +231,7 @@ private fun GridRow(
     columns: Int,
     showWords: () -> Boolean,
     onFocusRow: () -> Unit,
+    onOpen: (String) -> Unit,
 ) {
     val large = columns == LARGE_TEXT_COLUMNS
     Row(
@@ -244,7 +247,9 @@ private fun GridRow(
         titles.forEachIndexed { column, title ->
             // A card keeps its node, and so its focus, as titles move along the row.
             key(title.title) {
-                GridCard(grid, title, rowIndex, column, titles.lastIndex, columns, showWords, onFocusRow)
+                GridCard(grid, title, rowIndex, column, titles.lastIndex, columns, showWords, onFocusRow) {
+                    onOpen(title.title)
+                }
             }
         }
         // At large text a lone last card keeps to its half of the row.
@@ -264,6 +269,7 @@ private fun RowScope.GridCard(
     columns: Int,
     showWords: () -> Boolean,
     onFocusRow: () -> Unit,
+    onSelect: () -> Unit,
 ) {
     val index = rowIndex * columns + column
     val modifier = Modifier
@@ -286,9 +292,9 @@ private fun RowScope.GridCard(
         }
         .semantics { collectionItemInfo = CollectionItemInfo(rowIndex, 1, column, 1) }
     if (columns == LARGE_TEXT_COLUMNS) {
-        LargePosterCard(title, grid.tonight, showWords, modifier.weight(1f))
+        LargePosterCard(title, grid.tonight, showWords, onSelect, modifier.weight(1f))
     } else {
-        PosterCard(title, grid.tonight, showWords, modifier)
+        PosterCard(title, grid.tonight, showWords, onSelect, modifier)
     }
 }
 

@@ -112,7 +112,7 @@ object SampleGridData {
         SampleTitle.Show("Pip and the Paper Boats", 2, 11, poster("pip")),
         SampleTitle.Show("Crumb", 1, 24, poster("crumb"), watched = true),
         SampleTitle.Show(
-            "Saltmarsh Radio", 2, 54, poster("saltmarsh"), newEpisode = true, place = SampleProgress(0.6f, 22),
+            "Saltmarsh Radio", 3, 54, poster("saltmarsh"), newEpisode = true, place = SampleProgress(0.6f, 22),
         ),
         SampleTitle.Show("Signal Fires", 1, 46, poster("signal-fires"), place = SampleProgress(0.1f, 40)),
         SampleTitle.Show("Harbour Lights", 2, 58, poster("harbour-lights"), place = SampleProgress(0.8f, 12)),

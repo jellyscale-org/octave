@@ -53,10 +53,15 @@ private fun Poster(title: SampleTitle, width: Dp, focused: Boolean, showTitle: (
 }
 
 // A card in the grid: the poster, the viewer's place where they have one, then its caption. `showWords` is false
-// where the words would be cut.
-// shortcut: Select does nothing until a title's page exists.
+// where the words would be cut. Select opens the title's page.
 @Composable
-internal fun PosterCard(title: SampleTitle, tonight: Tonight, showWords: () -> Boolean, modifier: Modifier = Modifier) {
+internal fun PosterCard(
+    title: SampleTitle,
+    tonight: Tonight,
+    showWords: () -> Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var focused by remember { mutableStateOf(false) }
     val width = Tokens.sysSizePosterWidth.tvDp
     val name = spokenName(title, tonight)
@@ -65,7 +70,7 @@ internal fun PosterCard(title: SampleTitle, tonight: Tonight, showWords: () -> B
             .width(width)
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = name }
-            .clickable(interactionSource = null, indication = null) {},
+            .clickable(interactionSource = null, indication = null, onClick = onSelect),
     ) {
         Poster(title, width, focused, showWords)
         title.place?.let { PlaceLine(it.watched, width, Modifier.padding(top = Tokens.sysSpaceS.tvDp)) }
@@ -85,6 +90,7 @@ internal fun LargePosterCard(
     title: SampleTitle,
     tonight: Tonight,
     showWords: () -> Boolean,
+    onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -94,7 +100,7 @@ internal fun LargePosterCard(
         modifier
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = name }
-            .clickable(interactionSource = null, indication = null) {},
+            .clickable(interactionSource = null, indication = null, onClick = onSelect),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
     ) {
         Column {
