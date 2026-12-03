@@ -138,14 +138,29 @@ class FrameRateTest {
         player.release()
     }
 
+    @Test
+    fun anMkvFilmSwitchesToTheRateItsTrackStatesAndReportsIt() {
+        addVideoDecoder()
+        val player = VideoPlayer(activity, okhttp3.OkHttpClient())
+        player.show(view)
+        player.load(Media(film("film-23.976.mkv")))
+
+        waitUntil(player) { player.state.phase == PlayerPhase.READY }
+
+        assertEquals(TV_23_976, chosenMode())
+        assertEquals(FILM_RATE, checkNotNull(player.state.picture?.frameRate), 0.001f)
+        player.release()
+    }
+
     private fun chosenMode() = activity.window.attributes.preferredDisplayModeId
 
     private fun mode(id: Int, width: Int, height: Int, rate: Float): Display.Mode =
         ShadowDisplayManager.ModeBuilder.modeBuilder(id).setWidth(width).setHeight(height).setRefreshRate(rate).build()
 
-    private fun film(): String {
-        val file = folder.newFile("film.mp4")
-        checkNotNull(javaClass.getResourceAsStream("/film-23.976.mp4")).use { input -> file.outputStream().use(input::copyTo) }
+    // `film-23.976.mkv` is the same film copied into Matroska by ffmpeg, which states its frame duration.
+    private fun film(name: String = "film-23.976.mp4"): String {
+        val file = folder.newFile(name)
+        checkNotNull(javaClass.getResourceAsStream("/$name")).use { input -> file.outputStream().use(input::copyTo) }
         return Uri.fromFile(file).toString()
     }
 
