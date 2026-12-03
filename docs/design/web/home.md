@@ -4,7 +4,7 @@ What it is for, its rows, states and editor: [screen 05](../screens/05-home.md).
 
 ## Layout
 
-- **The lead:** Continue watching's first title, large: its words, the title in Geist Serif, then its picture whole beside them, with its place line and when it ends, **Resume** as the primary button and **Details** as a secondary one. It does not follow focus or the pointer. A short, narrow window makes the picture smaller, and below 600 px puts it above the words, so that Resume stays on the first screen.
+- **The lead:** Continue watching's first title, large: its words, the title in Geist Serif, then its picture whole beside them, with its place line and when it ends, **Resume** as the primary button and **Details** as a secondary one. It does not follow focus or the pointer, and never plays a trailer. The lead's title is never in the rows, so its picture never repeats a card. A short, narrow window makes the picture smaller, and below 600 px puts it above the words, so that Resume stays on the first screen.
 - **Rows** stack beneath it, each scrolling sideways. Continue watching uses large wide cards and holds the titles after the lead's, with "{count} more" in its heading; the others use large row posters.
 - **What kind of night?** (Sample, screen 05 B18) sits below Continue watching, on a raised panel: the moods, the rule's sentence with Adjust, Adjust opening in place below it, then the titles that fit as a grid. On a phone the moods sit two to a line, so all of them show at once.
 - **Show other picks,** once jellyscale serves Picked for today, sits in that row's heading. Focus then moves to the first of the new picks (screen 05, B7).

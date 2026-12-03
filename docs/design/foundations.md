@@ -126,24 +126,25 @@ Each screen's rules say what it does at large text.
 | Kind | Shape | Used for |
 |---|---|---|
 | Poster | 2:3, shown whole | Films and Shows grids (`sys.size.poster-width` on the TV) |
-| Wide picture | 16:9, shown whole | The plate above Home's rows and beside a season's episodes (`sys.size.plate-width`); Home's lead on phones and the web; larger on a film's page, two-thirds of the width |
+| Wide picture | 16:9, shown whole | The frame of Home's plate on the TV, when it isn't the focused card's own picture, and the plate beside a season's episodes (`sys.size.plate-width`); Home's lead on phones and the web; larger on a film's page, two-thirds of the width |
 | Row poster | 2:3 | Posters in Home's rows (`sys.size.row-poster-width`) |
 | Wide card | 16:9 | Continue watching's cards (`sys.size.wide-card-width`) |
-| Still | 16:9 | Episode rows (`sys.size.thumb-width`); none on phones |
-| Poster in a 16:9 slot | 2:3, shown whole, centred on the placeholder tone | The plate, the lead, wide cards and a film's page, when there is a poster but no 16:9 picture |
+| Still | 16:9 | Episode rows (`sys.size.thumb-width`); none on phones. The frame of Home's plate, for a show's episode in Continue watching |
+| Poster in a 16:9 slot | 2:3, shown whole, centred on the placeholder tone | The plate's frame, the lead, wide cards and a film's page, when there is a poster but no other 16:9 picture. In Home's plate this is the one case that repeats the focused card's picture |
 | No artwork | The shape of the slot it fills | A type card: the title in the display weight on a dark tint of its own, its initial large behind it in a lighter tint |
 
 - **Large.** Artwork is the large step of each size, so posters and wide cards, not the interface, fill the screen: fewer, larger cards to a row, and a grid's columns as wide as its size allows. The sizes are tokens.
 - **Corners.** A picture takes the corners of its slot ([§5](#5-shape-and-depth)); it is never cropped to fit them beyond that.
 - **No overprint.** Nothing is drawn on artwork: no text, badges, scrims or gradients. The one mark is the **play mark** on a Continue watching card: a small dark disc with a white play symbol at the picture's bottom leading corner, because that card alone plays when chosen. It shows with focus or a pointer over the picture on the TV and the web, and always on touch, where nothing has focus. It carries no word, and the card's name says "Resume".
 - **The type card's tint** comes from the title itself, so the same title has the same tint on every client and a row of type cards never reads as broken. Its words reach 4.5:1 on the lightest tint.
+- **Home's plate shows a different picture from its card.** Its frame holds the wide picture beside a poster card, an episode's still or another wide picture beside a Continue watching card, and the title's own one picture (its poster whole, or its only wide picture) only when it has no other ([05](screens/05-home.md), Layout). A picture whose kind the server doesn't name never counts as different.
 - **When a picture is missing.** An episode borrows its show's picture. A 16:9 slot for a title with a poster but no wide picture shows the poster whole, never cropped. A title with no picture at all gets a type card. A row's thumbnail stays the plain placeholder tone, because the title is already beside it.
 - **Request what is drawn.** Request and decode each picture at the size it is drawn, never the original.
 - **Who may load a picture.**
   - Every link the server gives is on the address the app reached it at and is answered without a redirect.
   - Posters, backdrops, logos and photos of people load with no credential and may be cached for as long as wanted; their address changes when the picture does.
   - Pictures made from a film or taken out of its file (chapter pictures, previews while seeking, posters made from a frame, pictures embedded in the file) arrive only as short-lived links given to a signed-in app. Treat them like a film's link: never log, store, share or show them, and ask again when one stops working.
-- **Memory.** On the TV, the plate decodes one wide picture at a time and follows focus only after it has rested for `sys.motion.duration.dwell`, so a held key never loads pictures it passes.
+- **Memory.** On the TV, the plate decodes one picture at the frame's size at a time and follows focus only after it has rested for `sys.motion.duration.dwell`, so a held key never loads pictures it passes. A trailer in the frame plays at the frame's size, with a small buffer of its own, only after 3 s of rest, and only on a TV that can play it beside Home ([05](screens/05-home.md), B19).
 
 ## 7. Icons
 
