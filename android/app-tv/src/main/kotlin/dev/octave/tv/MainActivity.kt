@@ -1,6 +1,7 @@
 package dev.octave.tv
 
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,10 @@ import dev.octave.tv.grid.GridState
 import dev.octave.tv.grid.Tonight
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
+import dev.octave.tv.title.TitlePage
+import dev.octave.tv.title.TitlePageState
+import dev.octave.tv.title.titlePage
+import dev.octave.tv.title.titlePageSaver
 import dev.octave.tv.ui.theme.DeviceOctaveTheme
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
@@ -40,9 +48,19 @@ import java.util.concurrent.atomic.AtomicReference
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 class MainActivity : ComponentActivity() {
+    private val keyGate = KeyGate()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { DeviceOctaveTheme { AppShell() } }
+        setContent {
+            CompositionLocalProvider(LocalKeyGate provides keyGate) { DeviceOctaveTheme { AppShell() } }
+        }
+    }
+
+    // Presses wait while one screen replaces another; see KeyGate.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (keyGate.holds(event)) return true
+        return super.dispatchKeyEvent(event)
     }
 }
 
@@ -59,6 +77,27 @@ private fun AppShell() {
         GridState(Collection.Shows, tonight)
     }
     val topBar = remember { TopBarState() }
+    val gate = LocalKeyGate.current
+    // A film's or show's page, over everything else. The screen it was opened from keeps its place underneath.
+    var page by rememberSaveable(stateSaver = titlePageSaver(gate)) { mutableStateOf<TitlePageState?>(null) }
+
+    // Presses wait until the page has its opening focus, or the screen left has its place back.
+    fun openPage(title: String) {
+        page = titlePage(title, gate) ?: return
+        gate.close()
+    }
+
+    fun closePage() {
+        page = null
+        gate.close()
+    }
+
+    // Back on a page steps out a part at a time, then closes it.
+    fun pageBack(): Boolean {
+        val shown = page ?: return false
+        if (!shown.back()) closePage()
+        return true
+    }
 
     fun gridOn(shown: Tab): GridState? = when (shown) {
         Tab.Films -> films
@@ -74,7 +113,7 @@ private fun AppShell() {
 
     // The screen last composed. Presses can arrive after a tab is chosen and before its screen replaces this.
     val composed = remember { AtomicReference<Any>() }
-    val screen = screenOn(tab)
+    val screen = page ?: screenOn(tab)
     SideEffect { composed.set(screen) }
 
     fun isComposed(shown: Tab) = composed.get() === screenOn(shown)
@@ -90,13 +129,19 @@ private fun AppShell() {
 
     // A grid's sheet, controls and letters take Back first. Then Home scrolls back to its top; a grid stays on the
     // card the viewer left.
-    BackToTopBar(topBar, stays = { gridOn(tab)?.back() == true }) {
+    BackToTopBar(gate, topBar, stays = { pageBack() || gridOn(tab)?.back() == true }) {
         if (tab == Tab.Home) home.showRow(0)
         topBar.focus(tab)
     }
 
     val shownGrid = gridOn(tab)
+    val shownPage = page
+    OpenGateOnReturn(shownPage)
     Box(Modifier.fillMaxSize().background(OctaveColors.ground)) {
+        if (shownPage != null) {
+            key(shownPage) { TitlePage(shownPage) }
+            return@Box
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -115,37 +160,51 @@ private fun AppShell() {
                 },
                 onDown = ::goDown,
             )
-            Screen(tab, home, shownGrid)
+            Screen(tab, home, shownGrid, ::openPage)
         }
         // Nothing drawn for one grid is carried over to the other.
         if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }
     }
 }
 
+// Once a page has closed, the presses that waited go on to the screen it was opened from, once that has its place
+// back: its own effects ask for it as it is drawn again, by the frame after.
 @Composable
-private fun Screen(tab: Tab, home: HomeState, grid: GridState?) {
+private fun OpenGateOnReturn(page: TitlePageState?) {
+    val openGate = rememberOpenGate()
+    LaunchedEffect(page) {
+        if (page != null) return@LaunchedEffect
+        withFrameNanos {}
+        withFrameNanos {}
+        openGate()
+    }
+}
+
+@Composable
+private fun Screen(tab: Tab, home: HomeState, grid: GridState?, onOpen: (String) -> Unit) {
     if (tab == Tab.Home) {
-        HomeScreen(home)
+        HomeScreen(home, onOpen)
         return
     }
     if (grid == null) {
         PlaceholderScreen(stringResource(tab.label))
         return
     }
-    key(grid) { GridScreen(grid) }
+    key(grid) { GridScreen(grid, onOpen) }
 }
 
 // Back goes to the top bar; with focus already there it is the system's, and leaves Octave. Where focus is gets
 // read when Back is pressed: a handler switched on and off by recomposition is a frame late for a quick key pair.
-// `stays` answers whether the screen kept Back for itself.
+// `stays` answers whether the screen kept Back for itself. Back waits behind presses the gate holds.
 @Composable
-private fun BackToTopBar(topBar: TopBarState, stays: () -> Boolean, goToTopBar: () -> Unit) {
+private fun BackToTopBar(gate: KeyGate, topBar: TopBarState, stays: () -> Boolean, goToTopBar: () -> Unit) {
     val dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
     val latestStays by rememberUpdatedState(stays)
     val latestGoToTopBar by rememberUpdatedState(goToTopBar)
     DisposableEffect(dispatcher, topBar) {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (gate.holdsBack(::handleOnBackPressed)) return
                 if (!topBar.hasFocus) {
                     if (!latestStays()) latestGoToTopBar()
                     return

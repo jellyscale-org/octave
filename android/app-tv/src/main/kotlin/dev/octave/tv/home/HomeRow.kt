@@ -74,6 +74,7 @@ internal fun LazyItemScope.HomeRow(
     listHeight: Dp,
     onFocus: () -> Unit,
     onFocusCard: (Int) -> Unit,
+    onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val heading = stringResource(state.row.heading)
@@ -155,8 +156,11 @@ internal fun LazyItemScope.HomeRow(
                                 onFocusCard(index)
                             }
                             .semantics { contentDescription = name }
-                            // shortcut: Select does nothing until playback and a title's page exist.
-                            .clickable(interactionSource = null, indication = null, onClickLabel = action) {},
+                            // Select resumes a card with a place, and opens any other's page.
+                            // shortcut: resuming does nothing until playback exists.
+                            .clickable(interactionSource = null, indication = null, onClickLabel = action) {
+                                if (card.progress == null) onOpen(card.title)
+                            },
                     ) {
                         when (layout) {
                             CardLayout.Card -> HomeCard(card, wide, state.shrinkSteps, focused, captioned)

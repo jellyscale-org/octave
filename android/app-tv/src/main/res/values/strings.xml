@@ -24,4 +24,20 @@
     <string name="a11y_jump_to_letter">Jump to %1$s</string>
     <!-- What a screen reader calls the letter index as a whole. -->
     <string name="a11y_letters">Letters</string>
+    <!-- A film's primary action with a place in it: "Resume from 1:02:15". -->
+    <string name="action_resume_from">Resume from %1$s</string>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <!-- A show's years on its page: "2023 to now"; "2019 to 2024". -->
+    <string name="format_years_running">%1$d to now</string>
+    <string name="format_years">%1$d to %2$d</string>
+    <!-- Two facts on one line: "3 seasons, 2023 to now"; "54 min, 22 min left, ends at 21:52"; and for a screen
+         reader, "Season 9, 14 seasons". -->
+    <string name="format_two_facts">%1$s, %2$s</string>
+    <!-- An episode in a sentence: "E4 and E5, finished by 22:46"; "Stop after E5". -->
+    <string name="format_episode_number">E%1$d</string>
+    <!-- After Tonight's choices: "Tonight 1 2 3 episodes". -->
+    <string name="tonight_episodes">episodes</string>
 </resources>

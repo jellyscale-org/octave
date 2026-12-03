@@ -45,7 +45,9 @@ internal fun AndroidComposeTestRule<*, ComponentActivity>.showToRemote(
     InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
     scenario.recreate()
     runOnUiThread {
-        activity.setContent { OctaveTheme(higherContrast = false, reducedMotion = reducedMotion) { HomeScreen(home) } }
+        activity.setContent {
+            OctaveTheme(higherContrast = false, reducedMotion = reducedMotion) { HomeScreen(home, onOpen = {}) }
+        }
     }
     waitForIdle()
     mainClock.autoAdvance = false

@@ -7,6 +7,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -67,6 +68,12 @@ class TabSwitchTest(private val from: Destination, private val to: Destination) 
 
         compose.pressTogether(KEYCODE_DPAD_CENTER, *there, KEYCODE_DPAD_CENTER)
 
+        // A grid already drawn puts focus on its card as its tab is chosen, so the second Select opens that card's
+        // page, and Back returns to the card.
+        if (from == to && from in listOf(Destination.Films, Destination.Shows)) {
+            assertTrue(compose.focusedName().startsWith("Play"))
+            compose.press(KEYCODE_BACK)
+        }
         compose.assertFocused(from.lands)
     }
 
