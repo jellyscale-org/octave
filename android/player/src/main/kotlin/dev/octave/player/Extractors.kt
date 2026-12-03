@@ -3,6 +3,7 @@ package dev.octave.player
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.Extractor
@@ -13,6 +14,7 @@ import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 // Matroska's TrackEntry element.
 private const val TRACK_ENTRY = 0xAE
 private const val NANOSECONDS_PER_SECOND = 1_000_000_000f
+private val SANE_RATES = 1f..240f
 
 /** Media3's own file readers, with its Matroska reader swapped for one that keeps the frame rate the file states. */
 @OptIn(UnstableApi::class)
@@ -37,9 +39,16 @@ private class RatedMatroskaExtractor : MatroskaExtractor(DefaultSubtitleParserFa
         val track = getCurrentTrack(id)
         super.endMasterElement(id)
         // The reader hands the format on only once all the tracks are read.
-        val format = track.format ?: return
-        val frameNs = track.defaultSampleDurationNs
-        if (track.type != C.TRACK_TYPE_VIDEO || frameNs <= 0 || format.frameRate > 0f) return
-        track.format = format.buildUpon().setFrameRate(NANOSECONDS_PER_SECOND / frameNs).build()
+        // Kotlin reads Media3's annotation as never null, but a track in an unsupported format has none.
+        val format: Format = (track.format as Format?) ?: return
+        if (track.type != C.TRACK_TYPE_VIDEO || format.frameRate > 0f) return
+        val rate = statedFrameRate(track.defaultSampleDurationNs) ?: return
+        track.format = format.buildUpon().setFrameRate(rate).build()
     }
+}
+
+/** The rate a frame duration in nanoseconds states; null where none is stated or a broken file states an absurd one. */
+internal fun statedFrameRate(frameNs: Int): Float? {
+    if (frameNs <= 0) return null
+    return (NANOSECONDS_PER_SECOND / frameNs).takeIf { it in SANE_RATES }
 }
