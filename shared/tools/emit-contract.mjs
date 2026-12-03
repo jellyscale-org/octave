@@ -58,6 +58,10 @@ function assertSupported(schema, name) {
   if (type === "object" && !schema.properties && !schema.additionalProperties) {
     throw new Error(`${name}: unsupported object without properties`);
   }
+  // A map type would drop the named fields, and a record type the other keys.
+  if (type === "object" && schema.properties && schema.additionalProperties) {
+    throw new Error(`${name}: unsupported object with both properties and additionalProperties`);
+  }
   if (type === "object" && schema.additionalProperties) assertSupported(schema.additionalProperties, name);
 }
 

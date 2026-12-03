@@ -36,10 +36,13 @@ test("every published example answer decodes", () => {
       const identity = decodeIdentity(example);
       assert.equal(identity.release, example.release);
       assert.ok(identity.versions.length > 0);
+      assert.deepEqual(identity.versions[0].optionalFields, example.versions[0].optionalFields);
     } else if (schema === "#/components/schemas/Me") {
       assert.equal(decodeMe(example).isOperator, example.isOperator);
     } else if (schema === "#/components/schemas/Device") {
-      assert.equal(decodeDevice(example).credential, example.credential);
+      const device = decodeDevice(example);
+      assert.equal(device.credential, example.credential);
+      assert.equal(device.device?.id, example.device.id);
     } else if (schema === "#/components/schemas/DeviceList") {
       const list = decodeDeviceList(example);
       assert.equal(list.devices.length, example.devices.length);
@@ -66,6 +69,25 @@ test("unknown fields and other capitals do not break an identity answer", () => 
     assert.equal(identity.versions[0].version, vector.version, vector.name);
     assert.deepEqual([...identity.versions[0].operations], vector.operations, vector.name);
   }
+});
+
+test("optional parts of the identity and device answers decode in any capitals, or stay absent", () => {
+  const identity = decodeIdentity({
+    service: "jellyscale",
+    release: "1.0.0",
+    versions: [
+      { version: "v1", operations: ["createDevice"], OPTIONALFIELDS: { createDevice: ["name"] } },
+      { version: "v2", operations: [] },
+    ],
+  });
+  assert.deepEqual(identity.versions[0].optionalFields, { createDevice: ["name"] });
+  assert.equal(identity.versions[1].optionalFields, undefined);
+  assert.throws(() => decodeIdentity({ service: "jellyscale", release: "1", versions: [{ version: "v1", operations: [], optionalFields: { createDevice: "name" } }] }), /not an array/);
+
+  const signedIn = { id: "one", app: "web", name: null, signedInAt: "now", lastUsedAt: "now", current: true };
+  assert.equal(decodeDevice({ credential: "secret", Device: signedIn }).device?.id, "one");
+  assert.equal(decodeDevice({ credential: "secret" }).device, undefined);
+  assert.throws(() => decodeDevice({ credential: "secret", device: { id: "one" } }), /not a string/);
 });
 
 test("a refusal keeps its reason and gives an action this release can follow", () => {
@@ -157,6 +179,7 @@ test("a schema the models cannot express stops generation", () => {
     { oneOf: [{ type: "string" }] },
     { anyOf: [{ type: "string" }] },
     { type: "object" },
+    { type: "object", properties: { name: { type: "string" } }, additionalProperties: { type: "string" } },
   ];
   for (const schema of unsupported) {
     for (const property of [schema, { type: "array", items: schema }]) {

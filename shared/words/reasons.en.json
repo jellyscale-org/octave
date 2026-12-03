@@ -155,8 +155,9 @@
       "use": "octave.unknown-reason"
     },
     "wrong-origin": {
-      "when": "The browser did not say the request came from Octave Web at the server’s own address, so the server refused it.",
+      "when": "The browser said the request did not come from Octave Web at the server’s own address, or did not say where it came from: Octave Web was opened at another address, a proxy drops or changes the headers that say where a request came from, or the browser is too old to say.",
       "use": "octave.unknown-reason",
+      "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",
       "designReview": true
     },
     "device-not-found": {

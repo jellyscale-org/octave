@@ -36,12 +36,25 @@ function jellyscaleAnswer(body: unknown, name: string): Record<string, unknown> 
   return answer;
 }
 
+function texts(value: unknown, name: string): string[] {
+  return array(value, name).map((item) => text(item, name));
+}
+
+// Operation names are map keys, kept as the server wrote them.
+function optionalFields(value: unknown): Record<string, string[]> {
+  const entries = Object.entries(object(value, "version.optionalFields"));
+  return Object.fromEntries(entries.map(([operation, fields]) => [operation, texts(fields, `optionalFields.${operation}`)]));
+}
+
 function version(value: unknown): IdentityVersion {
   const entry = object(value, "a version");
-  return {
+  const optional = field(entry, "optionalFields");
+  const decoded = {
     version: text(field(entry, "version"), "version.version"),
-    operations: array(field(entry, "operations"), "version.operations").map((item) => text(item, "an operation")),
+    operations: texts(field(entry, "operations"), "version.operations"),
   };
+  if (optional === undefined || optional === null) return decoded;
+  return { ...decoded, optionalFields: optionalFields(optional) };
 }
 
 export function decodeIdentity(body: unknown): Identity {
@@ -68,11 +81,6 @@ export function decodeMe(body: unknown): Me {
   return { isOperator: bool(field(answer, "isOperator"), "isOperator") };
 }
 
-export function decodeDevice(body: unknown): Device {
-  const answer = object(body, "the device answer");
-  return { credential: text(field(answer, "credential"), "credential") };
-}
-
 function signedInDevice(value: unknown): SignedInDevice {
   const entry = object(value, "a device");
   const name = field(entry, "name");
@@ -84,6 +92,14 @@ function signedInDevice(value: unknown): SignedInDevice {
     lastUsedAt: text(field(entry, "lastUsedAt"), "device.lastUsedAt"),
     current: bool(field(entry, "current"), "device.current"),
   };
+}
+
+export function decodeDevice(body: unknown): Device {
+  const answer = object(body, "the device answer");
+  const device = field(answer, "device");
+  const credential = text(field(answer, "credential"), "credential");
+  if (device === undefined || device === null) return { credential };
+  return { credential, device: signedInDevice(device) };
 }
 
 export function decodeDeviceList(body: unknown): DeviceList {
