@@ -6,7 +6,14 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -197,5 +204,62 @@ class FinishByTest {
 
         val row = compose.focusedBounds()
         assertTrue("the row is at $row", row.top >= 0 && row.bottom <= 1080 && row.right <= 1920)
+    }
+
+    // Once the times offered move past the time in use, it stays in the list in its place, checked, and the sheet
+    // opens on it.
+    @Test
+    fun theTimeInUseStaysInTheListAfterTheOfferedTimesMovePast() {
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        clock.now = EVENING + 6 * MINUTE
+        compose.mainClock.advanceTimeBy(2 * MINUTE)
+        compose.waitForIdle()
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.assertFocused("22:30")
+        compose.card("22:30").assertIsSelected()
+        listOf("23:00", "23:30", "00:00", "00:30", "01:00").forEach { time ->
+            compose.press(KEYCODE_DPAD_DOWN)
+            compose.assertFocused(time)
+        }
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("Finish by 22:30")
+    }
+
+    // Across a change of clocks the times are half an hour apart on the clock the viewer reads.
+    @Test
+    fun acrossAChangeOfClocksTheTimesAreHalfAnHourApartOnTheClock() {
+        setTheZone("America/New_York")
+        clock.now = BEFORE_THE_CLOCKS_GO_BACK
+        compose.mainClock.advanceTimeBy(2 * MINUTE)
+        compose.waitForIdle()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        listOf("01:30", "02:00", "02:30", "03:00", "03:30").forEach { time ->
+            compose.press(KEYCODE_DPAD_DOWN)
+            compose.assertFocused(time)
+        }
+    }
+
+    // Finish by is a menu button: it says it opens a menu, and whether the menu is open.
+    @Test
+    fun finishBySaysItIsAMenuAndWhetherItIsOpen() {
+        val menu = hasText("Finish by: any time") and hasClickAction()
+        compose.onNode(menu)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Collapse))
+
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.onNode(menu)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Expand))
+        compose.press(KEYCODE_BACK)
+        compose.onNode(menu).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
     }
 }
