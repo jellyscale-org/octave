@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import dev.octave.tv.keepOnScreen
-import dev.octave.tv.sample.SampleHomeData
 import dev.octave.tv.sample.SampleRow
 
 // One row's place, kept above the LazyColumn: a lazy list forgets the items it is not showing.
@@ -39,11 +38,8 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     }
 }
 
-// A new one is Home as it opens.
-internal class HomeState(
-    val rows: List<RowState> = SampleHomeData.rows.map { RowState(it) },
-    topRow: Int = 0,
-) {
+// A new one is Home as it opens. It has at least one row.
+internal class HomeState(val rows: List<RowState>, topRow: Int = 0) {
     // The row that sits under the plate.
     var topRow by mutableIntStateOf(topRow)
     val list = LazyListState(topRow)
@@ -79,8 +75,10 @@ internal class HomeState(
     }
 
     companion object {
-        // The row under the plate, then each row's place and scroll.
-        val Saver: Saver<HomeState, Any> = listSaver(
+        fun of(rows: List<SampleRow>) = HomeState(rows.map { RowState(it) })
+
+        // The row under the plate, then each row's place and scroll, for these rows.
+        fun saver(shown: List<SampleRow>): Saver<HomeState, Any> = listSaver(
             save = { home ->
                 listOf(home.topRow) + home.rows.flatMap {
                     listOf(it.place, it.scroll.firstVisibleItemIndex, it.scroll.firstVisibleItemScrollOffset)
@@ -88,7 +86,7 @@ internal class HomeState(
             },
             restore = { saved ->
                 val places = saved.drop(1).chunked(3)
-                val rows = SampleHomeData.rows.zip(places) { row, (place, scrolled, scrolledBy) ->
+                val rows = shown.zip(places) { row, (place, scrolled, scrolledBy) ->
                     RowState(row, place, scrolled, scrolledBy)
                 }
                 HomeState(rows, topRow = saved.first())

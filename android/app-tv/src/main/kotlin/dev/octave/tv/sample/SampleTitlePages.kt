@@ -28,18 +28,21 @@ data class SampleFilmPage(
     val film: SampleTitle.Film,
     val note: String?,
     val art: SampleArt,
-    val tracks: SampleTracks,
+    // None where the server doesn't say what the file offers.
+    val tracks: SampleTracks?,
     // Each version's name, the one that plays first. A film with one version has none listed.
     val versions: List<String> = emptyList(),
     val originalTitle: String? = null,
     val extras: SampleFilmExtras? = null,
+    // False while the server says the film can't play yet.
+    val playable: Boolean = true,
 )
 
 data class SampleEpisodeFacts(
     val number: Int,
     // None for an episode known by its number alone.
     val title: String?,
-    val minutes: Int,
+    val minutes: Int?,
     val note: String? = null,
     // The still's name in the app's `sample-art` assets.
     val still: String? = null,
@@ -55,11 +58,15 @@ data class SampleShowPage(
     val show: SampleTitle.Show,
     val note: String?,
     val art: SampleArt,
-    val firstYear: Int,
+    // None where the server doesn't say.
+    val firstYear: Int?,
     // None while it is still running.
     val lastYear: Int?,
     val seasons: List<SampleSeason>,
-    val tracks: SampleTracks = SHOW_TRACKS,
+    // None where the server doesn't say what the episodes offer.
+    val tracks: SampleTracks? = SHOW_TRACKS,
+    // False where the server gives only the first year, so the page can't say whether it is still running.
+    val lastYearKnown: Boolean = true,
 )
 
 private val SHOW_TRACKS = SampleTracks(
@@ -222,7 +229,7 @@ private fun filmPage(
 // A show the sample has no episodes written for: six to a season, each known by its number and running the show's
 // usual time, watched as its card says.
 private fun numbersOnly(show: SampleTitle.Show, place: EpisodeAt?): List<SampleSeason> =
-    (1..show.seasons).map { season ->
+    (1..show.seasonCount).map { season ->
         val episodes = (1..EPISODES_A_SEASON).map { number ->
             val at = EpisodeAt(season - 1, number - 1)
             val partWayWatched = show.partWay && season == 1 && number <= EPISODES_A_SEASON / 2
@@ -261,11 +268,14 @@ private fun showPage(show: SampleTitle.Show): SampleShowPage {
     }
     val named = placeEpisodes[show.title]
     val seasons = numbersOnly(show, named?.first).named(named)
-    val firstYear = LATEST_YEAR - show.seasons
+    val firstYear = LATEST_YEAR - show.seasonCount
     // A show with a new episode is still running.
-    val lastYear = if (show.newEpisode) null else firstYear + show.seasons - 1
+    val lastYear = if (show.newEpisode) null else firstYear + show.seasonCount - 1
     return SampleShowPage(show, card?.note, art, firstYear, lastYear, seasons)
 }
+
+// Every sample show says how many seasons it has.
+private val SampleTitle.Show.seasonCount: Int get() = seasons ?: 0
 
 private fun List<SampleSeason>.named(named: Pair<EpisodeAt, String>?): List<SampleSeason> {
     val (at, title) = named ?: return this

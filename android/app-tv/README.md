@@ -68,6 +68,21 @@ The film page's people have invented headshots, in `src/debug/assets/sample-art/
 - **How they were made:** one contact sheet of portraits (asked for six, drawn as ten) generated with Google's Gemini image model (`gemini-nano-banana-2.1`) on 2026-12-03, from this prompt: "A contact sheet of six fictional actor headshots arranged in an exact 3 columns by 2 rows grid with thin dark gutters. Each cell is a portrait-orientation (2:3) cinematic head-and-shoulders studio photo against a dark muted background, soft moody light, natural skin tones. Six different invented people of varied ages, genders and ethnicities: a woman in her forties with weathered features, a man in his thirties with a beard, a young woman, an older man with grey hair, a woman in her sixties, a young man. No text, no logos, no watermarks, photographic realism, consistent framing so each face sits in the upper middle of its cell." The sheet has two rows of five; the six used are the top row's first three and the bottom row's first, second and fourth (`h-1`, `h-2` and `h-5` from the top row, then `h-4`, `h-3` and `h-6`). Each face was cut from the sheet as a 252 px square with ImageMagick and scaled to 304 by 304, twice the 152 px it is drawn at, as WebP at quality 82.
 - **Terms:** the same as the artwork above. No portrait is meant to show a real person; the names beside them are invented.
 
+## Server titles
+
+Home, Films, Shows and the title pages take their titles from a `Library` (`library/`). Each build chooses one in `BuildLibrary`:
+
+- **Debug:** the sample, unless opened with `--es dev.octave.tv.library examples`. Then it asks the Catalog library (`:catalog`), wired to a server made of the pinned contract's example answers (`shared/contract/contract.json`, copied into the debug build's assets). Nothing is sent anywhere: a TV can't sign in yet, and Session has no signed-in client, so no build reaches a real server.
+- **Every other build, release included:** the sample, unchanged, so the current dogfood build still shows invented titles. Plan 005 keeps sample data to development builds; changing this waits for TV sign-in or the Product Owner's decision.
+
+With the Catalog library:
+
+- **Home:** Recently added, the 12 newest films then the 12 newest shows (the lists don't say when each title was added, so they can't share one order). Continue watching waits for watch history.
+- **Films and Shows:** every page of the list, newest added first, then sorted and filtered on the TV as before.
+- **States** (components.md and screens 02, 03, 04, 05): placeholders in the placeholder tone after `duration.patience` while a list or page loads; a list's refusal in its place, with the reason's words and Try again focused; an empty library says so, focus resting on the tab; a page's refusal as a screen, with Back for a title gone and Try again otherwise; a show with no episode yet says so. The server is never named: a TV knows no server name yet.
+- **Only what the server reports shows:** no notes, pictures (every card is a type card), watched state, running times in the lists, cast or age rating. A film page's running time and tracks come from its first version that can play.
+- **Not playable yet:** a film the server marks `ready: false` opens no player. No approved design says how its page shows that, so it looks as before; marked `shortcut:`.
+
 ## Title pages
 
 - **Sample features:** a film's cast, genre and age rating are Sample features (`octave-docs: docs/design/components.md`, Sample mark): jellyscale doesn't serve them yet. They are in `src/debug/` only; every other build type compiles `src/withoutSampleFeatures/`, which holds none, so a release build never shows them, and the page hides what isn't reported.

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.octave.tv.home.HomeState
+import dev.octave.tv.sample.SampleHomeData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -108,7 +109,7 @@ class ReducedMotionTest {
 
     // The titles the plate shows a little before focus has rested on the next card, and a little after.
     private fun plateTitlesAfterRight(reducedMotion: Boolean): Pair<List<String>, List<String>> {
-        compose.showToRemote(compose.activityRule.scenario, HomeState(), reducedMotion)
+        compose.showToRemote(compose.activityRule.scenario, HomeState.of(SampleHomeData.rows), reducedMotion)
         compose.runOnUiThread {
             compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KEYCODE_DPAD_RIGHT))
             compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KEYCODE_DPAD_RIGHT))

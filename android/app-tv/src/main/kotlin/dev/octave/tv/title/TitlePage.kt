@@ -57,9 +57,9 @@ private val ICON_GAP = 14.tvDp
 private const val ICON_SIZE = 32
 
 // A film's or show's page, over the whole screen. Directions move focus only as the page's rules say, never to
-// whatever lies nearest. Presses wait until the opening focus is taken.
+// whatever lies nearest. Presses wait until the opening focus is taken. `onRetry` and `onBack` serve a page's message.
 @Composable
-internal fun TitlePage(state: TitlePageState) {
+internal fun TitlePage(state: TitlePageState, onRetry: () -> Unit, onBack: () -> Unit) {
     val openGate = rememberOpenGate()
     LaunchedEffect(state) {
         state.focusOpening()
@@ -74,6 +74,8 @@ internal fun TitlePage(state: TitlePageState) {
         when (state) {
             is FilmPageState -> FilmPage(state)
             is ShowPageState -> ShowPage(state)
+            is LoadingPage -> LoadingTitle(state)
+            is MessagePage -> MessageTitle(state, onRetry, onBack)
         }
     }
 }

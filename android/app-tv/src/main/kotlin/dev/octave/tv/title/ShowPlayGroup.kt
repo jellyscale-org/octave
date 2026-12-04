@@ -18,7 +18,7 @@ internal fun ShowPlayGroup(state: ShowPageState, modifier: Modifier) {
         val (label, spoken) = showAction(state, now)
         // shortcut: a show's episodes play nothing yet; the player plays films only.
         PrimaryAction(label, spoken, state.action, { state.focused(ShowSpot.Action) }) {}
-        PlayGroupEnds(actionEnds(state, now), watched = null)
+        actionEnds(state, now)?.let { PlayGroupEnds(it, watched = null) }
         state.menus.choices.forEachIndexed { index, choice ->
             val name = choiceName(choice.kind)
             val value = trackValues(state.page.tracks, choice.kind)[choice.chosen]
@@ -56,12 +56,13 @@ private fun showAction(state: ShowPageState, now: Long): Pair<String, String> {
 
 // When the episode the action plays ends; "Watched" for a show watched to the end.
 @Composable
-private fun actionEnds(state: ShowPageState, now: Long): String {
+private fun actionEnds(state: ShowPageState, now: Long): String? {
     if (state.page.show.watched) return stringResource(SharedR.string.state_watched)
     val facts = state.page.episode(state.next)
     val place = facts.place?.takeIf { !facts.watched }
     if (place != null) return endsAt(timeLeft(place.minutesLeft), now, place.minutesLeft)
-    return endsAt(runningTime(facts.minutes), now, facts.minutes)
+    val minutes = facts.minutes ?: return null
+    return endsAt(runningTime(minutes), now, minutes)
 }
 
 // What a show's menus offer: its tracks.

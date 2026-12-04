@@ -38,7 +38,8 @@ internal class FilmPageState(
     private val gate: KeyGate,
     private val play: (PlayRequest) -> Unit,
 ) : TitlePageState {
-    override val title: String get() = page.film.title
+    override val id: String get() = page.film.id
+    override val name: String get() = page.film.title
 
     private val film get() = page.film
 
@@ -46,7 +47,7 @@ internal class FilmPageState(
     val hasPlace: Boolean get() = film.place != null && !film.watched
 
     val menus = ChoiceMenus(
-        trackChoices(page.tracks) + listOfNotNull(
+        page.tracks?.let(::trackChoices).orEmpty() + listOfNotNull(
             page.versions.takeIf { it.size > 1 }?.let { Choice(ChoiceKind.Version, it.size, 0) },
         ),
     )
@@ -103,8 +104,12 @@ internal class FilmPageState(
 
     fun startOver() = startPlaying(null)
 
+    // A film the server says can't play yet opens nothing.
+    // shortcut: no approved design says how a page shows that a film can't play yet; until one does, the page looks
+    // as it always has and Select does nothing, as it does in a release build, which has no test film.
     private fun startPlaying(watched: Float?) {
-        playRequest(title, watched)?.let(play)
+        if (!page.playable) return
+        playRequest(name, watched)?.let(play)
     }
 
     fun focused(at: FilmSpot) {

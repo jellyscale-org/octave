@@ -71,7 +71,7 @@ private val HEADING_TOP = 12.tvDp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun GridScreen(grid: GridState, onOpen: (String) -> Unit) {
+internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> Unit) {
     val large = isLargeText()
     val reducedMotion = isReducedMotion()
     val columns = if (large) LARGE_TEXT_COLUMNS else Tokens.sysLayoutColumns
@@ -179,7 +179,7 @@ private fun LazyListScope.gridRows(
     list: LazyListState,
     controlItems: Int,
     scroller: RowScroller,
-    onOpen: (String) -> Unit,
+    onOpen: (id: String, name: String) -> Unit,
 ) {
     val shown = rows()
     if (shown.isEmpty()) {
@@ -188,7 +188,7 @@ private fun LazyListScope.gridRows(
     }
     // Each row is known by its titles, so that a row changed by a filter or an order is a new item, composed with its
     // titles as soon as the list lays out, and its cards can take focus in the same step.
-    itemsIndexed(shown, key = { _, titles -> titles.joinToString("\n") { it.title } }) { rowIndex, titles ->
+    itemsIndexed(shown, key = { _, titles -> titles.joinToString("\n") { it.id } }) { rowIndex, titles ->
         // A row that peeks past the safe area shows its pictures only.
         // shortcut: a large-text row taller than the safe area would show no words at all. No title comes near
         // that; scroll such a row by lines when real titles can.
@@ -231,7 +231,7 @@ private fun GridRow(
     columns: Int,
     showWords: () -> Boolean,
     onFocusRow: () -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (id: String, name: String) -> Unit,
 ) {
     val large = columns == LARGE_TEXT_COLUMNS
     Row(
@@ -246,9 +246,9 @@ private fun GridRow(
     ) {
         titles.forEachIndexed { column, title ->
             // A card keeps its node, and so its focus, as titles move along the row.
-            key(title.title) {
+            key(title.id) {
                 GridCard(grid, title, rowIndex, column, titles.lastIndex, columns, showWords, onFocusRow) {
-                    onOpen(title.title)
+                    onOpen(title.id, title.title)
                 }
             }
         }
@@ -273,7 +273,7 @@ private fun RowScope.GridCard(
 ) {
     val index = rowIndex * columns + column
     val modifier = Modifier
-        .focusRequester(grid.cards.getValue(title.title))
+        .focusRequester(grid.cards.getValue(title.id))
         .onPreviewKeyEvent {
             // Up from the first row reaches the quick filters, brought into view first.
             if (rowIndex != 0 || !it.isPress(Key.DirectionUp)) return@onPreviewKeyEvent false

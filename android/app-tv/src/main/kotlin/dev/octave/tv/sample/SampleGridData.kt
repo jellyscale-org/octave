@@ -3,6 +3,9 @@ package dev.octave.tv.sample
 // All of Films' and Shows' invented content, to be replaced by jellyscale's answers. A title on Home has the same
 // facts here.
 sealed interface SampleTitle {
+    // The server's id for the title; a sample title's is its name.
+    val id: String
+
     val title: String
 
     // The poster's name in the app's `sample-art` assets; none for a type card.
@@ -17,16 +20,18 @@ sealed interface SampleTitle {
     // Started and not played to the end.
     val inProgress: Boolean
 
-    // How long it still runs if started now: from the viewer's place, else the film or the show's next episode.
-    val minutesToGo: Int
+    // How long it still runs if started now: from the viewer's place, else the film or the show's next episode. None
+    // where the server doesn't say.
+    val minutesToGo: Int?
 
     data class Film(
         override val title: String,
-        val year: Int,
-        val minutes: Int,
+        val year: Int?,
+        val minutes: Int?,
         override val poster: String? = null,
         override val watched: Boolean = false,
         override val place: SampleProgress? = null,
+        override val id: String = title,
     ) : SampleTitle {
         override val inProgress get() = place != null && !watched
         override val minutesToGo get() = place?.minutesLeft ?: minutes
@@ -34,15 +39,18 @@ sealed interface SampleTitle {
 
     data class Show(
         override val title: String,
-        val seasons: Int,
+        val seasons: Int?,
         // The running time of the episode that plays next.
-        val episodeMinutes: Int,
+        val episodeMinutes: Int?,
         override val poster: String? = null,
         val newEpisode: Boolean = false,
         override val watched: Boolean = false,
         override val place: SampleProgress? = null,
         // Some episodes played, none under way.
         val partWay: Boolean = false,
+        override val id: String = title,
+        // Its first year, shown where its season count isn't known.
+        val year: Int? = null,
     ) : SampleTitle {
         override val inProgress get() = (place != null || partWay) && !watched
         override val minutesToGo get() = place?.minutesLeft ?: episodeMinutes

@@ -7,8 +7,6 @@ import android.view.KeyEvent
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -28,9 +25,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,6 +39,11 @@ import dev.octave.tv.grid.GridState
 import dev.octave.tv.grid.Tonight
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
+import dev.octave.tv.library.Library
+import dev.octave.tv.library.LibraryLists
+import dev.octave.tv.library.Loaded
+import dev.octave.tv.library.buildLibrary
+import dev.octave.tv.library.readyValue
 import dev.octave.tv.player.PlayRequest
 import dev.octave.tv.player.PlayRequestSaver
 import dev.octave.tv.player.PlayerControls
@@ -50,9 +52,12 @@ import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsScreen
 import dev.octave.tv.settings.SettingsState
+import dev.octave.tv.title.LoadingPage
+import dev.octave.tv.title.MessagePage
 import dev.octave.tv.title.TitlePage
 import dev.octave.tv.title.TitlePageState
-import dev.octave.tv.title.titlePage
+import dev.octave.tv.title.loadedPage
+import dev.octave.tv.title.openingPage
 import dev.octave.tv.title.titlePageSaver
 import dev.octave.tv.ui.theme.DeviceOctaveTheme
 import dev.octave.tv.ui.theme.OctaveColors
@@ -60,15 +65,18 @@ import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.tvDp
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val keyGate = KeyGate()
+        val library = (application as? LibraryOwner)?.library ?: buildLibrary(this, intent)
         val content = ComposeView(this).apply {
             setContent {
-                CompositionLocalProvider(LocalKeyGate provides keyGate) { DeviceOctaveTheme { AppShell() } }
+                CompositionLocalProvider(LocalKeyGate provides keyGate) { DeviceOctaveTheme { AppShell(library) } }
             }
         }
         setContentView(KeyGateLayout(this).apply {
@@ -90,18 +98,36 @@ internal class KeyGateLayout @JvmOverloads constructor(context: Context, attribu
     }
 }
 
+// An application that names the library, as the tests' does. Otherwise the build chooses (BuildLibrary).
+internal interface LibraryOwner {
+    val library: Library
+}
+
 @Composable
-private fun AppShell() {
+private fun AppShell(library: Library) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    var home by rememberSaveable(stateSaver = HomeState.Saver) { mutableStateOf(HomeState()) }
+    val scope = rememberCoroutineScope()
+    val lists = remember(library) { LibraryLists(library, scope) }
+    // Home and each grid exist once their titles have come, and there are some.
+    val homeRows = lists.home.readyValue()?.takeIf { it.isNotEmpty() }
+    val homeHolder = homeRows?.let { rows ->
+        rememberSaveable(rows, stateSaver = HomeState.saver(rows)) { mutableStateOf(HomeState.of(rows)) }
+    }
+    val home = homeHolder?.value
     // The time to finish by is one choice for Films and Shows.
     val tonight = rememberSaveable(saver = Tonight.Saver) { Tonight() }
-    val films = rememberSaveable(saver = GridState.saver(Collection.Films, tonight)) {
-        GridState(Collection.Films, tonight)
+    val films = lists.films.readyValue()?.takeIf { it.isNotEmpty() }?.let { titles ->
+        rememberSaveable(titles, saver = GridState.saver(Collection.Films, titles, tonight)) {
+            GridState(Collection.Films, titles, tonight)
+        }
     }
-    val shows = rememberSaveable(saver = GridState.saver(Collection.Shows, tonight)) {
-        GridState(Collection.Shows, tonight)
+    val shows = lists.shows.readyValue()?.takeIf { it.isNotEmpty() }?.let { titles ->
+        rememberSaveable(titles, saver = GridState.saver(Collection.Shows, titles, tonight)) {
+            GridState(Collection.Shows, titles, tonight)
+        }
     }
+    // Try again, on whichever list's message shows.
+    val messageButton = remember { FocusRequester() }
     val topBar = remember { TopBarState() }
     val gate = LocalKeyGate.current
     // The playback settings, kept on this device; the defaults until they are read.
@@ -132,11 +158,28 @@ private fun AppShell() {
     }
 
     // A film's or show's page, over everything else. The screen it was opened from keeps its place underneath.
-    var page by rememberSaveable(stateSaver = titlePageSaver(gate, ::play)) { mutableStateOf<TitlePageState?>(null) }
+    var page by rememberSaveable(stateSaver = titlePageSaver(library, gate, ::play)) {
+        mutableStateOf<TitlePageState?>(null)
+    }
 
     // Presses wait until the page has its opening focus, or the screen left has its place back.
-    fun openPage(title: String) {
-        page = titlePage(title, gate, ::play) ?: return
+    fun openPage(id: String, name: String) {
+        page = openingPage(id, name, library, gate, ::play)
+        gate.close()
+    }
+
+    // A page waiting for the server is filled once it answers. Back meanwhile closes it, and the answer is dropped.
+    val waiting = page as? LoadingPage
+    LaunchedEffect(waiting) {
+        val opening = waiting ?: return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) { library.title(opening.id) }
+        page = loadedPage(opening.id, opening.name, loaded, gate, ::play)
+        gate.close()
+    }
+
+    fun retryPage() {
+        val shown = page as? MessagePage ?: return
+        page = LoadingPage(shown.id, shown.name)
         gate.close()
     }
 
@@ -155,7 +198,6 @@ private fun AppShell() {
     // Settings, in place of the tab's screen, opened from the account button. Each opening starts on the first group.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsClosed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val settings = remember(settingsOpen) {
         if (!settingsOpen) return@remember null
         SettingsState(playback, scope, { latestChoices }, toTopBar = { topBar.focus(null) }, holdPresses = gate::close)
@@ -182,10 +224,25 @@ private fun AppShell() {
         Tab.Home, Tab.Search -> null
     }
 
+    // What a tab's titles are while it has no screen of them: loading, a problem, or none.
+    fun listOn(shown: Tab): Loaded<*>? = when (shown) {
+        Tab.Home -> lists.home
+        Tab.Films -> lists.films
+        Tab.Shows -> lists.shows
+        Tab.Search -> null
+    }
+
+    fun retry(shown: Tab) = when (shown) {
+        Tab.Home -> lists.loadHome()
+        Tab.Films -> lists.loadFilms()
+        Tab.Shows -> lists.loadShows()
+        Tab.Search -> Unit
+    }
+
     // What tells one tab's screen from another's, and a Home opened afresh from the one before.
     fun screenOn(shown: Tab): Any {
-        if (shown == Tab.Home) return home
-        return gridOn(shown) ?: shown
+        if (shown == Tab.Home) return home ?: lists.home
+        return gridOn(shown) ?: listOn(shown) ?: shown
     }
 
     // The screen last composed. Presses can arrive after a tab is chosen and before its screen replaces this.
@@ -203,9 +260,18 @@ private fun AppShell() {
             return true
         }
         if (!isComposed(tab)) return false
-        if (tab == Tab.Home) home.focusFirstRow()
-        gridOn(tab)?.focusLast()
-        return true
+        if (tab == Tab.Home && home != null) {
+            home.focusFirstRow()
+            return true
+        }
+        gridOn(tab)?.let {
+            it.focusLast()
+            return true
+        }
+        // Down reaches Try again; while titles load, or where there are none, focus stays on the tab.
+        val list = listOn(tab) ?: return true
+        if (list !is Loaded.Problem) return false
+        return messageButton.requestFocus()
     }
 
     // A grid's sheet, controls and letters take Back first. Then Home scrolls back to its top; a grid stays on the
@@ -217,7 +283,7 @@ private fun AppShell() {
         leavesTopBar = ::closeSettings,
     ) {
         if (settings != null) return@BackToTopBar topBar.focus(null)
-        if (tab == Tab.Home) home.showRow(0)
+        if (tab == Tab.Home) home?.showRow(0)
         topBar.focus(tab)
     }
 
@@ -232,7 +298,7 @@ private fun AppShell() {
             return@Box
         }
         if (shownPage != null) {
-            key(shownPage) { TitlePage(shownPage) }
+            key(shownPage) { TitlePage(shownPage, onRetry = ::retryPage, onBack = ::closePage) }
             return@Box
         }
         Column(
@@ -248,7 +314,7 @@ private fun AppShell() {
                     settingsOpen = false
                     tab = selected
                     // Choosing Home opens it afresh, on its opening focus.
-                    if (selected == Tab.Home) home = HomeState()
+                    if (selected == Tab.Home) homeRows?.let { homeHolder?.value = HomeState.of(it) }
                     // A grid still composed does not open again, so its card is asked for here.
                     if (isComposed(selected)) gridOn(selected)?.focusPlace()
                 },
@@ -259,6 +325,11 @@ private fun AppShell() {
                 SettingsScreen(settings, choices)
                 return@Column
             }
+            val list = listOn(tab)
+            if (home == null && shownGrid == null && list != null) {
+                ListState(tab, list, messageButton, onRetry = { retry(tab) }, onEmpty = { topBar.focus(tab) })
+                return@Column
+            }
             Screen(tab, home, shownGrid, ::openPage)
         }
         // Nothing drawn for one grid is carried over to the other.
@@ -266,37 +337,9 @@ private fun AppShell() {
     }
 }
 
-// Once a page has closed, the presses that waited go on to the screen it was opened from, once that has its place
-// back: its own effects ask for it as it is drawn again, by the frame after.
 @Composable
-private fun OpenGateOnReturn(page: TitlePageState?) {
-    val openGate = rememberOpenGate()
-    LaunchedEffect(page) {
-        if (page != null) return@LaunchedEffect
-        withFrameNanos {}
-        withFrameNanos {}
-        openGate()
-    }
-}
-
-// Once Settings has closed, the screen it was opened from takes its opening focus as it is drawn again; the account
-// button takes it back, by the frame after, and the presses that waited go on to it.
-@Composable
-private fun BackOnTheAccountButton(closed: Boolean, topBar: TopBarState, done: () -> Unit) {
-    val openGate = rememberOpenGate()
-    LaunchedEffect(closed) {
-        if (!closed) return@LaunchedEffect
-        withFrameNanos {}
-        withFrameNanos {}
-        topBar.focus(null)
-        done()
-        openGate()
-    }
-}
-
-@Composable
-private fun Screen(tab: Tab, home: HomeState, grid: GridState?, onOpen: (String) -> Unit) {
-    if (tab == Tab.Home) {
+private fun Screen(tab: Tab, home: HomeState?, grid: GridState?, onOpen: (id: String, name: String) -> Unit) {
+    if (tab == Tab.Home && home != null) {
         HomeScreen(home, onOpen)
         return
     }
@@ -305,42 +348,6 @@ private fun Screen(tab: Tab, home: HomeState, grid: GridState?, onOpen: (String)
         return
     }
     key(grid) { GridScreen(grid, onOpen) }
-}
-
-// Back goes to the top bar; with focus already there it is the system's, and leaves Octave, unless `leavesTopBar`
-// takes it. Where focus is gets read when Back is pressed: a handler switched on and off by recomposition is a frame
-// late for a quick key pair. `stays` answers whether the screen kept Back for itself. Back waits behind presses the
-// gate holds.
-@Composable
-private fun BackToTopBar(
-    gate: KeyGate,
-    topBar: TopBarState,
-    stays: () -> Boolean,
-    leavesTopBar: () -> Boolean,
-    goToTopBar: () -> Unit,
-) {
-    val dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
-    val latestStays by rememberUpdatedState(stays)
-    val latestLeavesTopBar by rememberUpdatedState(leavesTopBar)
-    val latestGoToTopBar by rememberUpdatedState(goToTopBar)
-    DisposableEffect(dispatcher, topBar) {
-        val callback = object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (gate.holdsBack(::handleOnBackPressed)) return
-                if (!topBar.hasFocus) {
-                    if (!latestStays()) latestGoToTopBar()
-                    return
-                }
-                if (latestLeavesTopBar()) return
-                // Stand aside and let the same Back through.
-                isEnabled = false
-                dispatcher.onBackPressed()
-                isEnabled = true
-            }
-        }
-        dispatcher.addCallback(callback)
-        onDispose { callback.remove() }
-    }
 }
 
 // shortcut: only the tab's name until the screen is built. Nothing to press, so focus stays on the tab.

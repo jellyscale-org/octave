@@ -148,7 +148,7 @@ private fun LargeCardWords(card: SampleCard, modifier: Modifier) {
                 TightText(leadLine(card), OctaveType.lead)
                 endsAtLine(card)?.let { OctaveText(it, OctaveType.time, color = secondary) }
             }
-            OctaveText(card.note, OctaveType.body, Modifier.clearAndSetSemantics { testTag = "card-note" }, secondary)
+            OctaveText(card.note.orEmpty(), OctaveType.body, Modifier.clearAndSetSemantics { testTag = "card-note" }, secondary)
             // shortcut: holding Select opens nothing yet, so the hint promises a note no menu shows; add the note to the
             // title menu when it is built.
             OctaveText(
