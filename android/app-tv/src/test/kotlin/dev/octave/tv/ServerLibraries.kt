@@ -28,12 +28,13 @@ internal class ExamplesApp : Application(), LibraryOwner {
     override val library = libraryOf(examples)
 }
 
-// The server refuses each list the first time it is asked, then answers.
-internal class RefusesOnceApp : Application(), LibraryOwner {
-    private val asked = mutableSetOf<String>()
+// The server refuses the lists until the test lets it answer. Counting requests would not do: Robolectric opens
+// Octave twice, and the first may ask too.
+internal class RefusesListsApp : Application(), LibraryOwner {
+    @Volatile var answering = false
 
     override val library = libraryOf { path, query ->
-        if (asked.add(path)) ServerAnswer.Answer(503, UNAVAILABLE) else examples.get(path, query)
+        if (answering) examples.get(path, query) else ServerAnswer.Answer(503, UNAVAILABLE)
     }
 }
 
@@ -77,14 +78,12 @@ internal class TitleAskOperatorApp : Application(), LibraryOwner {
     }
 }
 
-// The server refuses a title the first time it is asked, then answers.
-internal class TitleRefusesOnceApp : Application(), LibraryOwner {
-    private var refused = false
+// The server refuses titles until the test lets it answer.
+internal class RefusesTitlesApp : Application(), LibraryOwner {
+    @Volatile var answering = false
 
     override val library = libraryOf { path, query ->
-        if (!isTitle(path) || refused) return@libraryOf examples.get(path, query)
-        refused = true
-        ServerAnswer.Answer(503, UNAVAILABLE)
+        if (!isTitle(path) || answering) examples.get(path, query) else ServerAnswer.Answer(503, UNAVAILABLE)
     }
 }
 
