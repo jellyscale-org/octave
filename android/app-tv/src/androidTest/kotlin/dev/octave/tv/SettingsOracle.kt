@@ -55,7 +55,8 @@ internal class SettingsOracle {
         if (group == PLAYBACK && setting == 0) {
             return Expected.Block("Play the next episode by itself, ${if (autoplay) "On" else "Off"}")
         }
-        if (group == PLAYBACK) return row("Skip back and forward by, $step seconds")
+        // Its name wraps to two lines in a third of the screen.
+        if (group == PLAYBACK) return Expected.Block("Skip back and forward by, $step seconds")
         if (setting == 0) return row("Version, ")
         return row("Licences")
     }

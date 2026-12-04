@@ -146,7 +146,10 @@ internal fun ActionSheetLayer(
                 verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
             ) {
                 header()
-                sheet.actions.forEach { action -> SheetActionRow(sheet, action) { onAction(action) } }
+                // Wide enough apart that no action's 48 dp touch target reaches its neighbour's.
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
+                    sheet.actions.forEach { action -> SheetActionRow(sheet, action) { onAction(action) } }
+                }
             }
         }
     }
