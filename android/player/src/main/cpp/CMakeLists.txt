@@ -34,7 +34,6 @@ cmake_host_system_information(RESULT cores QUERY NUMBER_OF_LOGICAL_CORES)
 ExternalProject_Add(ffmpeg
     URL https://ffmpeg.org/releases/ffmpeg-${ffmpeg_version}.tar.xz
     URL_HASH SHA256=${ffmpeg_sha256}
-    # One download for every ABI and build type.
     # One download folder per ABI and build type: a shared one races when Gradle builds them in parallel.
     DOWNLOAD_DIR ${CMAKE_CURRENT_BINARY_DIR}/ffmpeg-download
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
