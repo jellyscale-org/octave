@@ -52,6 +52,9 @@ export default defineConfig({
   preview: {
     host: "127.0.0.1",
     strictPort: true,
+    // Development only: OCTAVE_DEV_API (such as http://127.0.0.1:8420) forwards /api to a local
+    // jellyscale. The dev server shows sample data, so try the real server on a preview of a release build.
+    proxy: process.env.OCTAVE_DEV_API ? { "/api": process.env.OCTAVE_DEV_API } : undefined,
     headers: { "Content-Security-Policy": contentSecurityPolicy, "Referrer-Policy": "no-referrer" },
   },
 });
