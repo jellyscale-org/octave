@@ -21,11 +21,11 @@ Decided (octave#545):
 
 - the film page: the description above Resume with clear space between; Resume and its choices in the left column; the action tiles beside it under the picture; the cast with headshots starting below, the full cast one press down; facts that aren't reported hidden; people's photos only through the server;
 - show page B: the show and its choices at the left, the episodes with their descriptions at the right;
-- one Stop after choice, Off or after 1, 2 or 3 episodes, showing the finish time for the pick and, beside it, the total watching time left for those episodes;
+- one Stop after choice, Off or after 1, 2 or 3 episodes, showing the finish time for the pick;
 - on the film page, Trailer, Start over, Mark as watched and More as tiles with an icon over the label, a new filled button kind, Resume or Play staying the one primary; Mark as watched is on the page as well as in More;
 - "episode", not "E".
 
-How Stop after shows its times is not settled: it may become a switch between the finish time and the time left. Its words are kept in one key (`stopAfter.choice`) and the row's lines, so they can change alone.
+The total watching time left beside the finish time is recorded on octave#545 but not settled here: it is proposed below for approval, and it may become a switch between the finish time and the time left. Its words are kept in one key (`stopAfter.choice`) and the row's lines, so they can change alone.
 
 Added here for approval:
 
@@ -167,6 +167,8 @@ Replace the bullet "On the TV at large text" with its sub-bullets and the senten
 >   - **About**, one press down: every person, the whole description, and the facts. The facts are Genre and Age rating once served, the original title where it differs, and the audio and the subtitles in the file ("None in this file" when it has none).
 >   - The TV has no "Before you press play": what will play is in the play group, and the facts are in About.
 
+In the bullet "More like this", add: "On the TV, until it is designed otherwise, it follows About, reached with Down from About's last line."
+
 In the bullet "Below the note", replace "**Below the note** are the people in the film" with "**Below the note** (on the TV, below the actions and whole in About) are the people in the film".
 
 **States.** Add:
@@ -181,7 +183,9 @@ In the bullet "Below the note", replace "**Below the note** are the people in th
 > | B4 | **Moving on the TV.** Up and Down move along the column: the description's More where the description is cut, Resume, then the choice rows. Right from Resume or a choice row reaches the tiles, along which Left and Right move; Left from the first tile returns to the control left. Down from the last choice row or from the tiles reaches About. Up from a tile does nothing, because the picture isn't focusable. Focus is the rose ring and nothing scales. Start over appears only when there is a place | D-pad | — |
 > | B13 | **On the TV, Audio, Subtitles and Version** are rows showing the value that will play. Select opens a menu beside its row, over the picture or the tiles, on the value in use; choosing closes it and the row shows the new value, and Back closes it unchanged. Version shows for a film with more than one version, each with the facts the server reports; how each would play here is added once jellyscale serves it. **On phones,** Subtitles and audio opens the player's overlay (screen 07, B6) before playback, and Before you press play shows the result: "Audio: English 5.1, original. Subtitles: Off." Both read the viewer's languages and this film's remembered pick, the same ones the player uses | Select opens the row's menu | A bottom sheet |
 
-In B9, add at the end of its first cell: "On the TV the description is above Resume, and Selecting its More scrolls to About, focused at the whole description."
+Replace B9 with:
+
+> | B9 | **A long description.** On the TV it sits above Resume and stops at four lines (two with a title past one line), ending with an underlined More, which takes focus with the rose ring; selecting it scrolls to About, focused at the whole description (B4). On a phone it stops at three lines and ends with an underlined More, which expands it in place. A description that fits has no More. A show's note on the TV keeps its own rule: its More opens the whole note in a side sheet (screen 03) | Up from Resume reaches More; Select scrolls to About | Tap More |
 
 Add:
 
@@ -217,7 +221,7 @@ In the band, replace ""Stops after E5" when the viewer set it on the show's page
 
 **Button.** Add to Kinds:
 
-> - tile: an icon over its label, on the control tone (`sys.color.surface.control`, the secondary button's fill and text, without its border), with small corners. The words are always under the icon, up to two lines, whole at large text. On the TV at least `sys.size.target-min` wide and twice `sys.size.control` tall; tiles in a row share its width, 12 px apart. Never the primary; Resume or Play stays the one primary button. Used on a film's page on the TV, under the picture beside the play group (Trailer, Start over, Mark as watched, More).
+> - tile: an icon over its label, on the control tone (`sys.color.surface.control`, the secondary button's fill and text, without its border), with small corners. The words are always under the icon, up to two lines, whole at large text. On the TV at least 120 px tall; tiles in a row share its width, 24 px apart. Never the primary; Resume or Play stays the one primary button. Used on a film's page on the TV, under the picture beside the play group (Trailer, Start over, Mark as watched, More).
 
 In Parts, replace "optionally an icon before it" with "optionally an icon before it, or above it on a tile".
 
