@@ -19,7 +19,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.octave.tv.player.Players
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -30,11 +29,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-private const val AUTOPLAY = "Autoplay next episode"
+private const val AUTOPLAY = "Play the next episode by itself"
 private const val SKIP_STEP = "Skip back and forward by"
+private const val PLAYBACK = "Playback, How films and episodes play, everywhere you watch."
 
-// Settings with the remote, written from screen 08 (its commonest tasks, B1 to B4, B13 and B14) and the TV
-// supplement's N4 and N5.
+// Settings with the remote, written from the TV supplement's Settings (ST1 to ST4) and screen 08 (its commonest
+// tasks, B1 to B4 and B14): a panel at the right, a third of the screen, one level at a time.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P)
@@ -58,35 +58,46 @@ class SettingsTest {
         restoreTheClock()
     }
 
+    // The panel opens on its first group in the right third, over Home; nothing in it moves focus out: not Up from
+    // the first row, nor Left or Right.
     @Test
-    fun theAccountButtonOpensSettingsOnPlaybackWithItsSettingsShowing() {
+    fun theAccountButtonOpensThePanelOnItsFirstGroup() {
         compose.openSettings()
 
-        assertEquals("Playback", compose.focusedName())
-        // The group's row and the pane of its settings, named by the group.
-        assertEquals(2, compose.onAllNodes(hasContentDescription("Playback")).fetchSemanticsNodes().size)
-        // The top bar starts with Home: no wordmark.
-        compose.onNode(hasContentDescription("Octave")).assertDoesNotExist()
-        compose.onNode(hasContentDescription("$AUTOPLAY, On", substring = true)).assertIsDisplayed()
-        compose.onNode(hasContentDescription("$SKIP_STEP, 10 seconds")).assertIsDisplayed()
+        assertEquals(PLAYBACK, compose.focusedName())
+        compose.onNode(hasText("Settings")).assertIsDisplayed()
+        assertTrue(compose.focusedBounds().left >= PANEL_LEFT)
+        compose.assertRingAroundControl()
+        listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT).forEach { key ->
+            compose.press(key)
+            assertEquals(PLAYBACK, compose.focusedName())
+        }
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("About Octave", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("About Octave", compose.focusedName())
     }
 
-    // Screen 08's commonest task: Down, Right, Select from the first group; here the TV's first group is Playback.
+    // Screen 08's commonest task: Select opens Playback, with "Settings" above its heading and what each setting
+    // does under its name; Select turns the next episode off in place, kept on the device.
     @Test
     fun theNextEpisodeTurnsOffInPlaceAndStaysOffAfterOctaveIsRebuilt() {
         compose.openSettings()
 
-        compose.press(KEYCODE_DPAD_RIGHT)
-        assertEquals("$AUTOPLAY, On", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(compose.focusedName().startsWith("$AUTOPLAY, On, A countdown shows first"))
+        compose.onNode(hasText("Playback")).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(WAIT_MS) { compose.focusedName().startsWith("$AUTOPLAY, Off") }
         // Kept on the device.
         val kept = File(compose.activity.filesDir, "datastore/playback.preferences_pb")
         assertTrue(kept.isFile && kept.length() > 0)
 
+        // Settings stays open as Android rebuilds the screen, on its first group.
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
-        compose.openSettings()
+        assertEquals(PLAYBACK, compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
         compose.onNode(hasContentDescription("$AUTOPLAY, Off", substring = true)).assertIsDisplayed()
     }
 
@@ -98,7 +109,7 @@ class SettingsTest {
         assertTrue(folder.setWritable(false))
         try {
             compose.openSettings()
-            compose.press(KEYCODE_DPAD_RIGHT)
+            compose.press(KEYCODE_DPAD_CENTER)
             compose.press(KEYCODE_DPAD_CENTER)
             compose.waitUntil(WAIT_MS) {
                 compose.onAllNodes(hasText("Something went wrong in Octave. Try again.")).fetchSemanticsNodes().isNotEmpty()
@@ -109,25 +120,24 @@ class SettingsTest {
         }
     }
 
+    // A setting's choices replace its group's settings, the one in use checked and focused; Back changes nothing,
+    // Select keeps a step and returns.
     @Test
-    fun aChosenSkipStepIsCheckedAndTheBackOfTheListChangesNothing() {
+    fun aChosenSkipStepIsCheckedAndBackChangesNothing() {
         compose.openSettings()
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
 
-        // The step in use is checked and focused, and a screen reader hears it is the one selected.
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("10 seconds", compose.focusedName())
         compose.onNode(isFocused()).assertIsSelected()
         compose.onNode(hasContentDescription("5 seconds")).assertIsNotSelected()
-        assertEquals(2, compose.onAllNodes(hasContentDescription(SKIP_STEP)).fetchSemanticsNodes().size)
+        compose.onNode(hasText("Settings, Playback")).assertIsDisplayed()
+        compose.onNode(hasText(SKIP_STEP)).assertIsDisplayed()
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertEquals("10 seconds", compose.focusedName())
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_BACK)
-        assertEquals("$SKIP_STEP, 10 seconds", compose.focusedName())
-
-        compose.press(KEYCODE_DPAD_CENTER)
-        compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_LEFT)
         assertEquals("$SKIP_STEP, 10 seconds", compose.focusedName())
 
         compose.press(KEYCODE_DPAD_CENTER)
@@ -139,13 +149,13 @@ class SettingsTest {
     @Test
     fun thePlayerSkipsByTheStepChosenAndShowsItsPair() {
         compose.openSettings()
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(WAIT_MS) { compose.focusedName() == "$SKIP_STEP, 5 seconds" }
-        repeat(3) { compose.press(KEYCODE_BACK) }
+        repeat(2) { compose.press(KEYCODE_BACK) }
         compose.press(KEYCODE_DPAD_DOWN)
 
         // Films, Nine Winters North, Resume.
@@ -161,47 +171,25 @@ class SettingsTest {
         compose.onNode(hasContentDescription("Back 5 seconds")).assertIsDisplayed()
     }
 
-    // Back steps out a part at a time: the settings, the groups, the account button, then the screen Settings was
-    // opened from, still on the account button.
+    // Back steps out a level at a time; from the groups it closes the panel, on the account button, and Down goes
+    // into Home again.
     @Test
-    fun backStepsOutAPartAtATimeToTheAccountButtonOnHome() {
+    fun backStepsOutALevelAtATimeThenClosesOnTheAccountButton() {
         compose.openSettings()
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Version, 0.1.0", compose.focusedName())
+        compose.onNode(hasText("About Octave")).assertIsDisplayed()
 
         compose.press(KEYCODE_BACK)
         assertEquals("About Octave", compose.focusedName())
         compose.press(KEYCODE_BACK)
-        assertEquals("Account", compose.focusedName())
-        compose.press(KEYCODE_BACK)
         compose.waitForIdle()
         assertEquals("Account", compose.focusedName())
-        compose.onNode(hasContentDescription("Playback")).assertDoesNotExist()
+        compose.onNode(hasText("Settings")).assertDoesNotExist()
 
-        // Down goes into Home again.
         compose.press(KEYCODE_DPAD_DOWN)
         assertTrue(compose.focusedName().startsWith("Saltmarsh Radio"))
-    }
-
-    // Up from the first line lands on the account button; Down returns to where focus was.
-    @Test
-    fun upFromTheFirstLineReachesTheAccountButtonAndDownComesBack() {
-        compose.openSettings()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_UP)
-        assertEquals("Account", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertTrue(compose.focusedName().startsWith(AUTOPLAY))
-
-        // A tab chosen from Settings' top bar opens it.
-        compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_LEFT)
-        compose.press(KEYCODE_DPAD_LEFT)
-        compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitForIdle()
-        compose.onNode(hasContentDescription("Playback")).assertDoesNotExist()
-        assertNotEquals("Account", compose.focusedName())
     }
 
     // Leaving a licence's text, focus stays in Settings in the same step, before the list it returns to is drawn.
@@ -209,7 +197,7 @@ class SettingsTest {
     fun focusIsNeverLostBetweenOneLevelAndTheNext() {
         compose.openSettings()
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_CENTER)
@@ -217,8 +205,8 @@ class SettingsTest {
 
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread {
-            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KEYCODE_DPAD_LEFT))
-            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KEYCODE_DPAD_LEFT))
+            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KEYCODE_BACK))
+            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KEYCODE_BACK))
         }
         assertEquals(1, compose.onAllNodes(isFocused()).fetchSemanticsNodes().size)
 
@@ -227,16 +215,54 @@ class SettingsTest {
         assertEquals("Octave, GNU General Public License 3.0 or later", compose.focusedName())
     }
 
+    // Read FFmpeg's licence: 7 presses once Settings is open.
     @Test
     fun everyLicenceOpensItsWholeTextWhichScrolls() {
         compose.openSettings()
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Licences", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
+        compose.onNode(hasText("Settings, About Octave")).assertIsDisplayed()
 
-        val licences = listOf(
+        LICENCES.forEachIndexed { index, (name, start) ->
+            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
+            assertEquals(name, compose.focusedName())
+            compose.press(KEYCODE_DPAD_CENTER)
+            assertTrue(compose.focusedName(), compose.focusedName().startsWith("$name. $start"))
+            compose.press(KEYCODE_BACK)
+            assertEquals(name, compose.focusedName())
+        }
+
+        // The FFmpeg notice, then the whole LGPL, a screenful at a time.
+        repeat(LICENCES.size - 2) { compose.press(KEYCODE_DPAD_UP) }
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(compose.focusedName().endsWith("That's all there is to it!"))
+        assertEquals(0f, compose.focusedScroll())
+        compose.press(KEYCODE_DPAD_DOWN)
+        val screenful = compose.focusedScroll()
+        assertTrue("scrolled $screenful", screenful > 0f)
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals(2 * screenful, compose.focusedScroll(), 1f)
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals(screenful, compose.focusedScroll(), 1f)
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertEquals(screenful, compose.focusedScroll(), 1f)
+
+        // Back out to the licences, About's settings, the groups.
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName().startsWith("FFmpeg"))
+        compose.press(KEYCODE_BACK)
+        assertEquals("Licences", compose.focusedName())
+        compose.press(KEYCODE_BACK)
+        assertEquals("About Octave", compose.focusedName())
+    }
+
+    private companion object {
+        // The panel's third of the screen, and the padding before its rows.
+        const val PANEL_LEFT = 1920 - 640
+        val LICENCES = listOf(
             "Octave, GNU General Public License 3.0 or later" to "Octave is free software",
             "FFmpeg 7.1.6, GNU Lesser General Public License 2.1 or later" to "This app contains FFmpeg 7.1.6",
             "Android Jetpack, with Compose, Media3 and DataStore, Apache License 2.0" to "Android Jetpack (AndroidX)",
@@ -248,35 +274,6 @@ class SettingsTest {
             "Geist, SIL Open Font License 1.1" to "Copyright 2024 The Geist Project Authors",
             "Geist Serif, SIL Open Font License 1.1" to "Copyright 2026 The Geist Project Authors",
         )
-        licences.forEachIndexed { index, (name, start) ->
-            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
-            assertEquals(name, compose.focusedName())
-            compose.press(KEYCODE_DPAD_CENTER)
-            assertTrue(compose.focusedName(), compose.focusedName().startsWith("$name. $start"))
-            compose.press(KEYCODE_DPAD_LEFT)
-            assertEquals(name, compose.focusedName())
-        }
-
-        // The FFmpeg notice, then the whole LGPL, a screenful at a time.
-        repeat(licences.size - 2) { compose.press(KEYCODE_DPAD_UP) }
-        compose.press(KEYCODE_DPAD_CENTER)
-        assertTrue(compose.focusedName().endsWith("That's all there is to it!"))
-        assertEquals(0f, compose.focusedScroll())
-        compose.press(KEYCODE_DPAD_DOWN)
-        val screenful = compose.focusedScroll()
-        assertTrue("scrolled $screenful", screenful > 0f)
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals(2 * screenful, compose.focusedScroll(), 1f)
-        compose.press(KEYCODE_DPAD_UP)
-        assertEquals(screenful, compose.focusedScroll(), 1f)
-
-        // Back out to the licences, About's settings, the groups.
-        compose.press(KEYCODE_BACK)
-        assertTrue(compose.focusedName().startsWith("FFmpeg"))
-        compose.press(KEYCODE_BACK)
-        assertEquals("Licences", compose.focusedName())
-        compose.press(KEYCODE_BACK)
-        assertEquals("About Octave", compose.focusedName())
     }
 }
 

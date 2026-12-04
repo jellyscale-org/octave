@@ -1,7 +1,8 @@
 package dev.octave.tv.title
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,12 +27,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.home.Artwork
-import dev.octave.tv.home.PlaceLine
 import dev.octave.tv.sample.EpisodeAt
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.sample.SampleEpisodeFacts
@@ -42,7 +45,6 @@ import dev.octave.tv.ui.theme.cornerShape
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
-import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 private val ROW_PADDING_X = 20.tvDp
@@ -50,8 +52,6 @@ private val ROW_PADDING_Y = 16.tvDp
 private val ROW_INNER_GAP = 28.tvDp
 private val WORDS_GAP = 4.tvDp
 private const val NUMERAL_WIDTH = 64
-private val PLACE_TOP = 6.tvDp
-private val PLACE_WIDTH = 360.tvDp
 private val TAG_GAP = 8.tvDp
 private const val TICK = 24
 
@@ -63,11 +63,10 @@ private const val STILL_WIDTH = 240
 private const val DESCRIPTION_LINES = 2
 private const val LARGER_DESCRIPTION_LINES = 3
 
-// One episode: its number, its still, its title, one meta line and its description, then its More. The viewer's
-// place has the raised tone, a rose number and the place line. The list shows whole rows only, and the focused one
-// always.
-// shortcut: Select plays nothing until the player exists, and More opens nothing until the server's place actions
-// exist.
+// One episode: its number, its still, its title, one meta line and its description. The viewer's place has the
+// raised tone and a rose number. No button and no hint: Select plays it; holding Select, the Menu key or an
+// accessibility action opens its menu (ShowPageState.key). The list shows whole rows only, and the focused one always.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun EpisodeRow(
     state: ShowPageState,
@@ -78,60 +77,68 @@ internal fun EpisodeRow(
 ) {
     var focused by remember { mutableStateOf(false) }
     val large = isLargeText()
-    val here = facts.place != null && !facts.watched
+    val shown = facts.copy(watched = state.isWatched(at))
+    val here = shown.place != null && !shown.watched
     val colors = OctaveColors
     val now = currentMinute()
     val listed = { state.season == at.season }
-    val name = listOfNotNull(spokenEpisode(facts, now), facts.note).joinToString(", ")
-    // The More sits over the row's end rather than inside it, so Back from it is the page's, not a step out to the
-    // row.
-    Box(
+    val title = episodeTitle(facts)
+    SideEffect { state.named(at, title) }
+    val name = listOfNotNull(spokenEpisode(shown, now), facts.note).joinToString(", ")
+    val actions = rowActions(state, at, title)
+    val openMenu = stringResource(SharedR.string.a11y_open_episode_menu)
+    Row(
         modifier
             .fillMaxWidth()
-            .drawWithContent { if (focused || isWhole()) drawContent() },
+            .drawWithContent { if (focused || isWhole()) drawContent() }
+            .focusRequester(state.episode(at))
+            // Only the listed season's rows, not one fading out.
+            .focusProperties { canFocus = listed() }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) state.focused(ShowSpot.Episode(at))
+            }
+            .semantics {
+                contentDescription = name
+                customActions = actions
+            }
+            // For accessibility services: the remote's Select and Menu come through the page (ShowPageState.key).
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onLongClickLabel = openMenu,
+                onLongClick = { state.openEpisodeMenu(at, title) },
+            ) { state.playEpisode(at, fromPlace = true) }
+            .focusRing(focused, colors.focusRing)
+            .background(if (here) colors.rowFillCurrent else Color.Transparent, cornerShape(OctaveCorners.small))
+            .padding(horizontal = ROW_PADDING_X, vertical = ROW_PADDING_Y),
+        horizontalArrangement = Arrangement.spacedBy(ROW_INNER_GAP),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .focusRequester(state.episode(at))
-                // Only the listed season's rows, not one fading out.
-                .focusProperties { canFocus = listed() }
-                .onFocusChanged {
-                    focused = it.isFocused
-                    if (it.isFocused) state.focused(ShowSpot.Episode(at))
-                }
-                .semantics { contentDescription = name }
-                .clickable(interactionSource = null, indication = null) {}
-                .focusRing(focused, colors.focusRing)
-                .background(if (here) colors.rowFillCurrent else Color.Transparent, cornerShape(OctaveCorners.small))
-                .padding(start = ROW_PADDING_X, end = ROW_PADDING_X + ROW_INNER_GAP + scaled(Tokens.sysSizeControl))
-                .padding(vertical = ROW_PADDING_Y),
-            horizontalArrangement = Arrangement.spacedBy(ROW_INNER_GAP),
-        ) {
-            OctaveText(
-                facts.number.toString(),
-                OctaveType.numeral,
-                Modifier.widthIn(min = scaled(NUMERAL_WIDTH)),
-                if (here) colors.textAccent else colors.textSecondary,
-            )
-            // Pictures give way to words at large text.
-            if (!large) Still(facts.still, STILL_WIDTH.tvDp)
-            EpisodeWords(facts, here, now, Modifier.weight(1f))
-        }
-        MoreButton(
-            twoFacts(stringResource(SharedR.string.action_more), episodeTitle(facts)),
-            state.episodeMore(at),
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = ROW_PADDING_X),
-            canFocus = listed,
-            onFocused = { state.focused(ShowSpot.EpisodeMore(at)) },
+        OctaveText(
+            facts.number.toString(),
+            OctaveType.numeral,
+            Modifier.widthIn(min = scaled(NUMERAL_WIDTH)),
+            if (here) colors.textAccent else colors.textSecondary,
         )
+        // Pictures give way to words at large text.
+        if (!large) Still(facts.still, STILL_WIDTH.tvDp)
+        EpisodeWords(shown, title, now, Modifier.weight(1f))
+    }
+}
+
+// The episode menu's actions, each its own accessibility action on the row.
+@Composable
+private fun rowActions(state: ShowPageState, at: EpisodeAt, title: String): List<CustomAccessibilityAction> {
+    return episodeActions(state, at).map { action ->
+        CustomAccessibilityAction(stringResource(action.words)) {
+            actFromRow(state, at, title, action)
+            true
+        }
     }
 }
 
 @Composable
-private fun EpisodeWords(facts: SampleEpisodeFacts, here: Boolean, now: Long, modifier: Modifier) {
+private fun EpisodeWords(facts: SampleEpisodeFacts, title: String, now: Long, modifier: Modifier) {
     val large = isLargeText()
     val lines = when {
         large -> Int.MAX_VALUE
@@ -139,10 +146,7 @@ private fun EpisodeWords(facts: SampleEpisodeFacts, here: Boolean, now: Long, mo
         else -> DESCRIPTION_LINES
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WORDS_GAP)) {
-        OctaveText(episodeTitle(facts), OctaveType.label, maxLines = if (large) Int.MAX_VALUE else 2)
-        facts.place?.takeIf { here }?.let {
-            PlaceLine(it.watched, PLACE_WIDTH, Modifier.padding(top = PLACE_TOP, bottom = PLACE_TOP))
-        }
+        OctaveText(title, OctaveType.label, maxLines = if (large) Int.MAX_VALUE else 2)
         MetaLine(facts, now)
         facts.note?.let { OctaveText(it, OctaveType.note, color = OctaveColors.textSecondary, maxLines = lines) }
     }

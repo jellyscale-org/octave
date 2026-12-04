@@ -2,20 +2,21 @@ package dev.octave.tv.title
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import dev.octave.tv.KeyGate
 import dev.octave.tv.player.PlayRequest
 import dev.octave.tv.player.playRequest
 import dev.octave.tv.sample.SampleFilmPage
+import dev.octave.design.R as SharedR
 
-// The tiles beside the play group, left to right. Trailer is left out until the server has trailers.
-internal enum class FilmTile { StartOver, Mark, More }
+// The actions in one row, left to right.
+internal enum class FilmButton { Primary, Watched, More }
 
-// Where focus is on a film's page, outside an open menu.
+// Where focus is on a film's or an episode's page, outside an open menu or sheet.
 internal sealed interface FilmSpot {
     // The underlined More after a description cut short.
     data object DescriptionMore : FilmSpot
@@ -23,20 +24,25 @@ internal sealed interface FilmSpot {
     // At large text, the description as one block, where it doesn't all show.
     data object Description : FilmSpot
 
-    data object Primary : FilmSpot
+    data class Button(val button: FilmButton) : FilmSpot
 
     data class Row(val kind: ChoiceKind) : FilmSpot
 
-    data class Tile(val tile: FilmTile) : FilmSpot
-
-    // The cast, the whole description and the facts, as one reading block.
-    data object About : FilmSpot
+    // At large text, the people and facts after the choice rows, as one reading block.
+    data object Extras : FilmSpot
 }
 
+// Which episode an episode's page is, for the line above its title.
+internal data class EpisodeOf(val show: String, val season: Int, val episode: Int)
+
+// A film's page, or an episode's laid out as one (the TV supplement, FP1 to FP13 and EP1 to EP3). `onMarked` hears
+// the watched button change.
 internal class FilmPageState(
     val page: SampleFilmPage,
     private val gate: KeyGate,
     private val play: (PlayRequest) -> Unit,
+    val episode: EpisodeOf? = null,
+    private val onMarked: (Boolean) -> Unit = {},
 ) : TitlePageState {
     override val id: String get() = page.film.id
     override val name: String get() = page.film.title
@@ -46,63 +52,67 @@ internal class FilmPageState(
     // A place in a film not yet watched to the end.
     val hasPlace: Boolean get() = film.place != null && !film.watched
 
-    val menus = ChoiceMenus(
-        page.tracks?.let(::trackChoices).orEmpty() + listOfNotNull(
-            page.versions.takeIf { it.size > 1 }?.let { Choice(ChoiceKind.Version, it.size, 0) },
-        ),
-    )
-    val rows: List<ChoiceKind> = menus.choices.map { it.kind }
+    // shortcut: marking changes this page only; send it to the server once its place actions exist.
+    var watched by mutableStateOf(film.watched)
+        private set
 
-    val tiles: List<FilmTile> = listOfNotNull(
-        FilmTile.StartOver.takeIf { hasPlace },
-        FilmTile.Mark,
-        FilmTile.More,
-    )
-    val tileRequesters = tiles.associateWith { FocusRequester() }
+    val source = ChoiceSource(page.tracks, page.versions, page.qualities)
+    val menus = titleChoices(page.tracks, page.versions.size, page.qualities)
+    private val rows: List<ChoiceKind> = menus.kinds
 
-    val primary = FocusRequester()
+    // More holds Start over, Remove from Continue watching and Clear your place, each where it applies; it shows
+    // while it holds something. Trailer joins it once jellyscale serves trailers.
+    val moreActions: List<SheetAction> = listOfNotNull(
+        SheetAction.StartOver.takeIf { hasPlace },
+        SheetAction.RemoveFromContinue.takeIf { hasPlace && episode == null },
+        SheetAction.ClearPlace.takeIf { hasPlace },
+    )
+    val buttons: List<FilmButton> = listOfNotNull(
+        FilmButton.Primary,
+        FilmButton.Watched,
+        FilmButton.More.takeIf { moreActions.isNotEmpty() },
+    )
+    val buttonRequesters = buttons.associateWith { FocusRequester() }
+
     val descriptionMore = FocusRequester()
     val description = FocusRequester()
+    val extras = FocusRequester()
     val about = FocusRequester()
+
+    val more = ActionSheet(gate)
+    val toast = PageToast()
 
     // Set as the page is laid out: whether the description is cut, whether it scrolls at large text, and the layout.
     var descriptionCut by mutableStateOf(false)
     var large = false
     val descriptionScroll = ScrollState(0)
 
-    // About's own scroll, where it is taller than the screen, and the places it stops, by what holds them: its rows
-    // of people and its lines. The description's heading is where More opens it.
-    val aboutScroll = ScrollState(0)
-    val aboutStops = mutableMapOf<Any, List<Int>>()
-    var aboutDescriptionTop = 0
-
-    // The distance Up or Down scrolls the description at large text: one line of it.
+    // The distance Up or Down scrolls a block of words: one line of the description.
     var lineHeight = 0f
 
-    // Where the tiles are on screen at large text, so the page keeps them in view.
-    var tilesBounds = Rect.Zero
-
-    var spot: FilmSpot by mutableStateOf(FilmSpot.Primary)
+    // About: open, how many times it opened, its scroll, and the places it stops: its lines and rows of people.
+    var aboutOpen by mutableStateOf(false)
         private set
-
-    // About opened from the description's More shows the whole description.
-    var aboutAtDescription by mutableStateOf(false)
+    var aboutOpened by mutableIntStateOf(0)
         private set
+    val aboutScroll = ScrollState(0)
+    val aboutStops = mutableMapOf<Any, List<Int>>()
 
-    // Where focus returns to: Left from the tiles, the play group's control; Up from About or Back, the one left.
-    private var lastPlayControl: FilmSpot = FilmSpot.Primary
-    private var lastTile: FilmTile? = null
-    private var beforeAbout: FilmSpot = FilmSpot.Primary
+    var spot: FilmSpot by mutableStateOf(FilmSpot.Button(FilmButton.Primary))
+        private set
 
     override fun focusOpening() {
-        primary.requestFocus()
+        focusButton(FilmButton.Primary)
+    }
+
+    fun focused(at: FilmSpot) {
+        spot = at
     }
 
     // Resume from the place, or Play from the start where there is none.
-    // shortcut: the page's Audio, Subtitles and Version choices don't reach the player; the test film has its own.
+    // shortcut: the page's Audio, Subtitles, Version and Quality choices don't reach the player; the test film has its
+    // own.
     fun playPrimary() = startPlaying(film.place?.watched?.takeIf { hasPlace })
-
-    fun startOver() = startPlaying(null)
 
     // A film the server says can't play yet opens nothing.
     // shortcut: no approved design says how a page shows that a film can't play yet; until one does, the page looks
@@ -112,40 +122,64 @@ internal class FilmPageState(
         playRequest(name, watched)?.let(play)
     }
 
-    fun focused(at: FilmSpot) {
-        if (at == FilmSpot.About && spot != FilmSpot.About) beforeAbout = spot
-        spot = at
-        if (at == FilmSpot.Primary || at is FilmSpot.Row) lastPlayControl = at
-        if (at is FilmSpot.Tile) lastTile = at.tile
+    // Marks it watched, or not, at once, says so, and keeps focus on the button.
+    fun toggleWatched() {
+        watched = !watched
+        toast.show(if (watched) SharedR.string.toast_marked_watched else SharedR.string.toast_marked_not_watched)
+        onMarked(watched)
+    }
+
+    fun openMore() = more.show(moreActions)
+
+    // shortcut: Remove from Continue watching and Clear your place close More and change nothing; they need the
+    // server's place actions.
+    fun act(action: SheetAction) {
+        more.close()
+        if (action == SheetAction.StartOver) return startPlaying(null)
+        focusButton(FilmButton.More)
+    }
+
+    // About opens over the page at its top; presses wait until it has focus.
+    fun openAbout() {
+        aboutOpen = true
+        aboutOpened++
+        gate.close()
     }
 
     // Every direction stays on the page: answers true.
     override fun press(key: Key): Boolean {
-        if (menus.open != null) {
-            menus.press(key)
-            return true
-        }
-        when (val at = spot) {
-            FilmSpot.DescriptionMore -> if (key == Key.DirectionDown) primary.requestFocus()
-            FilmSpot.Description -> pressOnDescription(key)
-            FilmSpot.Primary -> pressOnPrimary(key)
-            is FilmSpot.Row -> pressOnRow(at.kind, key)
-            is FilmSpot.Tile -> pressOnTile(at.tile, key)
-            FilmSpot.About -> pressOnAbout(key)
+        when {
+            menus.open != null -> menus.press(key)
+            more.open -> more.press(key)
+            aboutOpen -> scrollAbout(key)
+            else -> pressOn(spot, key)
         }
         return true
     }
 
-    private fun pressOnPrimary(key: Key) {
+    private fun pressOn(at: FilmSpot, key: Key) {
+        when (at) {
+            FilmSpot.DescriptionMore -> if (key == Key.DirectionDown) focusButton(FilmButton.Primary)
+            FilmSpot.Description -> pressOnDescription(key)
+            is FilmSpot.Button -> pressOnButton(at.button, key)
+            is FilmSpot.Row -> pressOnRow(at.kind, key)
+            FilmSpot.Extras -> if (key == Key.DirectionUp) focusBelowActions(last = true)
+        }
+    }
+
+    // Along the row of actions; Up to the description, Down to the choice rows.
+    private fun pressOnButton(button: FilmButton, key: Key) {
+        val index = buttons.indexOf(button)
         when (key) {
-            Key.DirectionUp -> focusAbovePrimary()
-            Key.DirectionDown -> rowRequester(rows.first()).requestFocus()
-            Key.DirectionRight -> if (!large) focusTiles()
+            Key.DirectionUp -> focusAboveActions()
+            Key.DirectionDown -> focusBelowActions(last = false)
+            Key.DirectionLeft -> buttons.getOrNull(index - 1)?.let(::focusButton)
+            Key.DirectionRight -> buttons.getOrNull(index + 1)?.let(::focusButton)
         }
     }
 
     // The description's More where it is cut; at large text the description itself, where it doesn't all show.
-    private fun focusAbovePrimary() {
+    private fun focusAboveActions() {
         if (large) {
             description.requestFocus()
             return
@@ -153,56 +187,32 @@ internal class FilmPageState(
         if (descriptionCut) descriptionMore.requestFocus()
     }
 
+    // The first choice row, or from the extras the last; with none, Resume.
+    private fun focusBelowActions(last: Boolean) {
+        val row = if (last) rows.lastOrNull() else rows.firstOrNull()
+        if (row != null) return focusRow(row)
+        if (last) focusButton(FilmButton.Primary)
+    }
+
     private fun pressOnRow(kind: ChoiceKind, key: Key) {
         val index = rows.indexOf(kind)
         when (key) {
-            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: primary.requestFocus()
+            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: focusButton(FilmButton.Primary)
             Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowRows()
-            Key.DirectionRight -> if (!large) focusTiles()
         }
     }
 
-    // From the last choice row: About, or at large text the tiles, which follow the group there.
+    // Nothing is below the rows beside the picture; at large text the people and facts follow them.
     private fun belowRows() {
-        if (large) {
-            focusTiles()
-            return
-        }
-        about.requestFocus()
+        if (large) extras.requestFocus()
     }
 
-    private fun pressOnTile(tile: FilmTile, key: Key) {
-        val index = tiles.indexOf(tile)
-        when (key) {
-            Key.DirectionLeft -> tiles.getOrNull(index - 1)?.let(::focusTile) ?: focusSpot(lastPlayControl)
-            Key.DirectionRight -> tiles.getOrNull(index + 1)?.let(::focusTile)
-            Key.DirectionDown -> about.requestFocus()
-            // The picture above isn't focusable; at large text the group is.
-            Key.DirectionUp -> if (large) rowRequester(rows.last()).requestFocus()
-        }
+    fun focusButton(button: FilmButton) {
+        buttonRequesters[button]?.requestFocus()
     }
-
-    private fun focusTiles() = focusTile(lastTile ?: tiles.first())
-
-    private fun focusTile(tile: FilmTile) {
-        tileRequesters.getValue(tile).requestFocus()
-    }
-
-    private fun rowRequester(kind: ChoiceKind): FocusRequester = menus.choice(kind).row
 
     private fun focusRow(kind: ChoiceKind) {
-        rowRequester(kind).requestFocus()
-    }
-
-    private fun focusSpot(at: FilmSpot) {
-        when (at) {
-            FilmSpot.DescriptionMore -> descriptionMore.requestFocus()
-            FilmSpot.Description -> description.requestFocus()
-            FilmSpot.Primary -> primary.requestFocus()
-            is FilmSpot.Row -> rowRequester(at.kind).requestFocus()
-            is FilmSpot.Tile -> focusTile(at.tile)
-            FilmSpot.About -> about.requestFocus()
-        }
+        menus.choice(kind).row.requestFocus()
     }
 
     // At large text: Up and Down scroll the description a line at a time; Down from its last line returns to Resume.
@@ -212,18 +222,17 @@ internal class FilmPageState(
             Key.DirectionDown -> if (descriptionScroll.canScrollForward) {
                 descriptionScroll.dispatchRawDelta(lineHeight)
             } else {
-                primary.requestFocus()
+                focusButton(FilmButton.Primary)
             }
         }
     }
 
-    // Up and Down move About by its stops; Up from its first returns to the control left.
-    private fun pressOnAbout(key: Key) {
+    // Up and Down move About by its stops: whole lines and whole rows of people.
+    private fun scrollAbout(key: Key) {
         val scrolled = aboutScroll.value
         val stops = aboutStops.values.flatten().filter { it > 0 }.sorted()
         when (key) {
             Key.DirectionUp -> {
-                if (scrolled == 0) return leaveAbout()
                 val above = stops.lastOrNull { it < scrolled } ?: 0
                 aboutScroll.dispatchRawDelta((above - scrolled).toFloat())
             }
@@ -234,38 +243,23 @@ internal class FilmPageState(
         }
     }
 
-    // The control left may be scrolled off the screen, where it can't hold focus. The page scrolls back to it first,
-    // About keeping focus meanwhile, and the presses after this one wait until it has focus (`finishReturn`).
-    private fun leaveAbout() {
-        aboutAtDescription = false
-        returningTo = beforeAbout
-        gate.close()
-    }
-
-    // Where focus goes once the page has scrolled back from About.
-    var returningTo: FilmSpot? by mutableStateOf(null)
-        private set
-
-    fun finishReturn() {
-        val to = returningTo ?: return
-        returningTo = null
-        focusSpot(to)
-    }
-
-    // The description's More scrolls to About, at the whole description.
-    fun openAbout() {
-        aboutAtDescription = true
-        about.requestFocus()
-    }
-
-    // Back closes an open menu; from About or the description it returns to the control left. Otherwise it leaves.
+    // Back closes an open menu or sheet; from the description or the extras it returns to Resume. Otherwise the page
+    // leaves.
     override fun back(): Boolean {
         if (menus.close()) return true
-        when (spot) {
-            FilmSpot.About -> leaveAbout()
-            FilmSpot.Description -> primary.requestFocus()
-            else -> return false
+        if (more.open) {
+            more.close()
+            focusButton(FilmButton.More)
+            return true
         }
+        if (aboutOpen) {
+            aboutOpen = false
+            aboutScroll.dispatchRawDelta(-aboutScroll.value.toFloat())
+            descriptionMore.requestFocus()
+            return true
+        }
+        if (spot != FilmSpot.Description && spot != FilmSpot.Extras) return false
+        focusButton(FilmButton.Primary)
         return true
     }
 }

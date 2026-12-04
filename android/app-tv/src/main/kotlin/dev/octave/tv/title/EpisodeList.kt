@@ -7,7 +7,9 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +28,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import dev.octave.tv.NoChasing
 import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.sample.EpisodeAt
@@ -34,9 +37,11 @@ import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 private val ROW_GAP = 8.tvDp
+private const val ROOM_WAIT_MS = 500L
 private val CHEVRON_INSET = 20.tvDp
 
 // Each row's top and bottom in the list, as last laid out, for keeping focus in view.
@@ -75,11 +80,20 @@ internal fun EpisodeList(state: ShowPageState, modifier: Modifier) {
                     ) { season ->
                         SeasonRows(state, season, spans) { at -> isWhole(spans[at], state.listScroll.value, viewport) }
                     }
+                    // Room after the last row, so the viewer's place can open at the top however few rows follow
+                    // it. Nothing scrolls into it but to bring a row to the top.
+                    Spacer(Modifier.height(with(LocalDensity.current) { viewport.toDp() }))
                 }
             }
         }
-        MoreBelow(shown = state.listScroll.canScrollForward, Modifier.padding(start = CHEVRON_INSET))
+        MoreBelow(shown = rowsBelow(state, spans, viewport), Modifier.padding(start = CHEVRON_INSET))
     }
+}
+
+// Whether a row of the listed season lies below what shows.
+private fun rowsBelow(state: ShowPageState, spans: RowSpans, viewport: Int): Boolean {
+    val last = spans.filterKeys { it.season == state.season }.values.maxOfOrNull { it.last } ?: return false
+    return last + 1 > state.listScroll.value + viewport
 }
 
 // Rows scrolled out of the list are cut at its top and foot, but the ring round a row at either is drawn whole: the
@@ -127,6 +141,8 @@ private fun ListSeasonOpening(state: ShowPageState, spans: RowSpans) {
         val season = state.season
         val opening = if (season == state.next.season) state.next else EpisodeAt(season, 0)
         val top = snapshotFlow { spans[opening] }.first { it != null }?.first ?: 0
+        // The room after the last row is laid out a frame after the rows.
+        withTimeoutOrNull(ROOM_WAIT_MS) { snapshotFlow { state.listScroll.maxValue }.first { it >= top } }
         if (state.listFocus() == null) state.listScroll.scrollTo(top)
         if (!state.focusPendingRow()) return@LaunchedEffect
         withFrameNanos {}

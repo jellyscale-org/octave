@@ -1,5 +1,8 @@
 package dev.octave.tv.title
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -8,31 +11,34 @@ import dev.octave.tv.home.spokenTimeLeft
 import dev.octave.tv.home.timeLeft
 import dev.octave.tv.sample.episode
 import dev.octave.tv.sharedWords
+import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.R as SharedR
 
-// The action naming the episode it plays, when that ends, then Audio and Subtitles.
+private val ROWS_TOP = 24.tvDp
+
+// The action naming the episode it plays, its whole width, with when that ends under it; then the choice rows.
 @Composable
-internal fun ShowPlayGroup(state: ShowPageState, modifier: Modifier) {
+internal fun ShowActions(state: ShowPageState, modifier: Modifier) {
     val now = currentMinute()
-    PlayGroup(modifier) {
-        val (label, spoken) = showAction(state, now)
-        // shortcut: a show's episodes play nothing yet; the player plays films only.
-        PrimaryAction(label, spoken, state.action, { state.focused(ShowSpot.Action) }) {}
-        actionEnds(state, now)?.let { PlayGroupEnds(it, watched = null) }
-        state.menus.choices.forEachIndexed { index, choice ->
-            val name = choiceName(choice.kind)
-            val value = trackValues(state.page.tracks, choice.kind)[choice.chosen]
-            ChoiceRow(
-                choice,
-                name,
-                value,
-                spoken = twoFacts(name, value),
-                separated = index > 0,
-                onFocused = { state.focused(ShowSpot.Row(choice.kind)) },
-                onOpen = { state.menus.open(choice) },
-            )
-        }
+    val (label, spoken) = showAction(state, now)
+    Column(modifier) {
+        PageButton(
+            label,
+            state.action,
+            Modifier.fillMaxWidth().drawnOnlyWhole(),
+            primary = true,
+            spoken = spoken,
+            leadingIcon = SharedR.drawable.ic_play,
+            onFocused = { state.focused(ShowSpot.Action) },
+        ) { state.playEpisode(state.next, fromPlace = true) }
+        actionEnds(state, now)?.let { PlaceUnder(it, actionPlace(state)) }
+        ChoiceRows(state.menus, state.source, Modifier.padding(top = ROWS_TOP)) { state.focused(ShowSpot.Row(it)) }
     }
+}
+
+private fun actionPlace(state: ShowPageState): Float? {
+    if (state.isWatched(state.next)) return null
+    return state.page.episode(state.next).place?.watched
 }
 
 // "Resume episode 4"; "Resume season 2, episode 4" while another season is listed. Read with the time left.
@@ -40,7 +46,7 @@ internal fun ShowPlayGroup(state: ShowPageState, modifier: Modifier) {
 private fun showAction(state: ShowPageState, now: Long): Pair<String, String> {
     val next = state.next
     val facts = state.page.episode(next)
-    val place = facts.place?.takeIf { !facts.watched }
+    val place = facts.place?.takeIf { !state.isWatched(next) }
     val season = "season" to state.page.seasons[next.season].number.toString()
     val episode = "episode" to facts.number.toString()
     val listed = state.season == next.season
@@ -59,13 +65,8 @@ private fun showAction(state: ShowPageState, now: Long): Pair<String, String> {
 private fun actionEnds(state: ShowPageState, now: Long): String? {
     if (state.page.show.watched) return stringResource(SharedR.string.state_watched)
     val facts = state.page.episode(state.next)
-    val place = facts.place?.takeIf { !facts.watched }
+    val place = facts.place?.takeIf { !state.isWatched(state.next) }
     if (place != null) return endsAt(timeLeft(place.minutesLeft), now, place.minutesLeft)
     val minutes = facts.minutes ?: return null
     return endsAt(runningTime(minutes), now, minutes)
 }
-
-// What a show's menus offer: its tracks.
-@Composable
-internal fun showMenuValues(state: ShowPageState, choice: Choice): List<String> =
-    trackValues(state.page.tracks, choice.kind)

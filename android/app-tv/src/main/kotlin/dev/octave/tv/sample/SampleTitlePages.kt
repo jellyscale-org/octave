@@ -14,6 +14,10 @@ data class SampleFilmExtras(
     val people: List<SamplePerson>,
 )
 
+// The pictures a playback can take: the original's, then each lighter one the server offers, heaviest first. A
+// Sample feature until jellyscale serves picture steps.
+data class SampleQualities(val original: String, val steps: List<Int>)
+
 // What a title's file offers to play, in the server's words, and what plays as the page opens.
 data class SampleTracks(
     // The sound tracks; the first plays. None where the file has none.
@@ -36,6 +40,7 @@ data class SampleFilmPage(
     val extras: SampleFilmExtras? = null,
     // False while the server says the film can't play yet.
     val playable: Boolean = true,
+    val qualities: SampleQualities? = null,
 )
 
 data class SampleEpisodeFacts(
@@ -67,6 +72,7 @@ data class SampleShowPage(
     val tracks: SampleTracks? = SHOW_TRACKS,
     // False where the server gives only the first year, so the page can't say whether it is still running.
     val lastYearKnown: Boolean = true,
+    val qualities: SampleQualities? = null,
 )
 
 private val SHOW_TRACKS = SampleTracks(
@@ -223,7 +229,8 @@ private fun filmPage(
     val card = homeCard(film.title)
     val art = SampleArt(wide = card?.art?.wide, poster = film.poster)
     val extras = SampleFeatures.film(film.title)
-    return SampleFilmPage(film, note ?: card?.note, art, tracks, versions, originalTitle, extras)
+    val qualities = SampleFeatures.qualities(film.title)
+    return SampleFilmPage(film, note ?: card?.note, art, tracks, versions, originalTitle, extras, qualities = qualities)
 }
 
 // A show the sample has no episodes written for: six to a season, each known by its number and running the show's
@@ -264,7 +271,10 @@ private fun showPage(show: SampleTitle.Show): SampleShowPage {
     val card = homeCard(show.title)
     val art = SampleArt(wide = card?.art?.wide, poster = show.poster)
     if (show.title == "Saltmarsh Radio") {
-        return SampleShowPage(show, card?.note, art, firstYear = 2023, lastYear = null, seasons = saltmarshSeasons)
+        val qualities = SampleFeatures.qualities(show.title)
+        return SampleShowPage(
+            show, card?.note, art, firstYear = 2023, lastYear = null, seasons = saltmarshSeasons, qualities = qualities,
+        )
     }
     val named = placeEpisodes[show.title]
     val seasons = numbersOnly(show, named?.first).named(named)

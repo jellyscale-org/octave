@@ -3,8 +3,6 @@ package dev.octave.tv.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,8 +72,8 @@ internal sealed interface Trailing {
     data class Choice(val chosen: Boolean) : Trailing
 }
 
-// One row of a pane. `focusable` is false where the row only shows where the viewer is. `marked` shows the row a
-// deeper level opened from, in rose words. `spoken` is what a screen reader says, from the name on.
+// One row of the panel. `spoken` is what a screen reader says, from the name on; `under` is what the row does, or a
+// licence's name, under its own.
 @Composable
 internal fun SettingRow(
     state: SettingsState,
@@ -85,23 +82,18 @@ internal fun SettingRow(
     trailing: Trailing,
     spoken: String,
     focusable: Boolean,
-    marked: Boolean = false,
     under: String? = null,
     role: Role = Role.Button,
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
-    val accent = marked || (trailing as? Trailing.Choice)?.chosen == true
+    val accent = (trailing as? Trailing.Choice)?.chosen == true
     val nameColor = if (accent) colors.textAccent else colors.textPrimary
     val large = isLargeText()
-    // A marked row always shows: the pane scrolls to it.
-    val inView = remember { BringIntoViewRequester() }
-    LaunchedEffect(marked) { if (marked) inView.bringIntoView() }
     val shown = Modifier
         .fillMaxWidth()
         .drawnOnlyWhole()
         .heightIn(min = Tokens.sysSizeControl.tvDp)
-        .bringIntoViewRequester(inView)
         .focusRequester(state.requester(key))
         .focusProperties { canFocus = focusable }
         .onFocusChanged { focused = it.isFocused }
@@ -112,8 +104,8 @@ internal fun SettingRow(
         // After the click, so a row keeps its state and actions and is read as one, by its name first.
         .clearAndSetSemantics {
             contentDescription = spoken
-            // A choice says whether it is the one in use; a marked row, that it is where the viewer came from.
-            if (trailing is Trailing.Choice) selected = trailing.chosen else if (marked) selected = true
+            // A choice says whether it is the one in use.
+            if (trailing is Trailing.Choice) selected = trailing.chosen
         }
         .focusRing(focused, colors.focusRing)
         .padding(horizontal = ROW_PADDING_X, vertical = ROW_PADDING_Y)

@@ -5,16 +5,10 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -40,10 +34,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.octave.tv.R
 import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.sharedWords
 import dev.octave.tv.title.LocalShownArea
 import dev.octave.tv.title.MoreBelow
+import dev.octave.tv.title.PageSheet
 import dev.octave.tv.title.ShownArea
 import dev.octave.tv.title.showsItemsIn
 import dev.octave.tv.ui.theme.OctaveColors
@@ -55,53 +51,30 @@ import kotlin.math.floor
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-// The left pane's width, and the right pane's widest, in canvas pixels.
-private const val LEFT_WIDTH = 560
-private const val RIGHT_WIDTH = 1040
-
-// Settings under the top bar: two panes, the groups at the left and the focused group's settings at the right (screen
-// 08, Layout). Directions and Select move only as SettingsState says. Presses wait until a new level is focused.
+// Settings: a side sheet at the right, a third of the screen (half from 130%), over the screen it was opened from,
+// with no top bar (the TV supplement, ST1 to ST4). It shows one level at a time; directions and Select move only as
+// SettingsState says. Presses wait until a new level is focused.
 @Composable
-internal fun SettingsScreen(state: SettingsState, choices: PlaybackChoices) {
+internal fun SettingsPanel(state: SettingsState, choices: PlaybackChoices) {
     val openGate = rememberOpenGate()
     LaunchedEffect(state.levelsOpened) {
         state.focusHere()
         withFrameNanos {}
         openGate()
     }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .onPreviewKeyEvent { event ->
-                // Settings acts as a key goes down; its release goes nowhere else.
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent event.key in KEYS
-                state.press(event.key)
-            },
-    ) {
-        Panes(state, choices)
-    }
-}
-
-@Composable
-private fun Panes(state: SettingsState, choices: PlaybackChoices) {
-    // The right pane is named by what it shows: the group's settings, or a setting's choices.
-    val groupName = stringResource(state.group.heading)
-    val paneName = if (state.level == Level.Choices) settingName(state.focusedSetting) else groupName
-    Row(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = Tokens.sysSpaceInsetX.tvDp)
-            .padding(bottom = Tokens.sysSpaceInsetY.tvDp - RING_ROOM),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXl.tvDp),
-    ) {
-        Pane(Modifier.width(LEFT_WIDTH.tvDp)) { LeftPane(state) }
-        val right = Modifier.widthIn(max = RIGHT_WIDTH.tvDp).weight(1f, fill = false)
-        // The text scrolls itself, outside a scrolling pane.
-        if (state.level == Level.Licences || state.level == Level.Text) {
-            Column(right.fillMaxHeight().padding(vertical = RING_ROOM)) { LicenceText(state, LICENCES[state.licence]) }
-            return@Row
+    val (kicker, heading) = headings(state)
+    PageSheet(true, heading, { true }, kicker, OctaveType.subheading) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .onPreviewKeyEvent { event ->
+                    // Settings acts as a key goes down; its release goes nowhere else.
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent event.key in KEYS
+                    event.key in KEYS && state.press(event.key)
+                },
+        ) {
+            Level(state, choices)
         }
-        Pane(right.semantics { contentDescription = paneName }) { RightPane(state, choices) }
     }
 }
 
@@ -110,6 +83,35 @@ private val KEYS = setOf(
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter,
 )
 
+// The heading names the level; above it, where the viewer came from: "Settings, About Octave".
+@Composable
+private fun headings(state: SettingsState): Pair<String?, String> {
+    val settings = stringResource(SharedR.string.heading_settings)
+    val group = stringResource(state.group.heading)
+    val licences = stringResource(SharedR.string.settings_licences)
+    return when (state.level) {
+        Level.Groups -> null to settings
+        Level.Settings -> settings to group
+        Level.Choices -> twoFacts(settings, group) to settingName(state.focusedSetting)
+        Level.Licences -> twoFacts(settings, group) to licences
+        Level.Text -> twoFacts(twoFacts(settings, group), licences) to LICENCES[state.licence].name
+    }
+}
+
+@Composable
+private fun twoFacts(first: String, second: String): String = stringResource(R.string.format_two_facts, first, second)
+
+@Composable
+private fun ColumnScope.Level(state: SettingsState, choices: PlaybackChoices) {
+    when (state.level) {
+        Level.Groups -> Rows { Group.entries.forEach { GroupRow(state, it) } }
+        Level.Settings -> Rows { GroupSettings(state, choices) }
+        Level.Choices -> Rows { SkipChoices(state, choices) }
+        Level.Licences -> Rows { LicenceRows(state) }
+        Level.Text -> LicenceText(state, LICENCES[state.licence])
+    }
+}
+
 // Wide enough that no row's 48 dp touch target, which Android reports a 36 dp row at, reaches its neighbour's.
 private val ROW_GAP = Tokens.sysSpaceM.tvDp
 
@@ -117,12 +119,12 @@ private val ROW_GAP = Tokens.sysSpaceM.tvDp
 private val TEXT_PADDING_X = 20.tvDp
 private val TEXT_PADDING_Y = 14.tvDp
 
-// Room inside a pane's edges for the ring round its first and last rows.
+// Room inside the list's edges for the ring round its first and last rows.
 private val RING_ROOM = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
 // Scrolls the focused row into view with room past it, so the row next to it always shows a little: a row that lies
-// wholly outside the pane as it takes focus is missing from what accessibility services can see until the pane has
-// scrolled. The first and last rows stop at the pane's ends.
+// wholly outside the list as it takes focus is missing from what accessibility services can see until the list has
+// scrolled. The first and last rows stop at the list's ends.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun rememberNextInView(): BringIntoViewSpec {
@@ -143,62 +145,33 @@ private fun rememberNextInView(): BringIntoViewSpec {
 // Past the gap between rows, into the next row.
 private val NEXT_ROOM = (Tokens.sysSpaceM + Tokens.sysSpaceL).tvDp
 
-// A pane scrolls to keep the focused row whole, with its ring, and shows only whole rows, with a chevron while more
-// follow.
+// The level's rows scroll to keep the focused one whole, with its ring, and show only whole rows, with a chevron
+// while more follow.
 @Composable
-private fun Pane(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun ColumnScope.Rows(content: @Composable ColumnScope.() -> Unit) {
     val shown = remember { ShownArea() }
     val scroll = rememberScrollState()
-    Column(modifier.fillMaxHeight()) {
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberNextInView(), LocalShownArea provides shown) {
-            Column(
-                Modifier
-                    .weight(1f, fill = false)
-                    .showsItemsIn(shown, inset = with(LocalDensity.current) { RING_ROOM.roundToPx() })
-                    .verticalScroll(scroll, enabled = false)
-                    .padding(vertical = RING_ROOM),
-                verticalArrangement = Arrangement.spacedBy(ROW_GAP),
-                content = content,
-            )
-        }
-        if (scroll.maxValue > 0) MoreBelow(scroll.canScrollForward, Modifier.padding(start = TEXT_PADDING_X))
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberNextInView(), LocalShownArea provides shown) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .showsItemsIn(shown, inset = with(LocalDensity.current) { RING_ROOM.roundToPx() })
+                .verticalScroll(scroll, enabled = false)
+                .padding(vertical = RING_ROOM),
+            verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+            content = content,
+        )
     }
+    if (scroll.maxValue > 0) MoreBelow(scroll.canScrollForward, Modifier.padding(start = TEXT_PADDING_X))
 }
 
-@Composable
-private fun LeftPane(state: SettingsState) {
-    when (state.level) {
-        Level.Groups, Level.Settings -> Group.entries.forEach { GroupRow(state, it) }
-        // Focus passes through the marked one on its way back to the settings.
-        Level.Choices -> state.group.settings.forEachIndexed { index, setting ->
-            val name = settingName(setting)
-            val marked = index == state.setting
-            SettingRow(state, "left-${setting.name}", name, Trailing.None, name, focusable = marked, marked = marked)
-        }
-        Level.Licences, Level.Text -> LICENCES.forEachIndexed { index, licence ->
-            val marked = state.level == Level.Text && index == state.licence
-            val spoken = "${licence.name}, ${licence.licence}"
-            SettingRow(state, licence.name, licence.name, Trailing.None, spoken, true, marked, under = licence.licence)
-        }
-    }
-}
-
-// A group: its settings show at the right while it has focus; marked while focus is in them.
+// A group, with what it holds under its name where the shared words say it.
 @Composable
 private fun GroupRow(state: SettingsState, group: Group) {
     val name = stringResource(group.heading)
-    val marked = state.level == Level.Settings && state.group == group
-    SettingRow(state, group.name, name, Trailing.None, name, focusable = true, marked = marked)
-}
-
-@Composable
-private fun RightPane(state: SettingsState, choices: PlaybackChoices) {
-    when (state.level) {
-        Level.Groups, Level.Settings -> GroupSettings(state, choices)
-        Level.Choices -> SkipChoices(state, choices)
-        // Drawn outside a scrolling pane, in Panes.
-        Level.Licences, Level.Text -> Unit
-    }
+    val help = if (group == Group.Playback) stringResource(SharedR.string.settings_playback_help) else null
+    val spoken = listOfNotNull(name, help).joinToString(", ")
+    SettingRow(state, group.name, name, Trailing.Opens, spoken, focusable = true, under = help)
 }
 
 @Composable
@@ -206,12 +179,12 @@ private fun GroupSettings(state: SettingsState, choices: PlaybackChoices) {
     state.group.settings.forEach { setting ->
         val name = settingName(setting)
         val trailing = trailingOf(setting, choices)
-        SettingRow(state, setting.name, name, trailing, spoken(name, trailing), focusable = true)
+        val help = helpOf(setting)
+        SettingRow(state, setting.name, name, trailing, spoken(name, trailing, help), focusable = true, under = help)
     }
-    if (state.saveFailed) {
-        val reason = sharedWords(SharedR.string.reason_octave_octave_failed_title)
-        UnderTheList("$reason ${sharedWords(SharedR.string.reason_octave_octave_failed_body)}")
-    }
+    if (!state.saveFailed) return
+    val reason = sharedWords(SharedR.string.reason_octave_octave_failed_title)
+    UnderTheList("$reason ${sharedWords(SharedR.string.reason_octave_octave_failed_body)}", alert = true)
 }
 
 // The step in use is checked and focused; Select keeps a step and goes back, Back changes nothing.
@@ -233,7 +206,15 @@ private fun SkipChoices(state: SettingsState, choices: PlaybackChoices) {
 }
 
 @Composable
-private fun settingName(setting: Setting): String = stringResource(
+private fun LicenceRows(state: SettingsState) {
+    LICENCES.forEach { licence ->
+        val spoken = "${licence.name}, ${licence.licence}"
+        SettingRow(state, licence.name, licence.name, Trailing.Opens, spoken, true, under = licence.licence)
+    }
+}
+
+@Composable
+internal fun settingName(setting: Setting): String = stringResource(
     when (setting) {
         Setting.Autoplay -> SharedR.string.settings_autoplay
         Setting.SkipStep -> SharedR.string.settings_skip_step
@@ -250,15 +231,21 @@ private fun trailingOf(setting: Setting, choices: PlaybackChoices): Trailing = w
     Setting.Licences -> Trailing.Opens
 }
 
-// A switch says On or Off after its name; a value is read after it.
 @Composable
-private fun spoken(name: String, trailing: Trailing): String {
+private fun helpOf(setting: Setting): String? = when (setting) {
+    Setting.Autoplay -> stringResource(SharedR.string.settings_autoplay_help)
+    Setting.SkipStep, Setting.Version, Setting.Licences -> null
+}
+
+// A switch says On or Off after its name; a value is read after it; the help follows.
+@Composable
+private fun spoken(name: String, trailing: Trailing, help: String?): String {
     val value = when (trailing) {
         is Trailing.Switch -> sharedWords(if (trailing.on) SharedR.string.state_on else SharedR.string.state_off)
         is Trailing.Value -> trailing.words
         Trailing.None, Trailing.Opens, is Trailing.Choice -> null
     }
-    return listOfNotNull(name, value).joinToString(", ")
+    return listOfNotNull(name, value, help).joinToString(", ")
 }
 
 @Composable
@@ -269,8 +256,8 @@ private fun versionName(): String {
     }
 }
 
-// A licence's whole text, taking focus as a block with the ring. Up and Down scroll it by whole lines, a screenful
-// less one line at a time, with a chevron while more follows.
+// A licence's whole text, taking focus as one reading block with the ring. Up and Down scroll it by whole lines, a
+// screenful less one line at a time, with a chevron while more follows.
 @Composable
 private fun ColumnScope.LicenceText(state: SettingsState, licence: Licence) {
     val context = LocalContext.current
@@ -281,9 +268,9 @@ private fun ColumnScope.LicenceText(state: SettingsState, licence: Licence) {
         text,
         OctaveType.body,
         Modifier
-            .weight(1f)
-            .widthIn(max = Tokens.sysSizeNoteMeasure.tvDp + TEXT_PADDING_X * 2)
+            .weight(1f, fill = false)
             .fillMaxWidth()
+            .padding(vertical = RING_ROOM)
             .focusRequester(state.requester("text"))
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = "${licence.name}, ${licence.licence}. $text" }

@@ -4,4 +4,7 @@ package dev.octave.tv.sample
 internal object SampleFeatures {
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun film(title: String): SampleFilmExtras? = null
+
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun qualities(title: String): SampleQualities? = null
 }
