@@ -127,10 +127,12 @@ class FocusTest {
             add(Step.Tap(KEYCODE_DPAD_DOWN))
         }
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
-        // The top bar to its end, the account button, and back into the rows.
+        // The top bar to its end, the account button, Settings, and back into the rows.
         add(Step.Tap(KEYCODE_DPAD_UP))
         add(Step.Hold(KEYCODE_DPAD_RIGHT, HomeOracle.BAR_SIZE + 1))
-        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN))
+        add(Step.Tap(KEYCODE_DPAD_CENTER))
+        addAll(settingsWalk())
+        add(Step.Tap(KEYCODE_DPAD_DOWN))
         // Films, then Shows, each walked through its letters to its short last row, then through its filters, Sort
         // and both sheets; then Home again, which opens it afresh. Each walk ends on the top bar.
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
