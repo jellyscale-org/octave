@@ -262,22 +262,24 @@
       },
       "poster-width": {
         "$value": {
-          "value": 240,
+          "value": 210,
           "unit": "px"
-        }
+        },
+        "$description": "A poster in the Films and Shows grid (210 × 315), seven across under the plate."
       },
       "thumb-width": {
         "$value": {
-          "value": 160,
+          "value": 240,
           "unit": "px"
-        }
+        },
+        "$description": "An episode row's 16:9 still (240 × 135), beside its two-line description."
       },
       "plate-width": {
         "$value": {
-          "value": 576,
+          "value": 830,
           "unit": "px"
         },
-        "$description": "The plate's 16:9 picture (576 × 324): above Home's rows and beside a season's episodes. The main column takes the rest: 1920 − 2 × 96 − 576 − 48 = 1104. At 324 tall, a focused row of posters under it still ends inside the 54 px safe margin."
+        "$description": "A plate's 16:9 picture (830 × 467) on Home, Films and Shows, beside the words' column and level with the top bar."
       },
       "note-measure": {
         "$value": {
@@ -288,10 +290,10 @@
       },
       "row-poster-width": {
         "$value": {
-          "value": 216,
+          "value": 198,
           "unit": "px"
         },
-        "$description": "A poster in one of Home's rows (216 × 324), smaller than the Films grid's 240 so a focused row and its captions fit under the plate."
+        "$description": "A poster in one of Home's rows (198 × 297), so a focused row with two-line captions ends inside the safe area under the plate."
       },
       "wide-card-width": {
         "$value": {
