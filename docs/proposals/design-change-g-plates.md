@@ -23,7 +23,7 @@ Added here for approval:
 
 - the sizes as measured: the picture 830 by 467, the note held to about 50 characters a line, the rows 32 px under the plate, Home's row posters 198 wide and the Films and Shows posters 210 wide, seven across;
 - Home's plate title in Geist Bold, as the lists', instead of Geist Serif;
-- at 115%, where a plate's words and the focused row's captions can't both fit, the note gives its last line once the row's pictures are at three quarters;
+- one rule for the plates' note: four lines at the default size, five above it, and where the focused row's captions still pass the safe area with the row's pictures at three quarters, it gives lines back, to three at least (measured at 115% on Films: four lines without Finish by, three with Finish by and a two-line title);
 - the summary line's words and order;
 - trailers in the lists' plate, under the same setting as Home's.
 
@@ -48,7 +48,7 @@ Keep "The frame never repeats the focused card's picture" and its table, with "f
 >     - what it is (`body`; for a show's episode in Continue watching, "Season 2, episode 4: The Night Ferry");
 >     - the place line, with the time left and when it ends, for Continue watching;
 >     - the reason, for a pick;
->     - the note, in `lead` and the secondary text colour, held to `sys.size.note-measure` (about 45 to 52 characters a line) and at most four lines;
+>     - the note, in `lead` and the secondary text colour, held to `sys.size.note-measure` (about 45 to 52 characters a line): four lines at the default size and five above it, giving lines back as [foundations.md](../design/foundations.md#larger-text-on-the-tv) says;
 >     - a last line kept for "Trailer, without sound. Back stops it".
 >
 >     The words keep one place and width whatever the picture holds.
@@ -57,7 +57,7 @@ Keep "The frame never repeats the focused card's picture" and its table, with "f
 >   - Under it, one row with its heading, count and note, and the next row peeking in below. Below a focused wide row, the next row's heading and about 21 px of its pictures show inside the safe area; below a focused poster row, the next row doesn't show.
 >   - Row posters are `sys.size.row-poster-width` (198 by 297). Captions take up to two lines, three above the default text size, where the plate also takes its words' height.
 
-**Accessibility.** In "On the TV at large text", add: "Each card's note is held to about 50 characters a line."
+**Behaviours.** At the end of B17's first cell, add: "Each card's note is held to about 50 characters a line."
 
 ### Screen 02, `screens/02-films-and-shows.md`
 
@@ -81,7 +81,7 @@ Replace "The TV grid. One full row shows with the next row peeking below. The pe
 
 > - **The TV plate and grid.**
 >   - Above the grid is a plate, as Home's (screen 05, Layout): the focused title's words in a narrow first column, and its 16:9 picture beside them, level with the top bar.
->   - The words are a summary line (B22), the title, its facts and its note in `lead` (at most four lines). A film's facts are its year and running time, with when it ends while Finish by is set; a show's are its seasons and years, and "New episode" where jellyscale marks one.
+>   - The words are a summary line (B22), the title, its facts and its note in `lead`, with the line rule of Home's (screen 05, Layout). A film's facts are its year and running time, with when it ends while Finish by is set; a show's are its seasons and years, and "New episode" where jellyscale marks one.
 >   - The grid starts 32 px under the plate: seven posters across, from the left safe edge to the picture's right edge, the letter index in its column beside them. One row shows; the next doesn't peek.
 
 **States.** Add:
@@ -133,7 +133,7 @@ Replace Used on with:
 
 **Larger text on the TV.** Replace the bullet "Home's plate takes the height its words need, and the rows start under it. Where the focused row's captions…" with:
 
-> - **A plate (Home, Films and Shows) takes the height its words need,** and the rows start 32 px under it. Where the focused row's captions would then pass the safe area, pictures give way before words: the row's pictures shrink, at most to three quarters, while the plate's picture keeps its size beside the words. Where the captions still pass it, the plate's note gives its last line.
+> - **A plate (Home, Films and Shows) takes the height its words need,** and the rows start 32 px under it; its note takes up to five lines. Where the focused row's captions would then pass the safe area, pictures give way before words: the row's pictures shrink, at most to three quarters, while the plate's picture keeps its size beside the words. Where the captions still pass it, the note gives lines back, to three at least, and the row's pictures take the largest size that then fits.
 
 After "At large text no word or function is lost; only pictures and previews give way…", add the bullet:
 
@@ -153,7 +153,7 @@ In "What plays by itself", in "Where one plays", replace the clause from "in Hom
 
 > in Home's plate (05, B19), on a film's page (04, B6) and in a listing's details of the focused title (02, TV only)
 
-Screen 08's B7 is unchanged.
+In the same bullet, replace "until Home or the page is opened afresh" with "until the screen is opened afresh". Screen 08's B7 is unchanged.
 
 ### Tokens, `shared/tokens/form-factor/tv.tokens.json`
 
@@ -170,6 +170,8 @@ Screen 08's B7 is unchanged.
 |---|---|
 | `filter.summary` | "{filters}. {count}. {sort}" |
 | `filter.summaryNone` | "{count}. {sort}" |
+
+**Change** `settings.previewsHelp` to: "On a film’s page, and on the TV’s Home, Films and Shows, a title’s trailer plays once, without sound, in place of its picture. Never with reduced motion, or on a TV with large text."
 
 `{filters}` is the chips' names in use (`filter.notWatched`, `filter.finishBy` and the rest), in the row's order, joined by the platform's list format for the locale ("Not watched yet and Finish by 12:00 AM"). `{count}` is `format.filmCount` or `format.showCount`, or with filters on, `filter.ofTotal` with that count as its total ("6 of 39 films"). `{sort}` is `sort.current`.
 

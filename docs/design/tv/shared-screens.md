@@ -16,7 +16,7 @@
 - **W6.** Focus opens on whoever chose last; on their Options if they last watched with others (09, B1).
 - **W7.** With more people than fit, the row scrolls to keep focus whole inside the safe area, and the Options line scrolls with it. A tile the edge cuts shows its plain plate, with no initial, name or Options.
 - **W8.** After a menu closes unchanged, focus returns to the Options or the name that opened it.
-- **W9. The hints at large text.** Down from any Options control or Add a person focuses the hints under the people as one reading block with the ring, as on a film's page (FP10). Up and Down scroll it by whole lines, with a chevron where more follow; Up from its first line, or Back, returns focus to the Options or Add a person it came from. So every hint, the warning that anyone can choose any name included, is reachable at 200%. Below large text the hints always show whole and take no focus.
+- **W9. The hints at large text.** Down from any Options control or Add a person focuses the hints under the people as one reading block with the ring, as on a film's page (FP11). Up and Down scroll it by whole lines, with a chevron where more follow; Up from its first line, or Back, returns focus to the Options or Add a person it came from. So every hint, the warning that anyone can choose any name included, is reachable at 200%. Below large text the hints always show whole and take no focus.
 
 ### Presses
 

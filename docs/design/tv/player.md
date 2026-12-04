@@ -58,7 +58,7 @@ In the player the overlay has two more columns, **Size** and **Style**.
 - **L3.** A sample line under the columns is drawn at the chosen size and style, whatever the interface text size, across a light and a dark ground.
 - **L4.** With picture subtitles the size and style values keep focus, do nothing and say why.
 - **L5.** At large text one column shows at a time under the four headings. L1 holds. This replaces screen 07's two lists side by side.
-- **L6.** A film's page no longer opens this overlay: its Audio, Subtitles and Version rows each open their own menu ([browsing](browse.md#a-films-page), FP6). Size and style are chosen in the player only.
+- **L6.** A film's page no longer opens this overlay: its Audio, Subtitles and Version rows each open their own menu ([browsing](browse.md#a-films-page), FP7). Size and style are chosen in the player only.
 
 ## Playback
 
