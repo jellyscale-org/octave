@@ -60,8 +60,8 @@ private val TAG_GAP = 8.tvDp
 private val OUTLINE = 2.tvDp
 private const val TICK = 24
 
-// shortcut: the still's width, which the title pages' design proposes for `sys.size.thumb-width`; use the token
-// once the web session changes it.
+// shortcut: the still's width, which `sys.size.thumb-width` takes with the Home task's size changes; use the token
+// then.
 private const val STILL_WIDTH = 240
 
 // A description runs two lines, three above the default text size, and whole at large text.

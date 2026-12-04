@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import dev.octave.tv.R
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
@@ -64,14 +63,14 @@ internal fun FilmTiles(state: FilmPageState, width: Dp, modifier: Modifier = Mod
 
 @Composable
 private fun tileFace(state: FilmPageState, tile: FilmTile): Pair<String, Int> = when (tile) {
-    FilmTile.StartOver -> stringResource(SharedR.string.action_start_over) to R.drawable.ic_start_over
+    FilmTile.StartOver -> stringResource(SharedR.string.action_start_over) to SharedR.drawable.ic_start_over
     FilmTile.Mark -> markFace(state.page.film.watched)
     FilmTile.More -> stringResource(SharedR.string.action_more) to SharedR.drawable.ic_more
 }
 
 @Composable
 private fun markFace(watched: Boolean): Pair<String, Int> {
-    if (watched) return stringResource(SharedR.string.action_mark_not_watched) to R.drawable.ic_mark_not_watched
+    if (watched) return stringResource(SharedR.string.action_mark_not_watched) to SharedR.drawable.ic_mark_not_watched
     return stringResource(SharedR.string.action_mark_watched) to SharedR.drawable.ic_check
 }
 

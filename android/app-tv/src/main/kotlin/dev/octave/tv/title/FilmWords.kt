@@ -70,7 +70,7 @@ private fun FactLine(state: FilmPageState) {
 
 @Composable
 private fun AgeRating(rating: String) {
-    val spoken = stringResource(R.string.a11y_age_rating, rating)
+    val spoken = sharedWords(SharedR.string.a11y_age_rating, "rating" to rating)
     OctaveText(
         rating,
         OctaveType.time.copy(fontWeight = FontWeight.SemiBold),

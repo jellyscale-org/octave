@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import dev.octave.tv.R
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -105,10 +104,10 @@ private fun topIn(content: Array<LayoutCoordinates?>, coordinates: LayoutCoordin
 @Composable
 private fun spokenAbout(state: FilmPageState): String {
     val people = state.page.extras?.people.orEmpty()
-    val cast = if (people.isEmpty()) emptyList() else listOf(stringResource(R.string.heading_cast_and_crew))
+    val cast = if (people.isEmpty()) emptyList() else listOf(stringResource(SharedR.string.heading_cast_and_crew))
     val facts = facts(state).map { "${it.name}, ${it.value}" }
-    return (cast + people.map { spokenPerson(it) } + stringResource(R.string.details_about_film) +
-        listOfNotNull(state.page.note) + facts + stringResource(R.string.details_sources_note)).joinToString(". ")
+    return (cast + people.map { spokenPerson(it) } + stringResource(SharedR.string.details_about_film) +
+        listOfNotNull(state.page.note) + facts + stringResource(SharedR.string.details_sources_note)).joinToString(". ")
 }
 
 // A file's tracks, one after another, or "None in this file".
@@ -133,7 +132,11 @@ private fun AboutThisFilm(state: FilmPageState, onPlaced: (LayoutCoordinates, Li
                 .onPlaced { onPlaced(it, lineTops) },
             verticalArrangement = Arrangement.spacedBy(HEADING_GAP),
         ) {
-            OctaveText(stringResource(R.string.details_about_film), OctaveType.label, Modifier.semantics { heading() })
+            OctaveText(
+                stringResource(SharedR.string.details_about_film),
+                OctaveType.label,
+                Modifier.semantics { heading() },
+            )
             state.page.note?.let { note ->
                 BasicText(
                     note,
@@ -171,7 +174,8 @@ private fun FactsAndSources(state: FilmPageState, modifier: Modifier) {
                 }
             }
         }
-        OctaveText(stringResource(R.string.details_sources_note), OctaveType.meta, color = OctaveColors.textSecondary)
+        val sources = stringResource(SharedR.string.details_sources_note)
+        OctaveText(sources, OctaveType.meta, color = OctaveColors.textSecondary)
     }
 }
 
@@ -184,12 +188,12 @@ private fun facts(state: FilmPageState): List<Fact> {
     val locale = LocalConfiguration.current.locales[0]
     val genres = extras?.genres?.joinToString(", ")?.replaceFirstChar { it.titlecase(locale) }
     return listOfNotNull(
-        genres?.takeIf { it.isNotEmpty() }?.let { Fact(stringResource(R.string.details_genre), it) },
-        extras?.ageRating?.let { Fact(stringResource(R.string.details_age_rating), it) },
+        genres?.takeIf { it.isNotEmpty() }?.let { Fact(stringResource(SharedR.string.details_genre), it) },
+        extras?.ageRating?.let { Fact(stringResource(SharedR.string.details_age_rating), it) },
         page.originalTitle?.takeIf { it != page.film.title }?.let {
             Fact(stringResource(SharedR.string.heading_original_title), it)
         },
-        Fact(stringResource(R.string.details_audio_in_film), inFile(page.tracks.audio, none)),
-        Fact(stringResource(R.string.details_subtitles_in_film), inFile(page.tracks.subtitles, none)),
+        Fact(stringResource(SharedR.string.details_audio_in_film), inFile(page.tracks.audio, none)),
+        Fact(stringResource(SharedR.string.details_subtitles_in_film), inFile(page.tracks.subtitles, none)),
     )
 }

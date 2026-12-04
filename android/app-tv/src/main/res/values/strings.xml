@@ -36,24 +36,12 @@
     <!-- Two facts on one line: "3 seasons, 2023 to now"; "54 min, 22 min left, ends at 21:52"; and for a screen
          reader, "Season 9, 14 seasons". -->
     <string name="format_two_facts">%1$s, %2$s</string>
-    <!-- shortcut: the words the title pages’ design proposes for shared/words/, kept here until the web
-         session adds them there; then use those keys and delete these. -->
+    <!-- shortcut: Stop after's words, kept apart while its display may change; shared/words has them as
+         heading.stopAfter, stopAfter.* and player.stopsAfter*; use those when Stop after is next changed. -->
     <string name="stop_after_heading">Stop after</string>
     <string name="stop_after_plays_on">Plays on</string>
     <string name="stop_after_off_help">Plays on, one episode after another</string>
     <string name="stop_after_this_one">Stops after this one</string>
     <string name="stops_after_episode">Stops after episode %1$d</string>
     <string name="stops_after_season_episode">Stops after season %1$d, episode %2$d</string>
-    <string name="action_resume_episode_number">Resume episode %1$d</string>
-    <string name="action_play_episode_number">Play episode %1$d</string>
-    <string name="action_resume_season_episode_number">Resume season %1$d, episode %2$d</string>
-    <string name="action_play_season_episode_number">Play season %1$d, episode %2$d</string>
-    <string name="heading_cast_and_crew">Cast and crew</string>
-    <string name="details_genre">Genre</string>
-    <string name="details_age_rating">Age rating</string>
-    <string name="a11y_age_rating">Age rating %1$s</string>
-    <string name="details_sources_note">Facts and pictures come from your server, which may take them from TMDB.</string>
-    <string name="details_about_film">About this film</string>
-    <string name="details_audio_in_film">Audio in this film</string>
-    <string name="details_subtitles_in_film">Subtitles in this film</string>
 </resources>
