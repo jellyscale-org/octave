@@ -52,7 +52,7 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
 | B9 | **Back steps out a part at a time:** from the results to the letters (the key last used); from the letters to the top bar; then out of Octave, as on Home. What was typed stays while Octave is open | Back | System Back |
 | B10 | **Suggestions under the field** are the web's ([Search on the web](../web/search.md)) | — | — |
 | B11 | **Nothing found** keeps focus on the letters and says what to try. An error keeps what was typed and offers Try again | Focus stays | — |
-| B12 | **Until jellyscale searches,** Octave fetches the Films and Shows lists when Search opens and matches titles on the device, by their letters only: no people, other titles or misspellings. Not watched yet filters the same lists; it appears only once they say what the viewer has watched. A collection whose lists would break a memory limit, measured with 50,000 titles on a low-memory TV, has no Search until jellyscale searches | — | — |
+| B12 | **Until jellyscale searches,** Octave fetches the Films and Shows lists when Search opens and matches titles on the device, by their letters only: no people, other titles or misspellings. Not watched yet filters the same lists; it appears only once they say what the viewer has watched. A library whose lists would break a memory limit, measured with 50,000 titles on a low-memory TV, has no Search until jellyscale searches | — | — |
 
 ## Words
 
@@ -66,7 +66,7 @@ On the TV, from Search's opening focus on the letter "a". Every count includes t
 ## What jellyscale must give
 
 - For searching on the device (B12): the whole Films and Shows lists, and whether each title is played or part-way through.
-- Search from a title's first letters, in its own or another title, fast at one, two and three letters, saying plainly when the collection hasn't got it.
+- Search from a title's first letters, in its own or another title, fast at one, two and three letters, saying plainly when your library hasn't got it.
 - Results best first: titles that start with what was typed first, and why each result matched.
 - The same Not watched yet filter as Films and Shows.
 - Which next letters would still find something, so the keys can lose their fill without a request per key; without it, Octave works it out from the lists or results it has.

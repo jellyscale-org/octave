@@ -23,11 +23,14 @@ Every component shows only the states that apply to it, always the same way:
 ## Navigation
 
 ### Top bar
-- **Parts:** the wordmark; tabs for Home, Films, Shows and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches); the account button at the right, which opens the [account menu](profile-menu.md). While watching with others, the [line](screens/09-whos-watching.md#while-watching-with-others) under the bar.
+- **Parts:**
+  - on the TV: tabs for Home, Films, Shows, Collections and Search ([Search](screens/06-search.md) matches on the device until jellyscale searches), then the account button at the right, which opens the [account menu](profile-menu.md). The bar carries no wordmark, so the tabs end before a plate's picture beside them;
+  - Collections opens one list of every collection, never a tab each. It shows only while jellyscale serves at least one collection; without it the bar holds the other four, and Search takes its place;
+  - while watching with others, the [line](screens/09-whos-watching.md#while-watching-with-others) under the bar.
 - **States:** a tab at rest (secondary text), focused (the rose ring), current (primary text with a rose bar beneath); the account button at rest, focused, and watching with others (a "hidden" mark on the initial).
 - **Tokens:** `sys.size.nav-height`, `sys.size.avatar`, `sys.size.target-min`, `sys.color.accent.mark`. The avatar is drawn at its own size inside a target of at least `sys.size.target-min`.
-- **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`; the wordmark keeps its size.
-- **Used on:** Home, Films and Shows, Search and Settings on the TV, which reaches it with Up from the first row; Back from a top-level screen focuses it first. The web has its own [header](web/README.md#every-page).
+- **Large text on the TV:** `sys.large-text.nav-height` and `sys.large-text.avatar`.
+- **Used on:** Home, Films and Shows, Search and Settings on the TV, the same on each, so the tabs never move; Up from the first row reaches it, and Back from a top-level screen focuses it first. The web has its own [header](web/README.md#every-page).
 
 ### Bottom bar
 - **Phones only, and tentative** until the phone app is planned. Home, Films, Shows and Search, each an icon (home, film, show, search) over its name, above the system's home indicator.
@@ -55,8 +58,9 @@ Every component shows only the states that apply to it, always the same way:
 - **Kinds:**
   - primary: rose words and a rose border on a dark rose tint, never a rose fill;
   - secondary: words in the text colour, outlined in the strong line colour;
-  - quiet: underlined text.
-- **Parts:** a label in `label` type, optionally an icon before it. Height `sys.size.control`; small corners.
+  - quiet: underlined text;
+  - tile: an icon over its label, on the control tone (`sys.color.surface.control`, the secondary button's fill and text, without its border), with small corners. The words are always under the icon, up to two lines, whole at large text. On the TV at least 120 px tall; tiles in a row share its width, 24 px apart. Never the primary; Resume or Play stays the one primary button. Used on a film's page on the TV, under the picture beside the play group (Trailer, Start over, Mark as watched, More).
+- **Parts:** a label in `label` type, optionally an icon before it, or above it on a tile. Height `sys.size.control`; small corners.
 - **States:** rest, focused, pressed, disabled, working (the verb that keeps its name).
 - **Rules:** one primary per screen, focused on the TV or most prominent elsewhere when the screen opens. At 200% text a label wraps and the button grows taller; it is never cut.
 - **Tokens:** `comp.button.*`.
@@ -114,7 +118,7 @@ Every component shows only the states that apply to it, always the same way:
 - **Parts:** the picture, whole, with small corners; then a caption beneath it: the title in `card-title` (at most two lines; three above the default text size on the TV) and one line of meta in secondary text. A wide card adds the place line under its picture, and in Continue watching the play mark ([foundations.md](foundations.md) §6).
 - **States:** rest, focused (the rose ring on the picture; the caption unchanged), pointer over it on the web (the picture a little brighter and the title underlined), pressed, loading (the placeholder tone), a wide card with only a poster (the poster whole on the placeholder tone), missing artwork (a type card), watched, in progress (the place line), new ("New" in words), long title (two lines and an ellipsis; the whole title in its accessible name).
 - **Rules:** nothing is drawn on the picture but the play mark: no text, badge, scrim or gradient. A cut title or meta line is cut at its end, even an English one in a right-to-left interface ([voice.md](voice.md), Other untrusted words). A card's caption is part of the card: it is never hidden, faded or redrawn because of where the card sits in its row ([Row](#row)).
-- **Large card (TV, large text):** the picture beside its words, nothing clamped: one per view on Home (`sys.large-text.plate-width`), two across in grids and one per row in search (`sys.large-text.card-poster-width` or smaller). Focus is the ring on the picture alone. A title with no picture shows only its initial in a small slot, its title being beside it, and the ring goes round the slot.
+- **Large card (TV, large text):** the picture beside its words, nothing clamped: one per view on Home (`sys.large-text.plate-width`), one a line on Films and Shows, its note beside it, and one per row in search (`sys.large-text.card-poster-width` or smaller). Focus is the ring on the picture alone. A title with no picture shows only its initial in a small slot, its title being beside it, and the ring goes round the slot.
 - **Tokens:** `comp.card.*`, `sys.focus.*`.
 
 ### Person plate
@@ -128,27 +132,27 @@ Every component shows only the states that apply to it, always the same way:
 - **Action card:** an action at the end of a row ("Show other picks") has no picture, so its words are set like a type card, never with an icon. With no meta line, its name may take the caption's two lines and is never cut. Holding Select on it acts like Select.
 
 ### Person
-- **Parts:** a person's photo kept beside the files, with the name and role beneath it.
+- **Parts:** a person's photo from the signed-in server, with the name and role beneath it. On the TV the photo is round; a person credited twice shows once, with both roles.
 - **No photo:** jellyscale says when a person has none. The photo's space then shows the person's initials in the display weight on the placeholder tone, like a type card, and the accessible name says "no photo" (`a11y.personNoPhoto`).
-- **States:** shown, no photo, long name (two lines). People are shown, never opened: there is no person page.
-- **Used on:** a film's page, below the note, and not a show's page.
+- **States:** shown, no photo, loading (the placeholder tone in the photo's place), long name (two lines). People are shown, never opened: there is no person page.
+- **Used on:** a film's page: on the TV starting below the actions and whole in About, elsewhere below the note; not a show's page.
 
 ### Plate
-- **Parts:** a 16:9 frame at `sys.size.plate-width`, holding a picture, whole, and on Home later the title's trailer; the focused title's words beside it, in one place and width whatever the frame holds.
-- **States:** showing a title (a picture in the frame from the first moment), changing (a crossfade after `duration.dwell`, none with reduced motion), a picture loading (the frame in the placeholder tone, never words), a poster whole (no other 16:9 picture), a trailer playing (Home), a title card in the frame (no picture at all, proposed for Home), and on a show's or a film's page a type card (no picture).
+- **Parts:** the focused title's words in a narrow first column, the note in `lead` held to `sys.size.note-measure`, and a 16:9 picture at `sys.size.plate-width` beside them, level with the top bar, holding a picture, whole, and later the title's trailer. On Films and Shows a summary line heads the words.
+- **States:** showing a title (a picture from the first moment), changing (a crossfade after `duration.dwell`, none with reduced motion), a picture loading (its place in the placeholder tone, never words), a poster whole (no other 16:9 picture), a trailer playing, a title card in the picture's place (no picture at all, proposed for Home), and no title (an action, a mood, or Films and Shows' filter line), its picture's place plain ground.
 - **Rules:**
   - never focusable; the frame's picture and trailer are decoration;
-  - on Home, the frame never shows the focused card's own picture, except a title's one picture when it has no other ([05](screens/05-home.md), Layout);
-  - the frame holds a picture, never words, except a title card for a title with no picture at all (proposed);
+  - the picture never repeats the focused card's own picture, except a title's one picture when it has no other ([05](screens/05-home.md), Layout);
+  - the picture's place holds a picture, never words, except a title card for a title with no picture at all (proposed);
   - the words and the picture change together; the words never move when the picture changes or a trailer starts;
   - a pending change is cancelled whenever focus moves again, so the plate always ends on what has focus;
   - for an action card or Change Home, it shows the action's words and leaves the frame's place plain, with no icon;
   - a row's error stays in its row; the plate keeps what it showed;
-  - at the default text size on the TV, no taller than its frame, 324 px at 1080p; above it, it takes the height its words need;
-  - at large text on the TV it gives way: on Home its words join the focused card, on a show's page they follow the focused row, on a film's page they take its place.
-- **Used on:** Home, a show's page (its preview), a film's page (larger there: two-thirds of the width).
+  - at the default text size on the TV, as tall as its picture or its words, whichever is taller, with 32 px under it; above it, it takes the height its words need, and the rows' pictures give way first;
+  - at large text on the TV it gives way: on Home its words join the focused card; on Films and Shows each title takes a line with its words.
+- **Used on:** Home, Films and Shows on the TV.
 
-## Collections
+## Rows and lists
 
 ### Row
 A shelf: cards in one line that scrolls sideways, with no scrollbar on any client.
@@ -163,7 +167,7 @@ A shelf: cards in one line that scrolls sideways, with no scrollbar on any clien
 - **Used on:** Home, and More like this on a title's page.
 
 ### Grid
-- **Parts:** posters in columns (six on the TV, two on phones, four on tablets, as many `sys.size.poster-width` columns as fit on the web), with the letter index at the trailing edge.
+- **Parts:** posters in columns (seven on the TV, under the plate, two on phones, four on tablets, as many `sys.size.poster-width` columns as fit on the web), with the letter index at the trailing edge.
 - **States:** first view, deep in the grid, loading, empty, error, crowded (thousands of titles, long titles, other scripts, type cards).
 - **Rules:** scrolls a whole row at a time; the row that peeks in below shows no captions.
 - **Used on:** Films and Shows.
@@ -174,7 +178,8 @@ One component with several layouts:
 - **Track row:** a track's name and a rose check on the one in use.
 - **Filter row:** a filter's name and a tick box.
 - **Editor row:** the row's number in the display weight, its name and kind ("Built in. Fresh each morning"), Move, and a switch.
-- **Episode row:** the episode's number as a numeral, a 16:9 still (TV and web), the title, one meta line and a More button.
+- **Choice row (TV):** a name and the value in use, with a down chevron; Select opens its menu (Sheet and scrim, menu at its control). Its value can take more lines at a fixed height, so choosing never moves what follows ("2 episodes", "1 h 16 min", "Ends at 12:36 AM").
+- **Episode row:** the episode's number as a numeral, a 16:9 still (TV; the web drops it in a narrow window), the title, one meta line, on the TV its description, and a More button. It is as tall as its still or its words, whichever is taller.
 
 **States:** rest, focused (the rose ring, or on the TV the focus fill where its supplement says), current (the viewer's place), selected (check or tick), disabled (a filter that can't show: focusable, says why), lifted (being moved: Up and Down move it, Select puts it down, Back puts it back), loading, long text.
 
@@ -194,6 +199,7 @@ One component with several layouts:
 - **Kinds:**
   - side sheet, from the right on the TV, or from the left in a right-to-left interface (`sys.size.sheet-width`), whose content keeps the safe area's 96 px from the screen's edge;
   - centred overlay on the TV (Subtitles and audio);
+  - menu at its control (TV): beside its control, over the picture or a list and never over the words of its own column, with the scrim over the rest of the page.
   - bottom sheet on phones;
   - dialog or menu on the web.
 - **Parts:** a heading, its content, and the scrim (`comp.sheet.scrim`) between it and the page.
@@ -204,7 +210,7 @@ One component with several layouts:
   - Back, Escape, or a tap on the scrim closes it unchanged, with focus back on what opened it; after an action, the screen's spec says where focus goes;
   - fades in and out with `duration.enter` and `duration.exit`.
 - **Large text on the TV:** a side sheet takes `sys.large-text.sheet-width`, half the screen; centred overlays take the safe area. A menu of a card or row carries that item's note under its actions.
-- **Used on:** sort, filters, the [title menu](title-menu.md), More, the player's menus, the plain-address warning, Still watching?
+- **Used on:** sort, filters, the [title menu](title-menu.md), More, the player's menus, the plain-address warning, Still watching?, a title page's choice rows (TV), the Collections list (TV)
 
 ### Reading block
 - **TV, large text:** words with nothing to press after them, focused as one block with the rose ring; Up and Down scroll it by whole lines or items, with a chevron where more follow.
@@ -239,7 +245,7 @@ One component with several layouts:
 ## The player
 
 ### Band
-- **Parts:** the title and episode, "Stops after E5" when the viewer set it ([screen 03](screens/03-seasons-and-episodes.md)), the timeline and times with when it ends ("Ends at 23:14"), the transport (Back by the skip step, Pause, Forward by the skip step, each skip icon showing its number), then Subtitles and audio, Next episode (episodes only), Quality, and How it plays.
+- **Parts:** the title and episode, "Stops after E5" when the viewer set it (on the TV, "Stops after episode 5") ([screen 03](screens/03-seasons-and-episodes.md)), the timeline and times with when it ends ("Ends at 23:14"), the transport (Back by the skip step, Pause, Forward by the skip step, each skip icon showing its number), then Subtitles and audio, Next episode (episodes only), Quality, and How it plays.
 - **States:** hidden, shown on the timeline (Up), shown on Subtitles and audio (Down), paused, a menu open.
 - **Rules:** the ground colour, solid (`sys.color.player.band`), never a gradient. Its words sit only on it. It hides after 5 s without a press, never while paused or while a menu is open.
 
@@ -257,7 +263,7 @@ One component with several layouts:
 - **Used on:** typing a server's address, typing a TV's code, the web's search field.
 
 ### Facts list
-- **Parts:** a description list of label and value. On a film's page it is "Before you press play" ([screen 04](screens/04-title-details.md)): Ends at, Audio, Subtitles, Original title, and, once served, Picture, Genre and Age rating. In How it plays: Picture, Audio, Subtitles, Frame rate, Connection.
+- **Parts:** a description list of label and value. On a film's page on phones it is "Before you press play" ([screen 04](screens/04-title-details.md)): Ends at, Audio, Subtitles, Original title, and, once served, Picture, Genre and Age rating. On the TV it is About's facts: Genre and Age rating once served, Original title, and the audio and the subtitles in the file, then the sources line. A fact the server doesn't report is left out, never shown as "Unknown", which is the info sheet's. In How it plays: Picture, Audio, Subtitles, Frame rate, Connection.
 - **Rules:** each fact appears once on a page. A value the player did not report says "Unknown"; HDR appears only when the display reports it.
 
 ### Code
@@ -272,7 +278,7 @@ One component with several layouts:
 - **The web, with a pointer or keyboard.** Names an icon-only control and its key ("Subtitles and audio. C turns subtitles on or off"). Never the only place a fact appears.
 
 ### Wordmark
-- **Drawn outlines** ([wordmark.svg](../../shared/brand/wordmark.svg)), never a font. At the top left inside the safe area.
+- **Drawn outlines** ([wordmark.svg](../../shared/brand/wordmark.svg)), never a font. At the top left inside the safe area on signing in and Who's watching?, and on the TV's launcher banner. The TV's top bar doesn't carry it.
 
 ## Home's editor
 

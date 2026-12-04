@@ -55,7 +55,7 @@ Two faces from one maker: Geist for everything, and Geist Serif for the large ti
 
 | Face and weight | Used for |
 |---|---|
-| Geist Serif, its one weight | The title of a film or show set large, and only that: a title's own page, Home's plate on the TV and Home's lead on phones and the web. In the display text colour, tracked slightly tight |
+| Geist Serif, its one weight | The title of a film or show set large, and only that: a title's own page, Home's large cards at large text on the TV and Home's lead on phones and the web. In the display text colour, tracked slightly tight |
 | Geist Bold, the display weight | Card titles, row headings, page headings, numerals, type cards, the sign-in code, and any title smaller than the serif's minimum |
 | Geist SemiBold | Tabs, buttons, quick filters, labels and an episode's line |
 | Geist Regular | Notes, meta lines, help and everything else |
@@ -83,19 +83,20 @@ The TV scales every role with the device's text size: Android TV passes it to ap
 
 Above the default size, the ordinary layouts give a little, and nothing they show at the default size is lost:
 - **Card and plate captions take up to three lines.**
-- **Home's plate takes the height its words need,** and the rows start under it. Where the focused row's captions would then pass the safe area, pictures give way before words: the row's pictures shrink to three quarters, then the plate's picture narrows, then the row's pictures shrink further.
+- **A plate (Home, Films and Shows) takes the height its words need,** and the rows start 32 px under it; its note takes up to five lines. Where the focused row's captions would then pass the safe area, pictures give way before words: the row's pictures shrink, at most to three quarters, while the plate's picture keeps its size beside the words. Where the captions still pass it, the note gives lines back, to three at least, and the row's pictures take the largest size that then fits.
 - **A film's note takes up to four lines,** and the letter index spreads over its whole height.
 - **A long list scrolls by whole items,** keeping what has focus whole.
 
-**At large text no word or function is lost; only pictures and previews give way:** Home's large preview, a film page's picture and previews (Trailer stays), and a show page's preview and, where the words need their room, its episode pictures.
+**At large text no word or function is lost; only pictures and previews give way:** Home's large preview, a film page's picture and previews (Trailer stays), and a show page's picture and, where the words need their room, its episode pictures.
+- **The plates give way:** Home's words join its focused card; on Films and Shows each title takes a line, with its words beside its poster.
 - **No line limit and no ellipsis,** and nothing under another thing or outside the safe area. The server-name rule still shortens a long server name; the address always shows in full.
 - **Pictures give way before words.** A picture that stays sits beside its words, never above a clamped caption.
-- **Fewer to a view:** Home shows one card, its words beside its picture; Films and Shows two across; search results one per row. Browsing costs more presses there, and each screen says which counts change.
+- **Fewer to a view:** Home shows one card, its words beside its picture; Films and Shows one title a line; search results one per row. Browsing costs more presses there, and each screen says which counts change.
 - **Lists show whole items only,** with a chevron where more follow, and scroll so what has focus is whole. A row of cards cut at the foot of a list shows its pictures and no words.
 - **Words with nothing to press after them take focus as a block,** with the rose ring; Up and Down scroll it by whole lines or items, with a chevron where more follow.
 - **A note shows whole on the focused card or row, or not there at all.** One too long is replaced by "Hold Select for the full description." (`details.holdForDescription`) and read whole in that item's menu, which at large text carries the note under its actions.
 - **Where buttons or quick filters wrap,** Left and Right still move through them in order, so the counted tasks keep their presses. Up and Down move between the lines, to the nearest one above or below; Up from the first line and Down from the last leave the group, as from a single line.
-- **The wordmark keeps its size;** it is a logo, not text.
+- **The wordmark keeps its size** where it shows; it is a logo, not text.
 
 Each screen's rules say what it does at large text.
 
@@ -109,7 +110,7 @@ Each screen's rules say what it does at large text.
   - Text and controls may not, with one exception below large text: a card in the focused row keeps its caption wherever the card is. A card that reaches into a side margin, wholly on screen or cut by the screen's edge, shows its caption laid out as on any card, and the edge cuts the caption where it cuts the picture ([components.md](components.md#row)).
   - That caption is never the only place its words appear: focus rests only on a card wholly inside the safe area, and the row scrolls to bring a card there before focus reaches it, so the focused card's caption is always whole inside the safe area.
 - **Columns.** The TV's poster grid has six columns (`sys.layout.columns`); phones use two, tablets four, and the web as many as fit.
-- **Measure.** Reading text never runs past 70 characters a line.
+- **Measure.** Reading text never runs past 70 characters a line. A note beside a picture on the TV is held to about 50 (`sys.size.note-measure`).
 
 ## 5. Shape and depth
 
@@ -126,7 +127,7 @@ Each screen's rules say what it does at large text.
 | Kind | Shape | Used for |
 |---|---|---|
 | Poster | 2:3, shown whole | Films and Shows grids (`sys.size.poster-width` on the TV) |
-| Wide picture | 16:9, shown whole | The frame of Home's plate on the TV, when it isn't the focused card's own picture, and the plate beside a season's episodes (`sys.size.plate-width`); Home's lead on phones and the web; larger on a film's page, two-thirds of the width |
+| Wide picture | 16:9, shown whole | The plates' picture on the TV, on Home, Films and Shows (`sys.size.plate-width`), and the show's picture on its page; Home's lead on phones and the web; larger on a film's page (1024 by 576 on the TV) |
 | Row poster | 2:3 | Posters in Home's rows (`sys.size.row-poster-width`) |
 | Wide card | 16:9 | Continue watching's cards (`sys.size.wide-card-width`) |
 | Still | 16:9 | Episode rows (`sys.size.thumb-width`); none on phones. The frame of Home's plate, for a show's episode in Continue watching |
@@ -137,20 +138,20 @@ Each screen's rules say what it does at large text.
 - **Corners.** A picture takes the corners of its slot ([§5](#5-shape-and-depth)); it is never cropped to fit them beyond that.
 - **No overprint.** Nothing is drawn on artwork: no text, badges, scrims or gradients. The one mark is the **play mark** on a Continue watching card: a small dark disc with a white play symbol at the picture's bottom leading corner, because that card alone plays when chosen. It shows with focus or a pointer over the picture on the TV and the web, and always on touch, where nothing has focus. It carries no word, and the card's name says "Resume".
 - **The type card's tint** comes from the title itself, so the same title has the same tint on every client and a row of type cards never reads as broken. Its words reach 4.5:1 on the lightest tint.
-- **Home's plate shows a different picture from its card.** Its frame holds the wide picture beside a poster card, an episode's still or another wide picture beside a Continue watching card, and the title's own one picture (its poster whole, or its only wide picture) only when it has no other ([05](screens/05-home.md), Layout). A picture whose kind the server doesn't name never counts as different.
+- **A plate shows a different picture from its card.** Its frame holds the wide picture beside a poster card, an episode's still or another wide picture beside a Continue watching card, and the title's own one picture (its poster whole, or its only wide picture) only when it has no other ([05](screens/05-home.md), Layout). A picture whose kind the server doesn't name never counts as different.
 - **When a picture is missing.** An episode borrows its show's picture. A 16:9 slot for a title with a poster but no wide picture shows the poster whole, never cropped. A title with no picture at all gets a type card. A row's thumbnail stays the plain placeholder tone, because the title is already beside it.
 - **Request what is drawn.** Request and decode each picture at the size it is drawn, never the original.
 - **Who may load a picture.**
   - Every link the server gives is on the address the app reached it at and is answered without a redirect.
   - Posters, backdrops, logos and photos of people load with no credential and may be cached for as long as wanted; their address changes when the picture does.
   - Pictures made from a film or taken out of its file (chapter pictures, previews while seeking, posters made from a frame, pictures embedded in the file) arrive only as short-lived links given to a signed-in app. Treat them like a film's link: never log, store, share or show them, and ask again when one stops working.
-- **Memory.** On the TV, the plate decodes one picture at the frame's size at a time and follows focus only after it has rested for `sys.motion.duration.dwell`, so a held key never loads pictures it passes. A trailer in the frame plays at the frame's size, with a small buffer of its own, only after 3 s of rest, and only on a TV that can play it beside Home ([05](screens/05-home.md), B19).
+- **Memory.** On the TV, a plate decodes one picture at its picture's size at a time and follows focus only after it has rested for `sys.motion.duration.dwell`, so a held key never loads pictures it passes. A trailer in the frame plays at the frame's size, with a small buffer of its own, only after 3 s of rest, and only on a TV that can play it beside Home ([05](screens/05-home.md), B19).
 
 ## 7. Icons
 
-- **The set** is in `shared/brand/icons/`, drawn on a 24-unit grid with a 2-unit stroke and round ends and joins, to sit with the soft corners: play, pause, skip back and skip forward, back, next, down, check, more, subtitles and audio, quality, retry, search, account, alert, home, film and show. The web player's volume, mute, picture in picture and full screen icons join the set with its spec.
+- **The set** is in `shared/brand/icons/`, drawn on a 24-unit grid with a 2-unit stroke and round ends and joins, to sit with the soft corners: play, pause, skip back and skip forward, back, next, down, check, more, subtitles and audio, quality, retry, search, account, alert, home, film and show, and on the TV's film page trailer, start over and mark as not watched (mark as watched uses check). The web player's volume, mute, picture in picture and full screen icons join the set with its spec.
 - **Skip back and skip forward** come once for each skip step a viewer can choose, 5, 10 and 30 seconds, each with its number drawn inside it. The player always shows the pair for the step in use, so an icon never shows a number the press doesn't skip.
-- **Words beside them.** Icons always appear with a word, except the player's transport, Back and More (⋯), and on the web the row arrows and the player's Mute, picture in picture and full screen. Each of these has an accessible name, and on the web a tooltip.
+- **Words beside them.** Icons always appear with a word, except the player's transport, Back and More (⋯), and on the web the row arrows and the player's Mute, picture in picture and full screen. Each of these has an accessible name, and on the web a tooltip. A tile's word is under its icon.
 - **One source.** Each platform generates its assets from these files.
 - **The wordmark** is drawn outlines (`shared/brand/wordmark.svg`), not a font.
 

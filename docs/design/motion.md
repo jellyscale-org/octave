@@ -19,7 +19,7 @@ Nothing scales, slides, bounces or tilts when focus moves, and results never fly
 | `duration.focus` | A focus fill or ring appearing and leaving |
 | `duration.enter`, `duration.exit` | A sheet, dialog, toast or the player's band appearing and leaving |
 | `duration.dwell` | How long focus rests before a plate, a preview or a season's episodes follow it, so a held key never loads what it passes. Each move of focus cancels the change waiting for it, so what follows always ends on what has focus |
-| `duration.crossfade` | A plate, a show's preview or a season's episodes changing |
+| `duration.crossfade` | A plate or a season's episodes changing |
 | `duration.patience` | How long to wait before showing placeholders, so a quick answer never flashes them |
 | `duration.linger` | How long a confirmation with Undo stays |
 
@@ -35,7 +35,7 @@ Nothing scales, slides, bounces or tilts when focus moves, and results never fly
 - **A trailer plays by itself only where it can't flash, or where the viewer chose to risk it,** under "Play trailers by themselves" ([Settings](screens/08-settings.md), B7):
   - **Until jellyscale says whether each trailer passed a flashing check** (at most three flashes in any one second), the setting is off on every device. A viewer may turn it on; its help says Octave can't check trailers for flashing yet.
   - **Once jellyscale says so,** the setting is on by default on a TV and off on phones and the web, and only a trailer that passed plays by itself. One that failed, or isn't checked yet, never does, whatever the setting.
-  - **Where one plays,** it plays once, without sound, in its picture's frame, after focus has rested for 3 s: in Home's plate ([Home](screens/05-home.md), B19) and on a film's page ([a film's details](screens/04-title-details.md), B6). Back stops it first, before doing anything else, and Play/Pause stops it too; once stopped, or played to its end, it doesn't play by itself again until Home or the page is opened afresh. Moving focus stops it. Then the picture returns. Never with reduced motion or at large text.
+  - **Where one plays,** it plays once, without sound, in its picture's frame, after focus has rested for 3 s: in Home's plate (05, B19), on a film's page (04, B6) and in a listing's details of the focused title (02, TV only). Back stops it first, before doing anything else, and Play/Pause stops it too; once stopped, or played to its end, it doesn't play by itself again until the screen is opened afresh. Moving focus stops it. Then the picture returns. Never with reduced motion or at large text.
 - **The next episode plays after a countdown** that one press stops, and "Still watching?" stops after three episodes in a row without a press ([the player](screens/07-player.md)).
 
 ## Reduced motion

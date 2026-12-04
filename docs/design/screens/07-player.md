@@ -26,7 +26,7 @@ Every other control opens in 5 presses or fewer. The counts assume a remote with
 
 - **The picture fills the screen.** Nothing is drawn on it.
 - **The band** appears on request along the bottom, in the solid ground colour (`sys.color.player.band`), never a gradient:
-  - the title (`subheading`) and, for an episode, "Season 2, episode 4: Night Shift"; "Stops after E5" when the viewer set it on the show's page (screen 03, B18);
+  - the title (`subheading`) and, for an episode, "Season 2, episode 4: Night Shift"; "Stops after E5" when the viewer set it on the show's page (screen 03, B18); on the TV, "Stops after episode 5", or "Stops after season 3, episode 1" (B20);
   - the timeline: a hollow track, the buffered part, the rose fill to the place, the thumb, and the times either side (elapsed, and remaining with a minus), with "Ends at 23:14" beside the remaining time ([voice.md](../voice.md#tonights-time));
   - the transport: Back by the skip step, Pause, Forward by the skip step, as named icon buttons, each skip icon showing the step's number ([foundations.md](../foundations.md) §7);
   - then, at the right, Subtitles and audio, Next episode (episodes only), Quality with its value ("Quality: Automatic"), and How it plays.
