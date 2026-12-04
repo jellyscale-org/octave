@@ -78,5 +78,5 @@ export function useRowWindow(grid: RefObject<HTMLElement | null>, count: number,
   fill(rowCount);
 
   const lastMounted = Math.min(view.last, lastRow);
-  return { columns, rowCount, segments, pitch: rowHeight + gap, lastMounted };
+  return { columns, rowCount, segments, lastMounted };
 }

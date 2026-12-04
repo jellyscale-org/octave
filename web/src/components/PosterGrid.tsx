@@ -1,4 +1,4 @@
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { BrowseKind } from "../data/browse.ts";
@@ -13,7 +13,6 @@ import { Picture, pictureName } from "./Picture.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { savedFocusKey } from "./focus.ts";
 import { endsAt } from "./useClock.ts";
-import { useKeepPlace } from "./keepPlace.ts";
 import { useRowWindow } from "./rowWindow.ts";
 
 export interface PosterGridHandle {
@@ -38,8 +37,8 @@ interface PosterGridProps {
   onActiveLetter?: (letter: string) => void;
   // The time now while Finish by is set: each caption then says when its title ends.
   endsFrom?: number;
-  // Told the first title on screen and the last one mounted, so a list loaded in pages can load ahead.
-  onRange?: (visible: number, last: number, anchor: number) => void;
+  // Told the last title mounted, so a list loaded in pages can load ahead.
+  onRange?: (last: number) => void;
 }
 
 export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange }: PosterGridProps) {
@@ -71,9 +70,11 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
     };
   }, []);
 
-  const { columns, segments, rowCount, pitch, lastMounted } = useRowWindow(grid, titles.length, active);
+  const { columns, segments, rowCount, lastMounted } = useRowWindow(grid, titles.length, active);
   const lastIndex = Math.min(titles.length - 1, (lastMounted + 1) * columns - 1);
-  useKeepPlace({ grid, titles, columns, pitch, active, setActive, lastMounted: lastIndex, onRange });
+  useEffect(() => {
+    onRange?.(lastIndex);
+  }, [onRange, lastIndex]);
 
   useLayoutEffect(() => {
     if (previousColumns.current === columns) return;

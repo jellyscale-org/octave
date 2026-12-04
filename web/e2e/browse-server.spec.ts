@@ -4,7 +4,7 @@ import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
 
 // A release build signed in to the local fake of jellyscale, which serves its lists from the contract's examples
-// among invented titles: 234 films, three pages of 100, none under X.
+// among invented titles: 354 films in pages of 100, 129 of them under Y, none under X.
 test.use({ storageState: emptyBrowser });
 
 const films = `${fakeServerAddress}#/films`;
@@ -27,7 +27,7 @@ async function openSignedIn(page: Page, address: string) {
 // Presses End on the grid until the count shows, each press nearing the end of the pages loaded.
 async function loadToEnd(page: Page, count: RegExp) {
   await page.getByRole("grid").locator("[data-index='0']").focus();
-  for (let press = 0; press < 6 && !(await page.getByText(count).isVisible()); press += 1) {
+  for (let press = 0; press < 10 && !(await page.getByText(count).isVisible()); press += 1) {
     await page.keyboard.press("End");
     await page.waitForTimeout(200);
   }
@@ -48,10 +48,10 @@ test("Films loads the server's pages only as the viewer nears the end, in its ti
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Clear all" })).toHaveCount(0);
 
-  await loadToEnd(page, /^234 films$/);
+  await loadToEnd(page, /^354 films$/);
   const pages = listRequests(sent, "/api/v1/films");
-  expect(pages).toHaveLength(3);
-  expect(pages.map((address) => address.searchParams.get("sort"))).toEqual(["name", "name", "name"]);
+  expect(pages).toHaveLength(4);
+  expect(pages.every((address) => address.searchParams.get("sort") === "name")).toBe(true);
   expect(pages[0]?.searchParams.get("from")).toBeNull();
   expect(pages.slice(1).every((address) => address.searchParams.get("from"))).toBe(true);
 });
@@ -66,12 +66,16 @@ test("a film's card can't be opened until the app reads its page", async ({ page
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
 });
 
-test("a letter not loaded yet loads from the server's place for it, and the titles before it fill in as the viewer looks up", async ({ page }) => {
-  const sent = recordRequests(page);
-  const lettersAnswer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/films/letters");
+async function letterPlaces(page: Page): Promise<Map<string, string>> {
+  const answer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/films/letters");
   await openSignedIn(page, films);
-  const starts: { letters: { letter: string; from: string }[] } = await (await lettersAnswer).json();
-  const zFrom = starts.letters.find((entry) => entry.letter === "Z")?.from;
+  const starts: { letters: { letter: string; from: string }[] } = await (await answer).json();
+  return new Map(starts.letters.map((entry) => [entry.letter, entry.from]));
+}
+
+test("a letter not loaded yet starts the list at the server's place for it, and the letters lead back to the titles before it", async ({ page }) => {
+  const sent = recordRequests(page);
+  const places = await letterPlaces(page);
   await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
 
   const letters = page.getByRole("navigation", { name: "Letters" });
@@ -79,22 +83,46 @@ test("a letter not loaded yet loads from the server's place for it, and the titl
   await expect(letters.getByRole("button", { name: "Jump to X" })).toHaveCount(0);
   await letters.getByRole("button", { name: "Jump to Z" }).click();
   const zephyr = page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true });
-  await expect(zephyr).toBeInViewport();
-  // Above Z, the titles fill in from the letters before it, never by loading on from the start.
-  const asked = listRequests(sent, "/api/v1/films").map((address) => address.searchParams.get("from"));
-  const letterPlaces = starts.letters.map((entry) => entry.from);
-  expect(asked.slice(0, 2)).toEqual([null, zFrom]);
-  expect(asked.slice(2).every((from) => from !== null && letterPlaces.includes(from))).toBe(true);
+  await expect(zephyr).toBeFocused();
+  await expect(zephyr).toHaveAttribute("data-index", "0");
+  expect(listRequests(sent, "/api/v1/films").map((address) => address.searchParams.get("from"))).toEqual([null, places.get("Z")]);
 
-  for (let step = 0; step < 10 && !(await page.getByRole("link", { name: "Yarrow 9, 1954, no picture", exact: true }).isVisible()); step += 1) {
-    await page.mouse.wheel(0, -150);
-    await page.waitForTimeout(150);
+  await letters.getByRole("button", { name: "Jump to A" }).click();
+  await expect(page.getByRole("link", { name: /^Amber 1, / })).toBeFocused();
+});
+
+test("a letter longer than a page is listed whole, page after page, before the next letter", async ({ page }) => {
+  const sent = recordRequests(page);
+  const places = await letterPlaces(page);
+  await page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to Y" }).click();
+  await expect(page.getByRole("link", { name: "Yarrow 1, 1972, no picture", exact: true })).toBeFocused();
+  const zephyr = page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true });
+  for (let press = 0; press < 6 && (await zephyr.count()) === 0; press += 1) {
+    await page.keyboard.press("End");
+    await page.waitForTimeout(200);
   }
-  const yarrow = page.getByRole("link", { name: "Yarrow 9, 1954, no picture", exact: true });
-  await expect(yarrow).toBeVisible();
-  const before = Number(await yarrow.getAttribute("data-index"));
-  await expect(zephyr).toHaveAttribute("data-index", String(before + 1));
-  await expect(page.getByText(/^234 films$/)).toHaveCount(0);
+  // Nine Yarrows and 120 Yews, the last by name Yew 99, then Z.
+  await expect(zephyr).toHaveAttribute("data-index", "129");
+  await expect(page.getByRole("link", { name: "Yew 99, no picture", exact: true })).toHaveAttribute("data-index", "128");
+  const asked = listRequests(sent, "/api/v1/films").map((address) => address.searchParams.get("from"));
+  expect(asked[1]).toBe(places.get("Y"));
+});
+
+test("Back to the earlier order returns to the place in it, loading that far again", async ({ page }) => {
+  await openSignedIn(page, `${films}?sort=newest`);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await grid.locator("[data-index='0']").focus();
+  await page.keyboard.press("End");
+  await expect(grid.locator("[data-index='100']")).toBeAttached();
+  await page.keyboard.press("End");
+  await expect(grid.locator("[data-index='199']")).toBeFocused();
+  const place = await page.evaluate(() => window.scrollY);
+
+  await page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to Z" }).click();
+  await expect(page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Back to Newest added" }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
+  await expect(grid.locator("[data-index='199']")).toBeInViewport();
 });
 
 test("a later page that fails keeps the titles shown and offers Try again after them", async ({ page }) => {
