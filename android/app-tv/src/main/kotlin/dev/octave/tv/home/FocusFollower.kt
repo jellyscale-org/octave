@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
@@ -15,6 +16,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import kotlin.math.sign
 
 // Compose's own bring-into-view spring.
 private val glideSpring = spring<Float>().vectorize(Float.VectorConverter)
@@ -44,6 +46,14 @@ private class RowGeometry(
     fun isWhole(card: Int, at: Float) = restFor(card, at) == at
 
     fun distanceTo(card: Int) = restFor(card, position) - position
+
+    // Whether a scroll by `distance` heads for the card and stops short of where it rests, give or take a pixel
+    // of rounding, as a screen reader's request to show the card does.
+    fun fallsShortOf(card: Int, distance: Float): Boolean {
+        val toRest = distanceTo(card)
+        if (toRest == 0f || sign(distance) != sign(toRest)) return false
+        return abs(distance) <= abs(toRest) + 1f
+    }
 }
 
 private fun LazyListState.geometry(): RowGeometry? {
@@ -110,6 +120,23 @@ internal class FocusFollower(
             remaining = kept
         }
         glideOn()
+    }
+
+    // Told when something outside, such as a screen reader, asks to scroll the row. A screen reader asks to show
+    // the card it reads by scrolling only until the card meets the screen's edge, which would stop the row short
+    // of the safe area and the card's ring: a scroll that heads for the focused card, no further than where it
+    // rests, takes the row there as a press would. Any other scroll, such as a page along the row, goes as asked.
+    fun scrollFromOutside(card: Int, distance: Float): Boolean {
+        // Asked for when the card is already on screen; a scroll would stop the row on its way.
+        if (distance == 0f) return false
+        val row = scroll.geometry()
+        if (row != null && row.fallsShortOf(card, distance)) {
+            heading = card
+            glideOn()
+            return true
+        }
+        scope.launch { scroll.animateScrollBy(distance) }
+        return true
     }
 
     private fun glideOn() {

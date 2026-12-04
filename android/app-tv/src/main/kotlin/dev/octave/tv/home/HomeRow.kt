@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -124,7 +125,11 @@ internal fun LazyItemScope.HomeRow(
                         if (it.isSidewaysPress()) follower.catchUp(state.place)
                         false
                     }
-                    .semantics { contentDescription = heading },
+                    .semantics {
+                        contentDescription = heading
+                        // In place of the row's own: a screen reader scrolls the row, and shows a card, through it.
+                        scrollBy { x, _ -> follower.scrollFromOutside(state.place, x) }
+                    },
                 contentPadding = PaddingValues(start = inset, end = inset, top = Tokens.sysSpaceS.tvDp),
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
             ) {
