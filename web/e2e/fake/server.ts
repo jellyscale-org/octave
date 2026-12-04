@@ -201,6 +201,110 @@ function providerDone(response: ServerResponse, query: URLSearchParams) {
   redirect(response, issueCode(pending));
 }
 
+// The lists: the contract's example titles among invented ones, enough for two pages of films. No film starts with X.
+interface Listed {
+  id: string;
+  name: string;
+  year: number | null;
+}
+
+const filmWords = ["Amber", "Birch", "Cinder", "Dune", "Ember", "Fjord", "Glass", "Harbour", "Iris", "Juniper", "Kestrel", "Lantern",
+  "Meadow", "North", "Orchard", "Pine", "Rowan", "Salt", "Tide", "Umber", "Vale", "Willow", "Yarrow", "Zephyr"];
+
+const catalog: Record<"films" | "shows", Listed[]> = {
+  films: [
+    { id: "5eb97db7-0e14-4f7e-a883-38f7173f875f", name: "The Quiet Coast", year: 1961 },
+    { id: "film-rooms", name: "12 Rooms", year: 2004 },
+    { id: "film-emile", name: "Émile", year: null },
+    { id: "film-tokyo", name: "東京の夜", year: 1953 },
+    ...Array.from({ length: 230 }, (_, index) => ({
+      id: `film-${index}`,
+      name: `${filmWords[index % filmWords.length]} ${Math.floor(index / filmWords.length) + 1}`,
+      year: 1950 + (index % 70),
+    })),
+  ],
+  shows: [
+    { id: "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11", name: "The Harbour", year: 2012 },
+    { id: "show-atlas", name: "Atlas", year: 2019 },
+    { id: "show-ferry", name: "Night Ferry", year: 2021 },
+    { id: "show-ice", name: "Under the Ice", year: null },
+  ],
+};
+
+// As the contract describes the name order: no capitals, accents or leading article; code point order.
+function nameKey(name: string): string {
+  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^(the|a|an)\s+/, "");
+}
+
+function letterOf(name: string): string {
+  const first = nameKey(name).charAt(0);
+  if (/[a-z]/.test(first)) return first.toUpperCase();
+  if (/[\p{L}]/u.test(first)) return "other";
+  return "#";
+}
+
+function compareText(first: string, second: string): number {
+  if (first === second) return 0;
+  return first < second ? -1 : 1;
+}
+
+function ordered(kind: "films" | "shows", sort: string, order: string): Listed[] {
+  const titles = catalog[kind].map((title, added) => ({ title, added }));
+  titles.sort((first, second) => {
+    if (sort === "added") return first.added - second.added;
+    return compareText(nameKey(first.title.name), nameKey(second.title.name)) || compareText(first.title.id, second.title.id);
+  });
+  if (order === "desc") titles.reverse();
+  return titles.map(({ title }) => title);
+}
+
+function cursor(sort: string, order: string, id: string): string {
+  return Buffer.from(JSON.stringify({ sort, order, id })).toString("base64url");
+}
+
+// A cursor for another sort or order, or one the server never gave, is an invalid request.
+function cursorStart(titles: Listed[], sort: string, order: string, from: string | null): number {
+  if (from === null) return 0;
+  try {
+    const read = JSON.parse(Buffer.from(from, "base64url").toString("utf8")) as { sort?: string; order?: string; id?: string };
+    if (read.sort !== sort || read.order !== order) return -1;
+    return titles.findIndex((title) => title.id === read.id);
+  } catch {
+    return -1;
+  }
+}
+
+function listTitles(request: IncomingMessage, response: ServerResponse, kind: "films" | "shows", query: URLSearchParams) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const sort = query.get("sort") ?? "name";
+  const order = query.get("order") ?? "asc";
+  const limitText = query.get("limit") ?? "60";
+  if (!["name", "year", "added"].includes(sort) || !["asc", "desc"].includes(order) || !/^[1-9]\d*$/.test(limitText)) {
+    return refuse(response, "invalid-request");
+  }
+  const limit = Number(limitText);
+  if (limit > 200) return refuse(response, "invalid-request");
+  const titles = ordered(kind, sort, order);
+  const start = cursorStart(titles, sort, order, query.get("from"));
+  if (start < 0) return refuse(response, "invalid-request");
+  const page = titles.slice(start, start + limit);
+  const after = titles[start + limit];
+  const entries = page.map((title) => (kind === "films" ? { ...title, label: null, poster: null } : { ...title, poster: null }));
+  json(response, 200, { [kind]: entries, next: after ? cursor(sort, order, after.id) : null });
+}
+
+function listLetters(request: IncomingMessage, response: ServerResponse, kind: "films" | "shows", query: URLSearchParams) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const order = query.get("order") ?? "asc";
+  if (!["asc", "desc"].includes(order)) return refuse(response, "invalid-request");
+  const letters: { letter: string; from: string }[] = [];
+  for (const title of ordered(kind, "name", order)) {
+    const letter = letterOf(title.name);
+    if (!letters.some((entry) => entry.letter === letter)) letters.push({ letter, from: cursor("name", order, title.id) });
+  }
+  json(response, 200, { letters });
+}
+
 function serveFile(response: ServerResponse, pathname: string) {
   const relative = pathname === "/" ? "index.html" : normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
   if (relative.startsWith("..")) return refuse(response, "unknown-address");
@@ -230,6 +334,14 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       return finishWebSignIn(request, response);
     case "GET /api/v1/me":
       return signedIn(request) ? json(response, 200, { isOperator: false }) : refuse(response, "not-signed-in");
+    case "GET /api/v1/films":
+      return listTitles(request, response, "films", query);
+    case "GET /api/v1/shows":
+      return listTitles(request, response, "shows", query);
+    case "GET /api/v1/films/letters":
+      return listLetters(request, response, "films", query);
+    case "GET /api/v1/shows/letters":
+      return listLetters(request, response, "shows", query);
     case "POST /api/v1/sign-out": {
       const session = signedIn(request);
       if (!session) return refuse(response, "not-signed-in");

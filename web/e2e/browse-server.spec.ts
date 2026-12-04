@@ -1,0 +1,153 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { emptyBrowser, fakeServerAddress } from "./servers.ts";
+import { recordRequests, seedSignIn } from "./signIn.ts";
+
+// A release build signed in to the local fake of jellyscale, which serves its lists from the contract's examples
+// among invented titles: 234 films, two pages of 200 at most, none under X.
+test.use({ storageState: emptyBrowser });
+
+const films = `${fakeServerAddress}#/films`;
+const shows = `${fakeServerAddress}#/shows`;
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+function listRequests(sent: readonly { url: string }[], path: string): URL[] {
+  return sent.map((request) => new URL(request.url)).filter((address) => address.pathname === path);
+}
+
+function refusal(reason: string, action: string, status: number) {
+  return (route: Route) => route.fulfill({ status, json: { service: "jellyscale", reason, action } });
+}
+
+async function openSignedIn(page: Page, address: string) {
+  await seedSignIn(page, page.request);
+  await page.goto(address);
+}
+
+test("Films lists every film the server sends, page after page, in its title order, with no filters it can't answer", async ({ page }) => {
+  const sent = recordRequests(page);
+  await openSignedIn(page, films);
+  await expect(page.getByText(/^234 films$/)).toBeVisible();
+
+  const pages = listRequests(sent, "/api/v1/films");
+  expect(pages).toHaveLength(2);
+  expect(pages.map((address) => address.searchParams.get("sort"))).toEqual(["name", "name"]);
+  expect(pages[0]?.searchParams.get("from")).toBeNull();
+  expect(pages[1]?.searchParams.get("from")).toBeTruthy();
+
+  const grid = page.getByRole("grid", { name: "Films" });
+  // Digits first; a missing year is left out of the card; no poster gives a type card.
+  await expect(grid.locator("[data-index='0']")).toHaveAccessibleName("12 Rooms, 2004, no picture");
+  await expect(page.getByRole("link", { name: "Émile, no picture", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sort: Title, A to Z/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Clear all" })).toHaveCount(0);
+});
+
+test("a film's card can't be opened until the app reads its page", async ({ page }) => {
+  await openSignedIn(page, films);
+  const card = page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true });
+  await expect(card).toHaveAttribute("aria-disabled", "true");
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(films);
+  await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
+});
+
+test("a letter the server lists but no page has brought yet is reached once its page arrives", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route((address) => address.pathname === "/api/v1/films" && address.searchParams.has("from"), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openSignedIn(page, films);
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
+  await expect(page.getByText("Loading…", { exact: true })).toBeVisible();
+
+  const letters = page.getByRole("navigation", { name: "Letters" });
+  // No film starts with X, so the index skips it.
+  await expect(letters.getByRole("button", { name: "Jump to X" })).toHaveCount(0);
+  await letters.getByRole("button", { name: "Jump to Z" }).click();
+  release();
+  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true })).toBeInViewport();
+});
+
+test("Sort asks the server for its order instead of sorting on the page", async ({ page }) => {
+  const sent = recordRequests(page);
+  await openSignedIn(page, films);
+  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await page.getByRole("button", { name: /^Sort: Title, A to Z/ }).click();
+  await page.getByRole("menuitemradio", { name: "Newest added" }).click();
+
+  await expect(page.getByRole("grid", { name: "Films" }).locator("[data-index='0']")).toHaveAccessibleName("North 10, 1969, no picture");
+  const last = listRequests(sent, "/api/v1/films").at(-1);
+  expect(last?.searchParams.get("sort")).toBe("added");
+  expect(last?.searchParams.get("order")).toBe("desc");
+});
+
+test("a letter chosen in another order asks for title order and lands on that letter once it arrives", async ({ page }) => {
+  await openSignedIn(page, `${films}?sort=newest`);
+  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to Z" }).click();
+  await expect(page.getByText("Sorted by title, A to Z, to jump to Z.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true })).toBeInViewport();
+});
+
+test("Shows come from the server too, each card giving its year", async ({ page }) => {
+  await openSignedIn(page, shows);
+  await expect(page.getByText(/^4 shows$/)).toBeVisible();
+  const grid = page.getByRole("grid", { name: "Shows" });
+  await expect(grid.locator("[data-index='0']")).toHaveAccessibleName("Atlas, 2019, no picture");
+  await expect(grid.locator("[data-index='1']")).toHaveAccessibleName("The Harbour, 2012, no picture");
+  await expect(page.getByRole("link", { name: "Under the Ice, no picture", exact: true })).toBeVisible();
+});
+
+test("an empty library says films appear as they are added", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: [], next: null } }));
+  await openSignedIn(page, films);
+  await expect(page.getByText("No films here yet")).toBeVisible();
+  await expect(page.getByText("Films appear here as soon as they’re added to your library.")).toBeVisible();
+  await expect(page.getByText(/^0 films$/)).toBeVisible();
+});
+
+test("a server that can't answer for now replaces the grid with its reason and Try again, which loads the list", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films", refusal("unavailable", "retry", 503));
+  await openSignedIn(page, films);
+  const tryAgain = page.getByRole("button", { name: "Try again" });
+  await expect(page.getByText("The server couldn’t do that.")).toBeVisible();
+  await expect(page.getByText("Try again in a moment.")).toBeVisible();
+  await expect(tryAgain).toBeFocused();
+  await expect(page.getByRole("grid", { name: "Films" })).toHaveCount(0);
+  const findings = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  expect(findings.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+
+  await page.unrouteAll();
+  await tryAgain.click();
+  await expect(page.getByText(/^234 films$/)).toBeVisible();
+});
+
+test("a request the server won't take says updating may fix it, with nothing to try again", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films", refusal("invalid-request", "update-app", 400));
+  await openSignedIn(page, films);
+  await expect(page.getByText("Octave couldn’t do that.")).toBeVisible();
+  await expect(page.getByText("Updating Octave may fix it.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+});
+
+test("a reason the app doesn't know gets the general message, never a blank screen", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films", refusal("something-new", "ask-operator", 409));
+  await openSignedIn(page, films);
+  await expect(page.getByText("The server couldn’t do that.")).toBeVisible();
+  await expect(page.getByText("Ask whoever runs the server.")).toBeVisible();
+});
+
+test("an answer that isn't jellyscale's says the films couldn't load", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ status: 502, body: "Bad gateway" }));
+  await openSignedIn(page, films);
+  await expect(page.getByText("Couldn’t load films.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+});

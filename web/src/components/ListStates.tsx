@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from "react";
+import type { BrowseKind } from "../data/browse.ts";
+import type { ServerList } from "../data/serverLists.ts";
+import { words } from "../words.ts";
+
+// The server's name isn't known on the web yet, so every sentence uses its general form.
+const unnamed = { serverNamed: "other", serverName: "" };
+const patience = 500;
+const placeholderCount = 12;
+
+type Problem = Extract<ServerList, { status: "refused" | "failed" }>;
+
+interface ProblemWords {
+  title: string;
+  body: string;
+}
+
+function actionSentence(action: string): string {
+  if (action === "ask-operator") return words["reason.action.ask-operator.sentence"](unnamed);
+  if (action === "check-address") return words["reason.action.check-address.sentence"](unnamed);
+  if (action === "update-app") return words["reason.action.update-app.sentence"]();
+  return words["reason.server.failed.body"]({ ...unnamed, repeated: "no" });
+}
+
+// The reason's own words where it has them; any other reason gets the general message and its action.
+function problemWords(problem: Problem, kind: BrowseKind): ProblemWords {
+  if (problem.status === "failed") {
+    const title = words[kind === "films" ? "error.loadFilms" : "error.loadShows"]();
+    return { title, body: words["reason.server.failed.body"]({ ...unnamed, repeated: "no" }) };
+  }
+  switch (problem.reason) {
+    case "failed":
+      return { title: words["reason.server.failed.title"](unnamed), body: words["reason.server.failed.body"]({ ...unnamed, repeated: "no" }) };
+    case "invalid-request":
+      return { title: words["reason.server.invalid-request.title"](), body: words["reason.server.invalid-request.body"]() };
+    case "not-signed-in":
+      return { title: words["reason.server.not-signed-in.title"](unnamed), body: words["reason.server.not-signed-in.body"]() };
+    case "wrong-origin":
+      return { title: words["reason.server.wrong-origin.title"](unnamed), body: words["reason.server.wrong-origin.body"](unnamed) };
+    default:
+      return { title: words["reason.octave.unknown-reason.title"](unnamed), body: actionSentence(problem.action) };
+  }
+}
+
+function canRetry(problem: Problem): boolean {
+  return problem.status === "failed" || problem.action === "retry" || problem.action === "reload";
+}
+
+// An error replaces the grid with the reason's words and Try again, which takes focus.
+export function ListProblem({ problem, kind, onRetry }: { problem: Problem; kind: BrowseKind; onRetry: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const { title, body } = problemWords(problem, kind);
+  const retry = canRetry(problem);
+
+  useEffect(() => {
+    button.current?.focus();
+  }, []);
+
+  return (
+    <div className="browse__empty" id="browse-grid" tabIndex={-1} role="alert">
+      <p className="browse__empty-title">{title}</p>
+      <p className="browse__empty-body">{body}</p>
+      {retry && (
+        <button className="button button--secondary browse__clear" type="button" ref={button} onClick={onRetry}>
+          {words["action.tryAgain"]()}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Nothing shows for a moment, then placeholders in the grid's shape, which never shimmer.
+export function ListPlaceholders() {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShown(true), patience);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!shown) return null;
+  return (
+    <div className="browse__grid" aria-hidden="true" data-placeholders="">
+      <div className="browse__row">
+        {Array.from({ length: placeholderCount }, (_, index) => (
+          <div className="browse__item" key={index}>
+            <span className="picture picture--poster" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
