@@ -203,19 +203,10 @@ Without Version, the counts through the play group are unchanged and, from 130%,
     - the title (`title`);
     - the seasons and years;
     - the show's note: three lines, then More (04, B9);
-    - the play group: Resume episode 4 (or Play episode 1), "22 min left, ends at 11:42 PM", then Stop after, Audio and Subtitles as choice rows.
+    - the play group: Resume episode 4 (or Play episode 1), "22 min left, ends at 11:42 PM", then Audio and Subtitles as choice rows.
   - At the right, from x 672: the seasons, ended by the show's More where it shows (03, B16), in the rows' column of More buttons; then the episode rows of the season open.
   - A title or note that would push Subtitles past the safe area narrows the show's picture first, as at 115% (SP13).
-- **SP2. Stop after.** One choice, Off when the page opens.
-  - The row is three lines at a fixed height, so choosing never moves the rows below: "Off" over "Plays on"; or "2 episodes" over the time left to watch, "1 h 16 min", over "Ends at 12:36 AM".
-  - Its menu (FP7, opening over the list, 760 px wide) offers:
-    - Off ("Plays on, one episode after another");
-    - 1, 2 or 3 episodes, each with what is left to watch and when it ends ("2 episodes: 1 h 16 min, ends at 12:36 AM"), over where it stops ("Stops after episode 5", or "Stops after season 3, episode 1" in another season): only as many as are left, counted from the one the action plays, in the order the player plays them, across seasons.
-  - The time left to watch is the rest of a part-watched episode and the whole of each other, summed exactly and rounded once, only for display ([voice.md](../voice.md#tonights-time)); the end is now plus that sum. Without every chosen episode's running time, a count shows only "2 episodes" and where it stops.
-  - The episode it stops after shows "Stops after this one" in its row.
-  - The times move on each minute.
-  - With Off, the next episode plays after the player's countdown (07, B13 and B14). With a count, it sets the player's stop (player, T6).
-  - It lasts until that episode ends, the viewer changes it, or Octave closes, and is kept on this device only.
+- **SP2. Episodes play on.** There is no Stop after on the page: after the episode the action plays, the next one plays after the player's countdown (07, B13 and B14). The player's sleep timer still offers "Stop after this episode" ([player](player.md), T4).
 - **SP3. The action names the season only when another season is open in the list:** "Resume episode 4"; with Season 3 open, "Resume season 2, episode 4". Rows give their number beside the name, never "S2 E4".
 - **SP4. An episode row** holds:
   - its number;
@@ -229,8 +220,8 @@ Without Version, the counts through the play group are unchanged and, from 130%,
 | # | From | Up | Down | Left | Right | Select | Back |
 |---|---|---|---|---|---|---|---|
 | SP5 | The note's More, where the note is cut | — | Resume or Play | — | The list, as SP6 | Opens the whole note in a side sheet (04, B9) | Leaves the page |
-| SP6 | Resume or Play | The note's More where the note is cut, else — | Stop after | — | The list, at the viewer's place or the first episode | Plays (03, B2) | Leaves the page |
-| SP7 | Stop after, Audio, Subtitles | The row above, or Resume | The row below; from Subtitles, — | — | The list, as SP6 | Opens its menu (FP7, over the list) | Leaves the page |
+| SP6 | Resume or Play | The note's More where the note is cut, else — | Audio | — | The list, at the viewer's place or the first episode | Plays (03, B2) | Leaves the page |
+| SP7 | Audio, Subtitles | The row above, or Resume | The row below; from Subtitles, — | — | The list, as SP6 | Opens its menu (FP7, over the list) | Leaves the page |
 | SP8 | An episode row | The row above; from the first, the seasons | The row below | The left column's control last focused | Its More | Plays it (03, B8) | The seasons (03, B15) |
 | SP9 | A row's More | — | — | Its row | — | The episode's menu (03, B9) | The seasons |
 | SP10 | The seasons | — | The list, as 03 B4 | The season before; from the first, the left column's control last focused | The next season; from the last, the show's More | — | Leaves the page |
@@ -247,9 +238,8 @@ From Resume, with Season 2 open at episode 4:
 | Task | Presses | How | From 130% |
 |---|---|---|---|
 | Resume | 1 | Select | 1 |
-| Stop after 2 episodes | 5 | Down, Select, Down twice, Select | 5 |
-| Episode 6 of this season | 4 | Right, Down twice, Select | 8 |
-| Episode 2 of the next season | 6 | Right, Back, Right, Down twice, Select | 8 |
-| Subtitles on | 6 | Down three times, Select, Down, Select | 6 |
-| Read episode 6's description | 3 | Right, Down twice | 7 |
-| Mark episode 4 as watched | 5 | Right, Right to More, Select, Down, Select | 9 |
+| Episode 6 of this season | 4 | Right, Down twice, Select | 7 |
+| Episode 2 of the next season | 6 | Right, Back, Right, Down twice, Select | 7 |
+| Subtitles on | 5 | Down twice, Select, Down, Select | 5 |
+| Read episode 6's description | 3 | Right, Down twice | 6 |
+| Mark episode 4 as watched | 5 | Right, Right to More, Select, Down, Select | 8 |
