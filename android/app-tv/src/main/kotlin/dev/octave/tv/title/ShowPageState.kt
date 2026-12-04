@@ -15,9 +15,6 @@ import dev.octave.tv.sample.nextEpisode
 // Up to five seasons are tabs; with more, a Season button opens their list.
 private const val MOST_TABS = 5
 
-// Stop after offers 1, 2 or 3 episodes.
-private const val MOST_EPISODES = 3
-
 // Where focus is on a show's page, outside an open menu.
 internal sealed interface ShowSpot {
     // The underlined More after a note cut short.
@@ -50,21 +47,8 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
     // The episode the action plays.
     val next: EpisodeAt = page.nextEpisode()
 
-    // What Stop after counts: from the episode the action plays, in the order the player plays them, as many as are
-    // left, across seasons.
-    val stopAfterEpisodes: List<EpisodeAt> = page.seasons
-        .flatMapIndexed { season, facts -> facts.episodes.indices.map { EpisodeAt(season, it) } }
-        .dropWhile { it != next }
-        .take(MOST_EPISODES)
-
-    // Stop after is Off as the page opens.
-    val menus = ChoiceMenus(
-        listOf(Choice(ChoiceKind.StopAfter, stopAfterEpisodes.size + 1, 0)) + trackChoices(page.tracks),
-    )
+    val menus = ChoiceMenus(trackChoices(page.tracks))
     val rows: List<ChoiceKind> = menus.choices.map { it.kind }
-
-    // The episode Stop after stops after, if it is set.
-    val stopsAfter: EpisodeAt? get() = stopAfterEpisodes.getOrNull(menus.choice(ChoiceKind.StopAfter).chosen - 1)
 
     // The season whose episodes are listed: the action's, as the page opens.
     var season by mutableIntStateOf(next.season)

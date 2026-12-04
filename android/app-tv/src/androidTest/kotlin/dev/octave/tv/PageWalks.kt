@@ -63,13 +63,13 @@ private fun filmWalk(rows: Int, tiles: Int, descriptionCut: Boolean): List<Step>
     add(Step.Tap(KEYCODE_BACK))
 }
 
-// From a show's page whose episodes are known by number, two seasons of six: Stop after's menu to a count and back
-// to Off, down the column, the list to its end and a row's More, the other season, Down straight after Left,
-// and Back a part at a time.
+// From a show's page whose episodes are known by number, two seasons of six: Audio's menu chosen from, Subtitles'
+// menu closed with Back, nothing below Subtitles, the list to its end and a row's More, the other season, Down
+// straight after Left, and Back a part at a time.
 private fun numberedShowWalk(): List<Step> = buildList {
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
-    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER))
-    addAll(times(3, KEYCODE_DPAD_DOWN))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
+    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_DOWN))
     add(Step.Tap(KEYCODE_DPAD_RIGHT))
     add(Step.Hold(KEYCODE_DPAD_DOWN, 8))
     addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_UP, KEYCODE_BACK))
@@ -105,11 +105,11 @@ internal fun showsFromShows(): List<Step> = buildList {
     add(Step.Tap(KEYCODE_DPAD_UP))
 }
 
-// Stop after set to two episodes; the note's More, its sheet and Back; the list from the place to its end, a
+// Audio's menu chosen from; the note's More, its sheet and Back; the list from the place to its end, a
 // row's More, Left to the column and back; the seasons to the show's More and Down into the season listed; back
 // along the tabs, Right and Down together into another season, and Back out.
 private fun showUnderWayWalk(): List<Step> = buildList {
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
     addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER))
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_BACK))
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT))

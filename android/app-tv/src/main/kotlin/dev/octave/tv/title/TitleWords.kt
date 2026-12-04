@@ -83,9 +83,6 @@ internal fun seasonName(number: Int): String {
     return sharedWords(SharedR.string.format_season, "season" to number.toString())
 }
 
-// How long is left to watch of an episode: from the viewer's place, or all of it.
-internal fun SampleEpisodeFacts.minutesToGo(): Int = place?.minutesLeft ?: minutes
-
 // An episode row's one meta line: "Watched"; "22 min left, ends at 21:52"; "New, 54 min"; or its running time.
 @Composable
 internal fun episodeMeta(facts: SampleEpisodeFacts, now: Long): String {

@@ -36,12 +36,4 @@
     <!-- Two facts on one line: "3 seasons, 2023 to now"; "54 min, 22 min left, ends at 21:52"; and for a screen
          reader, "Season 9, 14 seasons". -->
     <string name="format_two_facts">%1$s, %2$s</string>
-    <!-- shortcut: Stop after's words, kept apart while its display may change; shared/words has them as
-         heading.stopAfter, stopAfter.* and player.stopsAfter*; use those when Stop after is next changed. -->
-    <string name="stop_after_heading">Stop after</string>
-    <string name="stop_after_plays_on">Plays on</string>
-    <string name="stop_after_off_help">Plays on, one episode after another</string>
-    <string name="stop_after_this_one">Stops after this one</string>
-    <string name="stops_after_episode">Stops after episode %1$d</string>
-    <string name="stops_after_season_episode">Stops after season %1$d, episode %2$d</string>
 </resources>

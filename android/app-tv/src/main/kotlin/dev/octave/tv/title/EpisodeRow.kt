@@ -1,7 +1,6 @@
 package dev.octave.tv.title
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,9 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import dev.octave.tv.R
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.home.Artwork
 import dev.octave.tv.home.PlaceLine
@@ -55,9 +52,7 @@ private val WORDS_GAP = 4.tvDp
 private const val NUMERAL_WIDTH = 64
 private val PLACE_TOP = 6.tvDp
 private val PLACE_WIDTH = 360.tvDp
-private val TAG_PADDING_X = 10.tvDp
 private val TAG_GAP = 8.tvDp
-private val OUTLINE = 2.tvDp
 private const val TICK = 24
 
 // shortcut: the still's width, which `sys.size.thumb-width` takes with the Home task's size changes; use the token
@@ -86,13 +81,8 @@ internal fun EpisodeRow(
     val here = facts.place != null && !facts.watched
     val colors = OctaveColors
     val now = currentMinute()
-    val stopsHere = state.stopsAfter == at
     val listed = { state.season == at.season }
-    val name = listOfNotNull(
-        spokenEpisode(facts, now),
-        stringResource(R.string.stop_after_this_one).takeIf { stopsHere },
-        facts.note,
-    ).joinToString(", ")
+    val name = listOfNotNull(spokenEpisode(facts, now), facts.note).joinToString(", ")
     // The More sits over the row's end rather than inside it, so Back from it is the page's, not a step out to the
     // row.
     Box(
@@ -126,7 +116,7 @@ internal fun EpisodeRow(
             )
             // Pictures give way to words at large text.
             if (!large) Still(facts.still, STILL_WIDTH.tvDp)
-            EpisodeWords(facts, here, stopsHere, now, Modifier.weight(1f))
+            EpisodeWords(facts, here, now, Modifier.weight(1f))
         }
         MoreButton(
             twoFacts(stringResource(SharedR.string.action_more), episodeTitle(facts)),
@@ -141,7 +131,7 @@ internal fun EpisodeRow(
 }
 
 @Composable
-private fun EpisodeWords(facts: SampleEpisodeFacts, here: Boolean, stopsHere: Boolean, now: Long, modifier: Modifier) {
+private fun EpisodeWords(facts: SampleEpisodeFacts, here: Boolean, now: Long, modifier: Modifier) {
     val large = isLargeText()
     val lines = when {
         large -> Int.MAX_VALUE
@@ -153,28 +143,18 @@ private fun EpisodeWords(facts: SampleEpisodeFacts, here: Boolean, stopsHere: Bo
         facts.place?.takeIf { here }?.let {
             PlaceLine(it.watched, PLACE_WIDTH, Modifier.padding(top = PLACE_TOP, bottom = PLACE_TOP))
         }
-        MetaLine(facts, stopsHere, now)
+        MetaLine(facts, now)
         facts.note?.let { OctaveText(it, OctaveType.note, color = OctaveColors.textSecondary, maxLines = lines) }
     }
 }
 
-// "Watched" after a tick; the time left or running time; and the outlined "Stops after this one" where Stop after
-// ends.
+// "Watched" after a tick; or the time left or running time.
 @Composable
-private fun MetaLine(facts: SampleEpisodeFacts, stopsHere: Boolean, now: Long) {
+private fun MetaLine(facts: SampleEpisodeFacts, now: Long) {
     val colors = OctaveColors
     Row(horizontalArrangement = Arrangement.spacedBy(TAG_GAP), verticalAlignment = Alignment.CenterVertically) {
         if (facts.watched) Icon(SharedR.drawable.ic_check, scaled(TICK), colors.textSecondary)
         OctaveText(episodeMeta(facts, now), OctaveType.time, color = colors.textSecondary)
-        if (stopsHere) {
-            OctaveText(
-                stringResource(R.string.stop_after_this_one),
-                OctaveType.time.copy(fontWeight = FontWeight.SemiBold),
-                Modifier
-                    .border(OUTLINE, colors.lineStrong, cornerShape(OctaveCorners.small))
-                    .padding(horizontal = TAG_PADDING_X),
-            )
-        }
     }
 }
 

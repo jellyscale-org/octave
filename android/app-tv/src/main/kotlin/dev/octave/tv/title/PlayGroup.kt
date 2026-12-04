@@ -56,9 +56,8 @@ private val ENDS_BOTTOM = 8.tvDp
 private val PLACE_GAP = 16.tvDp
 private val PLACE_WIDTH = 120.tvDp
 
-// A row is as tall as a control; one whose value has a line under it is this tall, whichever value it shows.
-internal const val CHOICE_ROW_HEIGHT = 72
-internal const val TWO_LINE_CHOICE_ROW_HEIGHT = 96
+// A row is as tall as a control.
+private const val CHOICE_ROW_HEIGHT = 72
 
 // Resume or Play and the choices that shape it, on one raised panel with large corners.
 @Composable
@@ -72,7 +71,7 @@ internal fun PlayGroup(modifier: Modifier = Modifier, content: @Composable Colum
 }
 
 // A row giving its name and the value that will play, with a down chevron: Select opens its menu. At large text the
-// value wraps under the name. Lines under the value are in secondary text, such as when the pick ends.
+// value wraps under the name.
 @Composable
 internal fun ChoiceRow(
     choice: Choice,
@@ -82,8 +81,6 @@ internal fun ChoiceRow(
     separated: Boolean,
     onFocused: () -> Unit,
     onOpen: () -> Unit,
-    under: List<String> = emptyList(),
-    leastHeight: Int = CHOICE_ROW_HEIGHT,
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
@@ -91,7 +88,7 @@ internal fun ChoiceRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = scaled(leastHeight))
+            .heightIn(min = scaled(CHOICE_ROW_HEIGHT))
             .drawBehind {
                 if (!separated) return@drawBehind
                 val inset = ROW_PADDING_X.toPx()
@@ -114,7 +111,7 @@ internal fun ChoiceRow(
         if (isLargeText()) {
             Column(Modifier.weight(1f)) {
                 OctaveText(name, NAME_STYLE, color = colors.textSecondary)
-                ChoiceValue(value, under)
+                OctaveText(value, OctaveType.label)
             }
         } else {
             OctaveText(
@@ -123,17 +120,9 @@ internal fun ChoiceRow(
                 Modifier.width(scaled(NAME_WIDTH)),
                 colors.textSecondary,
             )
-            ChoiceValue(value, under, Modifier.weight(1f))
+            OctaveText(value, OctaveType.label, Modifier.weight(1f))
         }
         Icon(SharedR.drawable.ic_down, scaled(CHEVRON), colors.textSecondary)
-    }
-}
-
-@Composable
-private fun ChoiceValue(value: String, under: List<String>, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        OctaveText(value, OctaveType.label)
-        under.forEach { OctaveText(it, OctaveType.time, color = OctaveColors.textSecondary) }
     }
 }
 

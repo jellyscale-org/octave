@@ -9,7 +9,6 @@ import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -55,38 +54,6 @@ class ShowPageTest {
         compose.onNode(hasText("7 episodes")).assertIsDisplayed()
     }
 
-    // Stop after is one choice, Off as the page opens. Its menu opens over the list; a count shows when it ends on
-    // the row, and the episode it stops after says so.
-    @Test
-    fun stopAfterShowsTheFinishTimeOfThePick() {
-        compose.openSaltmarshRadio()
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Stop after, Off, Plays on", compose.focusedName())
-        compose.assertRingAroundControl()
-        val row = compose.focusedBounds()
-
-        compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Off, Plays on, one episode after another", compose.focusedName())
-        assertTrue(compose.focusedBounds().left > row.right)
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("1 episode, ends at 22:02, Stops after episode 4", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("2 episodes, ends at 22:56, Stops after episode 5", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("3 episodes, ends at 23:47, Stops after episode 6", compose.focusedName())
-        compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_CENTER)
-
-        assertEquals("Stop after, 2 episodes, Ends at 22:56", compose.focusedName())
-        compose.onNode(hasText("Ends at 22:56")).assertIsDisplayed()
-        compose.onNode(hasContentDescription("5, Interference, 54 min, Stops after this one", substring = true))
-            .assertExists()
-        compose.press(KEYCODE_DPAD_CENTER)
-        compose.press(KEYCODE_BACK)
-        assertEquals("Stop after, 2 episodes, Ends at 22:56", compose.focusedName())
-    }
-
     // Up and Down run along the left column; Right from any of it enters the list at the viewer's place, and Left
     // from the list returns to the control left. A row's More is one Right further.
     @Test
@@ -96,7 +63,7 @@ class ShowPageTest {
         compose.press(KEYCODE_DPAD_UP)
         assertEquals("More", compose.focusedName())
         compose.press(KEYCODE_DPAD_DOWN)
-        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         assertEquals("Subtitles, Off", compose.focusedName())
         compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Subtitles, Off", compose.focusedName())
@@ -219,9 +186,9 @@ class ShowPageTest {
         repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)
-        assertEquals("Audio, English 5.1, original", compose.focusedName())
+        assertEquals("Subtitles, Off", compose.focusedName())
         compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER)
-        assertEquals("Audio, English stereo", compose.focusedName())
+        assertEquals("Subtitles, English", compose.focusedName())
 
         compose.pressTogether(KEYCODE_BACK, KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Signal Fires")
@@ -299,7 +266,7 @@ class ShowPageTest {
         compose.openSaltmarshRadio(large = true)
         compose.onNode(hasText("Saltmarsh Radio")).assertIsDisplayed()
 
-        repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
         compose.assertFocused("Season 2")
         compose.assertFocusedInsideTheSafeArea("the seasons")
         compose.press(KEYCODE_DPAD_RIGHT)

@@ -6,7 +6,6 @@ import android.view.KeyEvent
 // supplement's film page FP1 to FP13 and show page SP1 to SP13) with its own copy of the pages the gate opens: it
 // shares nothing with the app. Sizes are in dp.
 internal const val PAGE_BUTTON_HEIGHT = 36
-internal const val PAGE_TWO_LINE_HEIGHT = 48
 private const val TILE_HEIGHT = 72
 
 internal sealed interface PageOracle {
@@ -31,11 +30,9 @@ internal sealed interface PageOracle {
     fun settle() = Unit
 }
 
-// A choice row: its name, its values, and the one in use. A value that goes on with a clock time is matched by its
-// start, as is the row while it shows one.
-internal class ChoiceModel(val name: String, val values: List<String>, var chosen: Int = 0, val tall: Boolean = false) {
+// A choice row: its name, its values, and the one in use.
+internal class ChoiceModel(val name: String, val values: List<String>, var chosen: Int = 0) {
     val opens get() = values.size > 1
-    val height get() = if (tall) PAGE_TWO_LINE_HEIGHT else PAGE_BUTTON_HEIGHT
 }
 
 // A menu at its row: Up and Down along it, Select chooses and returns to the row, Back returns unchanged. `item`
@@ -105,7 +102,7 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
         }
 
     private fun rowExpected(row: ChoiceModel) =
-        Expected.Control("${row.name}, ${row.values[row.chosen]}", height = row.height)
+        Expected.Control("${row.name}, ${row.values[row.chosen]}", height = PAGE_BUTTON_HEIGHT)
 
     override fun press(key: Int): Boolean {
         menu?.let { shown ->
@@ -242,7 +239,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
                 nextEpisode = 3,
                 noteCut = true,
                 hasShowMore = true,
-                tracks = SHOW_TRACKS,
+                rows = SHOW_TRACKS,
             ),
         )
     },
