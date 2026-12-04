@@ -85,6 +85,8 @@
     "action.skipIntro": "Skip intro",
     "action.skipCredits": "Skip credits",
     "action.more": "More",
+    "action.moreText": "More",
+    "action.lessText": "Less",
     "action.tryAgain": "Try again",
     "action.tryNow": "Try now",
     "action.signIn": "Sign in",

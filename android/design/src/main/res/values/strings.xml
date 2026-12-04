@@ -51,6 +51,8 @@
   <string name="action_skip_intro">Skip intro</string>
   <string name="action_skip_credits">Skip credits</string>
   <string name="action_more">More</string>
+  <string name="action_more_text">More</string>
+  <string name="action_less_text">Less</string>
   <string name="action_try_again">Try again</string>
   <string name="action_try_now">Try now</string>
   <string name="action_sign_in">Sign in</string>

@@ -58,6 +58,37 @@ test("a film's play group says what will play and when it ends, and its tracks c
   await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
 });
 
+test("a long description stops at four lines in a wide window, and More opens it in place as Less", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(titleAddress("paper-lanterns"));
+  const description = page.getByText(/^A lantern maker’s three grown children/);
+  const more = page.getByRole("button", { name: "More", exact: true }).first();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  const short = (await description.boundingBox())?.height ?? 0;
+  await more.click();
+  const less = page.getByRole("button", { name: "Less" });
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  await expect(less).toBeFocused();
+  expect((await description.boundingBox())?.height ?? 0).toBeGreaterThan(short);
+  await less.click();
+  await expect(page.getByRole("button", { name: "More", exact: true }).first()).toHaveAttribute("aria-expanded", "false");
+
+  // A description that fits needs no More: the only More is the tile that opens the title's menu.
+  await page.goto(titleAddress("the-long-quiet"));
+  await expect(page.getByRole("button", { name: "More", exact: true })).toHaveAttribute("aria-haspopup", "menu");
+});
+
+test("a film's other actions are tiles: Start over only with a place, the mark that applies, and More", async ({ page }) => {
+  await page.goto(titleAddress("the-long-quiet"));
+  const tiles = page.locator(".tiles").getByRole("button");
+  await expect(tiles).toHaveText(["Start over", "Mark as watched", "More"]);
+  await page.getByRole("button", { name: "Mark as watched" }).click();
+  await expect(tiles).toHaveText(["Start over", "Mark as not watched", "More"]);
+  await page.goto(titleAddress("browse-ash-and-amber"));
+  await expect(page.locator(".tiles").getByRole("button", { name: "Start over" })).toHaveCount(0);
+  await expect(page.locator(".tiles").getByRole("button", { name: "More" })).toBeVisible();
+});
+
 test("a film's page works from the keyboard alone, in screen order", async ({ page }) => {
   await page.goto(appAddress);
   await page.getByRole("link", { name: "The Long Quiet", exact: true }).focus();

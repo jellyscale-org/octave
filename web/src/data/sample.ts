@@ -170,7 +170,9 @@ export const sampleRows: readonly HomeRow[] = [
     layout: "poster",
     titles: [
       film("northbound", "Northbound", 2026, 98, 3),
-      pictured(film("paper-lanterns", "Paper Lanterns", 2025, 107, 5), { poster: paperLanternsPoster }),
+      pictured(film("paper-lanterns", "Paper Lanterns", 2025, 107, 5,
+        "A lantern maker’s three grown children come home for the festival she has run for forty years, and find she has quietly sold the workshop. Over one long weekend of paper, glue and old arguments they try to light every lantern she ever made, while the river town decides whether the festival goes on without her."),
+      { poster: paperLanternsPoster }),
       show("a-field-in-winter", "A Field in Winter", 2024, 48, 2, undefined, undefined, fieldInWinterSeasons),
       pictured(film("harbour-lights", "Harbour Lights", 2026, 121, 0), { poster: harbourLightsPoster }),
       pictured(show("the-cartographer", "The Cartographer’s Daughter", 2023, 51, 4, undefined, undefined, cartographerSeasons), { poster: cartographerPoster }),
