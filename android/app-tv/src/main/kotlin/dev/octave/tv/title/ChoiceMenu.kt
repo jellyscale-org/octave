@@ -69,7 +69,7 @@ private const val ITEM_HEIGHT = 72
 // The menus at their rows, over a scrim. Each is always there, unseen and unfocusable while closed, so focus moves
 // into it in the same step as it opens; focus stays inside it while it is open. `width` is in canvas pixels.
 @Composable
-internal fun ChoiceMenuLayer(menus: ChoiceMenus, width: Int, values: @Composable (Choice) -> List<String>) {
+internal fun ChoiceMenuLayer(menus: ChoiceMenus, width: Int, values: @Composable (Choice) -> List<ChoiceValue>) {
     val open = menus.open
     var last by remember { mutableStateOf(open) }
     if (open != null) last = open
@@ -97,7 +97,7 @@ internal fun ChoiceMenuLayer(menus: ChoiceMenus, width: Int, values: @Composable
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChoiceMenu(menus: ChoiceMenus, choice: Choice, values: List<String>, width: Int, visible: () -> Float) {
+private fun ChoiceMenu(menus: ChoiceMenus, choice: Choice, values: List<ChoiceValue>, width: Int, visible: () -> Float) {
     val open = menus.open == choice
     val shape = cornerShape(OctaveCorners.large)
     val colors = OctaveColors
@@ -153,9 +153,9 @@ private fun Modifier.beside(choice: Choice, width: Int): Modifier = layout { mea
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
 }
 
-// A value: the check and rose words on the one in use. Select chooses it and closes the menu.
+// A value: the check and rose words on the one in use, what it means under it. Select chooses it and closes the menu.
 @Composable
-private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: String) {
+private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: ChoiceValue) {
     var focused by remember { mutableStateOf(false) }
     val chosen = choice.chosen == index
     val colors = OctaveColors
@@ -170,7 +170,7 @@ private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: Stri
                 focused = it.isFocused
                 if (it.isFocused) menus.focused(index)
             }
-            .semantics { contentDescription = value }
+            .semantics { contentDescription = listOfNotNull(value.words, value.help).joinToString(", ") }
             .selectable(chosen, interactionSource = null, indication = null, role = Role.RadioButton) {
                 menus.choose(choice, index)
             }
@@ -183,6 +183,9 @@ private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: Stri
             if (chosen) Icon(SharedR.drawable.ic_check, scaled(CHECK), colors.textAccent)
         }
         val words = if (chosen) colors.textAccent else colors.textPrimary
-        OctaveText(value, OctaveType.label, Modifier.weight(1f), words)
+        Column(Modifier.weight(1f)) {
+            OctaveText(value.words, OctaveType.label, color = words)
+            value.help?.let { OctaveText(it, OctaveType.meta, color = colors.textSecondary) }
+        }
     }
 }

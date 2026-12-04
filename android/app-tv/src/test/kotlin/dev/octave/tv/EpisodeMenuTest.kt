@@ -1,0 +1,188 @@
+package dev.octave.tv
+
+import android.view.KeyEvent.KEYCODE_BACK
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+import android.view.KeyEvent.KEYCODE_MENU
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
+import dev.octave.tv.player.Players
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+// An episode on a show's page: Select plays it; holding Select, the Menu key or an accessibility action opens its
+// menu, which reaches its page (the TV supplement, SP4, SP5, SP12 and EP1 to EP3). At 21:40 on the test evening.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = TV_1080P)
+class EpisodeMenuTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val players = mutableListOf<FakePlayer>()
+    private val madeBefore = Players.make
+
+    @Before
+    fun open() {
+        Players.make = { FakePlayer().also { players += it } }
+        compose.openWithRemote(compose.activityRule.scenario)
+        compose.setTheEvening()
+        compose.openSaltmarshRadio()
+    }
+
+    @After
+    fun restore() {
+        Players.make = madeBefore
+        restoreTheClock()
+    }
+
+    // Select on a row plays that episode, from the start where it isn't under way (4 presses from Resume).
+    @Test
+    fun selectOnAnEpisodePlaysIt() {
+        onEpisodeSix()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
+        assertEquals("Last Request", compose.focusedName())
+        assertEquals(0L, players.last().position)
+    }
+
+    // Holding Select opens the menu on Play, headed by which episode it is, its running time, when it ends and its
+    // whole description; the rest of the hold plays nothing. Back returns to the row.
+    @Test
+    fun holdingSelectOpensTheEpisodeMenu() {
+        onEpisodeSix()
+
+        compose.holdSelect()
+
+        assertEquals("Play", compose.focusedName())
+        compose.assertRingAroundControl()
+        compose.assertFocusedInsideTheSafeArea("Play")
+        listOf("Season 2, episode 6", "51 min, ends at 22:31").forEach { compose.onNode(hasText(it)).assertIsDisplayed() }
+        // The whole description, in the menu as well as on the row behind it.
+        compose.onAllNodes(hasText(LAST_REQUEST_NOTE)).onLast().assertIsDisplayed()
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Mark as watched", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Episode page", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Episode page", compose.focusedName())
+        assertTrue(players.isEmpty())
+
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("6, Last Request")
+    }
+
+    // The Menu key opens the same menu; marking changes the row at once, says so, and the menu offers the opposite
+    // (6 presses from Resume).
+    @Test
+    fun theMenuKeyOpensTheMenuAndMarkingChangesTheRow() {
+        onEpisodeSix()
+
+        compose.press(KEYCODE_MENU)
+        assertEquals("Play", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.onNode(hasText("Marked as watched.")).assertIsDisplayed()
+        assertEquals("Mark as not watched", compose.focusedName())
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("6, Last Request, Watched"))
+    }
+
+    // The episode under way offers what applies to it: Resume first, then Remove from Continue watching, Mark as
+    // watched, Start over and Clear your place, then Episode page.
+    @Test
+    fun theEpisodeUnderWayOffersItsPlaceActions() {
+        compose.press(KEYCODE_DPAD_RIGHT)
+
+        compose.holdSelect()
+
+        val offered = mutableListOf(compose.focusedName())
+        repeat(5) {
+            compose.press(KEYCODE_DPAD_DOWN)
+            offered += compose.focusedName()
+        }
+        val expected = listOf(
+            "Resume", "Remove from Continue watching", "Mark as watched", "Start over", "Clear your place",
+            "Episode page",
+        )
+        assertEquals(expected, offered)
+    }
+
+    // A row offers the menu's actions to accessibility services, and names its hold.
+    @Test
+    fun aRowOffersTheMenusActionsToAccessibilityServices() {
+        onEpisodeSix()
+        val row = compose.onNode(isFocused())
+        val config = row.fetchSemanticsNode().config
+
+        val labels = config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+        assertEquals(listOf("Play", "Mark as watched", "Episode page"), labels)
+        assertEquals("Open the episode menu", config.getOrNull(SemanticsActions.OnLongClick)?.label)
+        compose.runOnUiThread {
+            config[SemanticsActions.CustomActions].first { it.label == "Mark as watched" }.action()
+        }
+        compose.waitForIdle()
+        assertTrue(compose.focusedName().startsWith("6, Last Request, Watched"))
+    }
+
+    // Episode page, at the menu's end, opens a page laid out as a film's; its watched button marks the row too, and
+    // Back returns to the row (7 presses from Resume).
+    @Test
+    fun theEpisodePageOpensFromTheMenuAndBackReturnsToTheRow() {
+        onEpisodeSix()
+        compose.holdSelect()
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        assertEquals("Play", compose.focusedName())
+        compose.assertRingAroundControl()
+        listOf("Saltmarsh Radio, season 2, episode 6", "Last Request", "51 min, ends at 22:31").forEach {
+            compose.onNode(hasText(it)).assertIsDisplayed()
+        }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("Watched", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_DOWN)
+        listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEach { row ->
+            assertEquals(row, compose.focusedName())
+            compose.press(KEYCODE_DPAD_DOWN)
+        }
+
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("6, Last Request")
+        assertTrue(compose.focusedName().startsWith("6, Last Request, Watched"))
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("Season 2")
+    }
+
+    // From Resume: Right, Down twice.
+    private fun onEpisodeSix() {
+        compose.press(KEYCODE_DPAD_RIGHT)
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.assertFocused("6, Last Request")
+    }
+
+    private companion object {
+        const val WAIT_MS = 5_000L
+        const val LAST_REQUEST_NOTE =
+            "The village gathers round the one wireless that still works, to hear who the last request is for."
+    }
+}

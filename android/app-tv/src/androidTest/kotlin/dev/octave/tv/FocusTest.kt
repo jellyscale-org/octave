@@ -11,6 +11,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import android.view.KeyEvent.KEYCODE_MENU
 import android.view.KeyEvent.keyCodeToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -98,7 +99,7 @@ class FocusTest {
             if (history.size > 12) history.removeFirst()
 
             perform(step) { "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}" }
-            step.keys.forEach(oracle::press)
+            tell(oracle, step)
             check(oracle, quietAfter(step)) {
                 "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}"
             }
@@ -239,13 +240,19 @@ class FocusTest {
     // Sample focus immediately after any single key that is not a screen change.
     private fun tapChecked(key: Int, context: () -> String) {
         remote.tap(key)
-        if (key == KEYCODE_DPAD_CENTER || key == KEYCODE_BACK) return
+        if (key == KEYCODE_DPAD_CENTER || key == KEYCODE_BACK || key == KEYCODE_MENU) return
         if (remote.focusNow() != null) return
         failShowing(screenshot(), "LOST focus right after ${keyCodeToString(key)}\n${context()}")
     }
 
+    // A held Select is one press past the long-press time, not a run of Selects.
+    private fun tell(oracle: HomeOracle, step: Step) {
+        if (step is Step.Hold && step.key == KEYCODE_DPAD_CENTER) return oracle.holdSelect()
+        step.keys.forEach(oracle::press)
+    }
+
     private fun quietAfter(step: Step): Long {
-        val changesScreen = step.keys.any { it == KEYCODE_DPAD_CENTER || it == KEYCODE_BACK }
+        val changesScreen = step.keys.any { it == KEYCODE_DPAD_CENTER || it == KEYCODE_BACK || it == KEYCODE_MENU }
         if (changesScreen) return SCREEN_QUIET_MILLIS
         return MOVE_QUIET_MILLIS
     }

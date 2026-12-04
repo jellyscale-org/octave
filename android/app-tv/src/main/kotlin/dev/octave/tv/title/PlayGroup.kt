@@ -1,10 +1,8 @@
 package dev.octave.tv.title
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,85 +15,67 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.toSize
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.home.PlaceLine
 import dev.octave.tv.ui.theme.OctaveColors
-import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
-import dev.octave.tv.ui.theme.cornerShape
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.R as SharedR
 
-private val GROUP_PADDING = 8.tvDp
-private val ROW_PADDING_X = 20.tvDp
-private val ROW_PADDING_Y = 8.tvDp
 private val ROW_GAP = 16.tvDp
-private val SEPARATOR = 2.tvDp
-private const val NAME_WIDTH = 150
+private val ROWS_GAP = 8.tvDp
+private const val NAME_WIDTH = 154
 private const val CHEVRON = 26
-private val ENDS_TOP = 10.tvDp
+private val PLACE_GAP = 16.tvDp
+private val PLACE_WIDTH = 120.tvDp
+private val PLACE_TOP = 10.tvDp
+
+// A row is as tall as a small control.
+private const val CHOICE_ROW_HEIGHT = 56
 
 // A row's name: the label's size in the body's weight.
 private val NAME_STYLE = OctaveType.label.copy(fontWeight = OctaveType.body.fontWeight)
-private val ENDS_BOTTOM = 8.tvDp
-private val PLACE_GAP = 16.tvDp
-private val PLACE_WIDTH = 120.tvDp
 
-// A row is as tall as a control.
-private const val CHOICE_ROW_HEIGHT = 72
-
-// Resume or Play and the choices that shape it, on one raised panel with large corners.
+// The choice rows on the ground, with no box: each gives its name and the value that will play, with a down chevron.
+// Select opens its menu. At large text the value wraps under the name.
 @Composable
-internal fun PlayGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier
-            .background(OctaveColors.sheetFill, cornerShape(OctaveCorners.large))
-            .padding(GROUP_PADDING),
-        content = content,
-    )
+internal fun ChoiceRows(
+    menus: ChoiceMenus,
+    source: ChoiceSource,
+    modifier: Modifier = Modifier,
+    onFocused: (ChoiceKind) -> Unit,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ROWS_GAP)) {
+        menus.choices.forEach { choice ->
+            val name = choiceName(choice.kind)
+            val value = choiceValue(source, choice)
+            ChoiceRow(choice, name, value, onFocused = { onFocused(choice.kind) }, onOpen = { menus.open(choice) })
+        }
+    }
 }
 
-// A row giving its name and the value that will play, with a down chevron: Select opens its menu. At large text the
-// value wraps under the name.
 @Composable
-internal fun ChoiceRow(
-    choice: Choice,
-    name: String,
-    value: String,
-    spoken: String,
-    separated: Boolean,
-    onFocused: () -> Unit,
-    onOpen: () -> Unit,
-) {
+private fun ChoiceRow(choice: Choice, name: String, value: String, onFocused: () -> Unit, onOpen: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
-    val line = colors.lineSubtle
+    val spoken = twoFacts(name, value)
     Row(
         Modifier
             .fillMaxWidth()
             .drawnOnlyWhole()
             .heightIn(min = scaled(CHOICE_ROW_HEIGHT))
-            .drawBehind {
-                if (!separated) return@drawBehind
-                val inset = ROW_PADDING_X.toPx()
-                val thickness = SEPARATOR.toPx()
-                drawLine(line, Offset(inset, -thickness / 2), Offset(size.width - inset, -thickness / 2), thickness)
-            }
             .onGloballyPositioned { choice.rowBounds = Rect(it.positionInRoot(), it.size.toSize()) }
             .focusRequester(choice.row)
             .onFocusChanged {
@@ -104,8 +84,7 @@ internal fun ChoiceRow(
             }
             .semantics { contentDescription = spoken }
             .clickable(interactionSource = null, indication = null, role = Role.DropdownList, onClick = onOpen)
-            .focusRing(focused, colors.focusRing)
-            .padding(horizontal = ROW_PADDING_X, vertical = ROW_PADDING_Y),
+            .focusRing(focused, colors.focusRing),
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -115,44 +94,24 @@ internal fun ChoiceRow(
                 OctaveText(value, OctaveType.label)
             }
         } else {
-            OctaveText(
-                name,
-                NAME_STYLE,
-                Modifier.width(scaled(NAME_WIDTH)),
-                colors.textSecondary,
-            )
+            OctaveText(name, NAME_STYLE, Modifier.width(scaled(NAME_WIDTH)), colors.textSecondary)
             OctaveText(value, OctaveType.label, Modifier.weight(1f))
         }
         Icon(SharedR.drawable.ic_down, scaled(CHEVRON), colors.textSecondary)
     }
 }
 
-// When it ends: "1 h 12 min left, ends at 10:52 PM", after how far the viewer got where there is a place.
+// The line under the action: how far the viewer got, then its words, such as "From 1:16:00, 1 h 12 min left".
 @Composable
-internal fun PlayGroupEnds(ends: String, watched: Float?, modifier: Modifier = Modifier) {
+internal fun PlaceUnder(words: String, watched: Float?, modifier: Modifier = Modifier) {
     Row(
         modifier
             .drawnOnlyWhole()
-            .padding(start = ROW_PADDING_X, end = ROW_PADDING_X, top = ENDS_TOP, bottom = ENDS_BOTTOM),
+            .padding(top = PLACE_TOP),
         horizontalArrangement = Arrangement.spacedBy(PLACE_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         watched?.let { PlaceLine(it, PLACE_WIDTH) }
-        OctaveText(ends, OctaveType.time, color = OctaveColors.textSecondary)
+        OctaveText(words, OctaveType.time, color = OctaveColors.textSecondary)
     }
-}
-
-// The primary action, the group's full width.
-@Composable
-internal fun PrimaryAction(
-    label: String,
-    spoken: String,
-    requester: FocusRequester,
-    onFocused: () -> Unit,
-    onClick: () -> Unit,
-) {
-    val whole = Modifier
-        .fillMaxWidth()
-        .drawnOnlyWhole()
-    PageButton(label, requester, whole, primary = true, spoken = spoken, onFocused = onFocused, onClick = onClick)
 }

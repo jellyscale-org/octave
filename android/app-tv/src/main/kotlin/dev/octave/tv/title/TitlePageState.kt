@@ -3,6 +3,7 @@ package dev.octave.tv.title
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import dev.octave.tv.KeyGate
 import dev.octave.tv.library.Library
 import dev.octave.tv.library.Loaded
@@ -23,6 +24,9 @@ internal sealed interface TitlePageState {
 
     // Back: answers whether the page kept it, stepping out a part at a time, or whether the page should close.
     fun back(): Boolean
+
+    // Any key before it reaches what has focus, such as a held Select. Answers whether the page took it.
+    fun key(event: KeyEvent): Boolean = false
 }
 
 // While the server is asked: the title, from the card, and nothing to focus. Only Back acts.
@@ -76,7 +80,7 @@ internal fun loadedPage(
     is Loaded.Problem -> problemPage(id, name, loaded)
     is Loaded.Ready -> when (val title = loaded.value) {
         is TitleData.Film -> FilmPageState(title.page, gate, play)
-        is TitleData.Show -> showPage(id, name, title, gate)
+        is TitleData.Show -> showPage(id, name, title, gate, play)
     }
 }
 
@@ -85,9 +89,15 @@ internal fun loadedPage(
 private fun problemPage(id: String, name: String, problem: Loaded.Problem): TitlePageState =
     MessagePage(id, name, problem)
 
-private fun showPage(id: String, name: String, show: TitleData.Show, gate: KeyGate): TitlePageState {
+private fun showPage(
+    id: String,
+    name: String,
+    show: TitleData.Show,
+    gate: KeyGate,
+    play: (PlayRequest) -> Unit,
+): TitlePageState {
     if (show.page.seasons.isEmpty()) return MessagePage(id, name)
-    return ShowPageState(show.page, gate)
+    return ShowPageState(show.page, gate, play)
 }
 
 // Kept across Android rebuilding the screen: which title is open. The page opens again on its opening focus.

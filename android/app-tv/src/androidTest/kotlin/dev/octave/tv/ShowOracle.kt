@@ -2,17 +2,12 @@ package dev.octave.tv
 
 import android.view.KeyEvent
 
-// A show's page, written from the TV supplement's show page B (SP1 to SP13) with its own copy of the pages. Sizes
-// are in dp.
-private const val TAB_HEIGHT = 28
+// A show's page, written from the TV supplement's show page (SP1 to SP13) and episode page (EP1 to EP3) with its own
+// copy of the pages. Sizes are in dp.
 private const val MORE_SIZE = 36
-private const val SHEET_ROW_HEIGHT = 36
 
 // An episode row is never shorter than its still and padding.
 private const val ROW_LEAST = 83
-
-// Up to five seasons are tabs.
-private const val MOST_TABS = 5
 
 // "Resume episode 4"; "Resume season 2, episode 4" while another season is listed. It is read on with the time left.
 internal class ShowAction(private val verb: String, val episode: Int, val season: Int) {
@@ -24,17 +19,22 @@ internal class ShowAction(private val verb: String, val episode: Int, val season
 
 // A show's seasons, each a list of its episodes' names as a row starts its name: "4, The Night Ferry".
 internal class ShowModel(
+    val title: String,
     val action: ShowAction,
     val seasons: List<List<String>>,
     // The episode the action plays: its season and its place in the season.
-    val nextSeason: Int,
-    val nextEpisode: Int,
+    val nextSeason: Int = 0,
+    val nextEpisode: Int = 0,
+    // How the episode under way's page names Resume, where one is under way.
+    val resumeFrom: String? = null,
+    // The episodes watched, by season and place.
+    val watched: List<Pair<Int, Int>> = emptyList(),
     // Whether the note is cut, so that its More shows.
-    val noteCut: Boolean,
+    val noteCut: Boolean = false,
     // The show's own More shows for a show on Continue watching.
-    val hasShowMore: Boolean,
-    // Audio and Subtitles.
-    val rows: List<ChoiceModel>,
+    val hasShowMore: Boolean = false,
+    // Audio, Subtitles, and Quality where offered; made afresh for each page.
+    val rows: () -> List<ChoiceModel> = ::showTracks,
 )
 
 private sealed interface ShowSpot {
@@ -44,84 +44,105 @@ private sealed interface ShowSpot {
 
     data class Row(val index: Int) : ShowSpot
 
-    data class Tab(val season: Int) : ShowSpot
-
-    data object SeasonButton : ShowSpot
-
-    data object ShowMore : ShowSpot
-
     data class Episode(val season: Int, val episode: Int) : ShowSpot
 
-    data class EpisodeMore(val season: Int, val episode: Int) : ShowSpot {
-        fun row() = Episode(season, episode)
-    }
+    data class Season(val season: Int) : ShowSpot
 
-    data class SheetRow(val season: Int) : ShowSpot
+    data object ShowMore : ShowSpot
 
     data object Note : ShowSpot
 }
 
 internal class ShowOracle(private val show: ShowModel) : PageOracle {
+    private val rows = show.rows()
     private var spot: ShowSpot = ShowSpot.Action
     private var listed = show.nextSeason
     private var lastLeft: ShowSpot = ShowSpot.Action
     private var menu: MenuModel? = null
-    private val usesButton = show.seasons.size > MOST_TABS
+    private val watched = show.watched.toMutableSet()
+
+    // The episode menu and the episode it is for; the show's More; an episode's page.
+    private var episodeMenu: SheetModel? = null
+    private var menuFor: ShowSpot.Episode? = null
+    private var showMenu: SheetModel? = null
+    private var episodePage: FilmOracle? = null
+
+    // Select on the action or a row plays, which only a scripted walk might do; the gate's walks don't.
+    override val maySelect: Boolean
+        get() {
+            episodePage?.let { return it.maySelect }
+            val inMenu = episodeMenu?.focused
+            if (inMenu != null) return inMenu !in PLAYS
+            return spot != ShowSpot.Action && spot !is ShowSpot.Episode
+        }
 
     override val expected: Expected
         get() {
+            episodePage?.let { return it.expected }
             menu?.let { return it.expected() }
+            episodeMenu?.let { return it.expected() }
+            showMenu?.let { return it.expected() }
             return when (val at = spot) {
                 ShowSpot.NoteMore -> Expected.Control("More", height = PAGE_BUTTON_HEIGHT)
                 ShowSpot.Action -> Expected.Control(actionName(), height = PAGE_BUTTON_HEIGHT, named = Naming.Start)
-                is ShowSpot.Row -> rowExpected(show.rows[at.index])
-                is ShowSpot.Tab -> Expected.Control("Season ${at.season + 1}", height = TAB_HEIGHT)
-                ShowSpot.SeasonButton ->
-                    Expected.Control("Season ${listed + 1}, ${show.seasons.size} seasons", height = PAGE_BUTTON_HEIGHT)
+                is ShowSpot.Row -> rows[at.index].expected()
+                is ShowSpot.Season -> Expected.Block("Season ${at.season + 1}, ")
                 ShowSpot.ShowMore -> Expected.Control("More", MORE_SIZE, MORE_SIZE)
                 is ShowSpot.Episode -> Expected.Row(show.seasons[at.season][at.episode], ROW_LEAST)
-                is ShowSpot.EpisodeMore -> Expected.Control("More, ${episodeTitle(at)}", MORE_SIZE, MORE_SIZE)
-                is ShowSpot.SheetRow -> sheetRow(at.season)
                 ShowSpot.Note -> Expected.Block("A late-night presenter")
             }
         }
 
-    private fun sheetRow(season: Int) =
-        Expected.Control("Season ${season + 1}, ${show.seasons[season].size} episodes", height = SHEET_ROW_HEIGHT)
-
     // The action, then the time left where there is a place: matched by its start.
     private fun actionName() = show.action.name(otherSeasonListed = listed != show.nextSeason)
 
-    private fun rowExpected(row: ChoiceModel): Expected =
-        Expected.Control("${row.name}, ${row.values[row.chosen]}", height = PAGE_BUTTON_HEIGHT)
-
-    // A row's name is its number and title: "4, The Night Ferry" names "The Night Ferry".
-    private fun episodeTitle(at: ShowSpot.EpisodeMore): String =
-        show.seasons[at.season][at.episode].substringAfter(", ")
-
     override fun settle() {
+        episodePage?.settle()
         val at = spot
-        if (at is ShowSpot.Tab) listed = at.season
+        if (at is ShowSpot.Season && episodePage == null) listed = at.season
+    }
+
+    override fun holdSelect() {
+        val at = spot as? ShowSpot.Episode ?: return
+        if (episodePage != null || anythingOpen()) return
+        openEpisodeMenu(at)
     }
 
     override fun press(key: Int): Boolean {
-        menu?.let { shown ->
-            if (shown.press(key)) menu = null
+        episodePage?.let { page ->
+            if (page.press(key)) episodePage = null
             return false
         }
+        if (pressInOpen(key)) return false
         if (key == KeyEvent.KEYCODE_BACK) return back()
         when (val at = spot) {
             ShowSpot.NoteMore -> pressOnNoteMore(key)
             ShowSpot.Action -> pressOnAction(key)
             is ShowSpot.Row -> pressOnRow(at.index, key)
-            is ShowSpot.Tab -> pressOnSeasons(key, at.season)
-            ShowSpot.SeasonButton -> pressOnSeasons(key, null)
-            ShowSpot.ShowMore -> pressOnShowMore(key)
             is ShowSpot.Episode -> pressOnEpisode(at, key)
-            is ShowSpot.EpisodeMore -> if (key == KeyEvent.KEYCODE_DPAD_LEFT) spot = at.row()
-            is ShowSpot.SheetRow -> pressInSheet(at.season, key)
+            is ShowSpot.Season -> pressOnSeason(at.season, key)
+            ShowSpot.ShowMore -> pressOnShowMore(key)
             // The note's sheet scrolls; nothing moves focus out of it but Back.
             ShowSpot.Note -> Unit
+        }
+        return false
+    }
+
+    private fun anythingOpen() = menu != null || episodeMenu != null || showMenu != null || spot == ShowSpot.Note
+
+    // A choice's menu, the episode menu or the show's More. Answers whether one was open.
+    private fun pressInOpen(key: Int): Boolean {
+        menu?.let { shown ->
+            if (shown.press(key)) menu = null
+            return true
+        }
+        episodeMenu?.let { shown ->
+            pressInEpisodeMenu(shown, key)
+            return true
+        }
+        showMenu?.let { shown ->
+            if (key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_DPAD_CENTER) showMenu = null else shown.move(key)
+            return true
         }
         return false
     }
@@ -150,43 +171,11 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
     private fun pressOnRow(index: Int, key: Int) {
         when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> moveLeft(if (index == 0) ShowSpot.Action else ShowSpot.Row(index - 1))
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (index < show.rows.lastIndex) moveLeft(ShowSpot.Row(index + 1))
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (index < rows.lastIndex) moveLeft(ShowSpot.Row(index + 1))
             KeyEvent.KEYCODE_DPAD_RIGHT -> enter(listed)
-            KeyEvent.KEYCODE_DPAD_CENTER -> openMenu(show.rows[index])
+            KeyEvent.KEYCODE_DPAD_CENTER -> if (rows[index].opens) menu = MenuModel(rows[index])
         }
     }
-
-    // A track's value is named by its words.
-    private fun openMenu(row: ChoiceModel) {
-        if (!row.opens) return
-        menu = MenuModel(row) { Expected.Control(row.values[it], height = PAGE_BUTTON_HEIGHT) }
-    }
-
-    private fun pressOnSeasons(key: Int, tab: Int?) {
-        when (key) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> spot = if (tab != null && tab > 0) ShowSpot.Tab(tab - 1) else lastLeft
-            KeyEvent.KEYCODE_DPAD_RIGHT -> rightOfSeasons(tab)
-            KeyEvent.KEYCODE_DPAD_DOWN -> enter(tab ?: listed)
-            KeyEvent.KEYCODE_DPAD_CENTER -> if (tab == null) spot = ShowSpot.SheetRow(listed) else listed = tab
-        }
-    }
-
-    private fun rightOfSeasons(tab: Int?) {
-        if (tab != null && tab < show.seasons.lastIndex) {
-            spot = ShowSpot.Tab(tab + 1)
-            return
-        }
-        if (show.hasShowMore) spot = ShowSpot.ShowMore
-    }
-
-    private fun pressOnShowMore(key: Int) {
-        when (key) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> spot = lastSeason()
-            KeyEvent.KEYCODE_DPAD_DOWN -> enter(listed)
-        }
-    }
-
-    private fun lastSeason(): ShowSpot = if (usesButton) ShowSpot.SeasonButton else ShowSpot.Tab(show.seasons.lastIndex)
 
     // The list at the action's episode, if it is that season's, or its first.
     private fun enter(season: Int) {
@@ -198,35 +187,108 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
     private fun pressOnEpisode(at: ShowSpot.Episode, key: Int) {
         val last = show.seasons[at.season].lastIndex
         when (key) {
-            KeyEvent.KEYCODE_DPAD_UP -> spot = if (at.episode == 0) seasons() else at.copy(episode = at.episode - 1)
+            KeyEvent.KEYCODE_DPAD_UP -> if (at.episode > 0) spot = at.copy(episode = at.episode - 1)
             KeyEvent.KEYCODE_DPAD_DOWN -> if (at.episode < last) spot = at.copy(episode = at.episode + 1)
             KeyEvent.KEYCODE_DPAD_LEFT -> spot = lastLeft
-            KeyEvent.KEYCODE_DPAD_RIGHT -> spot = ShowSpot.EpisodeMore(at.season, at.episode)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> spot = ShowSpot.Season(listed)
+            KeyEvent.KEYCODE_MENU -> openEpisodeMenu(at)
         }
     }
 
-    private fun pressInSheet(season: Int, key: Int) {
+    private fun pressOnSeason(season: Int, key: Int) {
         when (key) {
-            KeyEvent.KEYCODE_DPAD_UP -> if (season > 0) spot = ShowSpot.SheetRow(season - 1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (season < show.seasons.lastIndex) spot = ShowSpot.SheetRow(season + 1)
-            KeyEvent.KEYCODE_DPAD_CENTER -> {
-                listed = season
-                spot = ShowSpot.SeasonButton
-            }
+            KeyEvent.KEYCODE_DPAD_UP -> if (season > 0) spot = ShowSpot.Season(season - 1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> belowSeason(season)
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_CENTER -> enter(season)
         }
     }
 
-    // The listed season's tab, or the Season button.
-    private fun seasons(): ShowSpot = if (usesButton) ShowSpot.SeasonButton else ShowSpot.Tab(listed)
+    private fun belowSeason(season: Int) {
+        if (season < show.seasons.lastIndex) {
+            spot = ShowSpot.Season(season + 1)
+            return
+        }
+        if (show.hasShowMore) spot = ShowSpot.ShowMore
+    }
+
+    private fun pressOnShowMore(key: Int) {
+        when (key) {
+            KeyEvent.KEYCODE_DPAD_UP -> spot = ShowSpot.Season(show.seasons.lastIndex)
+            KeyEvent.KEYCODE_DPAD_LEFT -> enter(listed)
+            KeyEvent.KEYCODE_DPAD_CENTER -> showMenu = SheetModel(listOf(REMOVE))
+        }
+    }
+
+    private fun isUnderWay(at: ShowSpot.Episode) =
+        at.season == show.nextSeason && at.episode == show.nextEpisode && show.resumeFrom != null &&
+            (at.season to at.episode) !in watched
+
+    // Play or Resume first, then the title menu's other items in their order, then Episode page.
+    private fun episodeActions(at: ShowSpot.Episode): List<String> {
+        val underWay = isUnderWay(at)
+        val marked = (at.season to at.episode) in watched
+        return listOfNotNull(
+            if (underWay) "Resume" else "Play",
+            REMOVE.takeIf { underWay },
+            if (marked) "Mark as not watched" else "Mark as watched",
+            START_OVER.takeIf { underWay },
+            CLEAR_PLACE.takeIf { underWay },
+            "Episode page",
+        )
+    }
+
+    private fun openEpisodeMenu(at: ShowSpot.Episode) {
+        menuFor = at
+        episodeMenu = SheetModel(episodeActions(at))
+    }
+
+    // Marking keeps the menu open on the opposite; Episode page opens it; the rest close on the row.
+    private fun pressInEpisodeMenu(shown: SheetModel, key: Int) {
+        val at = menuFor ?: return
+        when (key) {
+            KeyEvent.KEYCODE_BACK -> episodeMenu = null
+            KeyEvent.KEYCODE_DPAD_CENTER -> chooseInMenu(shown, at)
+            else -> shown.move(key)
+        }
+    }
+
+    private fun chooseInMenu(shown: SheetModel, at: ShowSpot.Episode) {
+        val chosen = shown.focused
+        if (chosen.startsWith("Mark as")) {
+            val key = at.season to at.episode
+            if (key in watched) watched -= key else watched += key
+            shown.actions = episodeActions(at)
+            return
+        }
+        episodeMenu = null
+        if (chosen == "Episode page") episodePage = FilmOracle(episodeModel(at))
+    }
+
+    // An episode's page: Play, or Resume from its place, with More for its place actions; the show's choices.
+    private fun episodeModel(at: ShowSpot.Episode): FilmModel {
+        val underWay = isUnderWay(at)
+        val name = show.seasons[at.season][at.episode].substringAfter(", ")
+        return FilmModel(
+            title = name,
+            primary = if (underWay) show.resumeFrom.orEmpty() else "Play",
+            descriptionCut = false,
+            rows = show.rows(),
+            more = if (underWay) listOf(START_OVER, CLEAR_PLACE) else emptyList(),
+            about = "",
+        )
+    }
 
     // A sheet, then the list to the seasons, then the page.
     private fun back(): Boolean {
         when (spot) {
-            is ShowSpot.SheetRow -> spot = ShowSpot.SeasonButton
             ShowSpot.Note -> moveLeft(ShowSpot.NoteMore)
-            is ShowSpot.Episode, is ShowSpot.EpisodeMore -> spot = seasons()
+            is ShowSpot.Episode -> spot = ShowSpot.Season(listed)
             else -> return true
         }
         return false
+    }
+
+    private companion object {
+        val PLAYS = setOf("Play", "Resume", START_OVER)
     }
 }

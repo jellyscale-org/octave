@@ -104,7 +104,7 @@ internal class HomeOracle {
     // A film's or show's page, open over the screen it was opened from.
     private var page: PageOracle? = null
 
-    // Settings, in place of the tab's screen, under the top bar.
+    // Settings, a panel over the tab's screen and the top bar: while it is open, focus stays in it.
     private var settings: SettingsOracle? = null
 
     private val grids = mapOf(
@@ -113,16 +113,16 @@ internal class HomeOracle {
     )
     private val grid get() = grids[currentTab]
 
-    val inBar get() = !inRows
+    val inBar get() = !inRows && settings == null
 
     // Whether Down from the top bar has somewhere to go.
-    val hasContent get() = settings != null || currentTab == HOME || grid != null
+    val hasContent get() = currentTab == HOME || grid != null
 
     // Select would choose a time in Finish by, or open a page the gate holds no copy of: it does neither.
     val maySelect: Boolean
         get() {
             page?.let { return it.maySelect }
-            if (!inRows || settings != null) return true
+            if (!inRows) return true
             return grid?.maySelect ?: maySelectInRows()
         }
 
@@ -133,8 +133,8 @@ internal class HomeOracle {
     val movingKeys: List<Int>
         get() {
             page?.let { return it.movingKeys }
-            if (!inRows) return barKeys()
             if (settings != null) return SETTINGS_KEYS
+            if (!inRows) return barKeys()
             return grid?.movingKeys ?: rowKeys()
         }
 
@@ -157,7 +157,7 @@ internal class HomeOracle {
     val expected: Expected
         get() {
             page?.let { return it.expected }
-            settings?.let { if (inRows) return it.expected }
+            settings?.let { return it.expected }
             if (inRows) {
                 grid?.let { return it.expected }
                 return Expected.Card(ROWS[row].titles[columns[row]], ROWS[row].width, ROWS[row].pictureHeight)
@@ -173,8 +173,8 @@ internal class HomeOracle {
             return
         }
         val shownSettings = settings
-        if (inRows && shownSettings != null) {
-            if (shownSettings.press(key)) enterBar()
+        if (shownSettings != null) {
+            if (shownSettings.press(key)) closeSettings()
             return
         }
         val shownGrid = grid
@@ -215,15 +215,19 @@ internal class HomeOracle {
         page?.settle()
     }
 
+    // Select held past the long-press time: only an episode row on a show's page takes it.
+    fun holdSelect() {
+        page?.holdSelect()
+    }
+
     private fun up() {
         if (row == 0) return enterBar()
         row -= 1
     }
 
-    // In Settings, the account button it was opened from.
     private fun enterBar() {
         inRows = false
-        barStop = if (settings != null) ACCOUNT else currentTab
+        barStop = currentTab
     }
 
     private fun pressInBar(key: Int) {
@@ -232,36 +236,33 @@ internal class HomeOracle {
             KeyEvent.KEYCODE_DPAD_RIGHT -> barStop = (barStop + 1).coerceAtMost(ACCOUNT)
             KeyEvent.KEYCODE_DPAD_DOWN -> down()
             KeyEvent.KEYCODE_DPAD_CENTER -> select()
-            KeyEvent.KEYCODE_BACK -> closeSettings()
+            // Back on the top bar leaves Octave, which ends the run: the gate never sends it.
+            KeyEvent.KEYCODE_BACK -> error("the gate pressed Back on the top bar")
         }
     }
 
-    // Back from the top bar in Settings returns to the screen it was opened from, on the account button. Anywhere else
-    // it would leave Octave, which ends the run: the gate never sends it.
+    // Back from Settings' groups closes the panel, on the account button.
     private fun closeSettings() {
-        checkNotNull(settings) { "the gate pressed Back on the top bar" }
         settings = null
+        inRows = false
+        barStop = ACCOUNT
     }
 
-    // Down from the top bar enters Settings where focus was, Home's first row, or a grid at what it had focused last.
-    // Search has nothing to press.
+    // Down from the top bar enters Home's first row, or a grid at what it had focused last. Search has nothing to
+    // press.
     private fun down() {
         if (!hasContent) return
         inRows = true
-        if (settings != null) return
         row = 0
         grid?.enterFromBar()
     }
 
-    // The account button opens Settings on its first group; a tab chosen from Settings opens that tab.
+    // The account button opens Settings on its first group.
     private fun select() {
         if (barStop == ACCOUNT) {
-            if (settings != null) return
             settings = SettingsOracle()
-            inRows = true
             return
         }
-        settings = null
         currentTab = barStop
         // A grid opens on the card the viewer left.
         grid?.let {
@@ -281,7 +282,7 @@ internal class HomeOracle {
         val ROW_SIZES = ROWS.map { it.titles.size }
         val BAR_SIZE = TABS.size + 1
 
-        // Every key does something, or nothing harmless, in Settings.
+        // Every key does something, or nothing harmless, in Settings; Back from its groups closes it.
         private val SETTINGS_KEYS = listOf(
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN,

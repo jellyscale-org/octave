@@ -1,21 +1,22 @@
 package dev.octave.tv.title
 
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import dev.octave.tv.KeyGate
+import dev.octave.tv.player.PlayRequest
 import dev.octave.tv.sample.EpisodeAt
 import dev.octave.tv.sample.SampleShowPage
 import dev.octave.tv.sample.nextEpisode
 
-// Up to five seasons are tabs; with more, a Season button opens their list.
-private const val MOST_TABS = 5
-
-// Where focus is on a show's page, outside an open menu.
+// Where focus is on a show's page, outside an open menu or sheet.
 internal sealed interface ShowSpot {
     // The underlined More after a note cut short.
     data object NoteMore : ShowSpot
@@ -24,44 +25,41 @@ internal sealed interface ShowSpot {
 
     data class Row(val kind: ChoiceKind) : ShowSpot
 
-    data class Tab(val season: Int) : ShowSpot
-
-    data object SeasonButton : ShowSpot
-
-    // The show's own More, at the end of the seasons' line.
-    data object ShowMore : ShowSpot
-
     data class Episode(val at: EpisodeAt) : ShowSpot
 
-    data class EpisodeMore(val at: EpisodeAt) : ShowSpot
+    data class Season(val season: Int) : ShowSpot
 
-    data class SheetRow(val season: Int) : ShowSpot
+    // The show's own More, after the seasons.
+    data object ShowMore : ShowSpot
 
     // The whole note, in its sheet.
     data object Note : ShowSpot
 }
 
-internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate) : TitlePageState {
+// A show's page: the details at the left, the episodes of the season open in the middle, the seasons at the right
+// (the TV supplement, SP1 to SP13). An episode's page opens over it from the episode menu.
+internal class ShowPageState(
+    val page: SampleShowPage,
+    private val gate: KeyGate,
+    val play: (PlayRequest) -> Unit,
+) : TitlePageState {
     override val id: String get() = page.show.id
     override val name: String get() = page.show.title
 
     // The episode the action plays.
     val next: EpisodeAt = page.nextEpisode()
 
-    val menus = ChoiceMenus(page.tracks?.let(::trackChoices).orEmpty())
-    val rows: List<ChoiceKind> = menus.choices.map { it.kind }
+    val source = ChoiceSource(page.tracks, qualities = page.qualities)
+    val menus = titleChoices(page.tracks, versions = 0, page.qualities)
+    private val rows: List<ChoiceKind> = menus.kinds
 
     // The season whose episodes are listed: the action's, as the page opens.
     var season by mutableIntStateOf(next.season)
-        private set
-    var sheetOpen by mutableStateOf(false)
         private set
     var noteOpen by mutableStateOf(false)
         private set
     var spot: ShowSpot by mutableStateOf(ShowSpot.Action)
         private set
-
-    val usesSeasonButton = page.seasons.size > MOST_TABS
 
     // The show's More shows while it would hold something: Remove from Continue watching, for a show on it.
     val hasShowMore: Boolean = page.show.place != null && !page.show.watched
@@ -74,39 +72,65 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
     val action = FocusRequester()
     val noteMore = FocusRequester()
     val noteWords = FocusRequester()
-    val tabs = List(page.seasons.size) { FocusRequester() }
-    val seasonButton = FocusRequester()
+    val seasons = List(page.seasons.size) { FocusRequester() }
     val showMore = FocusRequester()
-    val sheetRows = List(page.seasons.size) { FocusRequester() }
     val listScroll = ScrollState(0)
     val columnScroll = ScrollState(0)
     val noteScroll = ScrollState(0)
     private val episodes = mutableMapOf<EpisodeAt, FocusRequester>()
-    private val episodeMores = mutableMapOf<EpisodeAt, FocusRequester>()
 
-    // Whether the season listed last changed at once, entered with Down before it was listed, or crossfades.
+    // Episodes marked on this page, over what the server said.
+    // shortcut: marking changes this page only; send it to the server once its place actions exist.
+    private val marked = mutableStateMapOf<EpisodeAt, Boolean>()
+
+    val episodeMenu = ActionSheet(gate)
+    val showMenu = ActionSheet(gate)
+    val toast = PageToast()
+
+    // The episode whose menu is open, and its name as its row gives it.
+    var menuFor: EpisodeAt? by mutableStateOf(null)
+        private set
+    var menuName = ""
+        private set
+
+    // An episode's page, open over this one, which episode it is, and the row Back returns to.
+    var episodePage: FilmPageState? by mutableStateOf(null)
+        private set
+    private var pageAt: EpisodeAt? = null
+    var returningTo: EpisodeAt? by mutableStateOf(null)
+        private set
+
+    // Whether the season listed last changed at once, entered before it was listed, or crossfades.
     var seasonAtOnce by mutableStateOf(false)
         private set
 
-    // The row to focus once a season changed by Down is drawn.
+    // The row to focus once a season changed by entering it is drawn.
     private var pendingRow: EpisodeAt? = null
 
-    // The left column's control last focused, where Left from the list and the seasons returns.
+    // The details' control last focused, where Left from the episodes returns.
     private var lastLeft: ShowSpot = ShowSpot.Action
 
-    // The episode whose row, or whose More, has focus.
-    fun listFocus(): EpisodeAt? = when (val at = spot) {
-        is ShowSpot.Episode -> at.at
-        is ShowSpot.EpisodeMore -> at.at
-        else -> null
-    }
+    // A Select going down on an episode, and whether it was held long enough to open the menu.
+    private var selectDownOn: EpisodeAt? = null
+    private var selectHeld = false
+
+    fun isWatched(at: EpisodeAt): Boolean = marked[at] ?: page.seasons[at.season].episodes[at.episode].watched
+
+    // The episode whose row has focus.
+    fun listFocus(): EpisodeAt? = (spot as? ShowSpot.Episode)?.at
+
+    // Whether focus is in the episodes or the seasons, below the details at large text.
+    fun inList(): Boolean = spot is ShowSpot.Episode || spot is ShowSpot.Season || spot == ShowSpot.ShowMore
 
     fun episode(at: EpisodeAt): FocusRequester = episodes.getOrPut(at) { FocusRequester() }
 
-    fun episodeMore(at: EpisodeAt): FocusRequester = episodeMores.getOrPut(at) { FocusRequester() }
-
     override fun focusOpening() {
-        action.requestFocus()
+        val shown = episodePage
+        if (shown == null) {
+            action.requestFocus()
+            return
+        }
+        shown.focusOpening()
     }
 
     fun focused(at: ShowSpot) {
@@ -114,24 +138,74 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
         if (at == ShowSpot.NoteMore || at == ShowSpot.Action || at is ShowSpot.Row) lastLeft = at
     }
 
-    override fun press(key: Key): Boolean {
-        if (menus.open != null) {
-            menus.press(key)
+    // Select and Menu on an episode row: Select plays it, held it opens the episode menu, as Menu does. The rest of
+    // a held Select goes nowhere, so the menu it opened doesn't act on it.
+    override fun key(event: KeyEvent): Boolean {
+        episodePage?.let { return it.key(event) }
+        val native = event.nativeKeyEvent
+        if (!isSelect(native.keyCode) && native.keyCode != AndroidKeyEvent.KEYCODE_MENU) return false
+        if (selectHeld && isSelect(native.keyCode)) {
+            if (native.action == AndroidKeyEvent.ACTION_UP) selectHeld = false
             return true
         }
-        when (val at = spot) {
+        val at = listFocus()?.takeIf { !anythingOpen() } ?: return false
+        if (native.keyCode == AndroidKeyEvent.KEYCODE_MENU) {
+            if (native.action == AndroidKeyEvent.ACTION_DOWN && native.repeatCount == 0) openEpisodeMenu(at, menuName(at))
+            return true
+        }
+        return selectOnRow(at, native)
+    }
+
+    private fun selectOnRow(at: EpisodeAt, native: AndroidKeyEvent): Boolean {
+        if (native.action == AndroidKeyEvent.ACTION_DOWN && native.repeatCount == 0) {
+            selectDownOn = at
+            return true
+        }
+        if (native.action == AndroidKeyEvent.ACTION_DOWN) {
+            if (selectDownOn != at) return true
+            selectDownOn = null
+            selectHeld = true
+            openEpisodeMenu(at, menuName(at))
+            return true
+        }
+        if (selectDownOn == at) playEpisode(at, fromPlace = true)
+        selectDownOn = null
+        return true
+    }
+
+    // Each row says its name as it is focused, for the menu it may open.
+    private val rowNames = mutableMapOf<EpisodeAt, String>()
+
+    fun named(at: EpisodeAt, name: String) {
+        rowNames[at] = name
+    }
+
+    private fun menuName(at: EpisodeAt): String = rowNames[at].orEmpty()
+
+    private fun anythingOpen(): Boolean = menus.open != null || episodeMenu.open || showMenu.open || noteOpen
+
+    override fun press(key: Key): Boolean {
+        episodePage?.let { return it.press(key) }
+        when {
+            menus.open != null -> menus.press(key)
+            episodeMenu.open -> episodeMenu.press(key)
+            showMenu.open -> showMenu.press(key)
+            noteOpen -> scrollNote(key)
+            else -> pressOn(spot, key)
+        }
+        return true
+    }
+
+    private fun pressOn(at: ShowSpot, key: Key) {
+        when (at) {
             ShowSpot.NoteMore -> pressOnNoteMore(key)
             ShowSpot.Action -> pressOnAction(key)
             is ShowSpot.Row -> pressOnRow(at.kind, key)
-            is ShowSpot.Tab -> pressOnSeasons(key, at.season)
-            ShowSpot.SeasonButton -> pressOnSeasons(key, null)
-            ShowSpot.ShowMore -> pressOnShowMore(key)
             is ShowSpot.Episode -> pressOnEpisode(at.at, key)
-            is ShowSpot.EpisodeMore -> if (key == Key.DirectionLeft) episode(at.at).requestFocus()
-            is ShowSpot.SheetRow -> pressInSheet(at.season, key)
-            ShowSpot.Note -> scrollNote(key)
+            is ShowSpot.Season -> pressOnSeason(at.season, key)
+            ShowSpot.ShowMore -> pressOnShowMore(key)
+            ShowSpot.Note -> Unit
         }
-        return true
     }
 
     private fun pressOnNoteMore(key: Key) {
@@ -144,7 +218,7 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
     private fun pressOnAction(key: Key) {
         when (key) {
             Key.DirectionUp -> if (noteCut) noteMore.requestFocus()
-            Key.DirectionDown -> focusRow(rows.first())
+            Key.DirectionDown -> rows.firstOrNull()?.let(::focusRow) ?: belowDetails()
             Key.DirectionRight -> if (!large) enterSeason(season)
         }
     }
@@ -153,7 +227,7 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
         val index = rows.indexOf(kind)
         when (key) {
             Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: action.requestFocus()
-            Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowColumn()
+            Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowDetails()
             Key.DirectionRight -> if (!large) enterSeason(season)
         }
     }
@@ -162,20 +236,27 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
         menus.choice(kind).row.requestFocus()
     }
 
-    // At large text the seasons follow the column; beside it, Down from its last row does nothing.
-    private fun belowColumn() {
-        if (large) focusSeasons()
+    // At large text the episodes follow the details; beside them, Down from the last row does nothing.
+    private fun belowDetails() {
+        if (large) enterSeason(season)
     }
 
-    // The seasons, as tabs or the Season button (`tab` null): Left and Right along them, the left column before the
-    // first and the show's More after the last; Down enters the list.
-    private fun pressOnSeasons(key: Key, tab: Int?) {
+    private fun pressOnEpisode(at: EpisodeAt, key: Key) {
+        val last = page.seasons[at.season].episodes.lastIndex
         when (key) {
-            Key.DirectionLeft -> tab?.takeIf { it > 0 }?.let { tabs[it - 1].requestFocus() } ?: focusLeftColumn()
-            Key.DirectionRight -> tab?.takeIf { it < tabs.lastIndex }?.let { tabs[it + 1].requestFocus() }
-                ?: focusShowMore()
-            Key.DirectionUp -> if (large) focusRow(rows.last())
-            Key.DirectionDown -> enterSeason(tab ?: season)
+            Key.DirectionUp -> if (at.episode > 0) focusEpisode(at.copy(episode = at.episode - 1))
+            Key.DirectionDown -> if (at.episode < last) focusEpisode(at.copy(episode = at.episode + 1))
+            Key.DirectionLeft -> focusDetails()
+            Key.DirectionRight -> focusSeason(season)
+        }
+    }
+
+    // Up and Down along the seasons, the show's More after the last; Left enters the season focused.
+    private fun pressOnSeason(index: Int, key: Key) {
+        when (key) {
+            Key.DirectionUp -> seasons.getOrNull(index - 1)?.requestFocus()
+            Key.DirectionDown -> seasons.getOrNull(index + 1)?.requestFocus() ?: focusShowMore()
+            Key.DirectionLeft -> enterSeason(index)
         }
     }
 
@@ -185,15 +266,13 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
 
     private fun pressOnShowMore(key: Key) {
         when (key) {
-            Key.DirectionLeft -> if (usesSeasonButton) seasonButton.requestFocus() else tabs.last().requestFocus()
-            Key.DirectionDown -> enterSeason(season)
-            Key.DirectionUp -> if (large) focusRow(rows.last())
+            Key.DirectionUp -> seasons.last().requestFocus()
+            Key.DirectionLeft -> enterSeason(season)
         }
     }
 
-    // Beside the list, the left column's control last focused; at large text the column is above, so nothing.
-    private fun focusLeftColumn() {
-        if (large) return
+    // The details' control last focused.
+    private fun focusDetails() {
         when (val left = lastLeft) {
             ShowSpot.NoteMore -> noteMore.requestFocus()
             is ShowSpot.Row -> focusRow(left.kind)
@@ -201,25 +280,12 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
         }
     }
 
-    private fun pressOnEpisode(at: EpisodeAt, key: Key) {
-        val last = page.seasons[at.season].episodes.lastIndex
-        when (key) {
-            Key.DirectionUp -> if (at.episode == 0) focusSeasons() else focusEpisode(at.copy(episode = at.episode - 1))
-            Key.DirectionDown -> if (at.episode < last) focusEpisode(at.copy(episode = at.episode + 1))
-            Key.DirectionLeft -> focusLeftColumn()
-            Key.DirectionRight -> episodeMore(at).requestFocus()
-        }
-    }
-
     private fun focusEpisode(at: EpisodeAt) {
         episode(at).requestFocus()
     }
 
-    private fun pressInSheet(row: Int, key: Key) {
-        when (key) {
-            Key.DirectionUp -> sheetRows.getOrNull(row - 1)?.requestFocus()
-            Key.DirectionDown -> sheetRows.getOrNull(row + 1)?.requestFocus()
-        }
+    fun focusSeason(index: Int) {
+        seasons[index].requestFocus()
     }
 
     private fun scrollNote(key: Key) {
@@ -229,58 +295,30 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
         }
     }
 
-    // The listed tab, or the Season button.
-    private fun focusSeasons() {
-        if (usesSeasonButton) {
-            seasonButton.requestFocus()
-            return
-        }
-        tabs[season].requestFocus()
-    }
-
     // The list at the viewer's place in that season, or its first episode. A season not yet listed is listed at
     // once, and the presses after this one wait until its rows are drawn.
-    private fun enterSeason(entered: Int) {
+    fun enterSeason(entered: Int) {
         if (page.seasons[entered].episodes.isEmpty()) return
         val target = EpisodeAt(entered, if (next.season == entered) next.episode else 0)
-        if (entered == season) {
-            episode(target).requestFocus()
-            return
-        }
+        if (entered == season) return focusEpisode(target)
         seasonAtOnce = true
         season = entered
         pendingRow = target
         gate.close()
     }
 
-    // After a season is listed: the row Down was heading for, if any. Answers whether it took focus.
+    // After a season is listed: the row it was entered at, if any. Answers whether it took focus.
     fun focusPendingRow(): Boolean {
         val target = pendingRow ?: return false
         pendingRow = null
-        episode(target).requestFocus()
+        focusEpisode(target)
         return true
     }
 
-    // The list follows the tab with focus once it rests there.
-    fun showSeason(tab: Int) {
+    // The list follows the season with focus once it rests there.
+    fun showSeason(index: Int) {
         seasonAtOnce = false
-        season = tab
-    }
-
-    fun openSheet() {
-        sheetOpen = true
-        sheetRows[season].requestFocus()
-    }
-
-    // Choosing a season in the list closes it on the Season button, with that season listed.
-    fun chooseSeason(chosen: Int) {
-        season = chosen
-        closeSheet()
-    }
-
-    private fun closeSheet() {
-        sheetOpen = false
-        seasonButton.requestFocus()
+        season = index
     }
 
     fun openNote() {
@@ -288,20 +326,79 @@ internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate
         noteWords.requestFocus()
     }
 
-    // Back steps out a part at a time: a menu or sheet, then the list to the seasons, then the page.
+    fun playEpisode(at: EpisodeAt, fromPlace: Boolean) = playShowEpisode(this, at, fromPlace)
+
+    fun openEpisodeMenu(at: EpisodeAt, name: String) {
+        menuFor = at
+        menuName = name
+        episodeMenu.show(episodeActions(this, at))
+    }
+
+    fun mark(at: EpisodeAt, watched: Boolean) {
+        marked[at] = watched
+    }
+
+    fun openEpisodePage(at: EpisodeAt, name: String) {
+        pageAt = at
+        episodePage = episodePageFor(this, at, gate, name)
+        gate.close()
+    }
+
+    // Back from an episode's page returns to its row, once the show's page is drawn again.
+    private fun closeEpisodePage() {
+        returningTo = pageAt
+        pageAt = null
+        episodePage = null
+        gate.close()
+    }
+
+    fun finishReturn() {
+        val to = returningTo ?: return
+        returningTo = null
+        focusEpisode(to)
+    }
+
+    // Back steps out a part at a time: the episode's page, a menu or sheet, then the episodes to the seasons, then
+    // the page.
     override fun back(): Boolean {
+        episodePage?.let { shown ->
+            if (!shown.back()) closeEpisodePage()
+            return true
+        }
         if (menus.close()) return true
-        if (sheetOpen) {
-            closeSheet()
-            return true
-        }
-        if (noteOpen) {
-            noteOpen = false
-            noteMore.requestFocus()
-            return true
-        }
+        if (closeSheet()) return true
         if (listFocus() == null) return false
-        focusSeasons()
+        focusSeason(season)
         return true
     }
+
+    // A sheet closes before focus returns to what opened it: focus can't leave a sheet while it is open.
+    private fun closeSheet(): Boolean {
+        if (episodeMenu.open) {
+            closeEpisodeMenu()
+            return true
+        }
+        if (showMenu.open) {
+            closeShowMenu()
+            return true
+        }
+        if (!noteOpen) return false
+        noteOpen = false
+        noteMore.requestFocus()
+        return true
+    }
+
+    fun closeEpisodeMenu() {
+        episodeMenu.close()
+        menuFor?.let(::focusEpisode)
+    }
+
+    fun closeShowMenu() {
+        showMenu.close()
+        showMore.requestFocus()
+    }
 }
+
+private fun isSelect(code: Int): Boolean =
+    code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER ||
+        code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER

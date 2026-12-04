@@ -1,0 +1,189 @@
+package dev.octave.tv
+
+import android.view.KeyEvent.KEYCODE_BACK
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import dev.octave.tv.player.Players
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+// What a film's page opens: the watched button, More's side sheet and About (the TV supplement, FP2 and FP8), and the
+// page at the largest text (FP11). Nothing on the page moves while they open and close.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = TV_1080P)
+class FilmPageSheetsTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val players = mutableListOf<FakePlayer>()
+    private val madeBefore = Players.make
+
+    @Before
+    fun open() {
+        Players.make = { FakePlayer().also { players += it } }
+        compose.openWithRemote(compose.activityRule.scenario)
+        compose.setTheEvening()
+    }
+
+    @After
+    fun restore() {
+        Players.make = madeBefore
+        restoreTheClock()
+    }
+
+    // Select marks it at once and says so; the button reads Watched, on, and focus stays on it. Select again
+    // undoes it. The words go after a while.
+    @Test
+    fun theWatchedButtonMarksAndUnmarksInPlace() {
+        compose.openNineWintersNorth()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.onNode(isFocused()).assertIsOff()
+        compose.onNode(hasText("Mark watched")).assertIsDisplayed()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals("Watched", compose.focusedName())
+        compose.onNode(isFocused()).assertIsOn()
+        compose.onNode(hasText("Marked as watched.")).assertIsDisplayed()
+        compose.onNode(hasText("Mark watched")).assertDoesNotExist()
+        compose.assertRingAroundControl()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.onNode(isFocused()).assertIsOff()
+        compose.onNode(hasText("Marked as not watched.")).assertIsDisplayed()
+        compose.onNode(hasText("Mark watched")).assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(LINGER)
+        compose.onNode(hasText("Marked as not watched.")).assertDoesNotExist()
+    }
+
+    // More opens a side sheet on Start over, with what else applies to a film under way; Back closes it on More, and
+    // the page behind never moves. Start over plays from the start (4 presses from Resume).
+    @Test
+    fun moreOpensASideSheetAndNothingMoves() {
+        compose.openNineWintersNorth()
+        val resume = compose.focusedBounds()
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals("Start over", compose.focusedName())
+        compose.assertRingAroundControl()
+        compose.assertFocusedInsideTheSafeArea("Start over")
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Remove from Continue watching", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Clear your place", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Clear your place", compose.focusedName())
+        assertEquals(resume, compose.onNode(hasText("Resume")).fetchSemanticsNode().boundsInRoot)
+
+        compose.press(KEYCODE_BACK)
+        assertEquals("More", compose.focusedName())
+        assertEquals(resume, compose.onNode(hasText("Resume")).fetchSemanticsNode().boundsInRoot)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
+        assertEquals("Nine Winters North", compose.focusedName())
+        assertEquals(0L, players.last().position)
+    }
+
+    // The description's More opens About over the page: the whole description, the facts and everyone, as one block
+    // inside the safe area, which Down scrolls. Back returns to More, and the page never moved.
+    @Test
+    fun theDescriptionsMoreOpensAboutAndNothingMoves() {
+        compose.openNineWintersNorth()
+        compose.press(KEYCODE_DPAD_UP)
+        val more = compose.focusedBounds()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
+        assertTrue(compose.focusedName().contains(WHOLE_ENDING))
+        assertTrue(compose.focusedName().contains("Cast and crew. Ingrid Hale, Maren Voss"))
+        assertTrue(compose.focusedName().contains("Ola Strand, Writer"))
+        compose.assertFocusedInsideTheSafeArea("About")
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
+
+        compose.press(KEYCODE_BACK)
+        assertEquals("More", compose.focusedName())
+        assertEquals(more, compose.focusedBounds())
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("Nine Winters North")
+    }
+
+    // Under the picture, the first five of the eight people, in the server's order, and the facts; nobody there takes
+    // focus.
+    @Test
+    fun fiveOfTheCastShowUnderThePicture() {
+        compose.openNineWintersNorth()
+
+        listOf("Ingrid Hale", "Sofia Marchetti", "Genre", "Drama, adventure", "Ni vintrar nord").forEach {
+            compose.onNode(hasText(it)).assertIsDisplayed()
+        }
+        compose.onNode(hasText("Jonah Nkemelu")).assertDoesNotExist()
+    }
+
+    // At 200% the page is one column: Up from Resume reads the description as a block, Down scrolls it and from its
+    // last line returns; Down from the last choice row reaches the people and facts as one block, inside the safe
+    // area. Back from either returns to Resume.
+    @Test
+    @Config(fontScale = 2f)
+    fun atTheLargestTextThePageIsOneColumn() {
+        compose.openNineWintersNorth(large = true)
+
+        compose.press(KEYCODE_DPAD_UP)
+        assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
+        compose.assertRingAroundControl()
+        var downs = 0
+        while (compose.focusedName().startsWith("A surveyor") && downs < MOST_LINES) {
+            compose.press(KEYCODE_DPAD_DOWN)
+            downs++
+        }
+        // It scrolled at least a line before Down left it.
+        assertTrue(downs > 1)
+        assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_BACK)
+        assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("Watched", compose.focusedName())
+        compose.assertFocusedInsideTheSafeArea("Watched")
+
+        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
+        compose.assertFocusedInsideTheSafeArea("the people and facts")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals("Quality, Automatic", compose.focusedName())
+        compose.assertFocusedInsideTheSafeArea("Quality")
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_BACK)
+        assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("Nine Winters North")
+    }
+
+    private companion object {
+        const val WAIT_MS = 5_000L
+        const val LINGER = 4_500L
+        const val SETTLE = 1_000L
+        const val MOST_LINES = 30
+        const val WHOLE_ENDING = "the only one left who remembers the route."
+    }
+}

@@ -43,31 +43,27 @@ class PageTextSizeTest(private val textScale: Float) {
     fun everyControlOnAFilmsPageIsReachedWhole() {
         compose.openNineWintersNorth(large)
 
-        val rows = listOf("Audio, English 5.1, original", "Subtitles, Off", "Version, 4K HDR, original")
+        val rows = listOf(
+            "Audio, English 5.1, original", "Subtitles, Off", "Version, 4K HDR, original", "Quality, Automatic",
+        )
         assertFocusedWhole("Resume from 1 hour 16 minutes")
+        listOf("Watched", "More").forEach { button ->
+            compose.press(KEYCODE_DPAD_RIGHT)
+            assertFocusedWhole(button)
+        }
+        compose.press(KEYCODE_DPAD_CENTER)
+        settle()
+        assertFocusedWhole("Start over")
+        compose.press(KEYCODE_BACK)
+        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
         rows.forEach { row ->
             compose.press(KEYCODE_DPAD_DOWN)
+            settle()
             assertFocusedWhole(row)
         }
-        // The tiles: beside the group, or below it from 130%.
-        compose.press(if (large) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT)
-        listOf("Start over", "Mark as watched", "More").forEachIndexed { index, tile ->
-            if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
-            assertFocusedWhole(tile)
-        }
-        compose.press(KEYCODE_DPAD_DOWN)
-        settle()
-        assertTrue(compose.focusedName().startsWith("Cast and crew."))
-        compose.assertFocusedInsideTheSafeArea("About at ${textScale * 100}%")
-        compose.press(KEYCODE_BACK)
-        assertFocusedWhole("More")
 
         // A menu shows every value whole, beside its row.
-        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
-        if (large) compose.press(KEYCODE_DPAD_UP) else compose.press(KEYCODE_DPAD_LEFT)
-        assertFocusedWhole(rows.last())
-        compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_UP)
+        repeat(rows.size - 1) { compose.press(KEYCODE_DPAD_UP) }
         compose.press(KEYCODE_DPAD_CENTER)
         listOf("English 5.1, original", "English stereo", "English, audio description", "French 5.1").forEachIndexed {
                 index, value ->
@@ -76,6 +72,27 @@ class PageTextSizeTest(private val textScale: Float) {
         }
         compose.press(KEYCODE_BACK)
         assertTrue(compose.focusedName().startsWith("Audio"))
+
+        // Above Resume: the description's More and About; from 130% the description as a block where it doesn't all
+        // show above Resume, as at 200%; at 130% it all shows, so Up stays on Resume.
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_UP)
+        settle()
+        if (textScale >= LARGEST_TEXT) {
+            assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
+            compose.assertFocusedInsideTheSafeArea("the description at ${textScale * 100}%")
+            compose.press(KEYCODE_BACK)
+        } else if (large) {
+            assertFocusedWhole("Resume from 1 hour 16 minutes")
+        } else {
+            assertFocusedWhole("More")
+            compose.press(KEYCODE_DPAD_CENTER)
+            assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
+            compose.assertFocusedInsideTheSafeArea("About at ${textScale * 100}%")
+            compose.press(KEYCODE_BACK)
+            compose.press(KEYCODE_DPAD_DOWN)
+        }
+        assertFocusedWhole("Resume from 1 hour 16 minutes")
         compose.press(KEYCODE_BACK)
         compose.assertFocused("Nine Winters North")
     }
@@ -85,10 +102,11 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.openSaltmarshRadio(large)
 
         assertFocusedWhole("Resume episode 4, 22 minutes left, ends at 22:02")
-        listOf("Audio, English 5.1, original", "Subtitles, Off").forEach { row ->
+        listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEach { row ->
             compose.press(KEYCODE_DPAD_DOWN)
             assertFocusedWhole(row)
         }
+        compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_CENTER)
         listOf("Off", "English", "English for deaf and hard of hearing").forEachIndexed { index, value ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
@@ -96,34 +114,38 @@ class PageTextSizeTest(private val textScale: Float) {
         }
         compose.press(KEYCODE_BACK)
 
-        // The seasons: Right then Back beside the column; Down from Subtitles from 130%.
-        if (large) {
-            compose.press(KEYCODE_DPAD_DOWN)
-        } else {
-            compose.press(KEYCODE_DPAD_RIGHT)
-            compose.press(KEYCODE_BACK)
-        }
-        settle()
-        assertFocusedWhole("Season 2")
-        compose.press(KEYCODE_DPAD_RIGHT)
-        assertFocusedWhole("Season 3")
-        compose.press(KEYCODE_DPAD_RIGHT)
-        assertFocusedWhole("More")
-        repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
-        assertFocusedWhole("Season 1")
-        compose.press(KEYCODE_DPAD_RIGHT)
+        // The episodes: Right beside the details; Down from Quality from 130%.
         compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(if (large) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT)
         val rows = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
         rows.forEachIndexed { index, row ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
             settle()
             assertFocusedWhole(row)
         }
+
+        // The seasons and the show's More.
         compose.press(KEYCODE_DPAD_RIGHT)
         settle()
-        assertFocusedWhole("More, Low Pressure")
-        compose.press(KEYCODE_DPAD_LEFT)
+        assertFocusedWhole("Season 2")
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertFocusedWhole("Season 3")
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertFocusedWhole("More")
         repeat(3) { compose.press(KEYCODE_DPAD_UP) }
+        assertFocusedWhole("Season 1")
+        compose.press(KEYCODE_DPAD_DOWN)
+        settle()
+
+        // The episode menu, held open from the viewer's place.
+        compose.press(KEYCODE_DPAD_LEFT)
+        settle()
+        assertFocusedWhole("4, The Night Ferry")
+        compose.holdSelect()
+        assertFocusedWhole("Resume")
+        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        assertFocusedWhole("Episode page")
+        compose.press(KEYCODE_BACK)
         settle()
         assertFocusedWhole("4, The Night Ferry")
         compose.press(KEYCODE_BACK)
@@ -150,6 +172,7 @@ class PageTextSizeTest(private val textScale: Float) {
 
     companion object {
         private const val LARGE_TEXT = 1.3f
+        private const val LARGEST_TEXT = 2f
         private const val SETTLE = 1_000L
 
         @JvmStatic

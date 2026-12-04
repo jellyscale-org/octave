@@ -5,7 +5,15 @@ package dev.octave.tv.sample
 // (components.md, Sample mark). Every person is invented, and their headshots are generated (README).
 internal object SampleFeatures {
     fun film(title: String): SampleFilmExtras? = films[title]
+
+    // Quality: the lighter pictures a playback can take, which jellyscale's contract doesn't offer yet.
+    fun qualities(title: String): SampleQualities? = qualities[title]
 }
+
+private val qualities = mapOf(
+    "Nine Winters North" to SampleQualities("4K HDR", listOf(1080, 720)),
+    "Saltmarsh Radio" to SampleQualities("1080p", listOf(720)),
+)
 
 private val films = mapOf(
     "Nine Winters North" to SampleFilmExtras(

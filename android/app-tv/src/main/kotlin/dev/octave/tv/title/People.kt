@@ -30,28 +30,32 @@ import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.R as SharedR
 
-private const val PHOTO = 152
-private const val CELL = 168
-private val CELL_GAP = 32.tvDp
-private val ROW_GAP = 32.tvDp
-private val HEADING_GAP = 16.tvDp
+private const val PHOTO = 112
+private const val CELL = 160
+private val CELL_GAP = 28.tvDp
+private val ROW_GAP = 28.tvDp
+private val HEADING_GAP = 24.tvDp
 private val NAME_TOP = 12.tvDp
-private const val PER_ROW = 8
 private const val INITIALS = 2
 
-// "Cast and crew": every person, in the server's order, eight to a row, or at larger text as many as fit. Nobody
-// takes focus: there is no person page, so a photo opens nothing.
+// "Cast and crew": the people given, in the server's order, as many to a row as fit, in rows of at most `perRow`.
+// Nobody takes focus: there is no person page, so a photo opens nothing.
 @Composable
-internal fun People(people: List<SamplePerson>, onRowPlaced: (Int, LayoutCoordinates) -> Unit) {
+internal fun People(
+    people: List<SamplePerson>,
+    perRow: Int = Int.MAX_VALUE,
+    onRowPlaced: (Int, LayoutCoordinates) -> Unit = { _, _ -> },
+) {
     val cell = scaled(CELL)
     Column(verticalArrangement = Arrangement.spacedBy(HEADING_GAP)) {
         val castAndCrew = stringResource(SharedR.string.heading_cast_and_crew)
-        OctaveText(castAndCrew, OctaveType.label, Modifier.semantics { heading() })
+        OctaveText(castAndCrew, OctaveType.label, Modifier.drawnOnlyWhole().semantics { heading() })
         BoxWithConstraints {
-            val fit = ((maxWidth + CELL_GAP) / (cell + CELL_GAP)).toInt().coerceIn(1, PER_ROW)
+            val fit = ((maxWidth + CELL_GAP) / (cell + CELL_GAP)).toInt().coerceIn(1, perRow)
             PeopleRows(people.chunked(fit), onRowPlaced)
         }
     }
@@ -61,7 +65,12 @@ internal fun People(people: List<SamplePerson>, onRowPlaced: (Int, LayoutCoordin
 private fun PeopleRows(rows: List<List<SamplePerson>>, onRowPlaced: (Int, LayoutCoordinates) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
         rows.forEachIndexed { index, row ->
-            Row(Modifier.onPlaced { onRowPlaced(index, it) }, horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+            Row(
+                Modifier
+                    .drawnOnlyWhole()
+                    .onPlaced { onRowPlaced(index, it) },
+                horizontalArrangement = Arrangement.spacedBy(CELL_GAP),
+            ) {
                 row.forEach { Person(it) }
             }
         }
@@ -77,15 +86,20 @@ internal fun spokenPerson(person: SamplePerson): String {
     return sharedWords(SharedR.string.a11y_person_no_photo, "name" to named)
 }
 
-// A round photo, or the person's initials on the placeholder tone, with the name and roles under it.
+// A round photo, or the person's initials on the placeholder tone, with the name and roles under it. The photo gives
+// way to the words at large text.
 @Composable
 private fun Person(person: SamplePerson) {
     val roles = person.roles.joinToString(", ")
     val center = TextAlign.Center
     Column(Modifier.width(scaled(CELL)), horizontalAlignment = Alignment.CenterHorizontally) {
-        Photo(person)
-        OctaveText(person.name, OctaveType.time.copy(fontWeight = OctaveType.label.fontWeight, textAlign = center),
-            Modifier.padding(top = NAME_TOP), maxLines = 2)
+        if (!isLargeText()) Photo(person)
+        OctaveText(
+            person.name,
+            OctaveType.time.copy(fontWeight = OctaveType.label.fontWeight, textAlign = center),
+            Modifier.padding(top = NAME_TOP),
+            maxLines = 2,
+        )
         OctaveText(roles, OctaveType.time.copy(textAlign = center), color = OctaveColors.textSecondary)
     }
 }
@@ -93,7 +107,7 @@ private fun Person(person: SamplePerson) {
 // The photo from the server, at the size it is drawn; the placeholder tone while it loads.
 @Composable
 private fun Photo(person: SamplePerson) {
-    val size = PHOTO.tvDp
+    val size = scaled(PHOTO)
     val pixels = with(LocalDensity.current) { size.roundToPx() }
     val picture = rememberPicture(person.photo?.let { DrawnPicture(it, pixels, pixels) })
     Box(

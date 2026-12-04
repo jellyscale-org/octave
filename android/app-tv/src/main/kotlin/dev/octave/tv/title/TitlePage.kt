@@ -21,7 +21,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -69,7 +68,7 @@ internal fun TitlePage(state: TitlePageState, onRetry: () -> Unit, onBack: () ->
     Box(
         Modifier
             .fillMaxSize()
-            .onPreviewKeyEvent { it.isDirectionPress() && state.press(it.key) },
+            .onPreviewKeyEvent { state.key(it) || (it.isDirectionPress() && state.press(it.key)) },
     ) {
         when (state) {
             is FilmPageState -> FilmPage(state)
@@ -82,15 +81,18 @@ internal fun TitlePage(state: TitlePageState, onRetry: () -> Unit, onBack: () ->
 
 private fun KeyEvent.isDirectionPress(): Boolean = type == KeyEventType.KeyDown && key in DIRECTIONS
 
-// A button on a title's page: the primary is tinted, rose words and border on the rose tint; the others are outlined
-// in the strong line colour. Focus is the ring, outside the button.
+// A button on a title's page: the primary is tinted, rose words and border on the rose tint; `filled` ones sit on the
+// control tone; the others are outlined in the strong line colour. Focus is the ring, outside the button.
 @Composable
 internal fun PageButton(
     label: String,
     requester: FocusRequester,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
+    filled: Boolean = false,
     spoken: String = label,
+    // An icon before the words, such as Play's.
+    leadingIcon: Int? = null,
     // An icon after the words, such as the chevron of a button that opens a list.
     trailingIcon: Int? = null,
     onFocused: () -> Unit,
@@ -101,8 +103,7 @@ internal fun PageButton(
     val colors = OctaveColors
     val shape = cornerShape(OctaveCorners.small)
     val words = if (primary) colors.textAccent else colors.textPrimary
-    val outline = if (primary) colors.accentMark else colors.lineStrong
-    val fill = if (primary) colors.accentTint else Color.Transparent
+    val look = buttonLook(primary, filled)
     Box(
         modifier
             .heightIn(min = height.tvDp)
@@ -115,43 +116,53 @@ internal fun PageButton(
             .semantics { contentDescription = spoken }
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .focusRing(focused, colors.focusRing)
-            .background(fill, shape)
-            .border(OUTLINE, outline, shape)
+            .background(look.fill, shape)
+            .border(OUTLINE, look.outline, shape)
             .padding(horizontal = BUTTON_PADDING_X),
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(ICON_GAP), verticalAlignment = Alignment.CenterVertically) {
+            leadingIcon?.let { Icon(it, scaled(ICON_SIZE), words) }
             OctaveText(label, OctaveType.label.copy(fontFeatureSettings = "ss05, tnum"), color = words)
             trailingIcon?.let { Icon(it, scaled(ICON_SIZE), words) }
         }
     }
 }
 
-// A square outlined button with the More icon, named for what it is the More of.
+private class ButtonLook(val fill: Color, val outline: Color)
+
+@Composable
+private fun buttonLook(primary: Boolean, filled: Boolean): ButtonLook {
+    val colors = OctaveColors
+    if (primary) return ButtonLook(colors.accentTint, colors.accentMark)
+    if (filled) return ButtonLook(colors.surfaceControl, Color.Transparent)
+    return ButtonLook(Color.Transparent, colors.lineStrong)
+}
+
+// A square button on the control tone with the More icon, named for what it is the More of.
 @Composable
 internal fun MoreButton(
     spoken: String,
     requester: FocusRequester,
     modifier: Modifier = Modifier,
-    canFocus: () -> Boolean = { true },
     onFocused: () -> Unit,
+    onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val size = scaled(Tokens.sysSizeControl)
+    val size = if (isLargeText()) Tokens.sysLargeTextControl.tvDp else Tokens.sysSizeControl.tvDp
     val shape = cornerShape(OctaveCorners.small)
     Box(
         modifier
             .size(size)
             .focusRequester(requester)
-            .focusProperties { this.canFocus = canFocus() }
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
             }
             .semantics { contentDescription = spoken }
-            .clickable(interactionSource = null, indication = null, role = Role.Button) {}
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .focusRing(focused, OctaveColors.focusRing)
-            .border(OUTLINE, OctaveColors.lineStrong, shape),
+            .background(OctaveColors.surfaceControl, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(SharedR.drawable.ic_more, scaled(ICON_SIZE), OctaveColors.textPrimary)

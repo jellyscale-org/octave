@@ -44,7 +44,8 @@ class ServerTitlesTest {
 
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
-        compose.onNode(hasText("1961, 1 h 35 min")).assertExists()
+        // The year, the running time and when it ends from now.
+        compose.onNode(hasText("1961, 1 h 35 min, ends at ", substring = true)).assertExists()
         // What the server doesn't report is hidden, never "Unknown".
         compose.onNode(hasText("Unknown", substring = true)).assertDoesNotExist()
 

@@ -50,7 +50,7 @@ import dev.octave.tv.player.PlayerControls
 import dev.octave.tv.player.PlayerScreen
 import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
-import dev.octave.tv.settings.SettingsScreen
+import dev.octave.tv.settings.SettingsPanel
 import dev.octave.tv.settings.SettingsState
 import dev.octave.tv.title.LoadingPage
 import dev.octave.tv.title.MessagePage
@@ -195,12 +195,12 @@ private fun AppShell(library: Library) {
         return true
     }
 
-    // Settings, in place of the tab's screen, opened from the account button. Each opening starts on the first group.
+    // Settings, a panel over the tab's screen, opened from the account button. Each opening starts on the first group.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsClosed by remember { mutableStateOf(false) }
     val settings = remember(settingsOpen) {
         if (!settingsOpen) return@remember null
-        SettingsState(playback, scope, { latestChoices }, toTopBar = { topBar.focus(null) }, holdPresses = gate::close)
+        SettingsState(playback, scope, { latestChoices }, holdPresses = gate::close)
     }
 
     fun openSettings() {
@@ -209,12 +209,19 @@ private fun AppShell(library: Library) {
         gate.close()
     }
 
-    // Back from the top bar in Settings returns to the screen it was opened from, on the account button.
+    // Back from Settings' groups closes it, with focus on the account button.
     fun closeSettings(): Boolean {
         if (!settingsOpen) return false
         settingsOpen = false
         settingsClosed = true
         gate.close()
+        return true
+    }
+
+    // Back in Settings steps out a level; from the groups it closes the panel.
+    fun settingsBack(): Boolean {
+        val shown = settings ?: return false
+        if (!shown.back()) closeSettings()
         return true
     }
 
@@ -247,7 +254,7 @@ private fun AppShell(library: Library) {
 
     // The screen last composed. Presses can arrive after a tab is chosen and before its screen replaces this.
     val composed = remember { AtomicReference<Any>() }
-    val screen = playing ?: page ?: settings ?: screenOn(tab)
+    val screen = playing ?: page ?: screenOn(tab)
     SideEffect { composed.set(screen) }
 
     fun isComposed(shown: Tab) = composed.get() === screenOn(shown)
@@ -255,10 +262,6 @@ private fun AppShell(library: Library) {
     // Down from the top bar, to what the screen had focused last. It waits for the chosen screen: moving before
     // then would enter the one before, and change its place.
     fun goDown(): Boolean {
-        settings?.let {
-            it.focusHere()
-            return true
-        }
         if (!isComposed(tab)) return false
         if (tab == Tab.Home && home != null) {
             home.focusFirstRow()
@@ -279,10 +282,9 @@ private fun AppShell(library: Library) {
     BackToTopBar(
         gate,
         topBar,
-        stays = { playerBack() || pageBack() || settings?.back() == true || gridOn(tab)?.back() == true },
+        stays = { playerBack() || pageBack() || settingsBack() || gridOn(tab)?.back() == true },
         leavesTopBar = ::closeSettings,
     ) {
-        if (settings != null) return@BackToTopBar topBar.focus(null)
         if (tab == Tab.Home) home?.showRow(0)
         topBar.focus(tab)
     }
@@ -309,7 +311,7 @@ private fun AppShell(library: Library) {
         ) {
             TopBar(
                 state = topBar,
-                current = tab.takeIf { settings == null },
+                current = tab,
                 onSelect = { selected ->
                     settingsOpen = false
                     tab = selected
@@ -321,10 +323,6 @@ private fun AppShell(library: Library) {
                 onAccount = ::openSettings,
                 onDown = ::goDown,
             )
-            if (settings != null) {
-                SettingsScreen(settings, choices)
-                return@Column
-            }
             val list = listOn(tab)
             if (home == null && shownGrid == null && list != null) {
                 ListState(tab, list, messageButton, onRetry = { retry(tab) }, onEmpty = { topBar.focus(tab) })
@@ -333,7 +331,8 @@ private fun AppShell(library: Library) {
             Screen(tab, home, shownGrid, ::openPage)
         }
         // Nothing drawn for one grid is carried over to the other.
-        if (shownGrid != null && settings == null) key(shownGrid) { GridSheets(shownGrid) }
+        if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }
+        settings?.let { SettingsPanel(it, choices) }
     }
 }
 

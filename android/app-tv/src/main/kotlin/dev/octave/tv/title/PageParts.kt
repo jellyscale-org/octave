@@ -142,11 +142,13 @@ internal fun QuietMore(cut: () -> Boolean, requester: FocusRequester, onFocused:
     )
 }
 
-// Scrolls what has focus into view with its ring: by as little as it takes, its ring whole.
+// Scrolls what has focus into view with its ring: by as little as it takes, its ring whole. `inset` keeps it that far
+// inside the scrolling part's top and foot, as the safe area is inside a part that fills the screen.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun rememberRingInView(): BringIntoViewSpec {
-    val reach = with(LocalDensity.current) { (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp.toPx() }
+internal fun rememberRingInView(inset: Dp = 0.tvDp): BringIntoViewSpec {
+    val ring = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
+    val reach = with(LocalDensity.current) { (inset + ring).toPx() }
     return remember(reach) {
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
@@ -180,6 +182,11 @@ internal fun PageSheet(
     open: Boolean,
     heading: String,
     isOpen: () -> Boolean,
+    // Above the heading, in secondary words: where the sheet belongs, such as "Season 2, episode 6".
+    kicker: String? = null,
+    headingStyle: TextStyle = OctaveType.heading,
+    // In canvas pixels at the default text size; at large text every sheet takes half the screen.
+    width: Int = Tokens.sysSizeSheetWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = OctaveTokens
@@ -190,7 +197,7 @@ internal fun PageSheet(
         tween(duration, easing = CubicBezierEasing(easing[0], easing[1], easing[2], easing[3])),
         label = "sheet",
     )
-    val width = if (isLargeText()) Tokens.sysLargeTextSheetWidth else Tokens.sysSizeSheetWidth
+    val sheetWidth = if (isLargeText()) Tokens.sysLargeTextSheetWidth else width
     val colors = OctaveColors
     val hidden = if (open) Modifier.semantics { paneTitle = heading } else Modifier.clearAndSetSemantics {}
     Box(
@@ -204,7 +211,7 @@ internal fun PageSheet(
         Column(
             Modifier
                 .fillMaxHeight()
-                .width(width.tvDp)
+                .width(sheetWidth.tvDp)
                 .background(colors.sheetFill)
                 .drawBehind {
                     val line = EDGE.toPx()
@@ -220,9 +227,10 @@ internal fun PageSheet(
                 ),
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
         ) {
+            kicker?.let { OctaveText(it, OctaveType.meta, color = colors.textSecondary) }
             TightText(
                 heading,
-                OctaveType.heading,
+                headingStyle,
                 Modifier
                     .padding(bottom = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceXs.tvDp)
                     .semantics { heading() },

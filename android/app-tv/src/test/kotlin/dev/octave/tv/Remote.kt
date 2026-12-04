@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ActivityScenario
@@ -26,6 +27,26 @@ internal fun drawPicturesInStep() {
 
 // One press of a remote key, sent to the window as Android sends it.
 internal fun AndroidComposeTestRule<*, MainActivity>.press(key: Int) = pressTogether(key)
+
+// Select held as a remote holds it: one down, the system's repeats past the long-press time, then its release.
+internal fun AndroidComposeTestRule<*, MainActivity>.holdSelect(repeats: Int = 3) {
+    waitForIdle()
+    runOnUiThread {
+        val down = SystemClock.uptimeMillis()
+        (0..repeats).forEach { count ->
+            val flags = if (count == 1) KeyEvent.FLAG_LONG_PRESS else 0
+            val at = down + count * REPEAT_MILLIS
+            activity.dispatchKeyEvent(
+                KeyEvent(down, at, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, count, 0, -1, 0, flags),
+            )
+        }
+        val up = down + (repeats + 1) * REPEAT_MILLIS
+        activity.dispatchKeyEvent(KeyEvent(down, up, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+    }
+    waitForIdle()
+}
+
+private const val REPEAT_MILLIS = 50L
 
 // Presses with nothing drawn between them, as from a quick thumb.
 internal fun AndroidComposeTestRule<*, MainActivity>.pressTogether(vararg keys: Int) {

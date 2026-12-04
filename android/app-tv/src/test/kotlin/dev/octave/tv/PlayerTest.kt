@@ -402,7 +402,9 @@ class PlayerTest {
     @Test
     fun startOverPlaysFromTheStart() {
         compose.openNineWintersNorth()
-        compose.press(KEYCODE_DPAD_RIGHT)
+        // More, then Start over in its sheet.
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Start over", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
