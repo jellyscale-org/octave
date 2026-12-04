@@ -82,7 +82,7 @@ The quick filters, Finish by, the moods, the plates, a film's page and a show's 
 ## Version picker
 
 - **V1.** On a [film's page](../screens/04-title-details.md), the Version row in the play group ([browsing](browse.md#a-films-page), FP2), giving the version in use ("4K HDR, original"), for a film with more than one version. How each would play here is added once jellyscale serves it. In the [episode menu](../screens/03-seasons-and-episodes.md), "Version: 1080p" after Start over, else after Resume or Play, so before Clear your place.
-- **V2.** On a film's page it opens a menu beside its row (FP6); from the episode menu, a side sheet (pattern: [Sheet](../components.md#sheet-and-scrim)). Either opens on the version in use. Each shows picture size, HDR, running time and audio languages, and nothing the server did not report.
+- **V2.** On a film's page it opens a menu beside its row (FP7); from the episode menu, a side sheet (pattern: [Sheet](../components.md#sheet-and-scrim)). Either opens on the version in use. Each shows picture size, HDR, running time and audio languages, and nothing the server did not report.
 - **V3.** Select chooses and closes, focus on the Version row (from the episode menu, on the menu's Resume or Play). Back closes, focus on Version.
 - **V4.** Resume, Play and Start over use it. Resume keeps the place; a place past a shorter version's end starts at the beginning.
 

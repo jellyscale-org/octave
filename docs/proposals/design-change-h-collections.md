@@ -30,7 +30,8 @@ Added here for approval:
 - no wordmark on Search and Settings either, so the tabs never move between screens;
 - until collections are served, four tabs without the wordmark;
 - when the tab shows, and the list as a side sheet;
-- the new words.
+- the new words;
+- principle 6 worded as rows, not collections, since Collections is now a tab.
 
 The Tabs component already limits a set to five, with a list past that, and screen 02 already rules out a menu entry per library.
 
@@ -58,6 +59,16 @@ Replace "Used on: Home, Films and Shows, Search and Settings on the TV, which re
 
 **Sheet and scrim.** In Used on, add "the Collections list (TV)".
 
+**Section heading.** Rename "## Collections" (Row, Grid, List row) to "## Rows and lists".
+
+### Principles, `principles.md`
+
+Replace item 6, "**Shelves.** Collections are rows that scroll sideways, with no scrollbar.", with:
+
+> 6. **Shelves.** Rows scroll sideways, with no scrollbar.
+
+and keep the rest of the item.
+
 ### Foundations, `foundations.md`
 
 **Larger text on the TV.** Replace "The wordmark keeps its size; it is a logo, not text." with:
@@ -84,7 +95,8 @@ Replace "Used on: Home, Films and Shows, Search and Settings on the TV, which re
 
 ### Screen 06, `screens/06-search.md`
 
-Replace "saying plainly when the collection hasn't got it" with "saying plainly when your library hasn't got it".
+- In B12, replace "A collection whose lists" with "A library whose lists".
+- Replace "saying plainly when the collection hasn't got it" with "saying plainly when your library hasn't got it".
 
 ### Voice, `voice.md`
 

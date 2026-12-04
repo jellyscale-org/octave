@@ -21,8 +21,11 @@ Decided (octave#545):
 
 - film page A: one column beside the picture;
 - show page B: the show and its choices at the left, the episodes with their descriptions at the right;
-- one Stop after choice, Off or after 1, 2 or 3 episodes, showing the finish time for the pick;
+- one Stop after choice, Off or after 1, 2 or 3 episodes, showing the finish time for the pick and, beside it, the total watching time left for those episodes;
+- on the film page, Trailer, Start over, Mark as watched and More as tiles with an icon over the label, a new filled button kind, Resume or Play staying the one primary; Mark as watched is on the page as well as in More;
 - "episode", not "E".
+
+How Stop after shows its times is not settled: it may become a switch between the finish time and the time left. Its words are kept in one key (`stopAfter.choice`) and the row's lines, so they can change alone.
 
 Added here for approval:
 
@@ -32,7 +35,9 @@ Added here for approval:
 - the season named in the action only when another season is open;
 - every key and press count, and the larger-text layouts;
 - how a finish time past midnight reads;
-- the episode still at 240 px.
+- the episode still at 240 px;
+- the tile kind's sizes and rules, and three new icons: trailer, start over, and mark as not watched;
+- the Stop after row as three lines at a fixed height.
 
 Start over stays on the film page, so the title menu doesn't change.
 
@@ -96,14 +101,14 @@ Replace "Each episode row holds:" and its list with:
 > | B13 | **A long episode title** stops at two lines. The row's accessible name, and the sheet on phones, always carry the whole title; at large text on the TV it is whole on its row | — | — |
 > | B14 | **Missing pictures.** A row without a picture keeps the placeholder tone, with no icon and no text on it. A show with no pictures at all gets a type card in the show's picture's place: its title in the display weight on its own dark tint and its initial large behind it | — | — |
 > | B16 | **The show's More** opens a menu for the show: Remove from Continue watching while the show is on it, and Mark as watched once the server can mark a whole show. It doesn't show while it would be empty. On the TV it ends the seasons' line, in the rows' column of More buttons; on phones it sits beside the action | Right from the last season; Select opens a side sheet | Tap |
-> | B19 | **Stop after (TV).** One choice, Off when the page opens: Off ("Plays on, one episode after another"), or after 1, 2 or 3 episodes, counted from the one the action plays, in the order the player plays them, across seasons, and only as many as are left. Each count says where and when it stops: "Stops after episode 5, at 12:36 AM", or "Stops after season 3, episode 1, at 12:36 AM" when it stops in another season. The row shows the choice over its finish time ("2 episodes" over "Ends at 12:36 AM"), at a fixed height, and the row of the episode it stops after says "Stops after this one". Times move on each minute and show only when every chosen episode's running time is served | A choice row; Select opens its menu beside it, over the list | — |
+> | B19 | **Stop after (TV).** One choice, Off when the page opens: Off ("Plays on, one episode after another"), or after 1, 2 or 3 episodes, counted from the one the action plays, in the order the player plays them, across seasons, and only as many as are left. Each count gives what is left to watch and when it ends, over where it stops: "2 episodes: 1 h 16 min, ends at 12:36 AM" over "Stops after episode 5" ("Stops after season 3, episode 1" when it stops in another season). The row shows the choice over what is left to watch over when it ends ("2 episodes", "1 h 16 min", "Ends at 12:36 AM"), three lines at a fixed height, and the row of the episode it stops after says "Stops after this one". What is left to watch is the rest of a part-watched episode and the whole of each other ([voice.md](../design/voice.md#tonights-time)). Times move on each minute and show only when every chosen episode's running time is served | A choice row; Select opens its menu beside it, over the list | — |
 > | B20 | **What Stop after does (TV).** With Off, the next episode plays after the player's countdown (screen 07, B13 and B14). With a count, the player says "Stops after episode 5" on its band, plays to the end of that episode, shows no countdown and returns here, focused on the action (screen 07, B15). The stop lasts until that episode ends, the viewer changes it, or Octave closes, and is kept on this device only | — | — |
 
 In B17, replace "**Tonight.**" with "**Tonight** (phones).", and its TV cell "Drawn by the TV supplement" with "— (the TV has Stop after, B19)". In B18, replace its TV cell "Select" with "— (B19)".
 
 **Words.** Add a row after Tonight:
 
-> | Stop after (TV) | `heading.stopAfter`, `stopAfter.off`, `stopAfter.playsOn`, `stopAfter.offHelp`, `format.episodeCount`, `stopAfter.countHelp`, `stopAfter.countHelpSeason`, `stopAfter.thisOne`, `player.stopsAfterEpisode`, `player.stopsAfterSeasonEpisode`, `player.endsAt` |
+> | Stop after (TV) | `heading.stopAfter`, `stopAfter.off`, `stopAfter.playsOn`, `stopAfter.offHelp`, `stopAfter.choice`, `format.episodeCount`, `format.duration`, `stopAfter.thisOne`, `player.stopsAfterEpisode`, `player.stopsAfterSeasonEpisode`, `player.endsAt` |
 
 In the Actions row, add `action.resumeEpisodeNumber`, `action.playEpisodeNumber`, `action.resumeSeasonEpisodeNumber` and `action.playSeasonEpisodeNumber`.
 
@@ -115,7 +120,7 @@ In the Actions row, add `action.resumeEpisodeNumber`, `action.playEpisodeNumber`
 
 Replace "Tonight's choices are a group of radio buttons named "Tonight"; its sentence is announced when it changes." with:
 
-> On phones, Tonight's choices are a group of radio buttons named "Tonight"; its sentence is announced when it changes. On the TV, Stop after is a menu button named with its value ("Stop after, 2 episodes, ends at 12:36 AM"), and its choices are radio items, each read with its help.
+> On phones, Tonight's choices are a group of radio buttons named "Tonight"; its sentence is announced when it changes. On the TV, Stop after is a menu button named with its value ("Stop after, 2 episodes, 1 hour 16 minutes, ends at 12:36 AM"), and its choices are radio items, each read with where it stops.
 
 Replace the bullet "On the TV at large text" with its sub-bullets and the sentence "The press counts hold." with:
 
@@ -140,11 +145,11 @@ Replace the bullet "On the TV at large text" with its sub-bullets and the senten
 > | Choose another version | 6 | Down three times to Version, Select, Down, Select |
 > | Watch the trailer | 5 | Down four times, Select |
 > | Start over | 6 | Down four times, Right, Select |
-> | Mark as watched | 9 | Down four times, Right twice to More, Select, Down, Select |
-> | Remove from Continue watching | 8 | Down four times, Right twice to More, Select, Select |
-> | Clear your place | 12 | Down four times, Right twice to More, Select, Down twice, Select, then Down, Select to confirm |
+> | Mark as watched | 7 | Down four times to the tiles, Right twice to Mark as watched, Select |
+> | Remove from Continue watching | 9 | Down four times, Right three times to More, Select, Select |
+> | Clear your place | 13 | Down four times, Right three times to More, Select, Down twice, Select, then Down, Select to confirm |
 >
-> A film with one version has no Version row, so everything after it is one press closer. Until jellyscale serves trailers, Trailer doesn't appear, and Start over is one Right closer. Where the server can't keep your place when marking, More has no Mark as watched on a film where you have one, and Clear your place is one Down closer.
+> A film with one version has no Version row, so everything after it is one press closer. Until jellyscale serves trailers, Trailer doesn't appear, and every tile after it is one Right closer. Where the server can't keep your place when marking, a film where you have one has no Mark as watched, as a tile or in More: More is one Right closer, and Clear your place one Down closer.
 
 **Layout.** Replace the bullet "TV: the words make room for the picture." and its sub-bullets with:
 
@@ -154,9 +159,9 @@ Replace the bullet "On the TV at large text" with its sub-bullets and the senten
 >     - the title (`title`, in Geist Serif and the display text colour; a long one set smaller is in the display weight, [foundations.md](../design/foundations.md) §3);
 >     - one meta line: year and running time, the place line and the time left;
 >     - **the play group**, on the raised tone: Resume from 1:16:00 (or Play); then Audio, Subtitles and Version as choice rows, each giving the value that will play; then "Ends at 10:52 PM, from your place" (or "if you start now");
->     - Trailer and Start over as quiet buttons, then More;
+>     - the tiles, in one row: Trailer, Start over, Mark as watched (Mark as not watched on a watched film) and More ([components](../design/components.md#button), tile), each present only where it applies;
 >     - the note, at most three lines (four above the default text size), ending with More where it is cut.
->   - **About**, one Down past the last action: the people in the film once jellyscale serves them, the whole note, and the facts. The facts are the original title where it differs, and the audio and the subtitles in the file ("None in this file" when it has none), then Genre and Age rating once served.
+>   - **About**, one Down past the tiles, or past the note's More where the note is cut: the people in the film once jellyscale serves them, the whole note, and the facts. The facts are the original title where it differs, and the audio and the subtitles in the file ("None in this file" when it has none), then Genre and Age rating once served.
 >   - The TV has no "Before you press play": what will play is in the play group, and the facts are in About.
 
 In the bullet "Below the note", replace "**Below the note** are the people in the film" with "**Below the note** (on the TV, in About) are the people in the film".
@@ -168,8 +173,12 @@ In the bullet "Below the note", replace "**Below the note** are the people in th
 
 **Behaviours.** Replace B4 and B13 with:
 
-> | B4 | **The column is one path on the TV.** Up and Down move along it: Resume, the choice rows, then Trailer, Start over and More (along which Left and Right move), then the note's More where the note is cut, then About. Right from the column does nothing, because the picture isn't focusable. Focus is the rose ring and nothing scales. Start over appears only when there is a place | D-pad | — |
+> | B4 | **The column is one path on the TV.** Up and Down move along it: Resume, the choice rows, then the tiles (along which Left and Right move), then the note's More where the note is cut, then About. Right from the column does nothing, because the picture isn't focusable. Focus is the rose ring and nothing scales. Start over appears only when there is a place | D-pad | — |
 > | B13 | **On the TV, Audio, Subtitles and Version** are rows showing the value that will play. Select opens a menu beside its row, over the picture, on the value in use; choosing closes it and the row shows the new value, and Back closes it unchanged. Version shows for a film with more than one version, each with the facts the server reports; how each would play here is added once jellyscale serves it. **On phones,** Subtitles and audio opens the player's overlay (screen 07, B6) before playback, and Before you press play shows the result: "Audio: English 5.1, original. Subtitles: Off." Both read the viewer's languages and this film's remembered pick, the same ones the player uses | Select opens the row's menu | A bottom sheet |
+
+Add:
+
+> | B16 | **Mark as watched (TV)** is a tile on the page as well as in More. It marks at once, shows "Marked as watched." for `duration.linger` ([components.md](../design/components.md), Toast), and becomes Mark as not watched, which undoes it; focus stays on it. It shows where the title menu would offer it (B7) | Select | — |
 
 **What jellyscale must give.** Replace "For Picture, before play: how the film will play on this device." with "For Picture and Version, before play: how each version would play on this device."
 
@@ -177,15 +186,16 @@ In the bullet "Below the note", replace "**Below the note** are the people in th
 
 **Accessibility.** Replace "Before you press play is a description list under its heading: "Audio, English 5.1, original"." with:
 
+> - On the TV the tiles are buttons named by their labels; their icons are decorative.
 > - On phones, Before you press play is a description list under its heading: "Audio, English 5.1, original". On the TV each choice row is a menu button named with its value ("Audio, English 5.1, original"), and About is a description list under its heading.
 
 Replace the four sub-bullets under "On the TV at large text" ("The title takes the width…" to "People, once served, follow the facts and are read with them.") with:
 
 > - The title takes the width, at subheading size past 45 characters, with the meta and place line under it.
-> - The play group and the buttons keep their column at the left; the note takes the picture's place at the right.
+> - The play group and the tiles keep their column at the left; the note takes the picture's place at the right.
 > - Where the note doesn't fit there, Right from the column focuses it as one reading block; Up and Down scroll it by whole lines; Left or Back returns. The note is never cut, so B9's More doesn't apply.
 > - Choice rows wrap their values under their names. A row's menu opens over the note's place, each choice whole; where they don't all fit, it scrolls by whole items.
-> - About follows the buttons, and is read in order.
+> - About follows the tiles, and is read in order.
 
 ### Screen 07, `screens/07-player.md`
 
@@ -195,14 +205,20 @@ In the band, replace ""Stops after E5" when the viewer set it on the show's page
 
 ### Components, `components.md`
 
+**Button.** Add to Kinds:
+
+> - tile: an icon over its label, on the control tone (`sys.color.surface.control`, the secondary button's fill and text, without its border), with small corners. The words are always under the icon, up to two lines, whole at large text. On the TV at least `sys.size.target-min` wide and twice `sys.size.control` tall; tiles in a row share its width, 12 px apart. Never the primary; Resume or Play stays the one primary button. Used on a film's page on the TV (Trailer, Start over, Mark as watched, More).
+
+In Parts, replace "optionally an icon before it" with "optionally an icon before it, or above it on a tile".
+
 **List row.** Replace the Episode row bullet with these two:
 
-> - **Choice row (TV):** a name and the value in use, with a down chevron; Select opens its menu (Sheet and scrim, menu at its control). Its value can take a second line at a fixed height, so choosing never moves what follows ("2 episodes" over "Ends at 12:36 AM").
+> - **Choice row (TV):** a name and the value in use, with a down chevron; Select opens its menu (Sheet and scrim, menu at its control). Its value can take more lines at a fixed height, so choosing never moves what follows ("2 episodes", "1 h 16 min", "Ends at 12:36 AM").
 > - **Episode row:** the episode's number as a numeral, a 16:9 still (TV; the web drops it in a narrow window), the title, one meta line, on the TV its description, and a More button. It is as tall as its still or its words, whichever is taller.
 
 **Sheet and scrim, Kinds.** Add after "centred overlay on the TV (Subtitles and audio);":
 
-> - menu at its control (TV): beside its control, over the picture or a list and never over the words of its own column, with the scrim over the rest of the page. Pointer and touch use what the web session gives them.
+> - menu at its control (TV): beside its control, over the picture or a list and never over the words of its own column, with the scrim over the rest of the page.
 
 In **Used on**, add "a title page's choice rows (TV)".
 
@@ -218,6 +234,16 @@ In **Used on**, add "a title page's choice rows (TV)".
 
 **§6, Artwork.** In the Wide picture row, replace "larger on a film's page, two-thirds of the width" with "larger on a film's page (1152 by 648 on the TV)".
 
+**§7, Icons.** In "The set", after "film and show", add ", and on the TV's film page trailer, start over and mark as not watched (mark as watched uses check)". In "Words beside them", add at the end: "A tile's word is under its icon."
+
+The three icons, for the web session to draw into `shared/brand/icons/` on the same grid and stroke:
+
+| File | Shows |
+|---|---|
+| `trailer.svg` | A rounded frame with a small play triangle inside it |
+| `start-over.svg` | Going back to the beginning: a bar at the left with a triangle pointing to it |
+| `mark-not-watched.svg` | The check, struck through by a diagonal line |
+
 ### Motion, `motion.md`
 
 In the table of durations, replace the `duration.crossfade` row's "A plate, a show's preview or a season's episodes changing" with "A plate or a season's episodes changing".
@@ -231,7 +257,9 @@ In the table of durations, replace the `duration.crossfade` row's "A plate, a sh
 
 In "When it ends", add to the Format cell "Past midnight it is the clock time alone, in the device's format, with no date and no "tomorrow": every end Octave shows is less than a day away", and to the Example cell "; ends at 00:36; ends at 12:36 AM".
 
-**Tonight's time.** At the end of "Finish by", add: "A time past midnight reads as the clock time alone ("Finish by 12:00 AM")."
+**Tonight's time.** At the end of "Finish by", add: "A time past midnight reads as the clock time alone ("Finish by 12:00 AM")." After "Ends at", add:
+
+> - **Stop after's time (TV)** is what is left to watch of the chosen episodes: the rest of a part-watched episode and the whole of each other, summed exactly and rounded once, only for display, as a running time. Its end is now plus that sum, worked out again each minute.
 
 ### Tokens, `shared/tokens/form-factor/tv.tokens.json`
 
@@ -251,8 +279,7 @@ In "When it ends", add to the Format cell "Past midnight it is the clock time al
 | `stopAfter.off` | "Off" |
 | `stopAfter.playsOn` | "Plays on" |
 | `stopAfter.offHelp` | "Plays on, one episode after another" |
-| `stopAfter.countHelp` | "Stops after episode {episode}, at {time}" |
-| `stopAfter.countHelpSeason` | "Stops after season {season}, episode {episode}, at {time}" |
+| `stopAfter.choice` | "{episodes}: {length}, ends at {time}" |
 | `stopAfter.thisOne` | "Stops after this one" |
 | `player.stopsAfterEpisode` | "Stops after episode {episode}" |
 | `player.stopsAfterSeasonEpisode` | "Stops after season {season}, episode {episode}" |
@@ -267,9 +294,10 @@ In "When it ends", add to the Format cell "Past midnight it is the clock time al
 
 **Reuse:**
 
-- `format.episodeCount` ("2 episodes") for each Stop after count;
-- `player.endsAt` ("Ends at {time}") under the Stop after row's choice;
-- `player.stopsAfterEpisode` and `player.stopsAfterSeasonEpisode` as a count's help, and under the row, while running times aren't served;
+- `format.episodeCount` ("2 episodes") for each Stop after count, and as `{episodes}` in `stopAfter.choice`;
+- `format.duration` ("1 h 16 min") and `player.endsAt` ("Ends at {time}") under the Stop after row's choice;
+- `player.stopsAfterEpisode` and `player.stopsAfterSeasonEpisode` under each count in the menu;
+- `action.markWatched` and `action.markNotWatched` on the tile;
 - `settings.version` ("Version") for the Version row;
 - `details.endsAt` with `details.fromYourPlace` or `details.ifYouStartNow` for the play group's last line.
 
@@ -278,7 +306,7 @@ In "When it ends", add to the Format cell "Past midnight it is the clock time al
 ## What it affects
 
 - **The TV:** the film page and the show page as `tv/browse.md` gives them; the player's band (`tv/player.md`, T6); a film's page no longer opens Subtitles and audio as an overlay (`tv/player.md`, L6). The TV's built pages (held unmerged) are rebuilt.
-- **Phones and the web:** nothing changes; every sentence they use stays. B2's TV wording and the new keys are there for them when the web session wants them.
+- **Phones and the web:** nothing changes; every sentence they use stays. The tile kind and the three icons are there for the web session to use; it draws the icons, as it owns `shared/`. B2's TV wording and the new keys are there for them when the web session wants them.
 - **Design change G** rewrites the Plate component, which still names a show's preview; the two can merge in either order.
 - **No change:** the title menu (`title-menu.md`) keeps its order.
 

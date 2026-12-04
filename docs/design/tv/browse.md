@@ -24,7 +24,7 @@ Every row of cards on the TV: Home's rows, a mood's titles and More like this.
     - what it is, in `body` (for an episode in Continue watching, "Season 2, episode 4: The Night Ferry");
     - the place line with the time left and when it ends;
     - the reason, for a pick;
-    - the note in `lead`, in secondary text, held to 768 px (about 45 to 52 characters a line), at most four lines and cut at the end of the fourth.
+    - the note in `lead`, in secondary text, held to 768 px (about 45 to 52 characters a line), at most four lines (five above the default size, PL2) and cut at the end of its last.
   - The words' last line is kept for "Trailer, without sound. Back stops it" (05, B19). It is empty while no trailer plays, so nothing moves when one starts.
   - The picture is 16:9, 830 by 467, whole, 50 px after the words' column (x 914 to 1744).
     - Its top is at y 54, level with the tabs; the top bar carries no wordmark (README, N8).
@@ -35,7 +35,7 @@ Every row of cards on the TV: Home's rows, a mood's titles and More like this.
 - **PL2. Larger text.**
   - Above the default size the plate takes its words' height, the picture keeping its size and place.
   - The rows' pictures give way first: Continue watching's cards and the row posters shrink to three quarters until the focused row's captions end inside the safe area.
-  - At 115% the note takes five lines, so nothing shown at the default size is lost.
+  - The note takes up to five lines. Where the focused row's captions would still pass the safe area with the row's pictures at three quarters, the note gives lines back, to three at least, and the row's pictures take the largest size that then fits. On Home at 115% it keeps all five.
   - Where the last tab would end within 32 px of the picture (a longer translation at 115%), the picture starts under the top bar, at y 142, on that device. The rows then move down by the difference.
 - **PL3.** At large text there is no separate plate: each large card carries its title in Geist Serif at `title`, whole, wrapping as it needs, then its facts, reason and note beside its picture ([05](../screens/05-home.md), B17). A title past three lines is set at `subheading` in Geist Bold, still whole. The note is held to about 50 characters a line.
 - **PL4.** On a mood choice or Adjust, the plate shows the mood's name in the display weight and how many titles fit ("7 titles fit"), its picture space left as plain ground, not the placeholder tone, so it never reads as a picture still loading. The rule's sentence is the line below the choices, so it isn't repeated.
@@ -100,8 +100,9 @@ From the grid's first title, only what finishes by the first time offered: 7 (Up
 - **LP5. A trailer** plays in the plate's picture exactly as in Home's (05, B19), under "Play trailers by themselves". Back stops it first; with nothing playing, Back goes to the top bar (02, B19).
 - **LP6. Room.**
   - At the default size, with a two-line title and Finish by (QF4), the focused row's captions end at y 1012.
-  - Above the default size, PL2 applies. At 115% without Finish by, the posters shrink to 200 by 300 and the lowest text ends at y 984.
-  - At 115% with Finish by and a two-line title, the posters shrink to three quarters (158 by 237) and the note gives its fourth line, so the captions end at y 1026, the safe area's foot. Smaller posters don't help: their captions wrap onto more lines.
+  - Above the default size, PL2 applies. Measured at 115% with a long note:
+    - without Finish by, five lines don't fit even with 158 px posters (the captions would end at y 1046), so the note keeps four: the plate's foot is at y 565, the grid at y 597, and the posters, 200 by 300, end their captions at y 1022;
+    - with Finish by and a two-line title, the note keeps three: the plate's foot is the picture's (y 521), the grid at y 553, and the posters, 158 by 237, end their captions at y 1026, the safe area's foot. Smaller posters don't help: their captions wrap onto more lines.
 - **LP7. Shows.** The plate's facts give the seasons and years, and "New episode" where jellyscale marks one. With Finish by, the time counts the show's next episode ([voice.md](../voice.md#tonights-time)).
 - **LP8. Large text.**
   - From 130% there is no plate. Each title takes a line: its poster, then its title, facts and note, whole, beside it, the note held to about 50 characters a line.
@@ -119,10 +120,10 @@ From the grid's first title, with seven across:
   - the title (`title`, as screen 04);
   - the year and running time, the place line and the time left, on one line;
   - the play group (FP2);
-  - Trailer and Start over as quiet buttons, then More;
+  - the tiles: Trailer, Start over, Mark as watched and More (FP6);
   - the note: three lines, four above the default size, then More (04, B9).
 
-  The 16:9 picture, 1152 by 648, sits at the top right (x 672, y 54), whole. "Before you press play" is not on the TV's page: its facts are in the play group and in About (FP7).
+  The 16:9 picture, 1152 by 648, sits at the top right (x 672, y 54), whole. "Before you press play" is not on the TV's page: its facts are in the play group and in About (FP8).
 - **FP2. The play group.** On the raised tone, with large corners:
   - Resume or Play, the page's primary, the group's full width;
   - Audio, Subtitles and Version as choice rows, each giving its name and the value that will play, with a down chevron;
@@ -133,21 +134,26 @@ From the grid's first title, with seven across:
 | # | From | Up | Down | Left | Right | Select | Back |
 |---|---|---|---|---|---|---|---|
 | FP3 | Resume or Play | — | Audio | — | — | Plays (04, B2) | Leaves the page (04, B14) |
-| FP4 | A choice row | The row above, or Resume | The row below; from the last, Trailer | — | — | Opens its menu (FP6) | Leaves the page |
-| FP5 | Trailer, Start over, More | The last choice row | The note's More where the note is cut, else About | Along the three; at an end, — | Along the three; at an end, — | As screen 04 | Leaves the page |
+| FP4 | A choice row | The row above, or Resume | The row below; from the last, Trailer | — | — | Opens its menu (FP7) | Leaves the page |
+| FP5 | A tile | The last choice row | The note's More where the note is cut, else About | The tile before; from the first, — | The tile after; from the last, — | As screen 04, B5, B7 and B16 | Leaves the page |
 
-- **FP6. A choice's menu** is a menu at its control ([components](../components.md#sheet-and-scrim)):
+- **FP6. The tiles.** One row of tile buttons under the play group, from the column's left edge, 12 px apart, each a quarter of the column (123 by at least 144 px): an icon (36 px) over its label, which takes up to two lines, on the control tone with small corners; focus is the ring. Resume or Play stays the one primary.
+  - Trailer, once jellyscale serves trailers; Start over, while there is a place; Mark as watched, or Mark as not watched on a watched film, absent where the title menu leaves it out; More. A tile that doesn't apply is absent, and the rest keep their size from the left.
+  - Mark as watched marks at once, says "Marked as watched." for `duration.linger`, and becomes Mark as not watched; focus stays on it.
+  - Above the default size a label wraps within its tile; from 130% the tiles take two rows of two where their labels don't fit, and Left and Right still move through them in order, so the counts hold (foundations, larger text).
+
+- **FP7. A choice's menu** is a menu at its control ([components](../components.md#sheet-and-scrim)):
   - It opens beside its row, over the picture, on the raised tone, with the value in use focused and checked, and the scrim over the rest of the page. The picture is covered only while a menu the viewer opened is up.
   - Up and Down move. Select chooses, closes, and returns focus to the row, which now shows the new value; Back closes unchanged.
   - A choice made here is the same remembered pick the player uses (07, B6), and a change in the player shows here.
-  - From 130% it opens beside its row over the note's place (FP10), as wide as that place. Each choice is whole, wrapping as it needs; where they don't all fit, the menu scrolls by whole items, with a chevron where more follow. At 200% it keeps the same keys.
-- **FP7. About.**
-  - Down from the last action, or from the note's More, scrolls the page until About sits at the top of the safe area, and focuses it as one reading block with the ring.
+  - From 130% it opens beside its row over the note's place (FP11), as wide as that place. Each choice is whole, wrapping as it needs; where they don't all fit, the menu scrolls by whole items, with a chevron where more follow. At 200% it keeps the same keys.
+- **FP8. About.**
+  - Down from the tiles, or from the note's More where the note is cut, scrolls the page until About sits at the top of the safe area, and focuses it as one reading block with the ring.
   - It holds the people in the film once jellyscale serves them, the whole note, and the facts: the original title where it differs, the audio and the subtitles in the file, then Genre and Age rating once served.
   - Up and Down scroll it by whole lines. Up from its first line, or Back, returns to the button left.
-- **FP8.** A trailer plays in the picture's frame exactly as screen 04's B6 says.
-- **FP9.** While watching with others, screen 09's B4 applies: Play instead of Resume, no place line and no Start over, and Ends at counted from the start.
-- **FP10. Larger text.**
+- **FP9.** A trailer plays in the picture's frame exactly as screen 04's B6 says.
+- **FP10.** While watching with others, screen 09's B4 applies: Play instead of Resume, no place line and no Start over, and Ends at counted from the start.
+- **FP11. Larger text.**
   - At 115% the picture narrows, staying 16:9, until the column fits.
   - From 130% the picture gives way:
     - the title takes the width;
@@ -166,16 +172,17 @@ From Resume, on a film with a place, every count including the final Select:
 | Another version | 6 | Down three times, Select, Down, Select |
 | Trailer | 5 | Down four times, Select |
 | Start over | 6 | Down four times, Right, Select |
-| Mark as watched | 9 | Down four times, Right twice, Select, Down, Select |
+| Mark as watched | 7 | Down four times, Right twice, Select |
+| Remove from Continue watching | 9 | Down four times, Right three times to More, Select, Select |
 | About: the whole note, the people and the facts | 6 | Down six times, the note's More then About; 5 when the note fits |
 
-Without Version, every count after it is one fewer. Until jellyscale serves trailers, Trailer doesn't show and Start over is reached by Down from Subtitles or Version.
+Without Version, every count after it is one fewer. Until jellyscale serves trailers, Trailer doesn't show and every tile after it is one Right closer.
 
 ## A show's page
 
 - **SP1. Two columns.**
   - At the left, 528 px wide, in this order:
-    - the show's 16:9 picture, 512 by 288;
+    - the show's 16:9 picture, 464 by 261;
     - the title (`title`);
     - the seasons and years;
     - the show's note: three lines, then More (04, B9);
@@ -183,10 +190,11 @@ Without Version, every count after it is one fewer. Until jellyscale serves trai
   - At the right, from x 672: the seasons, ended by the show's More where it shows (03, B16), in the rows' column of More buttons; then the episode rows of the season open.
   - A title or note that would push Subtitles past the safe area narrows the show's picture first, as at 115% (SP13).
 - **SP2. Stop after.** One choice, Off when the page opens.
-  - The row is two lines at a fixed height, so choosing never moves the rows below: "Off" over "Plays on", or "2 episodes" over "Ends at 12:36 AM".
-  - Its menu (FP6, opening over the list) offers:
+  - The row is three lines at a fixed height, so choosing never moves the rows below: "Off" over "Plays on"; or "2 episodes" over the time left to watch, "1 h 16 min", over "Ends at 12:36 AM".
+  - Its menu (FP7, opening over the list, 760 px wide) offers:
     - Off ("Plays on, one episode after another");
-    - 1, 2 or 3 episodes ("Stops after episode 5, at 12:36 AM", or "Stops after season 3, episode 1, at 12:36 AM" when it stops in another season): only as many as are left, counted from the one the action plays, in the order the player plays them, across seasons.
+    - 1, 2 or 3 episodes, each with what is left to watch and when it ends ("2 episodes: 1 h 16 min, ends at 12:36 AM"), over where it stops ("Stops after episode 5", or "Stops after season 3, episode 1" in another season): only as many as are left, counted from the one the action plays, in the order the player plays them, across seasons.
+  - The time left to watch is the rest of a part-watched episode and the whole of each other, summed exactly and rounded once, only for display ([voice.md](../voice.md#tonights-time)); the end is now plus that sum. Without every chosen episode's running time, a count shows only "2 episodes" and where it stops.
   - The episode it stops after shows "Stops after this one" in its row.
   - The times move on each minute.
   - With Off, the next episode plays after the player's countdown (07, B13 and B14). With a count, it sets the player's stop (player, T6).
@@ -205,7 +213,7 @@ Without Version, every count after it is one fewer. Until jellyscale serves trai
 |---|---|---|---|---|---|---|---|
 | SP5 | The note's More, where the note is cut | — | Resume or Play | — | The list, as SP6 | Opens the whole note in a side sheet (04, B9) | Leaves the page |
 | SP6 | Resume or Play | The note's More where the note is cut, else — | Stop after | — | The list, at the viewer's place or the first episode | Plays (03, B2) | Leaves the page |
-| SP7 | Stop after, Audio, Subtitles | The row above, or Resume | The row below; from Subtitles, — | — | The list, as SP6 | Opens its menu (FP6, over the list) | Leaves the page |
+| SP7 | Stop after, Audio, Subtitles | The row above, or Resume | The row below; from Subtitles, — | — | The list, as SP6 | Opens its menu (FP7, over the list) | Leaves the page |
 | SP8 | An episode row | The row above; from the first, the seasons | The row below | The left column's control last focused | Its More | Plays it (03, B8) | The seasons (03, B15) |
 | SP9 | A row's More | — | — | Its row | — | The episode's menu (03, B9) | The seasons |
 | SP10 | The seasons | — | The list, as 03 B4 | The season before; from the first, the left column's control last focused | The next season; from the last, the show's More | — | Leaves the page |
