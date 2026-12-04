@@ -2,7 +2,7 @@
 
 **Platform: Android TV**, in shared text: screens 03, 04 and 07, components, foundations, motion, voice, tokens and words. Every change here is the TV's. Phones and the web keep their layouts, Tonight and their words until the web session replaces them in its own proposal.
 
-**Status:** awaiting a fresh-context review and the owner's approval; it changes nothing until it merges. The TV's own rules are in `docs/design/tv/browse.md`, "A film's page" and "A show's page".
+**Status:** approved (octave#545), except how Stop after shows its times (the time left beside the finish time, and whether it becomes a switch), which is not settled. It changes nothing in the shared text until it merges. The TV's own rules are in `docs/design/tv/browse.md`, "A film's page" and "A show's page".
 
 ## What is wrong or missing
 

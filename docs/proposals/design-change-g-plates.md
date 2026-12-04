@@ -2,7 +2,7 @@
 
 **Platform: Android TV**, in shared text: screens 02 and 05, components, foundations, motion, tokens and words. Every change here is the TV's; phones and the web keep their layouts.
 
-**Status:** awaiting a fresh-context review and the owner's approval; it changes nothing until it merges. The TV's own rules are in `docs/design/tv/browse.md`, "Home's plate" and "The plate on Films and Shows".
+**Status:** approved (octave#545). It changes nothing in the shared text until it merges. The TV's own rules are in `docs/design/tv/browse.md`, "Home's plate" and "The plate on Films and Shows".
 
 ## What is wrong or missing
 
