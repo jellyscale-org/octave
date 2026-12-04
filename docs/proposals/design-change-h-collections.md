@@ -2,7 +2,7 @@
 
 **Platform: Android TV** for the top bar and the Collections tab; **shared** for "your library", which every client's words use. Phones and the web decide their own header and bottom bar.
 
-**Status:** awaiting a fresh-context review and the owner's approval; it changes nothing until it merges. The TV's own rules are in `docs/design/tv/README.md`, "Top bar" and "Collections".
+**Status:** approved (octave#545). It changes nothing in the shared text until it merges. The TV's own rules are in `docs/design/tv/README.md`, "Top bar" and "Collections".
 
 ## What is wrong or missing
 
