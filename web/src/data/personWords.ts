@@ -1,5 +1,6 @@
 import { words } from "../words.ts";
-import { isolate, type Profile } from "./people.ts";
+import type { Profile } from "./people.ts";
+import { isolate } from "./untrusted.ts";
 
 // What Octave says about a person. A web sign-in has no name from the server, so its words speak of
 // "this account" and invent nobody.

@@ -29,7 +29,7 @@ test("a film's card in Films opens its page from the server, with only what the 
   await openSignedIn(page, `${fakeServerAddress}#/films`);
   await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
-  await expect(page.getByText("Director’s cut", { exact: true })).toBeVisible();
+  await expect(page.getByText("\u2068Director’s cut\u2069", { exact: true })).toBeVisible();
   await expect(page.getByText("2004, 1 h 52 min", { exact: true })).toBeVisible();
   // Nothing plays from a server yet, and it serves no picture, note or people.
   await expect(page.getByRole("button", { name: /Play|Resume/ })).toHaveCount(0);
@@ -93,11 +93,11 @@ test("a show lists its episodes as the server does, asking once for each running
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeFocused();
   await expect(page.getByText("2012, 3 seasons", { exact: true })).toBeVisible();
   // Specials come last, and a season's own name stands for it.
-  await expect(page.getByRole("tab")).toHaveText(["Season 1", "The Last Winter", "Specials"]);
+  await expect(page.getByRole("tab")).toHaveText(["Season 1", "\u2068The Last Winter\u2069", "Specials"]);
   const rows = page.locator(".episode .visually-hidden");
   await expect(rows).toHaveText([
-    "1, Episode 1, 41 min", "2, Low Tide, 42 min", "4 and 5, The Long Night, 44 min", "6 and 7, Episodes 6 and 7, 46 min",
-    "8, Unfinished, Not ready yet", "Pilot, 49 min", "Unnumbered episode, 49 min",
+    "1, Episode 1, 41 min", "2, \u2068Low Tide\u2069, 42 min", "4 and 5, \u2068The Long Night\u2069, 44 min", "6 and 7, Episodes 6 and 7, 46 min",
+    "8, \u2068Unfinished\u2069, Not ready yet", "\u2068Pilot\u2069, 49 min", "Unnumbered episode, 49 min",
   ]);
   await expect(page.getByText("Audio", { exact: true })).toBeVisible();
   const asked = titleRequests(sent);
@@ -106,7 +106,7 @@ test("a show lists its episodes as the server does, asking once for each running
 
   await page.getByRole("tab", { name: "Specials" }).click();
   await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/specials$`));
-  await expect(rows).toHaveText(["1, Christmas at the Harbour, 41 min"]);
+  await expect(rows).toHaveText(["1, \u2068Christmas at the Harbour\u2069, 41 min"]);
   await page.reload();
   await expect(page.getByRole("tab", { name: "Specials" })).toHaveAttribute("aria-selected", "true");
 });
@@ -114,7 +114,7 @@ test("a show lists its episodes as the server does, asking once for each running
 test("an episode's own address opens its show at its season", async ({ page }) => {
   await openSignedIn(page, titleAddress("harbour-2-1"));
   await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/2$`));
-  await expect(page.getByRole("tab", { name: "The Last Winter" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "\u2068The Last Winter\u2069" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("a show whose first episode isn't ready says so where the action would be", async ({ page }) => {
@@ -132,6 +132,24 @@ test("more than five seasons use a Season menu, each season with its own address
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#\/title\/show-atlas\/season\/6$/);
   await expect(page.getByRole("button", { name: "Season 6, 6 seasons" })).toBeFocused();
+});
+
+test("names from the server are shown cleaned of direction controls, each in its own direction, also inside sentences", async ({ page }) => {
+  const pilot = "\u05E4\u05D9\u05D9\u05DC\u05D5\u05D8 1";
+  await openSignedIn(page, titleAddress("show-mirror"));
+  await expect(page.getByRole("status").filter({ hasText: "ready to play" })).toHaveText(`“\u2068${pilot}\u2069” isn’t ready to play yet.`);
+  const tabs = page.getByRole("tab");
+  await expect(tabs).toHaveText(["\u2068retniw\u2069", "Season 1"]);
+  const ids = await tabs.evaluateAll((elements) => elements.map((element) => element.id));
+  expect(new Set(ids).size).toBe(2);
+  await expect(page.locator(".episode__name")).toHaveText([`\u2068${pilot}\u2069`]);
+  expect(await page.locator("main").textContent()).not.toContain("\u0007");
+  await expect(page.locator("main")).not.toContainText(/[\u202A-\u202E\u2066\u2067]/);
+
+  await page.goto(titleAddress("film-mirror"));
+  await expect(page.locator(".title-page__label")).toHaveText("\u2068тuc s’rotcerid\u2069");
+  await expect(page.getByRole("region", { name: "About this film" })).toContainText("\u2068ראשי\u2069; \u2068\u05E4\u05E8\u05E9\u05E0\u05D5\u05EA\u2069");
+  await expect(page.locator("main")).not.toContainText(/[\u202A-\u202E\u2066\u2067]/);
 });
 
 test("a show with no seasons says so", async ({ page }) => {

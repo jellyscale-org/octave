@@ -31,7 +31,9 @@
       "tracks.mono",
       "tracks.stereo",
       "tracks.channelCount",
-      "details.versionsInFilm"
+      "details.versionsInFilm",
+      "action.resumeSpecialsEpisodeNumber",
+      "action.playSpecialsEpisodeNumber"
     ]
   },
   "messages": {
@@ -61,6 +63,8 @@
     "action.playEpisodeNumbers": "Play episodes {numbers}",
     "action.resumeSeasonEpisodeNumbers": "Resume season {season}, episodes {numbers}",
     "action.playSeasonEpisodeNumbers": "Play season {season}, episodes {numbers}",
+    "action.resumeSpecialsEpisodeNumber": "Resume Specials, episode {episode}",
+    "action.playSpecialsEpisodeNumber": "Play Specials, episode {episode}",
     "action.resumeNamedEpisode": "Resume “{name}”",
     "action.playNamedEpisode": "Play “{name}”",
     "action.resumeUnnumbered": "Resume the unnumbered episode",

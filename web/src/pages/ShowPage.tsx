@@ -143,7 +143,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     if (!toPlay) return undefined;
     if (!toPlay.episode.ready) return <p className="title-page__not-ready" role="status">{episodeNotReady(toPlay.episode)}</p>;
     if (!sample || !playAt) return undefined;
-    const otherSeason = season !== toPlay.season && !toPlay.season.specials ? toPlay.season.number : undefined;
+    const otherSeason = season === toPlay.season ? undefined : toPlay.season;
     return (
       <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>
         <Icon name="play" />
@@ -210,7 +210,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
           className="episodes"
           id={panelId}
           role={tabs && season ? "tabpanel" : undefined}
-          aria-labelledby={tabs && season ? seasonTabId(season) : undefined}
+          aria-labelledby={tabs && season ? seasonTabId(seasons, season) : undefined}
         >
           <p className="episodes__count">{words["format.episodeCount"]({ count: episodeCount })}</p>
           {episodeCount === 0 ? (

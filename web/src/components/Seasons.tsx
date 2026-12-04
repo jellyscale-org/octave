@@ -13,8 +13,9 @@ export function seasonsAsTabs(seasons: readonly Season[]): boolean {
   return seasons.length > 1 && seasons.length <= mostTabs;
 }
 
-export function seasonTabId(season: Season): string {
-  return `season-tab-${seasonSlug(season)}`;
+// By place, not number: a server may list two seasons with the same number.
+export function seasonTabId(seasons: readonly Season[], season: Season): string {
+  return `season-tab-${seasons.indexOf(season)}`;
 }
 
 interface SeasonsProps {
@@ -68,7 +69,7 @@ export function Seasons({ seasons, selected, panelId, onChoose }: SeasonsProps) 
             role="tab"
             type="button"
             key={season.id}
-            id={seasonTabId(season)}
+            id={seasonTabId(seasons, season)}
             data-season-key={seasonSlug(season)}
             aria-selected={isSelected}
             aria-controls={isSelected ? panelId : undefined}

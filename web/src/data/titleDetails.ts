@@ -1,5 +1,6 @@
 import type { Episode, Picture, Season, Track, Version } from "../contract/models.ts";
 import { words } from "../words.ts";
+import { cleanName, isolate, untrusted } from "./untrusted.ts";
 
 // How a title's details are named on its page: versions by their picture, tracks as the player names them, and
 // episodes and seasons as the server lists them.
@@ -109,8 +110,8 @@ export function trackNames(tracks: readonly Track[]): string[] {
   const names = tracks.map(trackName);
   const alike = (name: string) => names.filter((other) => other === name).length > 1;
   const titled = names.map((name, index) => {
-    const title = tracks[index]?.title?.trim();
-    return alike(name) && title && title !== name ? title : name;
+    const title = cleanName(tracks[index]?.title ?? "");
+    return alike(name) && title && title !== name ? isolate(title) : name;
   });
   return numbered(titled, (name, number) => words["tracks.numbered"]({ name, number }));
 }
@@ -143,7 +144,8 @@ export function spansNumbers(episode: Pick<Episode, "number" | "lastNumber">): b
 
 // The episode's own name, shown whole; else its numbers; else "Unnumbered episode".
 export function episodeTitle(episode: Pick<Episode, "number" | "lastNumber" | "name">): string {
-  if (episode.name) return episode.name;
+  const name = untrusted(episode.name);
+  if (name) return name;
   const numbers = episodeNumbers(episode);
   if (numbers === undefined) return words["episode.unnumbered"]();
   if (spansNumbers(episode)) return words["episode.untitledNumbers"]({ numbers });
@@ -151,10 +153,15 @@ export function episodeTitle(episode: Pick<Episode, "number" | "lastNumber" | "n
 }
 
 // The action names the season only when another season is open.
-export function episodeAction(episode: Pick<Episode, "number" | "lastNumber" | "name">, resume: boolean, otherSeason?: number): string {
+export function episodeAction(
+  episode: Pick<Episode, "number" | "lastNumber" | "name">,
+  resume: boolean,
+  other?: Pick<Season, "number" | "specials">,
+): string {
   const numbers = episodeNumbers(episode);
-  if (numbers === undefined && episode.name) {
-    const name = episode.name;
+  const name = untrusted(episode.name);
+  const otherSeason = other && !other.specials ? other.number : undefined;
+  if (numbers === undefined && name) {
     return resume ? words["action.resumeNamedEpisode"]({ name }) : words["action.playNamedEpisode"]({ name });
   }
   if (numbers === undefined) return resume ? words["action.resumeUnnumbered"]() : words["action.playUnnumbered"]();
@@ -164,6 +171,9 @@ export function episodeAction(episode: Pick<Episode, "number" | "lastNumber" | "
       return resume ? words["action.resumeSeasonEpisodeNumbers"](values) : words["action.playSeasonEpisodeNumbers"](values);
     }
     return resume ? words["action.resumeEpisodeNumbers"]({ numbers }) : words["action.playEpisodeNumbers"]({ numbers });
+  }
+  if (other?.specials) {
+    return resume ? words["action.resumeSpecialsEpisodeNumber"]({ episode: numbers }) : words["action.playSpecialsEpisodeNumber"]({ episode: numbers });
   }
   if (otherSeason !== undefined) {
     const values = { season: otherSeason, episode: numbers };
@@ -175,7 +185,8 @@ export function episodeAction(episode: Pick<Episode, "number" | "lastNumber" | "
 // What takes the action's place when the episode it would play isn't ready.
 export function episodeNotReady(episode: Pick<Episode, "number" | "lastNumber" | "name">): string {
   const numbers = episodeNumbers(episode);
-  if (numbers === undefined && episode.name) return words["episode.namedNotReadyToPlay"]({ name: episode.name });
+  const name = untrusted(episode.name);
+  if (numbers === undefined && name) return words["episode.namedNotReadyToPlay"]({ name });
   if (numbers === undefined) return words["episode.unnumberedNotReadyToPlay"]();
   if (spansNumbers(episode)) return words["episode.numbersNotReadyToPlay"]({ numbers });
   return words["episode.notReadyToPlay"]({ episode: numbers });
@@ -194,7 +205,8 @@ export function orderedSeasons(seasons: readonly Season[]): Season[] {
 }
 
 export function seasonLabel(season: Pick<Season, "name" | "number" | "specials">): string {
-  if (season.name) return season.name;
+  const name = untrusted(season.name);
+  if (name) return name;
   if (season.specials) return words["format.specials"]();
   return words["format.season"]({ season: season.number });
 }
