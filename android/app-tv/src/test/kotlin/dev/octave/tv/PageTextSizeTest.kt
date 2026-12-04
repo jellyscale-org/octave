@@ -62,6 +62,19 @@ class PageTextSizeTest(private val textScale: Float) {
             assertFocusedWhole(row)
         }
 
+        // From 130% the people and facts follow the rows as a block, and open About.
+        if (large) {
+            compose.press(KEYCODE_DPAD_DOWN)
+            settle()
+            assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
+            compose.assertFocusedInsideTheSafeArea("the people and facts at ${textScale * 100}%")
+            compose.press(KEYCODE_DPAD_CENTER)
+            assertAbout()
+            compose.press(KEYCODE_BACK)
+            compose.press(KEYCODE_DPAD_UP)
+            settle()
+        }
+
         // A menu shows every value whole, beside its row.
         repeat(rows.size - 1) { compose.press(KEYCODE_DPAD_UP) }
         compose.press(KEYCODE_DPAD_CENTER)
@@ -81,14 +94,16 @@ class PageTextSizeTest(private val textScale: Float) {
         if (textScale >= LARGEST_TEXT) {
             assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
             compose.assertFocusedInsideTheSafeArea("the description at ${textScale * 100}%")
+            compose.press(KEYCODE_DPAD_CENTER)
+            assertAbout()
+            compose.press(KEYCODE_BACK)
             compose.press(KEYCODE_BACK)
         } else if (large) {
             assertFocusedWhole("Resume from 1 hour 16 minutes")
         } else {
             assertFocusedWhole("More")
             compose.press(KEYCODE_DPAD_CENTER)
-            assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
-            compose.assertFocusedInsideTheSafeArea("About at ${textScale * 100}%")
+            assertAbout()
             compose.press(KEYCODE_BACK)
             compose.press(KEYCODE_DPAD_DOWN)
         }
@@ -124,15 +139,13 @@ class PageTextSizeTest(private val textScale: Float) {
             assertFocusedWhole(row)
         }
 
-        // The seasons and the show's More.
+        // The seasons.
         compose.press(KEYCODE_DPAD_RIGHT)
         settle()
         assertFocusedWhole("Season 2")
         compose.press(KEYCODE_DPAD_DOWN)
         assertFocusedWhole("Season 3")
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertFocusedWhole("More")
-        repeat(3) { compose.press(KEYCODE_DPAD_UP) }
+        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
         assertFocusedWhole("Season 1")
         compose.press(KEYCODE_DPAD_DOWN)
         settle()
@@ -143,7 +156,7 @@ class PageTextSizeTest(private val textScale: Float) {
         assertFocusedWhole("4, The Night Ferry")
         compose.holdSelect()
         assertFocusedWhole("Resume")
-        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
         assertFocusedWhole("Episode page")
         compose.press(KEYCODE_BACK)
         settle()
@@ -154,6 +167,14 @@ class PageTextSizeTest(private val textScale: Float) {
     }
 
     private fun settle() = compose.mainClock.advanceTimeBy(SETTLE)
+
+    // About, read as one block with the whole description and where the facts come from, inside the safe area.
+    private fun assertAbout() {
+        val where = "About at ${textScale * 100}%, focused ${compose.focusedName()}"
+        assertTrue(where, compose.focusedName().startsWith("A surveyor sent to map"))
+        assertTrue(where, compose.focusedName().endsWith(SOURCES))
+        compose.assertFocusedInsideTheSafeArea(where)
+    }
 
     private fun assertFocusedWhole(name: String) {
         assertTrue("$name, focused ${compose.focusedName()}", compose.focusedName().startsWith(name))
@@ -173,6 +194,7 @@ class PageTextSizeTest(private val textScale: Float) {
     companion object {
         private const val LARGE_TEXT = 1.3f
         private const val LARGEST_TEXT = 2f
+        private const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         private const val SETTLE = 1_000L
 
         @JvmStatic

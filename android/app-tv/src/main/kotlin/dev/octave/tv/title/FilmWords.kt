@@ -31,7 +31,8 @@ private val HEADING_GAP = 12.tvDp
 private val FACTS_GAP = 16.tvDp
 private val RATING_PADDING_X = 10.tvDp
 private val OUTLINE = 2.tvDp
-private val DESCRIPTION_TOP = 16.tvDp
+// About 45 px of clear space between the fact line and the description.
+private val DESCRIPTION_TOP = 35.tvDp
 
 // Four lines of description, two where the title takes more than one.
 private const val DESCRIPTION_LINES = 4

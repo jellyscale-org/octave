@@ -49,11 +49,10 @@ private val SEASON_PADDING_X = 18.tvDp
 private val SEASON_LEAST = 96.tvDp
 private val SEASON_PADDING_Y = 14.tvDp
 private val SEASONS_GAP = 8.tvDp
-private val MORE_TOP = 16.tvDp
 private val RING_ROOM = 8.tvDp
 
 // The seasons, top to bottom, Specials last, each with its state under it; the open one on the raised tone with its
-// name in rose. Then the show's More where it shows. Moving along them moves focus at once; the episodes follow once
+// name in rose. Moving along them moves focus at once; the episodes follow once
 // focus rests. Where they don't all fit, they scroll to keep the focused one whole.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -73,15 +72,9 @@ internal fun Seasons(state: ShowPageState, modifier: Modifier) {
                 .padding(vertical = RING_ROOM),
             verticalArrangement = Arrangement.spacedBy(SEASONS_GAP),
         ) {
+            // shortcut: the show's More follows the seasons once it would hold something: Remove from Continue
+            // watching, once the server has place actions.
             state.page.seasons.forEachIndexed { index, season -> SeasonItem(state, index, season) }
-            if (!state.hasShowMore) return@Column
-            MoreButton(
-                stringResource(SharedR.string.action_more),
-                state.showMore,
-                Modifier.padding(top = MORE_TOP, start = SEASON_PADDING_X),
-                onFocused = { state.focused(ShowSpot.ShowMore) },
-                onClick = { state.showMenu.show(listOf(SheetAction.RemoveFromContinue)) },
-            )
         }
     }
 }

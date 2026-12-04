@@ -37,7 +37,7 @@ private val GAP = 48.tvDp
 // Clear space before the actions, so Resume is found at a glance, and before the choice rows.
 private val BEFORE_ACTIONS = 40.tvDp
 private val BEFORE_ROWS = 36.tvDp
-private val UNDER_PICTURE = 56.tvDp
+private val UNDER_PICTURE = 44.tvDp
 
 // A menu beside a choice row, in canvas pixels.
 private const val MENU_WIDTH = 616

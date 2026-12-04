@@ -4,6 +4,7 @@ import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+import android.view.KeyEvent.KEYCODE_DPAD_UP
 import android.view.KeyEvent.KEYCODE_MENU
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -105,24 +106,33 @@ class EpisodeMenuTest {
         assertTrue(compose.focusedName(), compose.focusedName().startsWith("6, Last Request, Watched"))
     }
 
-    // The episode under way offers what applies to it: Resume first, then Remove from Continue watching, Mark as
-    // watched, Start over and Clear your place, then Episode page.
+    // The episode under way offers Resume first, then Mark as watched and Start over, then Episode page; actions the
+    // server can't carry out yet are left out. Marking it watched keeps its place: Resume still comes first.
     @Test
-    fun theEpisodeUnderWayOffersItsPlaceActions() {
+    fun theEpisodeUnderWayKeepsItsPlaceWhenMarked() {
         compose.press(KEYCODE_DPAD_RIGHT)
 
         compose.holdSelect()
+        assertEquals(listOf("Resume", "Mark as watched", "Start over", "Episode page"), offered())
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_BACK)
 
-        val offered = mutableListOf(compose.focusedName())
-        repeat(5) {
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("4, The Night Ferry, Watched"))
+        compose.holdSelect()
+        assertEquals(listOf("Resume", "Mark as not watched", "Start over", "Episode page"), offered())
+        compose.onNode(hasText("Resume episode 4")).assertExists()
+    }
+
+    // The menu's actions from the first down to the last, which Down stops at.
+    private fun offered(): List<String> {
+        val names = mutableListOf(compose.focusedName())
+        while (true) {
             compose.press(KEYCODE_DPAD_DOWN)
-            offered += compose.focusedName()
+            if (compose.focusedName() == names.last()) return names
+            names += compose.focusedName()
         }
-        val expected = listOf(
-            "Resume", "Remove from Continue watching", "Mark as watched", "Start over", "Clear your place",
-            "Episode page",
-        )
-        assertEquals(expected, offered)
     }
 
     // A row offers the menu's actions to accessibility services, and names its hold.

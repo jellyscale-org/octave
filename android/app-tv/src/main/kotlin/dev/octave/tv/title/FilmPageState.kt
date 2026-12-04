@@ -60,13 +60,9 @@ internal class FilmPageState(
     val menus = titleChoices(page.tracks, page.versions.size, page.qualities)
     private val rows: List<ChoiceKind> = menus.kinds
 
-    // More holds Start over, Remove from Continue watching and Clear your place, each where it applies; it shows
-    // while it holds something. Trailer joins it once jellyscale serves trailers.
-    val moreActions: List<SheetAction> = listOfNotNull(
-        SheetAction.StartOver.takeIf { hasPlace },
-        SheetAction.RemoveFromContinue.takeIf { hasPlace && episode == null },
-        SheetAction.ClearPlace.takeIf { hasPlace },
-    )
+    // More holds Start over while there is a place, and shows only while it holds something. Trailer joins it once
+    // jellyscale serves trailers, and the place actions once the server has them (SheetAction).
+    val moreActions: List<SheetAction> = listOfNotNull(SheetAction.StartOver.takeIf { hasPlace })
     val buttons: List<FilmButton> = listOfNotNull(
         FilmButton.Primary,
         FilmButton.Watched,
@@ -95,6 +91,10 @@ internal class FilmPageState(
         private set
     var aboutOpened by mutableIntStateOf(0)
         private set
+
+    // What opened About, where Back returns: the description's More, or at large text the description or the people
+    // and facts.
+    private var aboutFrom: FilmSpot = FilmSpot.DescriptionMore
     val aboutScroll = ScrollState(0)
     val aboutStops = mutableMapOf<Any, List<Int>>()
 
@@ -131,16 +131,15 @@ internal class FilmPageState(
 
     fun openMore() = more.show(moreActions)
 
-    // shortcut: Remove from Continue watching and Clear your place close More and change nothing; they need the
-    // server's place actions.
+    // Start over, More's one action, closes it and plays from the start.
     fun act(action: SheetAction) {
         more.close()
-        if (action == SheetAction.StartOver) return startPlaying(null)
-        focusButton(FilmButton.More)
+        if (action == SheetAction.StartOver) startPlaying(null)
     }
 
-    // About opens over the page at its top; presses wait until it has focus.
+    // About opens over the page at its top, from what has focus; presses wait until it has focus.
     fun openAbout() {
+        aboutFrom = spot
         aboutOpen = true
         aboutOpened++
         gate.close()
@@ -207,6 +206,16 @@ internal class FilmPageState(
         if (large) extras.requestFocus()
     }
 
+    private fun focusSpot(at: FilmSpot) {
+        when (at) {
+            FilmSpot.DescriptionMore -> descriptionMore.requestFocus()
+            FilmSpot.Description -> description.requestFocus()
+            FilmSpot.Extras -> extras.requestFocus()
+            is FilmSpot.Button -> focusButton(at.button)
+            is FilmSpot.Row -> focusRow(at.kind)
+        }
+    }
+
     fun focusButton(button: FilmButton) {
         buttonRequesters[button]?.requestFocus()
     }
@@ -255,7 +264,7 @@ internal class FilmPageState(
         if (aboutOpen) {
             aboutOpen = false
             aboutScroll.dispatchRawDelta(-aboutScroll.value.toFloat())
-            descriptionMore.requestFocus()
+            focusSpot(aboutFrom)
             return true
         }
         if (spot != FilmSpot.Description && spot != FilmSpot.Extras) return false

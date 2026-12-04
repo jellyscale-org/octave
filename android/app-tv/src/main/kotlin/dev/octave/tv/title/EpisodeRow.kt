@@ -78,7 +78,8 @@ internal fun EpisodeRow(
     var focused by remember { mutableStateOf(false) }
     val large = isLargeText()
     val shown = facts.copy(watched = state.isWatched(at))
-    val here = shown.place != null && !shown.watched
+    // The viewer's place is the server's: marking on this page keeps it.
+    val here = facts.place != null && !facts.watched
     val colors = OctaveColors
     val now = currentMinute()
     val listed = { state.season == at.season }

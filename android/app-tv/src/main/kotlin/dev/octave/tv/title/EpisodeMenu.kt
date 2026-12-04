@@ -1,6 +1,8 @@
 package dev.octave.tv.title
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.res.stringResource
 import dev.octave.tv.KeyGate
 import dev.octave.tv.home.runningTime
@@ -14,10 +16,11 @@ import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.R as SharedR
 
-// An episode under way: its place, unless it is watched.
-private fun ShowPageState.placeOf(at: EpisodeAt) = page.episode(at).place?.takeIf { !isWatched(at) }
+// An episode under way: its place, unless the server says it is watched. Marking it on this page keeps its place.
+private fun ShowPageState.placeOf(at: EpisodeAt) = page.episode(at).let { facts -> facts.place?.takeIf { !facts.watched } }
 
 // The episode menu (the TV supplement, SP12): Play or Resume first, then the title menu's other items in their
 // order, each where it applies, then Episode page.
@@ -25,10 +28,8 @@ internal fun episodeActions(state: ShowPageState, at: EpisodeAt): List<SheetActi
     val underWay = state.placeOf(at) != null
     return listOfNotNull(
         if (underWay) SheetAction.Resume else SheetAction.Play,
-        SheetAction.RemoveFromContinue.takeIf { underWay },
         if (state.isWatched(at)) SheetAction.MarkNotWatched else SheetAction.MarkWatched,
         SheetAction.StartOver.takeIf { underWay },
-        SheetAction.ClearPlace.takeIf { underWay },
         SheetAction.EpisodePage,
     )
 }
@@ -43,8 +44,6 @@ internal fun playShowEpisode(state: ShowPageState, at: EpisodeAt, fromPlace: Boo
 
 // Acts on the item chosen in the episode menu. Marking changes the row at once, says so, and the menu then offers
 // the opposite, focused.
-// shortcut: Remove from Continue watching and Clear your place close the menu and change nothing; they need the
-// server's place actions.
 internal fun actOnEpisode(state: ShowPageState, action: SheetAction) {
     val at = state.menuFor ?: return
     when (action) {
@@ -55,7 +54,6 @@ internal fun actOnEpisode(state: ShowPageState, action: SheetAction) {
             state.episodeMenu.close()
             state.openEpisodePage(at, state.menuName)
         }
-        SheetAction.RemoveFromContinue, SheetAction.ClearPlace -> state.closeEpisodeMenu()
     }
 }
 
@@ -66,7 +64,6 @@ internal fun actFromRow(state: ShowPageState, at: EpisodeAt, name: String, actio
         SheetAction.StartOver -> state.playEpisode(at, fromPlace = false)
         SheetAction.MarkWatched, SheetAction.MarkNotWatched -> markAndSay(state, at, action == SheetAction.MarkWatched)
         SheetAction.EpisodePage -> state.openEpisodePage(at, name)
-        SheetAction.RemoveFromContinue, SheetAction.ClearPlace -> Unit
     }
 }
 
@@ -115,23 +112,26 @@ internal fun EpisodeMenuSheet(state: ShowPageState) {
     val facts = at?.let { state.page.episode(it) }
     val number = at?.let { state.page.seasons[it.season].number } ?: 0
     val kicker = facts?.let { episodeKicker(number, it.number) }
+    val now = currentMinute()
+    val left = at?.let { state.placeOfMinutes(it) }
+    val length = facts?.minutes?.let { minutes -> endsAt(runningTime(minutes), now, left ?: minutes) }
     ActionSheetLayer(
         state.episodeMenu,
         heading = state.menuName,
         kicker = kicker,
         width = WIDE_SHEET,
+        underHeading = length,
+        // Clear space before the actions, so no ring touches the words.
         header = {
-            val now = currentMinute()
-            val left = at?.let { state.placeOfMinutes(it) }
-            facts?.minutes?.let { minutes ->
-                val line = endsAt(runningTime(minutes), now, left ?: minutes)
-                OctaveText(line, OctaveType.meta, color = OctaveColors.textSecondary)
+            facts?.note?.let {
+                OctaveText(it, OctaveType.body, Modifier.padding(bottom = BEFORE_ACTIONS), OctaveColors.textPrimary)
             }
-            facts?.note?.let { OctaveText(it, OctaveType.body, color = OctaveColors.textPrimary) }
         },
         onAction = { actOnEpisode(state, it) },
     )
 }
+
+private val BEFORE_ACTIONS = 36.tvDp
 
 private fun ShowPageState.placeOfMinutes(at: EpisodeAt): Int? = placeOf(at)?.minutesLeft
 
@@ -147,11 +147,4 @@ private fun episodeKicker(season: Int, episode: Int): String {
         "season" to season.toString(),
         "episode" to episode.toString(),
     )
-}
-
-// The show's More: Remove from Continue watching while the show is on it.
-// shortcut: it closes and changes nothing; it needs the server's place actions.
-@Composable
-internal fun ShowMoreSheet(state: ShowPageState) {
-    ActionSheetLayer(state.showMenu, state.page.show.title) { state.closeShowMenu() }
 }

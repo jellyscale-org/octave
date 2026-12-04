@@ -47,14 +47,14 @@ internal const val WIDE_SHEET = 704
 private val ACTION_PADDING_X = 20.tvDp
 
 // What a title's menus offer, each in its shared words.
+// shortcut: Remove from Continue watching and Clear your place are left out until the server has place actions; add
+// them in the title menu's order then.
 internal enum class SheetAction(@StringRes val words: Int) {
     Play(SharedR.string.action_play),
     Resume(SharedR.string.action_resume),
-    RemoveFromContinue(SharedR.string.action_remove_from_continue),
     MarkWatched(SharedR.string.action_mark_watched),
     MarkNotWatched(SharedR.string.action_mark_not_watched),
     StartOver(SharedR.string.action_start_over),
-    ClearPlace(SharedR.string.action_clear_place),
     EpisodePage(SharedR.string.action_episode_page),
 }
 
@@ -118,6 +118,7 @@ internal fun ActionSheetLayer(
     kicker: String? = null,
     headingStyle: TextStyle = OctaveType.subheading,
     width: Int = Tokens.sysSizeSheetWidth,
+    underHeading: String? = null,
     header: @Composable ColumnScope.() -> Unit = {},
     onAction: (SheetAction) -> Unit,
 ) {
@@ -129,7 +130,7 @@ internal fun ActionSheetLayer(
         openGate()
     }
     if (!sheet.open) return
-    PageSheet(true, heading, { sheet.open }, kicker, headingStyle, width) {
+    PageSheet(true, heading, { sheet.open }, kicker, headingStyle, width, underHeading) {
         // Where it is taller than the screen, as at large text, it scrolls to keep the focused action whole, and
         // shows only whole items.
         val shown = remember { ShownArea() }

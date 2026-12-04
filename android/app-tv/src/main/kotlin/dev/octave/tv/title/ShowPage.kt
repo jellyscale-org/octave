@@ -93,7 +93,6 @@ internal fun ShowPage(state: ShowPageState) {
     ChoiceMenuLayer(state.menus, MENU_WIDTH) { choiceValues(state.source, it.kind) }
     NoteSheet(state)
     EpisodeMenuSheet(state)
-    ShowMoreSheet(state)
     ToastLayer(state.toast)
 }
 

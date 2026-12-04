@@ -72,8 +72,8 @@ class FilmPageSheetsTest {
         compose.onNode(hasText("Marked as not watched.")).assertDoesNotExist()
     }
 
-    // More opens a side sheet on Start over, with what else applies to a film under way; Back closes it on More, and
-    // the page behind never moves. Start over plays from the start (4 presses from Resume).
+    // More opens a side sheet on Start over, its one action until the server has place actions; Back closes it on
+    // More, and the page behind never moves. Start over plays from the start (4 presses from Resume).
     @Test
     fun moreOpensASideSheetAndNothingMoves() {
         compose.openNineWintersNorth()
@@ -85,11 +85,10 @@ class FilmPageSheetsTest {
         compose.assertRingAroundControl()
         compose.assertFocusedInsideTheSafeArea("Start over")
         compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Remove from Continue watching", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Clear your place", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Clear your place", compose.focusedName())
+        assertEquals("Start over", compose.focusedName())
+        listOf("Remove from Continue watching", "Clear your place").forEach {
+            compose.onNode(hasText(it)).assertDoesNotExist()
+        }
         assertEquals(resume, compose.onNode(hasText("Resume")).fetchSemanticsNode().boundsInRoot)
 
         compose.press(KEYCODE_BACK)
@@ -115,6 +114,7 @@ class FilmPageSheetsTest {
         assertTrue(compose.focusedName().contains(WHOLE_ENDING))
         assertTrue(compose.focusedName().contains("Cast and crew. Ingrid Hale, Maren Voss"))
         assertTrue(compose.focusedName().contains("Ola Strand, Writer"))
+        assertTrue(compose.focusedName().endsWith(SOURCES))
         compose.assertFocusedInsideTheSafeArea("About")
         compose.press(KEYCODE_DPAD_DOWN)
         assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
@@ -140,7 +140,7 @@ class FilmPageSheetsTest {
 
     // At 200% the page is one column: Up from Resume reads the description as a block, Down scrolls it and from its
     // last line returns; Down from the last choice row reaches the people and facts as one block, inside the safe
-    // area. Back from either returns to Resume.
+    // area. Select on either opens About, and Back returns to it; Back from either returns to Resume.
     @Test
     @Config(fontScale = 2f)
     fun atTheLargestTextThePageIsOneColumn() {
@@ -158,6 +158,10 @@ class FilmPageSheetsTest {
         assertTrue(downs > 1)
         assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
         compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertAbout()
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
         compose.press(KEYCODE_BACK)
         assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
         compose.press(KEYCODE_DPAD_RIGHT)
@@ -168,6 +172,10 @@ class FilmPageSheetsTest {
         compose.mainClock.advanceTimeBy(SETTLE)
         assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
         compose.assertFocusedInsideTheSafeArea("the people and facts")
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertAbout()
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
         compose.press(KEYCODE_DPAD_UP)
         compose.mainClock.advanceTimeBy(SETTLE)
         assertEquals("Quality, Automatic", compose.focusedName())
@@ -179,7 +187,16 @@ class FilmPageSheetsTest {
         compose.assertFocused("Nine Winters North")
     }
 
+    // About, read as one block with the whole description, everyone and where the facts come from.
+    private fun assertAbout() {
+        assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
+        assertTrue(compose.focusedName().contains("Ola Strand, Writer"))
+        assertTrue(compose.focusedName().endsWith(SOURCES))
+        compose.assertFocusedInsideTheSafeArea("About")
+    }
+
     private companion object {
+        const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         const val WAIT_MS = 5_000L
         const val LINGER = 4_500L
         const val SETTLE = 1_000L

@@ -87,8 +87,6 @@ internal class SheetModel(var actions: List<String>, var at: Int = 0) {
 }
 
 internal const val START_OVER = "Start over"
-internal const val REMOVE = "Remove from Continue watching"
-internal const val CLEAR_PLACE = "Clear your place"
 
 private fun numbered(vararg titles: String) = titles.mapIndexed { index, title -> "${index + 1}, $title" }
 
@@ -120,7 +118,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
                     ChoiceModel("Version", listOf("4K HDR, original", "1080p")),
                     quality("4K HDR", "1080p", "720p"),
                 ),
-                more = listOf(START_OVER, REMOVE, CLEAR_PLACE),
+                more = listOf(START_OVER),
                 about = "A surveyor sent to map",
             ),
         )
@@ -159,7 +157,6 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
                 resumeFrom = "Resume from 32 minutes",
                 watched = (0..5).map { 0 to it } + (0..2).map { 1 to it },
                 noteCut = true,
-                hasShowMore = true,
                 rows = { showTracks() + quality("1080p", "720p") },
             ),
         )
