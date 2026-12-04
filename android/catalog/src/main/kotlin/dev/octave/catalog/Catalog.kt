@@ -19,6 +19,7 @@ private const val filmsPath = "/api/v1/films"
 private const val showsPath = "/api/v1/shows"
 private const val filmLettersPath = "/api/v1/films/letters"
 private const val showLettersPath = "/api/v1/shows/letters"
+private const val titlesPath = "/api/v1/titles"
 
 /** How a list is ordered. */
 enum class CatalogSort(val wire: String) {
@@ -147,7 +148,33 @@ class Catalog(private val server: ServerCall) {
             CatalogResult.Failed -> CatalogResult.Failed
         }
     }
+
+    /** One title's details: the answer names its kind, and the details follow that kind. */
+    fun getTitle(titleId: String): CatalogResult<TitleDetails> =
+        decoded(server.get(titlePath(titleId), emptyMap()), ::decodeTitleDetails)
 }
+
+// The title's id goes into the path as one segment: every other byte is escaped, so it cannot change the path.
+private fun titlePath(titleId: String): String {
+    val segment = buildString {
+        for (byte in titleId.toByteArray(Charsets.UTF_8)) {
+            val value = byte.toInt() and 0xFF
+            val character = value.toChar()
+            if (character in 'A'..'Z' || character in 'a'..'z' || character in '0'..'9' ||
+                character == '-' || character == '_'
+            ) {
+                append(character)
+            } else {
+                append('%')
+                append(hexDigits[value shr 4])
+                append(hexDigits[value and 0x0F])
+            }
+        }
+    }
+    return "$titlesPath/$segment"
+}
+
+private const val hexDigits = "0123456789ABCDEF"
 
 // The contract asks for one of each name, exactly as it names it.
 private fun listQuery(request: CatalogRequest): Map<String, String> {
