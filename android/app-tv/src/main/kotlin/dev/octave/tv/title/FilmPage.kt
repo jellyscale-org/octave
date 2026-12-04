@@ -1,218 +1,173 @@
 package dev.octave.tv.title
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import dev.octave.tv.R
+import dev.octave.tv.NoChasing
 import dev.octave.tv.home.Artwork
-import dev.octave.tv.home.PlaceLine
-import dev.octave.tv.home.runningTime
-import dev.octave.tv.home.timeLeft
-import dev.octave.tv.sharedWords
-import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.ui.theme.OctaveCorners
-import dev.octave.tv.ui.theme.OctaveText
-import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.isLargeText
+import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import dev.octave.design.OctaveTokensTvDark as Tokens
-import dev.octave.design.R as SharedR
 
-// Screen 04's sizes: the words column, and the picture beside it, two-thirds of the width. What is left between them
-// is the gap, which the note and the facts under the picture keep too.
-private val COLUMN_WIDTH = 464.tvDp
-private val PICTURE_WIDTH = 1216.tvDp
+// The column and the picture beside it; above the default text size the picture narrows so the column keeps the
+// description's measure.
+private const val COLUMN_WIDTH = 656
+private const val WIDER_COLUMN_WIDTH = 720
+private const val PICTURE_WIDTH = 1024
+private const val NARROWER_PICTURE_WIDTH = 960
+private const val TILE_WIDTH = 236
+private const val NARROWER_TILE_WIDTH = 222
 private val GAP = 48.tvDp
 
-// The picture narrows by this much at a time when the words under it need the room, and never below this.
-private val NARROWING_STEP = 16.tvDp
-private val NARROWEST_PICTURE = 576.tvDp
+// Clear space between the description and Resume, so Resume is found at a glance.
+private val CLEAR_SPACE = 56.tvDp
 
-private val PLACE_GAP = 10.tvDp
+// A menu beside a film's choice row, in canvas pixels.
+private const val MENU_WIDTH = 616
 
-// The place line beside its words at large text.
-private val LARGE_PLACE_WIDTH = 520.tvDp
-
-private enum class Part { Column, Picture, Words }
-
+// A film's page: the title, its facts and description above the play group at the left; the picture at the top
+// right with the tiles under it; About below, one Down away. From 130% the page is one column (FilmLargeTop).
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FilmPage(state: FilmPageState) {
-    if (isLargeText()) {
-        LargeFilmPage(state)
-    } else {
-        FilmPageWithPicture(state)
+    val large = isLargeText()
+    SideEffect { state.large = large }
+    val scroll = rememberScrollState()
+    // The page's scrolled content, and About in it.
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(2) }
+    FollowFocus(state, scroll) { aboutTop(placed) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .clippedAboveTheSafeArea()
+                .verticalScroll(scroll, enabled = false)
+                .onPlaced { placed[0] = it }
+                .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
+        ) {
+            if (large) FilmLargeTop(state) else FilmTop(state)
+            // Room below About, so it can come to the top of the safe area however short it is.
+            Column(
+                Modifier
+                    .padding(top = GAP)
+                    .onPlaced { placed[1] = it }
+                    .heightIn(min = SAFE_HEIGHT.tvDp),
+            ) {
+                FilmAbout(state, Modifier.fillMaxWidth())
+            }
+        }
     }
-    NoteSheet(state)
+    ChoiceMenuLayer(state.menus, MENU_WIDTH) { filmMenuValues(state, it) }
 }
 
-// The words make room for the picture: the column at the left, the picture at the top right, whole, with the note
-// and the facts under it. Where they need more height than is left, the picture narrows, staying 16:9, until they
-// fit, and the column takes the width it gives up: pictures give way before words.
+// Nothing scrolled up past About shows above the safe area, though a ring there still does.
+private fun Modifier.clippedAboveTheSafeArea(): Modifier = drawWithContent {
+    val top = (Tokens.sysSpaceInsetY - Tokens.sysFocusRingOffset - Tokens.sysFocusRingWidth).tvDp.toPx()
+    clipRect(top = top) { this@drawWithContent.drawContent() }
+}
+
+private fun aboutTop(placed: Array<LayoutCoordinates?>): Int {
+    val page = placed[0] ?: return 0
+    val about = placed[1] ?: return 0
+    if (!page.isAttached || !about.isAttached) return 0
+    return page.localPositionOf(about, Offset.Zero).y.toInt()
+}
+
 @Composable
-private fun FilmPageWithPicture(state: FilmPageState) {
-    SubcomposeLayout(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
-    ) { constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val gap = GAP.roundToPx()
-        val wordsGap = Tokens.sysSpaceGutter.tvDp.roundToPx()
-        val words = subcompose(Part.Words) { NoteAndFacts(state) }.single()
-        val narrowest = NARROWEST_PICTURE.roundToPx()
-        val step = NARROWING_STEP.roundToPx()
-        var pictureWidth = PICTURE_WIDTH.roundToPx().coerceAtMost(width - COLUMN_WIDTH.roundToPx() - gap)
-        fun fits(width: Int) = width * 9 / 16 + wordsGap + words.minIntrinsicHeight(width) <= height
-        while (pictureWidth > narrowest && !fits(pictureWidth)) {
-            pictureWidth -= step
+private fun FilmTop(state: FilmPageState) {
+    val wider = LocalDensity.current.fontScale > 1f
+    val columnWidth = (if (wider) WIDER_COLUMN_WIDTH else COLUMN_WIDTH).tvDp
+    val pictureWidth = (if (wider) NARROWER_PICTURE_WIDTH else PICTURE_WIDTH).tvDp
+    val tileWidth = (if (wider) NARROWER_TILE_WIDTH else TILE_WIDTH).tvDp
+    Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        Column(Modifier.width(columnWidth)) {
+            FilmHeading(state, columnWidth)
+            FilmDescription(state, columnWidth)
+            FilmPlayGroup(state, Modifier.padding(top = CLEAR_SPACE).fillMaxWidth())
         }
-        val pictureHeight = pictureWidth * 9 / 16
-        val wordsTop = pictureHeight + wordsGap
-        val wordsHeight = (height - wordsTop).coerceAtLeast(0)
-        val placedWords = words.measure(Constraints(pictureWidth, pictureWidth, 0, wordsHeight))
-        val columnWidth = width - pictureWidth - gap
-        val column = subcompose(Part.Column) { FilmColumn(state, columnWidth.toDp()) }.single()
-            .measure(Constraints(maxWidth = columnWidth, maxHeight = height))
-        val (pictureDp, pictureHeightDp) = pictureWidth.toDp() to pictureHeight.toDp()
-        val picture = subcompose(Part.Picture) { FilmPicture(state, pictureDp, pictureHeightDp) }.single()
-            .measure(Constraints.fixed(pictureWidth, pictureHeight))
-        layout(width, height) {
-            column.place(0, 0)
-            picture.place(width - pictureWidth, 0)
-            placedWords.place(width - pictureWidth, wordsTop)
+        Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+            FilmPicture(state, pictureWidth)
+            FilmTiles(state, tileWidth)
         }
     }
 }
 
 // The picture is decorative to a screen reader: the page's heading names the film.
 @Composable
-private fun FilmPicture(state: FilmPageState, width: Dp, height: Dp) {
+private fun FilmPicture(state: FilmPageState, width: Dp) {
     val page = state.page
-    Artwork(page.film.title, page.art, wide = true, width, height, corner = OctaveCorners.large)
+    Artwork(page.film.title, page.art, wide = true, width, width * 9 / 16, corner = OctaveCorners.large)
 }
 
-// The title, what it is, the viewer's place, then the actions, one column.
+// The page follows focus: About at the top of the safe area while it has focus, else the page's top. At large
+// text, what has focus is kept inside the safe area, moving as little as it takes.
 @Composable
-private fun FilmColumn(state: FilmPageState, width: Dp) {
-    Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp)) {
-        PageTitle(state.page.film.title, width)
-        FilmMeta(state)
-        FilmPlace(state, Modifier.padding(top = Tokens.sysSpaceXs.tvDp), width)
-        FilmActions(state, Modifier.padding(top = Tokens.sysSpaceM.tvDp))
-    }
-}
-
-@Composable
-private fun FilmMeta(state: FilmPageState) {
-    val film = state.page.film
-    val meta = sharedWords(
-        SharedR.string.format_title_meta,
-        "year" to film.year.toString(),
-        "detail" to runningTime(film.minutes),
-    )
-    OctaveText(meta, OctaveType.meta, color = OctaveColors.textSecondary)
-}
-
-// The rose line of how far the viewer got, and the time left: under it in the column, beside it at large text.
-@Composable
-private fun FilmPlace(state: FilmPageState, modifier: Modifier, lineWidth: Dp) {
-    val film = state.page.film
-    val place = film.place?.takeIf { !film.watched } ?: return
-    val left = timeLeft(place.minutesLeft)
-    val spoken = sharedWords(SharedR.string.a11y_progress, "title" to film.title, "timeLeft" to left)
-    val line = @Composable { PlaceLine(place.watched, lineWidth, Modifier.semantics { contentDescription = spoken }) }
-    val words = @Composable { OctaveText(left, OctaveType.time, color = OctaveColors.textSecondary) }
-    if (isLargeText()) {
-        Row(
-            modifier,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            line()
-            words()
-        }
-        return
-    }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(PLACE_GAP)) {
-        line()
-        words()
-    }
-}
-
-// Resume from the place (or Play), Start over where there is a place, Subtitles and audio.
-// shortcut: none of them plays or opens anything until the player exists.
-// shortcut: no More after them, which opens the title menu; add it once the server can mark watched, take a title
-// off Continue watching and clear a place.
-@Composable
-private fun FilmActions(state: FilmPageState, modifier: Modifier = Modifier) {
-    val film = state.page.film
-    val place = film.place?.takeIf { !film.watched }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp)) {
-        state.actions.forEach { action ->
-            val requester = state.actionRequesters.getValue(action)
-            val onFocused = { state.focused(FilmSpot.Action(action)) }
-            when (action) {
-                FilmAction.Primary -> {
-                    val position = place?.let { film.minutes - it.minutesLeft }
-                    val label = primaryLabel(position)
-                    val spoken = position?.let { stringResource(R.string.action_resume_from, spokenPlace(it)) } ?: label
-                    PageButton(label, requester, primary = true, spoken = spoken, onFocused = onFocused) {}
-                }
-                FilmAction.StartOver ->
-                    PageButton(stringResource(SharedR.string.action_start_over), requester, onFocused = onFocused) {}
-                FilmAction.SubtitlesAndAudio ->
-                    PageButton(
-                        stringResource(SharedR.string.action_subtitles_and_audio),
-                        requester,
-                        onFocused = onFocused,
-                    ) {}
+private fun FollowFocus(state: FilmPageState, scroll: ScrollState, aboutTop: () -> Int) {
+    val reducedMotion = isReducedMotion()
+    val insetY = with(LocalDensity.current) { Tokens.sysSpaceInsetY.tvDp.roundToPx() }
+    LaunchedEffect(state, reducedMotion) {
+        val followed = snapshotFlow { Triple(state.spot, state.aboutAtDescription, state.returningTo) }
+        followed.collectLatest { (spot, atDescription, returning) ->
+            // Returning from About scrolls the page itself (ReturnFromAbout).
+            if (returning != null) return@collectLatest
+            if (spot != FilmSpot.About) state.aboutScroll.scrollTo(0)
+            if (spot == FilmSpot.About && atDescription) {
+                state.aboutScroll.scrollTo(state.aboutDescriptionTop.coerceAtMost(state.aboutScroll.maxValue))
             }
+            val target = when {
+                spot == FilmSpot.About -> aboutTop() - insetY
+                state.large -> largeTextScroll(state, spot, scroll, insetY)
+                else -> 0
+            }
+            if (reducedMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
         }
     }
+    ReturnFromAbout(state, scroll, reducedMotion, insetY)
 }
 
+// Back to the control left, once the page has scrolled to it; then the presses that waited go on.
 @Composable
-private fun primaryLabel(position: Int?): String {
-    if (position == null) return stringResource(SharedR.string.action_play)
-    return stringResource(R.string.action_resume_from, placeTime(position))
-}
-
-// At large text the picture gives way: the title takes the width, the actions keep their column at the left, and
-// the note and facts take the picture's place, scrolled as a block where they don't fit.
-@Composable
-private fun LargeFilmPage(state: FilmPageState) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
-    ) {
-        PageTitle(state.page.film.title, width = null)
-        FilmMeta(state)
-        FilmPlace(state, Modifier, LARGE_PLACE_WIDTH)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(top = Tokens.sysSpaceS.tvDp),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXl.tvDp),
-        ) {
-            FilmActions(state)
-            ScrollingWords(state, Modifier.weight(1f))
+private fun ReturnFromAbout(state: FilmPageState, scroll: ScrollState, reducedMotion: Boolean, insetY: Int) {
+    val openGate = rememberOpenGate()
+    LaunchedEffect(state, reducedMotion) {
+        snapshotFlow { state.returningTo }.filterNotNull().collect { to ->
+            state.aboutScroll.scrollTo(0)
+            val target = if (state.large) largeTextScroll(state, to, scroll, insetY) else 0
+            if (reducedMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
+            withFrameNanos {}
+            state.finishReturn()
+            withFrameNanos {}
+            openGate()
         }
     }
 }

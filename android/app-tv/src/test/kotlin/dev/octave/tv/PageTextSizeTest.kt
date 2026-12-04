@@ -1,12 +1,14 @@
 package dev.octave.tv
 
 import android.view.KeyEvent.KEYCODE_BACK
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -38,13 +40,42 @@ class PageTextSizeTest(private val textScale: Float) {
     fun restore() = restoreTheClock()
 
     @Test
-    fun everyActionOnAFilmsPageIsReachedWhole() {
+    fun everyControlOnAFilmsPageIsReachedWhole() {
         compose.openNineWintersNorth(large)
 
-        listOf("Resume from 1 hour 16 minutes", "Start over", "Subtitles and audio").forEachIndexed { index, action ->
-            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
-            assertFocusedWhole(action)
+        val rows = listOf("Audio, English 5.1, original", "Subtitles, Off", "Version, 4K HDR, original")
+        assertFocusedWhole("Resume from 1 hour 16 minutes")
+        rows.forEach { row ->
+            compose.press(KEYCODE_DPAD_DOWN)
+            assertFocusedWhole(row)
         }
+        // The tiles: beside the group, or below it from 130%.
+        compose.press(if (large) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT)
+        listOf("Start over", "Mark as watched", "More").forEachIndexed { index, tile ->
+            if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
+            assertFocusedWhole(tile)
+        }
+        compose.press(KEYCODE_DPAD_DOWN)
+        settle()
+        assertTrue(compose.focusedName().startsWith("Cast and crew."))
+        compose.assertFocusedInsideTheSafeArea("About at ${textScale * 100}%")
+        compose.press(KEYCODE_BACK)
+        assertFocusedWhole("More")
+
+        // A menu shows every value whole, beside its row.
+        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
+        if (large) compose.press(KEYCODE_DPAD_UP) else compose.press(KEYCODE_DPAD_LEFT)
+        assertFocusedWhole(rows.last())
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_CENTER)
+        listOf("English 5.1, original", "English stereo", "English, audio description", "French 5.1").forEachIndexed {
+                index, value ->
+            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
+            assertFocusedWhole(value)
+        }
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName().startsWith("Audio"))
         compose.press(KEYCODE_BACK)
         compose.assertFocused("Nine Winters North")
     }
@@ -53,50 +84,76 @@ class PageTextSizeTest(private val textScale: Float) {
     fun everyControlOnAShowsPageIsReachedWhole() {
         compose.openSaltmarshRadio(large)
 
-        assertFocusedWhole("Resume S2 E4")
-        compose.press(KEYCODE_DPAD_DOWN)
-        listOf("1 episode", "2 episodes", "3 episodes", "Stop after E4").forEachIndexed { index, control ->
-            if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
-            assertFocusedWhole(control)
-        }
-        // Left and Right go through Tonight in order, wherever it wraps; Down leaves it from its last line.
-        repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
-        assertFocusedWhole("1 episode")
-        val stopAfterTop = compose.card("Stop after E4").fetchSemanticsNode().boundsInRoot.top
-        val wrapped = stopAfterTop >= compose.focusedBounds().bottom
-        compose.press(KEYCODE_DPAD_DOWN)
-        if (wrapped) {
-            assertFocusedWhole("Stop after E4")
+        assertFocusedWhole("Resume episode 4, 22 minutes left, ends at 22:02")
+        listOf("Stop after, Off, Plays on", "Audio, English 5.1, original", "Subtitles, Off").forEach { row ->
             compose.press(KEYCODE_DPAD_DOWN)
+            assertFocusedWhole(row)
         }
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_CENTER)
+        listOf("Off", "1 episode", "2 episodes", "3 episodes").forEachIndexed { index, value ->
+            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
+            assertTrue(compose.focusedName().startsWith(value))
+            assertWhole(value)
+        }
+        compose.press(KEYCODE_BACK)
+
+        // The seasons: Right then Back beside the column; Down from Subtitles from 130%.
+        if (large) {
+            repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        } else {
+            compose.press(KEYCODE_DPAD_RIGHT)
+            compose.press(KEYCODE_BACK)
+        }
+        settle()
         assertFocusedWhole("Season 2")
         compose.press(KEYCODE_DPAD_RIGHT)
         assertFocusedWhole("Season 3")
-        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertFocusedWhole("More")
+        repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
         assertFocusedWhole("Season 1")
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_DOWN)
         val rows = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
         rows.forEachIndexed { index, row ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
+            settle()
             assertFocusedWhole(row)
         }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        settle()
+        assertFocusedWhole("More, Low Pressure")
+        compose.press(KEYCODE_DPAD_LEFT)
         repeat(3) { compose.press(KEYCODE_DPAD_UP) }
+        settle()
         assertFocusedWhole("4, The Night Ferry")
         compose.press(KEYCODE_BACK)
+        settle()
         assertFocusedWhole("Season 2")
-        compose.press(KEYCODE_DPAD_UP)
-        assertFocusedWhole("1 episode")
     }
 
+    private fun settle() = compose.mainClock.advanceTimeBy(SETTLE)
+
     private fun assertFocusedWhole(name: String) {
-        compose.assertFocused(name)
-        compose.assertFocusedInsideTheSafeArea("$name at ${textScale * 100}%")
-        compose.assertRingAroundControl()
+        assertTrue("$name, focused ${compose.focusedName()}", compose.focusedName().startsWith(name))
+        assertWhole(name)
+    }
+
+    private fun assertWhole(name: String) {
+        val where = "$name at ${textScale * 100}%, focused ${compose.focusedName()}"
+        compose.assertFocusedInsideTheSafeArea(where)
+        try {
+            compose.assertRingAroundControl()
+        } catch (unringed: AssertionError) {
+            throw AssertionError("$where: ${unringed.message}", unringed)
+        }
     }
 
     companion object {
         private const val LARGE_TEXT = 1.3f
+        private const val SETTLE = 1_000L
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "text at {0}")

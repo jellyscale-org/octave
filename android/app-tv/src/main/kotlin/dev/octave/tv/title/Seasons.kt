@@ -66,7 +66,9 @@ internal fun Seasons(state: ShowPageState, modifier: Modifier) {
         state.showSeason(tab)
     }
     Row(
-        modifier.semantics { isTraversalGroup = true },
+        modifier
+            .fillMaxWidth()
+            .semantics { isTraversalGroup = true },
         horizontalArrangement = Arrangement.spacedBy(TABS_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -79,10 +81,23 @@ internal fun Seasons(state: ShowPageState, modifier: Modifier) {
         OctaveText(
             sharedWords(SharedR.string.format_episode_count, "count" to count),
             OctaveType.meta,
+            Modifier.weight(1f),
             color = OctaveColors.textSecondary,
         )
+        // shortcut: the show's More opens nothing yet; its menu needs the server's place actions.
+        if (state.hasShowMore) {
+            MoreButton(
+                stringResource(SharedR.string.action_more),
+                state.showMore,
+                Modifier.padding(end = MORE_END),
+                onFocused = { state.focused(ShowSpot.ShowMore) },
+            )
+        }
     }
 }
+
+// The show's More lines up with the episode rows' More buttons.
+private val MORE_END = 20.tvDp
 
 // A tab: secondary words at rest, primary with the rose bar along its foot when listed, and the ring when focused.
 @Composable

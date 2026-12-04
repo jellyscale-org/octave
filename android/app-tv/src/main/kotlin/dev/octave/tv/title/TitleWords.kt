@@ -15,7 +15,6 @@ import dev.octave.tv.home.clockTime
 import dev.octave.tv.home.runningTime
 import dev.octave.tv.home.spokenTimeLeft
 import dev.octave.tv.home.timeLeft
-import dev.octave.tv.sample.EpisodeAt
 import dev.octave.tv.sample.SampleEpisodeFacts
 import dev.octave.tv.sample.SampleShowPage
 import dev.octave.tv.sharedWords
@@ -70,31 +69,6 @@ internal fun showMeta(page: SampleShowPage): String {
         stringResource(R.string.format_years, page.firstYear, last)
     }
     return twoFacts(seasons, years)
-}
-
-// "S2 E4", where room is tight.
-@Composable
-internal fun shortEpisode(page: SampleShowPage, at: EpisodeAt): String = sharedWords(
-    SharedR.string.format_episode_short,
-    "season" to page.seasons[at.season].number.toString(),
-    "episode" to page.seasons[at.season].episodes[at.episode].number.toString(),
-)
-
-// "E4" in a sentence; an episode of another season than the sentence's first says its season too: "S3 E1".
-@Composable
-internal fun episodeInSentence(page: SampleShowPage, at: EpisodeAt, sentenceSeason: Int): String {
-    if (at.season != sentenceSeason) return shortEpisode(page, at)
-    return stringResource(R.string.format_episode_number, page.seasons[at.season].episodes[at.episode].number)
-}
-
-// "Season 2, episode 4: The Night Ferry", or without a title "Season 2, episode 4".
-@Composable
-internal fun longEpisode(page: SampleShowPage, at: EpisodeAt): String {
-    val season = "season" to page.seasons[at.season].number.toString()
-    val facts = page.seasons[at.season].episodes[at.episode]
-    val number = "episode" to facts.number.toString()
-    val title = facts.title ?: return sharedWords(SharedR.string.format_season_episode, season, number)
-    return sharedWords(SharedR.string.format_episode_long, season, number, "title" to title)
 }
 
 // An episode's title, or "Episode 4" for one known by its number alone.

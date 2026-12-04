@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -45,6 +47,7 @@ import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
+import dev.octave.design.R as SharedR
 
 private val DIRECTIONS = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
 
@@ -119,6 +122,37 @@ internal fun PageButton(
             OctaveText(label, OctaveType.label.copy(fontFeatureSettings = "ss05, tnum"), color = words)
             trailingIcon?.let { Icon(it, scaled(ICON_SIZE), words) }
         }
+    }
+}
+
+// A square outlined button with the More icon, named for what it is the More of.
+@Composable
+internal fun MoreButton(
+    spoken: String,
+    requester: FocusRequester,
+    modifier: Modifier = Modifier,
+    canFocus: () -> Boolean = { true },
+    onFocused: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val size = scaled(Tokens.sysSizeControl)
+    val shape = cornerShape(OctaveCorners.small)
+    Box(
+        modifier
+            .size(size)
+            .focusRequester(requester)
+            .focusProperties { this.canFocus = canFocus() }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .semantics { contentDescription = spoken }
+            .clickable(interactionSource = null, indication = null, role = Role.Button) {}
+            .focusRing(focused, OctaveColors.focusRing)
+            .border(OUTLINE, OctaveColors.lineStrong, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(SharedR.drawable.ic_more, scaled(ICON_SIZE), OctaveColors.textPrimary)
     }
 }
 

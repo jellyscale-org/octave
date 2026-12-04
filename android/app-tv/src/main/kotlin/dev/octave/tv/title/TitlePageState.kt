@@ -20,7 +20,7 @@ internal sealed interface TitlePageState {
 }
 
 internal fun titlePage(title: String, gate: KeyGate): TitlePageState? {
-    SampleTitlePages.film(title)?.let { return FilmPageState(it) }
+    SampleTitlePages.film(title)?.let { return FilmPageState(it, gate) }
     return SampleTitlePages.show(title)?.let { ShowPageState(it, gate) }
 }
 
