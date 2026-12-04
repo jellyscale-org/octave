@@ -49,11 +49,11 @@ internal class SettingsOracle {
         }
 
     // A row of one line, 36 dp tall, which Android reports at its 48 dp touch target. Read by its start: a setting's
-    // help follows its value.
+    // value follows its name.
     private fun row(name: String) = Expected.Control(name, height = ROW_HEIGHT, named = Naming.Start)
 
     private fun settingName(): String {
-        if (group == PLAYBACK && setting == 0) return "Play the next episode by itself, ${if (autoplay) "On" else "Off"}"
+        if (group == PLAYBACK && setting == 0) return "Autoplay next episode, ${if (autoplay) "On" else "Off"}"
         if (group == PLAYBACK) return "Skip back and forward by, $step seconds"
         if (setting == 0) return "Version, "
         return "Licences"

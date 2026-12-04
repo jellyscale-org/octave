@@ -9,7 +9,7 @@ const searchName = "Search films and shows";
 
 test("local playback choices save at once and survive a reload", async ({ page }) => {
   await page.goto(`${appAddress}#/settings/playback`);
-  const autoplay = page.getByRole("switch", { name: "Play the next episode by itself" });
+  const autoplay = page.getByRole("switch", { name: "Autoplay next episode" });
   await expect(autoplay).toBeChecked();
   await autoplay.click();
   await expect(autoplay).not.toBeChecked();
@@ -74,9 +74,9 @@ test("preference writes keep another tab's changes and follow them without a rel
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null") as unknown, storageKey);
   expect(stored).toMatchObject({ singleKeys: false, autoplay: false });
 
-  await otherPage.getByRole("switch", { name: "Play the next episode by itself" }).click();
+  await otherPage.getByRole("switch", { name: "Autoplay next episode" }).click();
   await page.getByRole("link", { name: "Playback", exact: true }).click();
-  await expect(page.getByRole("switch", { name: "Play the next episode by itself" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Autoplay next episode" })).toBeChecked();
   await otherPage.close();
 });
 
@@ -132,7 +132,7 @@ test("invalid and hostile stored values are ignored and unknown fields are never
     await page.goto(settings);
     await expect(page.getByRole("switch", { name: "Single-key shortcuts" })).toBeChecked();
     await page.goto(`${appAddress}#/settings/playback`);
-    await expect(page.getByRole("switch", { name: "Play the next episode by itself" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Autoplay next episode" })).toBeChecked();
     await expect(page.getByLabel("Skip back and forward by")).toHaveValue("10");
     await page.goto(`${appAddress}#/films`);
     await page.getByRole("button", { name: "Sort" }).click();

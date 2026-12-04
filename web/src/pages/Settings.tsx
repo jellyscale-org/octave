@@ -17,7 +17,7 @@ const groupWords = { keyboard: "heading.keyboard", playback: "heading.playback",
 interface SwitchSettingProps {
   id: string;
   label: string;
-  help: string;
+  help?: string;
   checked: boolean;
   onChange: () => void;
 }
@@ -28,7 +28,7 @@ function SwitchSetting({ id, label, help, checked, onChange }: SwitchSettingProp
     <li className="setting">
       <div className="setting__words">
         <span className="setting__label" id={`${id}-label`}>{label}</span>
-        <p className="setting__help" id={`${id}-help`}>{help}</p>
+        {help && <p className="setting__help" id={`${id}-help`}>{help}</p>}
       </div>
       <button
         className="switch"
@@ -36,7 +36,7 @@ function SwitchSetting({ id, label, help, checked, onChange }: SwitchSettingProp
         role="switch"
         aria-checked={checked}
         aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-help`}
+        aria-describedby={help ? `${id}-help` : undefined}
         onClick={onChange}
       >
         <span className="switch__word">{checked ? words["state.on"]() : words["state.off"]()}</span>
@@ -91,7 +91,6 @@ function PlaybackSettings() {
         <SwitchSetting
           id="autoplay"
           label={words["settings.autoplay"]()}
-          help={words["settings.autoplayHelp"]()}
           checked={viewer.preferences.autoplay}
           onChange={() => viewer.setPreference("autoplay", !viewer.preferences.autoplay)}
         />

@@ -41,7 +41,7 @@ class SettingsTextSizeTest(private val textScale: Float) {
         compose.openSettings()
         assertFocusedWhole("Playback")
         compose.press(KEYCODE_DPAD_RIGHT)
-        assertFocusedWhole("Play the next episode by itself, On")
+        assertFocusedWhole("Autoplay next episode, On")
         compose.press(KEYCODE_DPAD_DOWN)
         assertFocusedWhole("Skip back and forward by, 10 seconds")
         compose.press(KEYCODE_DPAD_CENTER)
