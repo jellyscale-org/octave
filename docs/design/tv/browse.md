@@ -158,6 +158,7 @@ From the grid's first title, with seven across:
     - beside it, the facts: Genre and Age rating once served, the original title where it differs, and the audio and the subtitles in the file;
     - the sources line: "Facts and pictures come from your server, which may take them from TMDB."
   - Up and Down scroll it by whole lines and whole rows of people. Up from its first line, or Back, returns to the control left.
+  - More like this (Sample, once jellyscale serves it) follows About, until it is designed otherwise: Down from About's last line reaches its row.
 - **FP9.** A trailer plays in the picture's frame exactly as screen 04's B6 says.
 - **FP10.** While watching with others, screen 09's B4 applies: Play instead of Resume, no place line and no Start over, and Ends at counted from the start.
 - **FP11. Larger text.**
