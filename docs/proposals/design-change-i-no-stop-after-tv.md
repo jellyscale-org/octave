@@ -72,7 +72,24 @@ In the band, delete "; on the TV, "Stops after episode 5", or "Stops after seaso
 
 ### The TV supplement, `tv/status.md`
 
-Delete the approved row "One Stop after choice…", the parts of the not-approved list and the Open row about how Stop after shows its times, and the Product Owner's bullet about the page's stop and T6 and T7. Add to Open:
+**Approved decisions.**
+
+- In the sleep timer's row, replace "The player's two Playback choice lists, unchanged by T6" with "The player's two Playback choice lists".
+- Replace the row "One Stop after choice…" with:
+
+  > | No Stop after row on the TV's show page: Resume or Play, Audio and Subtitles; episodes play on after the player's countdown; the sleep timer unchanged | Browsing, SP1, SP2; the player's T4 |
+- In the title pages' row, delete ", except how Stop after shows its times", and replace "SP1 to SP13" with "SP1 to SP13 (SP2 as design change I gives it)".
+
+**Not approved.** Delete the opening item "**how Stop after shows its times**…, so keep it apart and easy to change;", and the items "the sleep timer's list with no choice checked while the page's stop is set (T6)," and "how a later stop survives Next episode (T7),".
+
+**For the web session.**
+
+- End the bullet on design changes F, G and H at "They are approved." (deleting ", except how Stop after shows its times; their shared text is merged by the web session, which owns those files").
+- In the next bullet, replace "the TV's Stop after uses its own keys" with "the TV has no Stop after on the show page".
+
+**For the Product Owner.** Delete the bullet "The show page's Stop after leaves the approved sleep timer list unchanged…".
+
+**Open.** Replace the row "How Stop after shows its times" with:
 
 > | Choosing how many episodes to play | Parked; it may come back as an optional setting, off by default |
 
@@ -82,3 +99,4 @@ Delete the approved row "One Stop after choice…", the parts of the not-approve
 - **Phones and the web:** nothing. Tonight (screen 03, B17 and B18) and `player.stopsAfter` stay as they are.
 - **Words:** the TV no longer uses `heading.stopAfter`, `stopAfter.off`, `stopAfter.playsOn`, `stopAfter.offHelp`, `stopAfter.thisOne`, `player.stopsAfterEpisode` and `player.stopsAfterSeasonEpisode`. They stay in `shared/words/` until the web session decides whether any client needs them.
 - **No new words, tokens or icons.**
+- **Pictures:** the drawn show-page pictures still show the Stop after row; they are kept outside the repository and need redrawing before they go on the issue.
