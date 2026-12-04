@@ -39,7 +39,7 @@ From the contract (#546, #548): lists carry no counts and don't say whether a ti
 
 1. **Films and Shows lists from the server** (#546): built and reviewed; it merges once the owner has looked at the letter strip.
 2. **Run against the development server** (#562): pin the contract again, let a development build reach the server's `/api`, and try sign-in and the lists in a browser; record what was and wasn't proven.
-3. **Film and show pages from the server** (#548): `getTitle` data layer, then the pages; versions, tracks and seasons as the contract gives them. Tried against the development server.
+3. **Film and show pages from the server** (#548): `getTitle` data layer, then the pages; versions, tracks and seasons as the contract gives them. Then try them against the development server.
 4. **Home from the server:** Recently added from the lists sorted by date added. Continue watching waits for watch history (JS-309).
 5. **Play from the server** once JS-308 is in the contract: the player's source comes from the server's playback answer, with playback reports every 10 s. The request says what the browser plays, as the contract asks (#562).
 6. **Approve a TV's code** (#398) once JS-311 is in the contract; TV item 6 needs it.
