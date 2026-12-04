@@ -2,7 +2,7 @@
 
 **Platform: Android TV.** Adds TV keys, focus, Back, press counts, new player controls and TV-only states to the [design language](../README.md). Its parts:
 - this page: rules for every screen, focus, the top bar, the version picker, TV-only states, and the launcher banner;
-- [browsing](browse.md): Home's rows and captions, the moods, Films and Shows, a film's page and a show's Tonight;
+- [browsing](browse.md): Home's rows and captions, Home's plate, the moods, Films and Shows with their plate, a film's page and a show's page;
 - [shared screens](shared-screens.md): Who's watching?, each person's menu, the account menu, coming back and "Still here?";
 - [the player](player.md).
 
@@ -40,14 +40,32 @@ What is approved, proposed and still open is in [status.md](status.md).
 - **N4.** Up from a screen's first line lands on its own tab; in Settings, on the account button. While watching with others or going straight, a line comes first ([WL5, GS2](shared-screens.md#while-watching-with-others)).
 - **N5.** Back from the top bar in Settings returns to where Settings was opened from, focus on the account button.
 - **N6.** While watching with others, the account button shows the person's initial with the "hidden" mark, and the line sits under the bar ([WL1](shared-screens.md#while-watching-with-others)).
+- **N7. Tabs:** Home, Films, Shows, Collections, Search, then the account button. Approved: one Collections tab, never one tab per collection. Collections is Sample: a release build shows it only once jellyscale serves collections. Until then the bar holds the other four, without the wordmark, in the same places, so nothing moves when Collections arrives (proposed). N1 and N2 hold; Right from Shows reaches Collections, and Right from Collections reaches Search.
+- **N8. No wordmark.** Approved on Home, Films and Shows: the bar starts with the Home tab at the left safe edge, so five tabs end before the plate's picture (x 914): at x 804 at the default size, 111 px before it, and at x 876 at 115%, 38 px before it. Proposed: on Search and Settings the bar is the same, so the tabs never move between screens. The wordmark stays on Who's watching?, signing in and the launcher banner.
+
+## Collections (Sample)
+
+Shown only once jellyscale serves the collections whoever runs the server makes. Approved: one tab opening one list.
+
+| # | From | Up | Down | Left, Right | Select | Back |
+|---|---|---|---|---|---|---|
+| CO1 | The Collections tab | — | As N1 | As N1 | Opens the Collections list over the screen in use, focus on the first collection | As from any tab |
+| CO2 | A collection in the list | The one above; from the first, — | The one below; from the last, — | — | Opens that collection's page | Closes the list, focus on the Collections tab |
+
+- **CO3. The list** is a side sheet from the right, as the account menu (AM1), on the raised tone with the scrim. It is headed "Collections" with the count under it ("12 collections"). Each row holds the collection's name, which is the server's untrusted words ([voice.md](../voice.md#other-untrusted-words)), and how many titles it holds ("42 films and shows"). Rows come in the server's order, whole rows only, and the list scrolls by whole rows with a chevron where more follow. The current tab keeps its bar beneath the scrim.
+- **CO4.** A collection's page isn't designed yet; until it is, a collection opens as a grid like Films and Shows, with its name as the heading.
+- **CO5.** Loading: the list's rows show as placeholders after `duration.patience`. An error replaces the rows with the reason's words and Try again, which takes focus. With no collections, the tab doesn't show.
+- **CO6.** At large text the sheet takes `sys.large-text.sheet-width`; names and counts wrap, never cut.
+
+From Home's opening focus: the first collection 6 (Up, Right three times, Select, Select), the sixth 11, the twelfth 17. From the first title on Films: the same counts (Up brings back the filter line, Up reaches the Films tab, Right twice, Select, Select).
 
 ## Screens
 
 | # | Screen and place | Keys |
 |---|---|---|
 | F1 | Films and Shows, a card with none below | Down: the last card of the next row; on the last row, — |
-| F2 | Quick filters | Up: Sort. Down: the card last focused, else the first |
-| F3 | Sort, always there beside the heading and alone: there is no Jump to a letter button. Its label names the order in use | Down: quick filters. Left and Right: —. Up: top bar |
+| F2 | Quick filters | The line returns under the top bar with Up from the first row ([browsing](browse.md#the-plate-on-films-and-shows), LP3). Up: the current tab. Right from the last chip: the count is passed, then Sort. Down: the card last focused, else the first, and the line gives way to the summary (LP2) |
+| F3 | Sort, at the end of the filter line after the count; while focus is in the grid it gives way with the line, and the summary names the order in use (LP2). There is no Jump to a letter button. Its label names the order in use | Down: the grid. Left: the last chip. Right: —. Up: top bar |
 | F4 | Sort sheet | Select applies and closes, focus on the first card |
 | F5 | Letter index, entered with Right from the last card of any row, a short last row's included: at the focused title's letter in title order | At the first and last letter, Up and Down stop. Right: — (at large text, F7). Back: the card left (02, B5) |
 | F6 | Letter index, sorted other than by title | Right enters at the first letter with titles, and the grid stays as it is while Up and Down move. Select switches to title order and focuses that letter's first title; Left returns to the card it came from, nothing changed (02, B5) |
@@ -58,16 +76,16 @@ What is approved, proposed and still open is in [status.md](status.md).
 | Q2 | Voice | Closing the platform's voice input returns to Voice |
 | M1 | A film's More sheet | After an action it closes, focus on More |
 
-The quick filters, Finish by, the moods, Before you press play and Tonight are in [browsing](browse.md).
+The quick filters, Finish by, the moods, the plates, a film's page and a show's page are in [browsing](browse.md).
 
 ## Version picker
 
-- **V1.** Only with more than one version: "Version: 1080p" after Subtitles and audio on a [film's page](../screens/04-title-details.md), and in the [episode menu](../screens/03-seasons-and-episodes.md) after Start over, else after Resume or Play, so before Clear your place.
-- **V2.** It opens a side sheet, a list of choices (pattern: [Sheet](../components.md#sheet-and-scrim)), on the version in use. Each shows picture size, HDR, running time and audio languages, and nothing the server did not report.
-- **V3.** Select chooses and closes, focus on Resume or Play (from the episode menu, on the menu's Resume or Play). Back closes, focus on Version.
+- **V1.** On a [film's page](../screens/04-title-details.md), the Version row in the play group ([browsing](browse.md#a-films-page), FP2), giving the version in use ("4K HDR, original"): Sample until jellyscale serves versions and how each would play here, and until then only with more than one version. In the [episode menu](../screens/03-seasons-and-episodes.md), "Version: 1080p" after Start over, else after Resume or Play, so before Clear your place.
+- **V2.** On a film's page it opens a menu beside its row (FP6); from the episode menu, a side sheet (pattern: [Sheet](../components.md#sheet-and-scrim)). Either opens on the version in use. Each shows picture size, HDR, running time and audio languages, and nothing the server did not report.
+- **V3.** Select chooses and closes, focus on the Version row (from the episode menu, on the menu's Resume or Play). Back closes, focus on Version.
 - **V4.** Resume, Play and Start over use it. Resume keeps the place; a place past a shorter version's end starts at the beginning.
 
-Film page with a place, no trailer: open the sheet 4 (Down three times, Select); play the next version 7 (then Down, Select, Select). With the button shown, Mark as watched takes one press more than screen 04 counts.
+Film page with a place: open the versions 4 (Down three times, Select); choose the next 6 (then Down, Select); play it 10 (then Up three times, Select). With the row shown, everything below it is one press further, as browsing's table counts.
 
 In the episode menu Version follows Start over, so Mark as watched keeps screen 03's count.
 

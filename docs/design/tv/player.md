@@ -4,7 +4,7 @@
 
 ## The band
 
-- Top to bottom: the title lines, with "Stops after E5" when the viewer set it, and **Chapters** at their right when the title has chapters; Skip intro or Skip credits on a line of its own, only while it applies; the timeline, with "Ends at 23:14" beside the time remaining; the buttons.
+- Top to bottom: the title lines, with "Stops after episode 5" when the viewer set it, and **Chapters** at their right when the title has chapters; Skip intro or Skip credits on a line of its own, only while it applies; the timeline, with "Ends at 23:14" beside the time remaining; the buttons.
 - The transport's skip buttons show the pair for the skip step in use, 5, 10 or 30 seconds, each with its number, and are named by it ("Back 30 seconds").
 - Buttons, in order: Subtitles and audio, Next episode (episodes only), **Playback**, How it plays.
 - Focus in the player is the ring, on its lists' rows too ([focus](README.md#focus)).
@@ -58,7 +58,7 @@ In the player the overlay has two more columns, **Size** and **Style**.
 - **L3.** A sample line under the columns is drawn at the chosen size and style, whatever the interface text size, across a light and a dark ground.
 - **L4.** With picture subtitles the size and style values keep focus, do nothing and say why.
 - **L5.** At large text one column shows at a time under the four headings. L1 holds. This replaces screen 07's two lists side by side.
-- **L6.** Opened from a film's page (screen 04, B13), the overlay has Subtitles and Audio only. Right from Audio does nothing. Select applies and closes, Back closes unchanged, and either way focus returns to the page's Subtitles and audio.
+- **L6.** A film's page no longer opens this overlay: its Audio, Subtitles and Version rows each open their own menu ([browsing](browse.md#a-films-page), FP6). Size and style are chosen in the player only.
 
 ## Playback
 
@@ -79,8 +79,8 @@ A centred overlay with two rows of choices, styled as [quick filters](../compone
 - **T3.** At the end Octave pauses, reports the place and lets the screen sleep. A centred dialog, as Still watching?, shows Resume, focused, and Back to the show (Back to details for a film). Resume plays with the timer off. Back does what the second button does.
 - **T4.** Stop after this episode: no countdown and no next episode, and the band says so. At the end Octave returns to the show's page with the next episode's action focused. Next episode, chosen by the viewer, clears it.
 - **T5.** A timer that ends during a countdown wins.
-- **T6.** Stop after, set by Tonight on the show's page ([browsing](browse.md#a-shows-page-tonight)), works as T4 at the end of the episode it names: the band says "Stops after E5" from the first episode on. The timer's list keeps its approved choices; while Tonight's stop is set, none of them is checked, and choosing any of them, Off included, replaces it.
-- **T7.** Next episode clears only a stop on the episode playing ("Stop after this episode", or Tonight's stop when it names this episode). A stop on a later episode stays: with "Stops after E5" set during E4, Next episode plays E5 and stops after it. Playing an episode past the stop, from the show's page or by Next episode, clears it.
+- **T6.** Stop after, set on the show's page ([browsing](browse.md#a-shows-page), SP2), works as T4 at the end of the episode it stops after: the band says "Stops after episode 5" from the first episode on. Approved: one Stop after choice, which the player shows and obeys. The timer's list keeps its approved choices; while the page's stop is set, none of them is checked, and choosing any of them, Off included, replaces it.
+- **T7.** Next episode clears only a stop on the episode playing ("Stop after this episode", or the page's stop when it ends with this episode). A stop on a later episode stays: with "Stops after episode 5" set during episode 4, Next episode plays episode 5 and stops after it. Playing an episode past the stop, from the show's page or by Next episode, clears it.
 
 ## Skip intro and Skip credits
 
