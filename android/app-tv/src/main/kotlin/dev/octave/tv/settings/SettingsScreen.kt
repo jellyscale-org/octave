@@ -84,6 +84,9 @@ internal fun SettingsScreen(state: SettingsState, choices: PlaybackChoices) {
 
 @Composable
 private fun Panes(state: SettingsState, choices: PlaybackChoices) {
+    // The right pane is named by what it shows: the group's settings, or a setting's choices.
+    val groupName = stringResource(state.group.heading)
+    val paneName = if (state.level == Level.Choices) settingName(state.focusedSetting) else groupName
     Row(
         Modifier
             .fillMaxSize()
@@ -98,7 +101,7 @@ private fun Panes(state: SettingsState, choices: PlaybackChoices) {
             Column(right.fillMaxHeight().padding(vertical = RING_ROOM)) { LicenceText(state, LICENCES[state.licence]) }
             return@Row
         }
-        Pane(right) { RightPane(state, choices) }
+        Pane(right.semantics { contentDescription = paneName }) { RightPane(state, choices) }
     }
 }
 

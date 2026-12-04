@@ -1,4 +1,4 @@
-OkHttp and Okio.
+OkHttp.
 
 Copyright Square, Inc.
 

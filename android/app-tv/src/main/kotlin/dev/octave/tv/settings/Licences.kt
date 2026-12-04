@@ -20,7 +20,7 @@ internal val LICENCES = listOf(
     Licence("Android Jetpack, with Compose, Media3 and DataStore", "Apache License 2.0", listOf("licences/androidx.txt", APACHE)),
     Licence("Kotlin and its kotlinx libraries", "Apache License 2.0", listOf("licences/kotlin.txt", APACHE)),
     Licence("Guava", "Apache License 2.0", listOf("licences/guava.txt", APACHE)),
-    Licence("OkHttp and Okio", "Apache License 2.0", listOf("licences/okhttp.txt", APACHE)),
+    Licence("OkHttp", "Apache License 2.0", listOf("licences/okhttp.txt", APACHE)),
     Licence("Protocol Buffers, inside DataStore", "BSD 3-Clause License", listOf("licences/protobuf.txt")),
     Licence(
         "Public Suffix List, inside OkHttp",

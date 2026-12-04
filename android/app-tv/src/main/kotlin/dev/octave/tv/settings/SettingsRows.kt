@@ -112,7 +112,8 @@ internal fun SettingRow(
         // After the click, so a row keeps its state and actions and is read as one, by its name first.
         .clearAndSetSemantics {
             contentDescription = spoken
-            if (marked) selected = true
+            // A choice says whether it is the one in use; a marked row, that it is where the viewer came from.
+            if (trailing is Trailing.Choice) selected = trailing.chosen else if (marked) selected = true
         }
         .focusRing(focused, colors.focusRing)
         .padding(horizontal = ROW_PADDING_X, vertical = ROW_PADDING_Y)

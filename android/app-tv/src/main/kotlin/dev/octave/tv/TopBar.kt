@@ -1,7 +1,6 @@
 package dev.octave.tv
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -34,9 +33,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -87,9 +83,6 @@ private val TAB_PADDING_X = 14.tvDp
 private val TAB_PADDING_Y = 10.tvDp
 private val TAB_HEIGHT = 56.tvDp
 
-// The wordmark keeps its size at every text size: it is a logo, not text.
-private val WORDMARK_HEIGHT = 34.tvDp
-
 // `current` is the tab shown, none in Settings. `onDown` answers whether focus may leave downwards.
 @Composable
 fun TopBar(
@@ -119,16 +112,7 @@ fun TopBar(
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(
-            painter = painterResource(SharedR.drawable.wordmark),
-            contentDescription = stringResource(R.string.app_name),
-            // The tabs start further from the wordmark than from each other.
-            modifier = Modifier
-                .padding(end = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceM.tvDp)
-                .height(WORDMARK_HEIGHT),
-            contentScale = ContentScale.FillHeight,
-            colorFilter = ColorFilter.tint(OctaveColors.textPrimary),
-        )
+        // No wordmark: the bar starts with the Home tab at the left safe edge (the TV supplement's N8).
         Tab.entries.forEach { tab ->
             TopBarTab(
                 label = stringResource(tab.label),

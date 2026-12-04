@@ -9,6 +9,8 @@ import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -61,6 +63,10 @@ class SettingsTest {
         compose.openSettings()
 
         assertEquals("Playback", compose.focusedName())
+        // The group's row and the pane of its settings, named by the group.
+        assertEquals(2, compose.onAllNodes(hasContentDescription("Playback")).fetchSemanticsNodes().size)
+        // The top bar starts with Home: no wordmark.
+        compose.onNode(hasContentDescription("Octave")).assertDoesNotExist()
         compose.onNode(hasContentDescription("$AUTOPLAY, On", substring = true)).assertIsDisplayed()
         compose.onNode(hasContentDescription("$SKIP_STEP, 10 seconds")).assertIsDisplayed()
     }
@@ -75,6 +81,9 @@ class SettingsTest {
         compose.onNode(hasText("A countdown shows first", substring = true)).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(WAIT_MS) { compose.focusedName().startsWith("$AUTOPLAY, Off") }
+        // Kept on the device.
+        val kept = File(compose.activity.filesDir, "datastore/playback.preferences_pb")
+        assertTrue(kept.isFile && kept.length() > 0)
 
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
@@ -107,9 +116,12 @@ class SettingsTest {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_DOWN)
 
-        // The step in use is checked and focused.
+        // The step in use is checked and focused, and a screen reader hears it is the one selected.
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("10 seconds", compose.focusedName())
+        compose.onNode(isFocused()).assertIsSelected()
+        compose.onNode(hasContentDescription("5 seconds")).assertIsNotSelected()
+        assertEquals(2, compose.onAllNodes(hasContentDescription(SKIP_STEP)).fetchSemanticsNodes().size)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_BACK)
         assertEquals("$SKIP_STEP, 10 seconds", compose.focusedName())
@@ -231,7 +243,7 @@ class SettingsTest {
             "Android Jetpack, with Compose, Media3 and DataStore, Apache License 2.0" to "Android Jetpack (AndroidX)",
             "Kotlin and its kotlinx libraries, Apache License 2.0" to "The Kotlin standard library",
             "Guava, Apache License 2.0" to "Guava: Google Core Libraries",
-            "OkHttp and Okio, Apache License 2.0" to "OkHttp and Okio.",
+            "OkHttp, Apache License 2.0" to "OkHttp.",
             "Protocol Buffers, inside DataStore, BSD 3-Clause License" to "Copyright 2008 Google Inc.",
             "Public Suffix List, inside OkHttp, Mozilla Public License 2.0" to "The Public Suffix List, which OkHttp",
             "Geist, SIL Open Font License 1.1" to "Copyright 2024 The Geist Project Authors",

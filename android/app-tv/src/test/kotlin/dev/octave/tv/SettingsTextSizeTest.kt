@@ -62,7 +62,7 @@ class SettingsTextSizeTest(private val textScale: Float) {
         assertFocusedWhole("Licences")
         compose.press(KEYCODE_DPAD_CENTER)
         val licences = listOf(
-            "Octave", "FFmpeg 7.1.6", "Android Jetpack", "Kotlin", "Guava", "OkHttp and Okio", "Protocol Buffers",
+            "Octave", "FFmpeg 7.1.6", "Android Jetpack", "Kotlin", "Guava", "OkHttp,", "Protocol Buffers",
             "Public Suffix List", "Geist,", "Geist Serif",
         )
         licences.forEachIndexed { index, licence ->
