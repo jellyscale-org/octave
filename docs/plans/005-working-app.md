@@ -25,9 +25,9 @@ Checked on 2026-12-04 against `main`, the open branches, both boards and jellysc
 
 **What jellyscale serves.** Its contract has identity, phone and web sign-in, devices, the Films and Shows lists and title details. Posters are `null`. There is no playback, no watch history and no TV approval in the contract yet.
 
-**A server we can run.** None ready-made. jellyscale's JS-307 is still to do: it waits on JS-367 (numbers in names sort by value; jellyscale pull request #381, open). It will give us one on our own machine with test films and ready-made people, signing in from a browser or a phone emulator, not from a TV. Posters come next (JS-365).
+**A server we can run.** jellyscale's development server is on its `main` (JS-307, #562): on our own machine, with made-up films and ready-made people, signing in from a browser or a phone emulator, not from a TV. It serves sign-in, the lists and title details; no posters and no playback yet. Our pinned contract predates title details, so it is pinned again first.
 
-**The blocker.** Playback (JS-308) and TV approval (JS-311) sit behind nine engine and test-tooling tasks in jellyscale's order (`tasks/order.txt`), though JS-308 depends on none of them. We have asked for both to come forward (jellyscale#383).
+**The blocker.** Playback (JS-308) is now one task after the development server in jellyscale's order (`tasks/order.txt`); TV approval (JS-311) still follows JS-354 and watch history (JS-309). Our request for both to come forward is open (jellyscale#383).
 
 ## The delivery list
 
@@ -37,17 +37,17 @@ From the contract (#546, #548): lists carry no counts and don't say whether a ti
 
 ### Web (web session)
 
-1. **Films and Shows lists from the server** (#546): wire the screens to the catalog data layer, with paging, letters and refusals.
-2. **Film and show pages from the server** (#548): `getTitle` data layer, then the pages; versions, tracks and seasons as the contract gives them.
-3. **Home from the server:** Recently added from the lists sorted by date added. Continue watching waits for watch history (JS-309).
-4. **Try 1 to 3 against jellyscale's own server** once JS-307 is ready; record what was and wasn't proven.
-5. **Play from the server** once JS-308 is in the contract: the player's source comes from the server's playback answer, with playback reports every 10 s.
+1. **Films and Shows lists from the server** (#546): built and reviewed; it merges once the owner has looked at the letter strip.
+2. **Run against the development server** (#562): pin the contract again, let a development build reach the server's `/api`, and try sign-in and the lists in a browser; record what was and wasn't proven.
+3. **Film and show pages from the server** (#548): `getTitle` data layer, then the pages; versions, tracks and seasons as the contract gives them. Tried against the development server.
+4. **Home from the server:** Recently added from the lists sorted by date added. Continue watching waits for watch history (JS-309).
+5. **Play from the server** once JS-308 is in the contract: the player's source comes from the server's playback answer, with playback reports every 10 s. The request says what the browser plays, as the contract asks (#562).
 6. **Approve a TV's code** (#398) once JS-311 is in the contract; TV item 6 needs it.
 7. **Playback settings:** keep today's; add start languages when jellyscale serves them (JS-316).
 
 ### Android libraries (web session)
 
-1. **Catalog library** (#413): the lists are on `main`; add `getTitle`, with refusals. This is on the TV's critical path; it comes before web item 3.
+1. **Catalog library** (#413): the lists are on `main`; add `getTitle`, with refusals. This is on the TV's critical path; it comes before web item 4.
 2. **Playback library** (#414), once JS-308 is in the contract.
 3. **Session library** sign-in by approval (#411), once JS-311 is in the contract.
 
