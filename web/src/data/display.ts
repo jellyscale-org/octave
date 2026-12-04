@@ -67,6 +67,8 @@ export interface DisplayTitle {
   watched?: boolean;
   seasons?: readonly Season[];
   added?: number;
+  // Known only from the server's list: no running time, seasons or history, and no page of its own yet.
+  listOnly?: boolean;
 }
 
 export interface HomeRow {
@@ -179,7 +181,9 @@ export function placeEpisode(title: DisplayTitle): { season: Season; episode: Ep
 }
 
 // A poster in Films or Shows says the year of a film and the seasons of a show.
+// A fact the server didn't report is left out.
 export function posterMeta(title: DisplayTitle): string {
+  if (title.listOnly) return title.year ? String(title.year) : "";
   if (title.kind === "film") return String(title.year);
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }

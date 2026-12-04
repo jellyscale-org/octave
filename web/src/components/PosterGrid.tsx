@@ -16,7 +16,8 @@ import { endsAt } from "./useClock.ts";
 import { useRowWindow } from "./rowWindow.ts";
 
 export interface PosterGridHandle {
-  jump: (letter: string, focusCard: boolean) => void;
+  // Whether that letter's first title is in the list yet.
+  jump: (letter: string, focusCard: boolean) => boolean;
 }
 
 type PosterKind = BrowseKind | "search";
@@ -99,10 +100,11 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
   useImperativeHandle(ref, () => ({
     jump(letter, focusCard) {
       const index = titles.findIndex((title) => letterOf(title) === letter);
-      if (index < 0) return;
+      if (index < 0) return false;
       const card = mount(index);
       card?.scrollIntoView({ block: focusCard ? "center" : "start", inline: "nearest" });
       if (focusCard) card?.focus({ preventScroll: true });
+      return true;
     },
   }));
 
@@ -201,7 +203,7 @@ function caption(title: DisplayTitle, viewer: ViewerValue, started: boolean, end
 }
 
 function cardName(title: DisplayTitle, started: boolean, { meta, placeEnds }: Caption): string {
-  const parts = [title.name, meta];
+  const parts = meta ? [title.name, meta] : [title.name];
   if (started && title.place) {
     const left = timeLeft(title.place);
     parts.push(placeEnds ? words["format.endsAt"]({ length: left, time: placeEnds }) : left);
@@ -213,6 +215,30 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
   const viewer = useViewer();
   const started = viewer.hasPlace(placeKey(title), Boolean(title.place));
   const lines = caption(title, viewer, started, endsFrom);
+  // shortcut: a title known only from the server's list has no page or menu yet, so its card stays in the grid's
+  // keyboard path but opens nothing; give it its link and menu once the app reads a title's own details.
+  if (title.listOnly) {
+    return (
+      <a
+        className="poster-card"
+        role="link"
+        aria-disabled="true"
+        aria-label={cardName(title, started, lines)}
+        tabIndex={tabStop ? 0 : -1}
+        data-index={index}
+        data-focus-key={`${kind}/${title.id}`}
+        data-title-focus=""
+        onFocus={(event) => onFocus(event, index)}
+        onKeyDown={(event) => onKeyDown(event, index)}
+      >
+        <Picture title={title} shape="poster" />
+        <span className="poster-card__caption">
+          <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
+          <span className="poster-card__meta">{lines.meta}</span>
+        </span>
+      </a>
+    );
+  }
   return (
     <TitleMenu
       target={{

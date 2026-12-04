@@ -4,6 +4,7 @@ import { ClearAll, QuickFilters, SortMenu, type FinishBy } from "../components/B
 import { FilterSheet } from "../components/FilterSheet.tsx";
 import { LetterIndex } from "../components/LetterIndex.tsx";
 import { LetterStrip } from "../components/LetterStrip.tsx";
+import { ListPlaceholders, ListProblem } from "../components/ListStates.tsx";
 import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
 import { focusControl, useBrowseLayout } from "../components/browseLayout.ts";
 import { useFocusOnNavigate } from "../components/focus.ts";
@@ -29,6 +30,7 @@ import {
   type FilterId,
   type SortId,
 } from "../data/browse.ts";
+import { listsFromServer, useServerList } from "../data/serverLists.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 
@@ -64,32 +66,45 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const pendingJump = useRef<PendingJump | undefined>(undefined);
   const pendingScroll = useRef<number | undefined>(undefined);
   const grid = useRef<PosterGridHandle>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const allTitles = useMemo(() => library(kind, viewer.historyOf), [kind, viewer.historyOf]);
-  const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
-  const offersFinish = useMemo(() => carriesRunningTimes(allTitles), [allTitles]);
-  const state = useMemo(() => {
+  const parsed = useMemo(() => {
     const keptFinish = viewer.preferences[`${kind}FinishBy`];
-    const parsed = readState(location.search, {
+    return readState(location.search, {
       sort: viewer.preferences[`${kind}Sort`],
       filters: viewer.preferences[`${kind}Filters`],
       finishBy: keptFinish === null ? undefined : minutesOfDay(keptFinish),
     });
+  }, [location.search, kind, viewer.preferences]);
+  const server = useServerList(kind, parsed.sort, attempt);
+  const allTitles = useMemo(() => {
+    if (!listsFromServer) return library(kind, viewer.historyOf);
+    return server.status === "ready" ? server.titles : [];
+  }, [kind, viewer.historyOf, server]);
+  // Sample builds have their whole library at once; the server's arrives page by page.
+  const complete = !listsFromServer || (server.status === "ready" && server.complete);
+  const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
+  const offersFinish = useMemo(() => carriesRunningTimes(allTitles), [allTitles]);
+  const canFilter = options.length > 0 || offersFinish;
+  const state = useMemo(() => {
     const filters = parsed.filters.filter((id) => options.some((option) => option.id === id));
     return { ...parsed, filters, finishBy: offersFinish ? parsed.finishBy : undefined };
-  }, [location.search, kind, options, offersFinish, viewer.preferences]);
+  }, [parsed, options, offersFinish]);
   const finishBy = activeFinish(state.finishBy, now);
   const shown = useMemo(() => {
+    // The server sends its list in the order asked for, and nothing a filter could read.
+    if (listsFromServer) return [...allTitles];
     if (finishBy === undefined) return applyState(allTitles, options, state);
     const deadline = finishInstant(finishBy, now);
     return applyState(allTitles, options, state, (title) => now + minutesToGo(title, viewer) * minute <= deadline);
   }, [allTitles, options, state, finishBy, now, viewer]);
   const byTitle = state.sort === "titleAsc" || state.sort === "titleDesc";
   const filtersOn = state.filters.length + (finishBy === undefined ? 0 : 1);
+  const serverLetters = server.status === "ready" ? server.letters : undefined;
   const available = useMemo(() => {
-    const present = new Set(shown.map(letterOf));
+    const present = new Set(serverLetters ?? shown.map(letterOf));
     return letters.filter((letter) => present.has(letter));
-  }, [shown]);
+  }, [shown, serverLetters]);
 
   function write(next: Partial<BrowseState>) {
     setSwitchedFor(undefined);
@@ -108,22 +123,25 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, finishBy }, { noFilters: true }) }, { replace: true });
   }, [finishPassed, unknownFilter, finishBy, kind, navigate, state, viewer]);
 
-  // A letter chosen in another order waits for the list to be redrawn in title order; the jump mounts its card
-  // synchronously, which React allows only once this commit is done.
+  // A letter chosen in another order waits for the list to be redrawn in title order, and one not loaded yet for the
+  // pages still coming; the jump mounts its card synchronously, which React allows only once this commit is done.
   useLayoutEffect(() => {
     const pending = pendingJump.current;
     if (!pending || !byTitle) return;
     pendingJump.current = undefined;
-    queueMicrotask(() => grid.current?.jump(pending.letter, pending.focusCard));
-  }, [byTitle, shown]);
+    queueMicrotask(() => {
+      const found = grid.current?.jump(pending.letter, pending.focusCard) ?? false;
+      if (!found && !complete && pendingJump.current === undefined) pendingJump.current = pending;
+    });
+  }, [byTitle, shown, complete]);
 
-  // Back to the earlier order returns to the place in it, once the list is redrawn in that order.
+  // Back to the earlier order returns to the place in it, once the whole list is redrawn in that order.
   useLayoutEffect(() => {
     const scroll = pendingScroll.current;
-    if (scroll === undefined) return;
+    if (scroll === undefined || !complete) return;
     pendingScroll.current = undefined;
     window.scrollTo({ top: scroll, behavior: "instant" });
-  }, [shown]);
+  }, [shown, complete]);
 
   // The address and the page carry the filters; this device remembers them where its storage allows.
   function keep(filters: readonly FilterId[], finish: number | undefined) {
@@ -159,7 +177,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     setCurrentLetter(letter);
     if (byTitle) {
       if (switchedFor) setSwitchedFor(letter);
-      grid.current?.jump(letter, focusCard);
+      const found = grid.current?.jump(letter, focusCard) ?? false;
+      pendingJump.current = found || complete ? undefined : { letter, focusCard };
       return;
     }
     const from = { sort: state.sort, scroll: window.scrollY };
@@ -176,9 +195,13 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   }
 
   const count = (value: number) => words[kind === "films" ? "format.filmCount" : "format.showCount"]({ count: value });
-  const countWords = filtersOn > 0
-    ? words["filter.ofTotal"]({ shown: shown.length.toLocaleString(), total: count(allTitles.length) })
-    : count(allTitles.length);
+  // The server gives no count: it is known once the last page is in.
+  let countWords = count(allTitles.length);
+  if (filtersOn > 0) countWords = words["filter.ofTotal"]({ shown: shown.length.toLocaleString(), total: count(allTitles.length) });
+  if (!complete) countWords = words["state.loading"]();
+  const problem = server.status === "refused" || server.status === "failed" ? server : undefined;
+  if (problem) countWords = "";
+  const waiting = listsFromServer && !problem && allTitles.length === 0 && !complete;
   let emptyMessage = words["empty.filtered"]({ kind: kind === "shows" ? "show" : "film" });
   let emptyBody: string | undefined;
   if (allTitles.length === 0) {
@@ -228,16 +251,18 @@ export function Browse({ kind }: { kind: BrowseKind }) {
                 if (event.target.matches(":focus-visible")) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
               }}
             >
-              <button className="chip" type="button" data-control="filters" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
-                <span>{filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}</span>
-              </button>
+              {canFilter && (
+                <button className="chip" type="button" data-control="filters" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
+                  <span>{filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}</span>
+                </button>
+              )}
               {sortMenu("chip")}
-              <QuickFilters options={options} selected={state.filters} onToggle={toggleFilter} finish={finish} />
+              {canFilter && <QuickFilters options={options} selected={state.filters} onToggle={toggleFilter} finish={finish} />}
             </div>
           </div>
         </>
       )}
-      {!narrow && hasTitles && (
+      {!narrow && hasTitles && canFilter && (
         <QuickFilters
           options={options}
           selected={state.filters}
@@ -262,15 +287,19 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       )}
       <div className="browse__body">
         <div className="browse__content">
-          <PosterGrid
-            ref={grid}
-            titles={shown}
-            kind={kind}
-            emptyMessage={emptyMessage}
-            emptyBody={emptyBody}
-            onActiveLetter={setCurrentLetter}
-            endsFrom={finishBy === undefined ? undefined : now}
-          />
+          {problem && <ListProblem problem={problem} kind={kind} onRetry={() => setAttempt((count) => count + 1)} />}
+          {waiting && <ListPlaceholders />}
+          {!problem && !waiting && (
+            <PosterGrid
+              ref={grid}
+              titles={shown}
+              kind={kind}
+              emptyMessage={emptyMessage}
+              emptyBody={emptyBody}
+              onActiveLetter={setCurrentLetter}
+              endsFrom={finishBy === undefined ? undefined : now}
+            />
+          )}
           {shown.length === 0 && hasTitles && (
             <button
               className="button button--secondary browse__clear"

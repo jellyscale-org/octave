@@ -3,14 +3,14 @@ import { screenReady } from "./ready.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { seedSignIn } from "./signIn.ts";
 
-// A release build signed in through the local fake server, which serves no titles yet.
+// A release build signed in through the local fake server, which serves its own lists of titles.
 test.use({ storageState: emptyBrowser });
 
 test.beforeEach(async ({ page, request }) => {
   await seedSignIn(page, request);
 });
 
-test("skip links focus an empty release library", async ({ page }) => {
+test("skip links focus a release library", async ({ page }) => {
   for (const kind of ["films", "shows"]) {
     const heading = kind === "films" ? "Films" : "Shows";
     await page.goto(`${fakeServerAddress}#/${kind}`);
@@ -33,8 +33,8 @@ test("a release build's Home has nothing invented: no lead, rows or pictures", a
 
 test("a release build shows no invented titles", async ({ page }) => {
   await page.goto(`${fakeServerAddress}?crowd=50#/films`);
-  await expect(page.getByText("No films here yet")).toBeVisible();
-  await expect(page.getByRole("grid")).toHaveCount(0);
+  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Crowded Film|Ash and Amber|7 Days South/ })).toHaveCount(0);
   await page.goto(`${fakeServerAddress}#/title/browse-ice-bound`);
   await screenReady(page, "This isn’t available any more.");
   await expect(page.getByRole("heading", { name: "Ice Bound" })).toHaveCount(0);

@@ -45,7 +45,8 @@ export function sortName(title: DisplayTitle): string {
 }
 
 export function letterOf(title: DisplayTitle): string {
-  const first = sortName(title).charAt(0).toUpperCase();
+  // Accents are ignored too, as the server files "Émile" under E.
+  const first = sortName(title).normalize("NFD").charAt(0).toUpperCase();
   return first >= "A" && first <= "Z" ? first : "#";
 }
 
