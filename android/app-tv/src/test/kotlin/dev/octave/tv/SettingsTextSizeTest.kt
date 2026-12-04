@@ -43,7 +43,7 @@ class SettingsTextSizeTest(private val textScale: Float) {
         val panelLeft = if (textScale >= LARGE_TEXT) 1920 - 960 else 1920 - 640
         assertTrue(compose.focusedBounds().left >= panelLeft)
         compose.press(KEYCODE_DPAD_CENTER)
-        assertFocusedWhole("Play the next episode by itself, On")
+        assertFocusedWhole("Autoplay next episode, On")
         compose.press(KEYCODE_DPAD_DOWN)
         assertFocusedWhole("Skip back and forward by, 10 seconds")
         compose.press(KEYCODE_DPAD_CENTER)

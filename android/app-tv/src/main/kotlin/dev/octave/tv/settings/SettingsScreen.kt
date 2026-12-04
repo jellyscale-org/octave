@@ -179,12 +179,11 @@ private fun GroupSettings(state: SettingsState, choices: PlaybackChoices) {
     state.group.settings.forEach { setting ->
         val name = settingName(setting)
         val trailing = trailingOf(setting, choices)
-        val help = helpOf(setting)
-        SettingRow(state, setting.name, name, trailing, spoken(name, trailing, help), focusable = true, under = help)
+        SettingRow(state, setting.name, name, trailing, spoken(name, trailing), focusable = true)
     }
     if (!state.saveFailed) return
     val reason = sharedWords(SharedR.string.reason_octave_octave_failed_title)
-    UnderTheList("$reason ${sharedWords(SharedR.string.reason_octave_octave_failed_body)}", alert = true)
+    UnderTheList("$reason ${sharedWords(SharedR.string.reason_octave_octave_failed_body)}")
 }
 
 // The step in use is checked and focused; Select keeps a step and goes back, Back changes nothing.
@@ -231,21 +230,15 @@ private fun trailingOf(setting: Setting, choices: PlaybackChoices): Trailing = w
     Setting.Licences -> Trailing.Opens
 }
 
+// A switch says On or Off after its name; a value is read after it.
 @Composable
-private fun helpOf(setting: Setting): String? = when (setting) {
-    Setting.Autoplay -> stringResource(SharedR.string.settings_autoplay_help)
-    Setting.SkipStep, Setting.Version, Setting.Licences -> null
-}
-
-// A switch says On or Off after its name; a value is read after it; the help follows.
-@Composable
-private fun spoken(name: String, trailing: Trailing, help: String?): String {
+private fun spoken(name: String, trailing: Trailing): String {
     val value = when (trailing) {
         is Trailing.Switch -> sharedWords(if (trailing.on) SharedR.string.state_on else SharedR.string.state_off)
         is Trailing.Value -> trailing.words
         Trailing.None, Trailing.Opens, is Trailing.Choice -> null
     }
-    return listOfNotNull(name, value, help).joinToString(", ")
+    return listOfNotNull(name, value).joinToString(", ")
 }
 
 @Composable
