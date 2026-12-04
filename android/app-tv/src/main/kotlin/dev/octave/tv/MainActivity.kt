@@ -39,6 +39,10 @@ import dev.octave.tv.grid.GridState
 import dev.octave.tv.grid.Tonight
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
+import dev.octave.tv.player.PlayRequest
+import dev.octave.tv.player.PlayRequestSaver
+import dev.octave.tv.player.PlayerControls
+import dev.octave.tv.player.PlayerScreen
 import dev.octave.tv.title.TitlePage
 import dev.octave.tv.title.TitlePageState
 import dev.octave.tv.title.titlePage
@@ -93,12 +97,34 @@ private fun AppShell() {
     }
     val topBar = remember { TopBarState() }
     val gate = LocalKeyGate.current
+    // A film playing, over everything else. The page it was played from keeps its place underneath.
+    var playing by rememberSaveable(stateSaver = PlayRequestSaver) { mutableStateOf<PlayRequest?>(null) }
+    val player = remember(playing) { playing?.let { PlayerControls(it.positionMs) } }
+
+    // Presses wait until the player, or the page it closes to, has its opening focus.
+    fun play(request: PlayRequest) {
+        playing = request
+        gate.close()
+    }
+
+    fun stopPlaying() {
+        playing = null
+        gate.close()
+    }
+
+    // Back in the player closes a menu or hides the band first; with nothing on screen it leaves the film.
+    fun playerBack(): Boolean {
+        val shown = player ?: return false
+        if (!shown.back()) stopPlaying()
+        return true
+    }
+
     // A film's or show's page, over everything else. The screen it was opened from keeps its place underneath.
-    var page by rememberSaveable(stateSaver = titlePageSaver(gate)) { mutableStateOf<TitlePageState?>(null) }
+    var page by rememberSaveable(stateSaver = titlePageSaver(gate, ::play)) { mutableStateOf<TitlePageState?>(null) }
 
     // Presses wait until the page has its opening focus, or the screen left has its place back.
     fun openPage(title: String) {
-        page = titlePage(title, gate) ?: return
+        page = titlePage(title, gate, ::play) ?: return
         gate.close()
     }
 
@@ -128,7 +154,7 @@ private fun AppShell() {
 
     // The screen last composed. Presses can arrive after a tab is chosen and before its screen replaces this.
     val composed = remember { AtomicReference<Any>() }
-    val screen = page ?: screenOn(tab)
+    val screen = playing ?: page ?: screenOn(tab)
     SideEffect { composed.set(screen) }
 
     fun isComposed(shown: Tab) = composed.get() === screenOn(shown)
@@ -144,7 +170,7 @@ private fun AppShell() {
 
     // A grid's sheet, controls and letters take Back first. Then Home scrolls back to its top; a grid stays on the
     // card the viewer left.
-    BackToTopBar(gate, topBar, stays = { pageBack() || gridOn(tab)?.back() == true }) {
+    BackToTopBar(gate, topBar, stays = { playerBack() || pageBack() || gridOn(tab)?.back() == true }) {
         if (tab == Tab.Home) home.showRow(0)
         topBar.focus(tab)
     }
@@ -152,7 +178,12 @@ private fun AppShell() {
     val shownGrid = gridOn(tab)
     val shownPage = page
     OpenGateOnReturn(shownPage)
+    val shownFilm = playing
     Box(Modifier.fillMaxSize().background(OctaveColors.ground)) {
+        if (shownFilm != null && player != null) {
+            key(shownFilm) { PlayerScreen(shownFilm, player, ::stopPlaying) }
+            return@Box
+        }
         if (shownPage != null) {
             key(shownPage) { TitlePage(shownPage) }
             return@Box

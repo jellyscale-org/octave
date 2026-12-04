@@ -48,6 +48,7 @@ internal fun homePages(): List<Step> = buildList {
 // choice rows to About and back up; along the tiles, About from them and back; a row's menu moved in, chosen
 // from, opened again and closed with Back; quick pairs; and Back to the card.
 private fun filmWalk(rows: Int, tiles: Int, descriptionCut: Boolean): List<Step> = buildList {
+    addAll(playerWalk())
     if (descriptionCut) addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
     addAll(times(rows + 2, KEYCODE_DPAD_DOWN))
     addAll(times(rows + 1, KEYCODE_DPAD_UP))
@@ -61,6 +62,23 @@ private fun filmWalk(rows: Int, tiles: Int, descriptionCut: Boolean): List<Step>
     add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)))
     add(Step.Burst(listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP)))
     add(Step.Tap(KEYCODE_BACK))
+}
+
+// From Resume or Play: the film plays, Select pauses it on the band's Play, along the buttons to both ends, the
+// timeline and back down, Subtitles and audio through both lists, a subtitle chosen, opened again on it and closed
+// with Back, then Back hides the band and Back again returns to Resume or Play. Paused, the band never hides by
+// itself, so nothing but the keys moves focus.
+private fun playerWalk(): List<Step> = buildList {
+    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
+    addAll(times(2, KEYCODE_DPAD_LEFT))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+    addAll(times(2, KEYCODE_DPAD_RIGHT))
+    addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+    addAll(times(4, KEYCODE_DPAD_UP))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
+    addAll(taps(KEYCODE_BACK, KEYCODE_BACK))
 }
 
 // From a show's page whose episodes are known by number, two seasons of six: Audio's menu chosen from, Subtitles'

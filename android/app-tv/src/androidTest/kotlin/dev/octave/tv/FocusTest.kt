@@ -294,6 +294,7 @@ class FocusTest {
             is Expected.Row -> problemWithRow(focused, expected, screenshot)
             is Expected.Block -> problemWithBlock(focused.bounds, screenshot)
             is Expected.TimeRow -> problemWithTimeRow(focused, expected, screenshot)
+            is Expected.Picture -> null
         }
     }
 

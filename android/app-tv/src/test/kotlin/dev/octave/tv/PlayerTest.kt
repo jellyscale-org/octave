@@ -1,0 +1,327 @@
+package dev.octave.tv
+
+import android.view.KeyEvent.KEYCODE_BACK
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_LEFT
+import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+import android.view.KeyEvent.KEYCODE_DPAD_UP
+import android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
+import dev.octave.player.SubtitleChoice
+import dev.octave.tv.player.Players
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val FILM = "Nine Winters North"
+
+// Nine Winters North's place, 51% of the way, in the test film.
+private const val PLACE_MS = 45_900L
+
+// The player with the remote, written from screen 07 (its press limits, B1 to B6, B12, B15, B16 and B18) and the TV
+// supplement's player (P1, P3, P5, P6, P9 to P11). Resume on Nine Winters North plays the debug build's test film;
+// the Player library stands behind its interface, as a player that plays at once.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = TV_1080P)
+class PlayerTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val players = mutableListOf<FakePlayer>()
+    private val player get() = players.last()
+    private val madeBefore = Players.make
+
+    @Before
+    fun open() {
+        Players.make = { FakePlayer().also { players += it } }
+        compose.openWithRemote(compose.activityRule.scenario)
+        compose.setTheEvening()
+    }
+
+    @After
+    fun restore() {
+        Players.make = madeBefore
+        restoreTheClock()
+    }
+
+    private fun playTheFilm() {
+        compose.openNineWintersNorth()
+        compose.press(KEYCODE_DPAD_CENTER)
+        // The test film is copied out of the app's assets first, off the main thread.
+        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun resumeStartsAtThePlaceAndSaysSo() {
+        playTheFilm()
+
+        assertEquals(PLACE_MS, player.media?.startPositionMs)
+        assertTrue(player.state.isPlaying)
+        compose.onNode(hasText("Resumed at 0:45")).assertIsDisplayed()
+        // Nothing has focus that shows: every key acts directly.
+        assertEquals(FILM, compose.focusedName())
+    }
+
+    @Test
+    fun selectPausesAndShowsTheBandOnPlayAndSelectPlaysAgain() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertFalse(player.state.playWhenReady)
+        assertEquals("Play", compose.focusedName())
+        compose.assertRingAroundControl()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(player.state.playWhenReady)
+        assertEquals("Pause", compose.focusedName())
+    }
+
+    @Test
+    fun leftAndRightSkipTenSecondsAndKeepPlayingWithNothingFocused() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals(PLACE_MS + 20_000, player.position)
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertEquals(PLACE_MS + 10_000, player.position)
+        assertTrue(player.state.isPlaying)
+        assertEquals(FILM, compose.focusedName())
+        compose.onNode(hasText("0:55")).assertIsDisplayed()
+    }
+
+    // Down, Select, Down, Select: four presses, the list opening on Off, the subtitle in use.
+    @Test
+    fun englishSubtitlesTurnOnInFourPresses() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Subtitles and audio", compose.focusedName())
+        compose.assertRingAroundControl()
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals("Off", compose.focusedName())
+        compose.assertRingAroundControl()
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("English", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        assertEquals(listOf<SubtitleChoice>(SubtitleChoice.Track("3")), player.subtitleChoices)
+        // It closes with focus on the button that opened it, and nothing paused.
+        assertEquals("Subtitles and audio", compose.focusedName())
+        assertTrue(player.state.isPlaying)
+    }
+
+    @Test
+    fun rightReachesAudioOnTheTrackInUseAndBackClosesUnchanged() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        assertEquals("English, signs and foreign words only", compose.focusedName())
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("English", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("French", compose.focusedName())
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertEquals("Off", compose.focusedName())
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals(listOf("2"), player.audioChoices)
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_BACK)
+        assertEquals("Subtitles and audio", compose.focusedName())
+        assertEquals(listOf("2"), player.audioChoices)
+        assertTrue(player.subtitleChoices.isEmpty())
+    }
+
+    // On the timeline Left and Right choose a place without moving the film; Select plays from it.
+    @Test
+    fun theTimelineSeeksOnlyOnSelect() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals("Timeline", compose.focusedName())
+        compose.assertRingAroundControl()
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
+        assertEquals(PLACE_MS, player.position)
+        compose.onNode(hasText("1:15")).assertIsDisplayed()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals(PLACE_MS + 30_000, player.position)
+        assertTrue(player.state.isPlaying)
+    }
+
+    @Test
+    fun backDropsASeekNotYetChosen() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.press(KEYCODE_BACK)
+
+        assertEquals(PLACE_MS, player.position)
+        assertEquals(FILM, compose.focusedName())
+    }
+
+    @Test
+    fun theBandMovesAlongItsButtonsAndUpToTheTimeline() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        val leftward = listOf("Forward 10 seconds", "Pause", "Back 10 seconds", "Back 10 seconds")
+        leftward.forEach { name ->
+            compose.press(KEYCODE_DPAD_LEFT)
+            assertEquals(name, compose.focusedName())
+        }
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals("Timeline", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Pause", compose.focusedName())
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals(PLACE_MS - 10_000, player.position)
+    }
+
+    @Test
+    fun theBandHidesAfterFiveQuietSecondsUnlessPaused() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.mainClock.advanceTimeBy(BAND_MS)
+        assertEquals(FILM, compose.focusedName())
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.mainClock.advanceTimeBy(BAND_MS)
+        assertEquals("Play", compose.focusedName())
+    }
+
+    // Back hides the band, even paused; Select then plays. Back with nothing on screen leaves for the film's page,
+    // on Resume, and the player is let go.
+    @Test
+    fun backHidesTheBandThenLeavesForThePage() {
+        playTheFilm()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_BACK)
+        assertEquals(FILM, compose.focusedName())
+        assertFalse(player.state.playWhenReady)
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(player.state.playWhenReady)
+        assertEquals(FILM, compose.focusedName())
+
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume from"))
+        assertTrue(player.released)
+    }
+
+    @Test
+    fun theRemotesPlayPauseKeyPausesAndPlays() {
+        playTheFilm()
+
+        compose.press(KEYCODE_MEDIA_PLAY_PAUSE)
+        assertFalse(player.state.playWhenReady)
+        assertEquals("Play", compose.focusedName())
+        compose.press(KEYCODE_MEDIA_PLAY_PAUSE)
+        assertTrue(player.state.playWhenReady)
+    }
+
+    @Test
+    fun theScreenStaysOnOnlyWhilePlaying() {
+        playTheFilm()
+        val picture = checkNotNull(player.shownOn)
+
+        assertTrue(picture.keepScreenOn)
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertFalse(picture.keepScreenOn)
+    }
+
+    // Put away with Home or the screen going off, the player is let go; back in front, a new one opens at the same
+    // place, paused, with the band on Play.
+    @Test
+    fun goingAwayLetsThePlayerGoAndComingBackReturnsPaused() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        val first = player
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertTrue(first.released)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        assertEquals(2, players.size)
+        assertEquals(PLACE_MS + 10_000, player.media?.startPositionMs)
+        assertFalse(player.state.playWhenReady)
+        assertEquals("Play", compose.focusedName())
+    }
+
+    @Test
+    fun aFilmThatCantPlaySaysSoWithTryAgainFocused() {
+        playTheFilm()
+
+        compose.runOnUiThread { player.fail() }
+        compose.waitForIdle()
+        compose.onNode(hasText("This device couldn’t play this film.")).assertIsDisplayed()
+        assertEquals("Try again", compose.focusedName())
+        compose.assertRingAroundControl()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals(2, players.size)
+        assertTrue(players.first().released)
+        assertTrue(player.state.isPlaying)
+    }
+
+    @Test
+    fun backToDetailsLeavesAFilmThatCantPlay() {
+        playTheFilm()
+
+        compose.runOnUiThread { player.fail() }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("Back to details", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        assertTrue(compose.focusedName().startsWith("Resume from"))
+        assertTrue(player.released)
+    }
+
+    @Test
+    fun theEndReturnsToThePage() {
+        playTheFilm()
+
+        compose.runOnUiThread { player.end() }
+        compose.waitForIdle()
+
+        assertTrue(compose.focusedName().startsWith("Resume from"))
+        assertTrue(player.released)
+    }
+
+    @Test
+    fun startOverPlaysFromTheStart() {
+        compose.openNineWintersNorth()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("Start over", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
+
+        assertEquals(0L, player.media?.startPositionMs)
+    }
+}
+
+private const val WAIT_MS = 5_000L
+private const val BAND_MS = 5_000L

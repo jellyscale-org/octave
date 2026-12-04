@@ -34,6 +34,10 @@ internal sealed interface Expected {
         override val name = "a time, $row below Any time"
     }
 
+    // The picture of a film playing, with nothing drawn over it: nothing shows focus, by design, and every key acts
+    // directly. Read as the film's title.
+    data class Picture(override val name: String) : Expected
+
     data object Account : Expected {
         override val name = "Account"
     }
@@ -114,7 +118,8 @@ internal class HomeOracle {
     // Select would choose a time in Finish by, or open a page the gate holds no copy of: it does neither.
     val maySelect: Boolean
         get() {
-            if (page != null || !inRows) return true
+            page?.let { return it.maySelect }
+            if (!inRows) return true
             return grid?.maySelect ?: maySelectInRows()
         }
 

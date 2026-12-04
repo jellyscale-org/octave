@@ -63,6 +63,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(project(":design"))
+    implementation(project(":player"))
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
@@ -154,5 +155,3 @@ tasks.matching { it.name == "signingConfigWriterLab" }.configureEach { enabled =
 // The baseline profile plugin derives build types and generate tasks from every build type that is not debuggable
 // when its own finalizeDsl runs. This one runs after it, so the plugin never takes the lab for one to measure.
 androidComponents.finalizeDsl { it.buildTypes.getByName("lab").isDebuggable = false }
-
-dependencies { "labImplementation"(project(":player")) }

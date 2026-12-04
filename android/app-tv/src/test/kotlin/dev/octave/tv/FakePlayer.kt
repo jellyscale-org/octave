@@ -1,0 +1,124 @@
+package dev.octave.tv
+
+import android.view.SurfaceView
+import android.view.ViewGroup
+import dev.octave.player.AudioTrack
+import dev.octave.player.Media
+import dev.octave.player.PlayerFailure
+import dev.octave.player.PlayerPhase
+import dev.octave.player.PlayerState
+import dev.octave.player.SubtitleChoice
+import dev.octave.player.SubtitleLook
+import dev.octave.player.SubtitleTrack
+import dev.octave.player.VideoPlayer
+
+// The test film's length and tracks, as the Player library reports them.
+internal const val FILM_MS = 90_000L
+
+private val AUDIO = listOf(audio("1", "en", selected = true), audio("2", "fr"))
+private val SUBTITLES = listOf(subtitles("3", "en"), subtitles("4", "fr"), subtitles("5", "en", forced = true))
+
+// A player that plays at once and moves only when told to, standing for the Player library behind its interface.
+internal class FakePlayer : VideoPlayer {
+    override var state = PlayerState()
+        private set
+
+    private var listener: ((PlayerState) -> Unit)? = null
+    var media: Media? = null
+    var released = false
+    var shownOn: SurfaceView? = null
+    var position = 0L
+    val subtitleChoices = mutableListOf<SubtitleChoice>()
+    val audioChoices = mutableListOf<String>()
+
+    fun publish(next: PlayerState) {
+        state = next
+        listener?.invoke(next)
+    }
+
+    fun fail() = publish(state.copy(phase = PlayerPhase.FAILED, failure = PlayerFailure.DECODER_FAILED, playWhenReady = false))
+
+    fun end() = publish(state.copy(phase = PlayerPhase.ENDED))
+
+    override fun setListener(listener: ((PlayerState) -> Unit)?) {
+        this.listener = listener
+    }
+
+    override fun show(view: SurfaceView?) {
+        shownOn = view
+    }
+
+    override fun showSubtitles(container: ViewGroup?) = Unit
+
+    override fun setSubtitleLook(look: SubtitleLook) = Unit
+
+    override fun selectAudio(id: String) {
+        audioChoices += id
+        publish(state.copy(audioTracks = state.audioTracks.map { it.copy(selected = it.id == id) }))
+    }
+
+    override fun selectSubtitles(choice: SubtitleChoice) {
+        subtitleChoices += choice
+        val chosen = (choice as? SubtitleChoice.Track)?.id
+        publish(state.copy(subtitleTracks = state.subtitleTracks.map { it.copy(selected = it.id == chosen) }))
+    }
+
+    override fun setSpeed(speed: Float) = error("The player screen offers no speed yet")
+
+    override fun load(media: Media) {
+        this.media = media
+        position = media.startPositionMs
+        publish(
+            PlayerState(
+                phase = PlayerPhase.READY,
+                playWhenReady = true,
+                firstFrameShown = true,
+                durationMs = FILM_MS,
+                pictureAspectRatio = 16f / 9,
+                audioTracks = AUDIO,
+                subtitleTracks = SUBTITLES,
+            ),
+        )
+    }
+
+    override fun play() = publish(state.copy(playWhenReady = true))
+
+    override fun pause() = publish(state.copy(playWhenReady = false))
+
+    override fun seekTo(positionMs: Long) {
+        position = positionMs
+    }
+
+    override fun positionMs(): Long = position
+
+    override fun release() {
+        released = true
+        listener = null
+    }
+}
+
+private fun audio(id: String, language: String, selected: Boolean = false) = AudioTrack(
+    id = id,
+    language = language,
+    name = null,
+    channels = 2,
+    isDefault = selected,
+    audioDescription = false,
+    commentary = false,
+    selected = selected,
+    supported = true,
+)
+
+private fun subtitles(id: String, language: String, forced: Boolean = false) = SubtitleTrack(
+    id = id,
+    language = language,
+    name = null,
+    isDefault = false,
+    forced = forced,
+    forDeaf = false,
+    commentary = false,
+    isPictures = false,
+    hasOwnStyle = false,
+    selected = false,
+    supported = true,
+)
