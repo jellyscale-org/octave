@@ -171,7 +171,7 @@ private fun <T> decodedAnswer(answer: ServerAnswer.Answer, decode: (String) -> T
     if (answer.status == 200) {
         return try {
             CatalogResult.Ok(decode(answer.body))
-        } catch (error: Exception) {
+        } catch (error: IllegalArgumentException) {
             CatalogResult.Failed
         }
     }
@@ -183,6 +183,6 @@ private fun <T> decodedAnswer(answer: ServerAnswer.Answer, decode: (String) -> T
 // Only jellyscale may refuse this app's requests.
 private fun refusalOf(body: String): Refusal? = try {
     decodeRefusal(body)
-} catch (error: Exception) {
+} catch (error: IllegalArgumentException) {
     null
 }
