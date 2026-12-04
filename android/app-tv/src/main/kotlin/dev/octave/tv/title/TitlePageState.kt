@@ -85,6 +85,8 @@ internal fun loadedPage(
     }
 }
 
+// shortcut: a title gone stays in the lists until Octave opens again, where the reason's words ask that it leave them
+// until they refresh; remove it once lists refresh while Octave is open.
 private fun problemPage(id: String, name: String, problem: Loaded.Problem): TitlePageState {
     val message = if (problem.reason == TITLE_NOT_FOUND) PageMessage.NotFound else PageMessage.Problem
     return MessagePage(id, name, message, problem)
