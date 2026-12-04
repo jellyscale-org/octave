@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -65,7 +66,7 @@ class ServerTitlesTest {
 // The server refuses at first: the reason's words show in place of the titles, with Try again focused.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = TV_1080P, application = RefusesOnceApp::class)
+@Config(sdk = [36], qualifiers = TV_1080P, application = RefusesListsApp::class)
 class ServerRefusalTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
@@ -78,6 +79,8 @@ class ServerRefusalTest {
         compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Try again" }
         compose.onNode(hasText("The server couldn’t do that.")).assertExists()
 
+        // From now on the server answers, so only asking again can show the titles.
+        ApplicationProvider.getApplicationContext<RefusesListsApp>().answering = true
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitForCard("The Quiet Coast")
         compose.assertFocused("The Quiet Coast")

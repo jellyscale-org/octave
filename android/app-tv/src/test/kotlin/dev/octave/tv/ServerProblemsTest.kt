@@ -75,7 +75,7 @@ class PageAskOperatorTest {
 // A page the server refused opens once Try again is answered.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = TV_1080P, application = TitleRefusesOnceApp::class)
+@Config(sdk = [36], qualifiers = TV_1080P, application = RefusesTitlesApp::class)
 class PageTryAgainTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
@@ -89,6 +89,7 @@ class PageTryAgainTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitForFocus("Try again")
 
+        ApplicationProvider.getApplicationContext<RefusesTitlesApp>().answering = true
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitForFocus("Play")
         compose.onNode(hasText("1961, 1 h 35 min")).assertExists()
