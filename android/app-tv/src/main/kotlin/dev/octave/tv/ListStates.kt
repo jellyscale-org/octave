@@ -12,9 +12,9 @@ import dev.octave.design.R as SharedR
 
 private const val POSTER_ROWS = 2
 
-// What Home, Films or Shows shows in place of its titles: placeholders while they load; the reason's words and Try
-// again, which takes focus, when they can't load; and when there are none, a sentence with no button, focus resting
-// on the tab (screens 02 and 05).
+// What Home, Films or Shows shows in place of its titles: placeholders while they load; the reason's words and its
+// button, which takes focus, when they can't load; and when there are none, a sentence with no button, focus resting
+// on the tab (screens 02 and 05). Only Try again acts: OK leaves the words to be read.
 @Composable
 internal fun ListState(
     tab: Tab,
@@ -34,7 +34,9 @@ internal fun ListState(
             Message(
                 reasonHeading(list),
                 reasonBody(list),
-                MessageButton(SharedR.string.action_try_again, button, onRetry),
+                MessageButton(buttonFor(list).words, button) {
+                    if (buttonFor(list) == ProblemButton.TryAgain) onRetry()
+                },
                 inset,
             )
         }

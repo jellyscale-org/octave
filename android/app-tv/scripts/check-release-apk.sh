@@ -102,12 +102,23 @@ check_debug_tooling() {
   [[ -z $found ]] || fail "debug tooling is in the APK: $found"
 }
 
+# The contract's example answers are a stand-in server for debug builds only.
+check_sample_server() {
+  if grep -qxF 'assets/contract.json' "$scratch/entries"; then
+    fail "the contract's example answers are packaged"
+  fi
+  if [[ -f $mapping ]] && grep -q '^dev\.octave\.tv\.library\.ContractExamples ->' "$mapping"; then
+    fail "the stand-in server of example answers is in the APK"
+  fi
+}
+
 check_debuggable
 check_permissions
 check_exported
 check_profile
 check_native_libraries
 check_debug_tooling
+check_sample_server
 
 ((failed == 0)) || exit 1
 echo "Release APK checks passed."

@@ -8,6 +8,8 @@ import dev.octave.tv.library.CatalogLibrary
 import dev.octave.tv.library.ContractExamples
 import dev.octave.tv.library.Library
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 // Octave as a server would fill it: the Catalog library, asking a server made of the pinned contract's example
 // answers, changed where a test needs another answer. Nothing is sent anywhere.
@@ -56,5 +58,57 @@ internal class NotReadyApp : Application(), LibraryOwner {
         val answer = examples.get(path, query)
         if (!isTitle(path) || answer !is ServerAnswer.Answer) return@libraryOf answer
         ServerAnswer.Answer(answer.status, answer.body.replaceFirst("\"ready\":true", "\"ready\":false"))
+    }
+}
+
+private const val ASK_OPERATOR = """{"action":"ask-operator","reason":"version-not-served","service":"jellyscale"}"""
+
+// The server refuses the lists, and says only whoever runs it can help.
+internal class ListsAskOperatorApp : Application(), LibraryOwner {
+    override val library = libraryOf { path, query ->
+        if (isTitle(path)) examples.get(path, query) else ServerAnswer.Answer(404, ASK_OPERATOR)
+    }
+}
+
+// The server refuses every title the same way.
+internal class TitleAskOperatorApp : Application(), LibraryOwner {
+    override val library = libraryOf { path, query ->
+        if (isTitle(path)) ServerAnswer.Answer(404, ASK_OPERATOR) else examples.get(path, query)
+    }
+}
+
+// The server refuses a title the first time it is asked, then answers.
+internal class TitleRefusesOnceApp : Application(), LibraryOwner {
+    private var refused = false
+
+    override val library = libraryOf { path, query ->
+        if (!isTitle(path) || refused) return@libraryOf examples.get(path, query)
+        refused = true
+        ServerAnswer.Answer(503, UNAVAILABLE)
+    }
+}
+
+// A title's answer waits until the test lets it through.
+internal class SlowTitleApp : Application(), LibraryOwner {
+    val answerTitle = CountDownLatch(1)
+
+    // Counted down once the title's answer has left the server.
+    val titleAnswered = CountDownLatch(1)
+
+    override val library = libraryOf { path, query ->
+        if (!isTitle(path)) return@libraryOf examples.get(path, query)
+        answerTitle.await(TITLE_WAIT_SECONDS, TimeUnit.SECONDS)
+        examples.get(path, query).also { titleAnswered.countDown() }
+    }
+}
+
+private const val TITLE_WAIT_SECONDS = 10L
+
+// A show on the server with no episode yet.
+internal class NoEpisodesApp : Application(), LibraryOwner {
+    override val library = libraryOf { path, query ->
+        val answer = examples.get(path, query)
+        if (!isTitle(path) || answer !is ServerAnswer.Answer) return@libraryOf answer
+        ServerAnswer.Answer(answer.status, answer.body.replace(Regex("\"seasons\":\\[.*]"), "\"seasons\":[]"))
     }
 }

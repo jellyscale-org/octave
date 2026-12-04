@@ -126,7 +126,7 @@ private fun AppShell(library: Library) {
             GridState(Collection.Shows, titles, tonight)
         }
     }
-    // Try again, on whichever list's message shows.
+    // The button of whichever list's refusal shows.
     val messageButton = remember { FocusRequester() }
     val topBar = remember { TopBarState() }
     val gate = LocalKeyGate.current
@@ -268,7 +268,7 @@ private fun AppShell(library: Library) {
             it.focusLast()
             return true
         }
-        // Down reaches Try again; while titles load, or where there are none, focus stays on the tab.
+        // Down reaches a refusal's button; while titles load, or where there are none, focus stays on the tab.
         val list = listOn(tab) ?: return true
         if (list !is Loaded.Problem) return false
         return messageButton.requestFocus()

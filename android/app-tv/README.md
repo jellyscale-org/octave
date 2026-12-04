@@ -72,14 +72,14 @@ The film page's people have invented headshots, in `src/debug/assets/sample-art/
 
 Home, Films, Shows and the title pages take their titles from a `Library` (`library/`). Each build chooses one in `BuildLibrary`:
 
-- **Debug:** the sample, unless opened with `--es dev.octave.tv.library examples`. Then it asks the Catalog library (`:catalog`), wired to a server made of the pinned contract's example answers (`shared/contract/contract.json`, copied into the debug build's assets). Nothing is sent anywhere: a TV can't sign in yet, and Session has no signed-in client, so no build reaches a real server.
+- **Debug:** the sample, unless opened with `--es dev.octave.tv.library examples`. Then it asks the Catalog library (`:catalog`), wired to a server made of the pinned contract's example answers (`shared/contract/contract.json`, copied into the debug build's assets; the stand-in server, `ContractExamples`, is in `src/debug/`, and `check-release-apk.sh` fails if either reaches release). Nothing is sent anywhere: a TV can't sign in yet, and Session has no signed-in client, so no build reaches a real server.
 - **Every other build, release included:** the sample, unchanged, so the current dogfood build still shows invented titles. Plan 005 keeps sample data to development builds; changing this waits for TV sign-in or the Product Owner's decision.
 
 With the Catalog library:
 
 - **Home:** Recently added, the 12 newest films then the 12 newest shows (the lists don't say when each title was added, so they can't share one order). Continue watching waits for watch history.
 - **Films and Shows:** every page of the list, newest added first, then sorted and filtered on the TV as before.
-- **States** (components.md and screens 02, 03, 04, 05): placeholders in the placeholder tone after `duration.patience` while a list or page loads; a list's refusal in its place, with the reason's words and Try again focused; an empty library says so, focus resting on the tab; a page's refusal as a screen, with Back for a title gone and Try again otherwise; a show with no episode yet says so. The server is never named: a TV knows no server name yet.
+- **States** (components.md and screens 02, 03, 04, 05): placeholders in the placeholder tone after `duration.patience` while a list or page loads; a refusal in a list's place, or as a page, with the reason's words and one focused button that follows the refusal's action: Try again for retry and any action Octave doesn't know; OK for the rest, sign-in included, since a TV has no sign-in to open yet; Back for a title gone, as its words say. OK on a list leaves the words to be read; OK or Back on a page closes it. An empty library says so, focus resting on the tab; a show with no episode yet says so. The server is never named: a TV knows no server name yet.
 - **Only what the server reports shows:** no notes, pictures (every card is a type card), watched state, running times in the lists, cast or age rating. A film page's running time and tracks come from its first version that can play.
 - **Not playable yet:** a film the server marks `ready: false` opens no player. No approved design says how its page shows that, so it looks as before; marked `shortcut:`.
 

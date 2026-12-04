@@ -150,12 +150,15 @@ class NotReadyFilmTest {
     }
 }
 
-private const val TIMEOUT = 5_000L
+internal const val TIMEOUT = 5_000L
 
-private fun AndroidComposeTestRule<*, *>.waitForCard(name: String) =
+internal fun AndroidComposeTestRule<*, *>.waitForCard(name: String) =
     waitUntil(TIMEOUT) { onAllNodes(control(name)).fetchSemanticsNodes().isNotEmpty() }
 
-private fun AndroidComposeTestRule<*, *>.hasWords(words: String) =
+internal fun AndroidComposeTestRule<*, *>.hasWords(words: String) =
     onAllNodes(hasText(words)).fetchSemanticsNodes().isNotEmpty()
 
-private fun AndroidComposeTestRule<*, *>.focusedNameOrNull(): String? = runCatching { focusedName() }.getOrNull()
+internal fun AndroidComposeTestRule<*, *>.focusedNameOrNull(): String? = runCatching { focusedName() }.getOrNull()
+
+internal fun AndroidComposeTestRule<*, *>.waitForFocus(name: String, timeout: Long = TIMEOUT) =
+    waitUntil(timeout) { focusedNameOrNull()?.startsWith(name) == true }
