@@ -12,6 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
+private const val titlesContractPath = "/api/{version}/titles/{titleId}"
+
 class CatalogTest {
     private val server = FakeServer()
     private val catalog = Catalog(server)
@@ -23,6 +25,14 @@ class CatalogTest {
         val response = operation.getValue("responses").jsonObject.getValue(status).jsonObject
         val example = response.getValue("content").jsonObject.getValue("application/json").jsonObject.getValue("example")
         return example.toString()
+    }
+
+    // The answer the server publishes for one path and status, named as the contract names it.
+    private fun publishedExample(path: String, status: String, name: String): String {
+        val operation = published.getValue("paths").jsonObject.getValue(path).jsonObject.getValue("get").jsonObject
+        val response = operation.getValue("responses").jsonObject.getValue(status).jsonObject
+        val examples = response.getValue("content").jsonObject.getValue("application/json").jsonObject.getValue("examples").jsonObject
+        return examples.getValue(name).jsonObject.getValue("value").toString()
     }
 
     @Test
@@ -190,6 +200,101 @@ class CatalogTest {
         assertEquals("Q", (letters as CatalogResult.Ok).value[0].letter)
         assertEquals("/api/v1/shows/letters", server.asked[0].first)
         assertEquals("asc", server.asked[0].second["order"])
+    }
+
+    @Test
+    fun aTitleIsAskedOfTheServersOwnPathByItsId() {
+        server.answer(200, publishedExample(titlesContractPath, "200", "film"))
+        val title = catalog.getTitle("5eb97db7-0e14-4f7e-a883-38f7173f875f")
+        assertTrue(title is CatalogResult.Ok)
+        assertEquals("/api/v1/titles/5eb97db7-0e14-4f7e-a883-38f7173f875f", server.asked[0].first)
+        assertEquals("5eb97db7-0e14-4f7e-a883-38f7173f875f", (title as CatalogResult.Ok).value.id)
+    }
+
+    @Test
+    fun eachKindOfTitleReadsAsItsOwnShape() {
+        val film = title(publishedExample(titlesContractPath, "200", "film"))
+        assertTrue(film is TitleDetails.Film)
+        val filmDetails = (film as TitleDetails.Film).details
+        assertEquals("The Quiet Coast", filmDetails.name)
+        assertEquals(1961, filmDetails.year)
+
+        val show = title(publishedExample(titlesContractPath, "200", "show"))
+        assertTrue(show is TitleDetails.Show)
+        val showDetails = (show as TitleDetails.Show).details
+        assertEquals("The Harbour", showDetails.name)
+        assertEquals(1, showDetails.seasons.size)
+
+        val season = title(publishedExample(titlesContractPath, "200", "season"))
+        assertTrue(season is TitleDetails.Season)
+        val seasonDetails = (season as TitleDetails.Season).details
+        assertEquals("The Harbour", seasonDetails.showName)
+        assertEquals(1, seasonDetails.episodes.size)
+
+        val episode = title(publishedExample(titlesContractPath, "200", "episode"))
+        assertTrue(episode is TitleDetails.Episode)
+        val episodeDetails = (episode as TitleDetails.Episode).details
+        assertEquals("The Harbour", episodeDetails.showName)
+        assertEquals(1, episodeDetails.number)
+    }
+
+    @Test
+    fun aTitleTheServerDoesNotHaveIsRefusedWithTheActionToFollow() {
+        server.answer(404, publishedExample(titlesContractPath, "404", "title-not-found"))
+        val title = catalog.getTitle("a-title-that-is-not-there")
+        assertTrue(title is CatalogResult.Refused)
+        val refusal = title as CatalogResult.Refused
+        assertEquals("title-not-found", refusal.reason)
+        assertEquals(Action.RELOAD, refusal.action)
+    }
+
+    @Test
+    fun aReasonThisReleaseHasNeverSeenStillGivesAnActionToFollow() {
+        server.answer(404, """{"service":"jellyscale","reason":"later-reason","action":"later-action"}""")
+        val title = catalog.getTitle("one")
+        assertTrue(title is CatalogResult.Refused)
+        val refusal = title as CatalogResult.Refused
+        assertEquals("later-reason", refusal.reason)
+        assertEquals(Action.RETRY, refusal.action)
+    }
+
+    @Test
+    fun anAnswerThatNamesNoKindOfTitleFailsWithoutBreaking() {
+        server.answer(200, """{"id":"one","name":"A Film"}""")
+        assertTrue(catalog.getTitle("one") is CatalogResult.Failed)
+
+        server.answer(200, """{"id":"one","kind":"collection","name":"A Film"}""")
+        assertTrue(catalog.getTitle("one") is CatalogResult.Failed)
+
+        server.answer(200, """not an answer at all""")
+        assertTrue(catalog.getTitle("one") is CatalogResult.Failed)
+    }
+
+    @Test
+    fun anUnknownFieldInATitleAnswerIsIgnored() {
+        val published = publishedExample(titlesContractPath, "200", "film")
+        val answer = JsonObject(
+            Json.parseToJsonElement(published).jsonObject + ("somethingNew" to JsonPrimitive("unexpected")),
+        )
+        server.answer(200, answer.toString())
+        val title = catalog.getTitle("one")
+        assertTrue(title is CatalogResult.Ok)
+        assertEquals("The Quiet Coast", ((title as CatalogResult.Ok).value as TitleDetails.Film).details.name)
+    }
+
+    @Test
+    fun aTitleIdCannotChangeThePathItIsAskedIn() {
+        server.answer(404, publishedExample(titlesContractPath, "404", "title-not-found"))
+        catalog.getTitle("../../films?limit=1")
+        assertEquals("/api/v1/titles/%2E%2E%2F%2E%2E%2Ffilms%3Flimit%3D1", server.asked[0].first)
+    }
+
+    // One title's details, read from an answer the test gives.
+    private fun title(body: String): TitleDetails {
+        server.answer(200, body)
+        val answer = catalog.getTitle("one")
+        assertTrue(answer is CatalogResult.Ok)
+        return (answer as CatalogResult.Ok).value
     }
 
     // The one client asks the network for its answers; here the answers are the ones a test needs.

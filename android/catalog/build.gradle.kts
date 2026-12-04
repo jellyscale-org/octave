@@ -25,7 +25,8 @@ tasks.withType<Test>().configureEach {
 dependencies {
     // The catalog answers in the contract's models, so callers see them.
     api(project(":contract"))
+    // The title's answer names its own kind, and the catalog reads it to know the shape.
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.serialization.json)
 }
