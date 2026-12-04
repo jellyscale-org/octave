@@ -27,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// What a viewer with a remote sees on Films and Shows, written from docs/design/screens/02-films-and-shows.md
+// What a viewer with a remote sees on Films and Shows, written from octave-docs: docs/design/screens/02-films-and-shows.md
 // and the TV supplement's focus rules.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
