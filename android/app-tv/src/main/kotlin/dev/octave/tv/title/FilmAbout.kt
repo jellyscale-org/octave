@@ -69,6 +69,7 @@ internal fun FilmAbout(state: FilmPageState, modifier: Modifier = Modifier) {
     val spoken = spokenAbout(state)
     Column(
         modifier
+            .drawnOnlyWhole()
             .heightIn(max = SAFE_HEIGHT.tvDp)
             .focusRequester(state.about)
             .onFocusChanged {

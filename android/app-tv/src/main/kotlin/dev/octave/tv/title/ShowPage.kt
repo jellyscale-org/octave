@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -129,7 +130,7 @@ private fun ShowPicture(state: ShowPageState, width: Dp) {
 private fun ShowWords(state: ShowPageState, modifier: Modifier, groupWidth: Dp? = null) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
         PageTitle(state.page.show.title, width = null)
-        OctaveText(showMeta(state.page), OctaveType.meta, color = OctaveColors.textSecondary)
+        OctaveText(showMeta(state.page), OctaveType.meta, Modifier.drawnOnlyWhole(), OctaveColors.textSecondary)
         ShowNote(state)
         val group = Modifier.padding(top = GROUP_TOP)
         ShowPlayGroup(state, if (groupWidth == null) group.fillMaxWidth() else group.width(groupWidth))
@@ -140,7 +141,7 @@ private fun ShowWords(state: ShowPageState, modifier: Modifier, groupWidth: Dp? 
 private fun ShowNote(state: ShowPageState) {
     val note = state.page.note ?: return
     val large = isLargeText()
-    Column {
+    Column(Modifier.drawnOnlyWhole()) {
         BasicText(
             note,
             style = OctaveType.note.copy(color = OctaveColors.textSecondary),
@@ -165,18 +166,25 @@ private fun LargeShowPage(state: ShowPageState) {
     val inList = state.listFocus() != null
     val largest = LocalDensity.current.fontScale >= LARGEST_TEXT
     val groupWidth = (if (largest) LARGEST_GROUP_WIDTH else GROUP_WIDTH).tvDp
+    // The column shows whole items above the seasons, and nothing shows outside the safe area.
+    val shown = remember { ShownArea() }
     Column(
         Modifier
             .fillMaxSize()
+            .clippedToTheSafeArea()
             .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
     ) {
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberRingInView()) {
+        CompositionLocalProvider(
+            LocalBringIntoViewSpec provides rememberRingInView(),
+            LocalShownArea provides shown,
+        ) {
             ShowWords(
                 state,
                 Modifier
                     .zIndex(1f)
                     .scrolledAway { inList }
                     .then(if (inList) Modifier else Modifier.weight(1f, fill = false))
+                    .showsItemsIn(shown)
                     .verticalScroll(state.columnScroll, enabled = false),
                 groupWidth,
             )

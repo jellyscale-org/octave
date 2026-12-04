@@ -60,6 +60,7 @@ private fun FactLine(state: FilmPageState) {
     val genres = extras?.genres.orEmpty()
     val line = if (genres.isEmpty()) meta else twoFacts(meta, genres.joinToString(", "))
     FlowRow(
+        Modifier.drawnOnlyWhole(),
         horizontalArrangement = Arrangement.spacedBy(FACTS_GAP),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {

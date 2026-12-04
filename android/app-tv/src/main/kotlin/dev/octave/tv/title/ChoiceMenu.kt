@@ -113,11 +113,17 @@ private fun ChoiceMenu(menus: ChoiceMenus, choice: Choice, values: List<String>,
             .focusProperties { onExit = { if (menus.open == choice) cancelFocusChange() } }
             .focusGroup(),
     ) {
-        // Where they don't all fit, the values scroll to keep the focused one whole, with its ring.
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberRingInView()) {
+        // Where they don't all fit, the values scroll to keep the focused one whole, with its ring, and show only
+        // whole values.
+        val shown = remember { ShownArea() }
+        CompositionLocalProvider(
+            LocalBringIntoViewSpec provides rememberRingInView(),
+            LocalShownArea provides shown,
+        ) {
             Column(
                 Modifier
                     .weight(1f, fill = false)
+                    .showsItemsIn(shown)
                     .verticalScroll(scroll, enabled = false)
                     .padding(MENU_PADDING),
                 verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
@@ -156,6 +162,7 @@ private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: Stri
     Row(
         Modifier
             .fillMaxWidth()
+            .drawnOnlyWhole()
             .heightIn(min = scaled(ITEM_HEIGHT))
             .focusRequester(choice.items[index])
             .focusProperties { canFocus = menus.open == choice }

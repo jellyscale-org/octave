@@ -74,7 +74,14 @@ private val EDGE = 2.tvDp
 // display weight, so the actions stay in view; it is never cut. `width` is the column's, or none for the whole width.
 @Composable
 internal fun PageTitle(title: String, width: Dp?) {
-    TightText(title, pageTitleStyle(title, width), Modifier.semantics { heading() }, OctaveColors.textDisplay)
+    TightText(
+        title,
+        pageTitleStyle(title, width),
+        Modifier
+            .drawnOnlyWhole()
+            .semantics { heading() },
+        OctaveColors.textDisplay,
+    )
 }
 
 @Composable
