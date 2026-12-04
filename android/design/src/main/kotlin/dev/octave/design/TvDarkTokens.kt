@@ -193,6 +193,7 @@ interface TvDarkTokens {
   val sysSizeControl: Int
   val sysSizeIcon: Int
   val sysSizeNavHeight: Int
+  val sysSizeNoteMeasure: Int
   val sysSizePlateWidth: Int
   val sysSizePosterWidth: Int
   val sysSizeProgress: Int

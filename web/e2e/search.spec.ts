@@ -137,7 +137,7 @@ test("no results and empty libraries explain what happens next", async ({ page, 
   await seedSignIn(page, request);
   await page.goto(`${fakeServerAddress}#/search?q=winter`);
   await expect(page.getByText("No films or shows here yet")).toBeVisible();
-  await expect(page.getByText("Films and shows appear here as soon as they’re added to the collection.")).toBeVisible();
+  await expect(page.getByText("Films and shows appear here as soon as they’re added to your library.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);
 });
 

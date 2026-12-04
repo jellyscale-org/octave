@@ -14,7 +14,7 @@ import java.util.Locale
 import kotlin.math.abs
 import dev.octave.design.R as SharedR
 
-// The two ways into the collection. `kind` chooses the words of the empty-result message.
+// The two ways into your library. `kind` chooses the words of the empty-result message.
 internal enum class Collection(
     @StringRes val heading: Int,
     @StringRes val countWords: Int,
