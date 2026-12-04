@@ -116,67 +116,83 @@ From the grid's first title, with seven across:
 
 ## A film's page
 
-- **FP1. One column beside the picture.** At the left, from y 54, 528 px wide:
-  - the title (`title`, as screen 04);
-  - the year and running time, the place line and the time left, on one line;
-  - the play group (FP2);
-  - the tiles: Trailer, Start over, Mark as watched and More (FP6);
-  - the note: three lines, four above the default size, then More (04, B9).
+- **FP1. The description above the actions, the tiles beside them.** At the default text size:
+  - **The column**, 656 px at the left from y 54, holds in this order:
+    - the title (`title`, as screen 04); a long one is set at `subheading` in the display weight, whole;
+    - the fact line in secondary text: year, running time and genre, then the age rating in an outlined box (FP12);
+    - the description in `body` and the text colour, about 50 characters a line: at most four lines, two with a title past one line, then More where it is cut;
+    - clear space: 56 px from the More (or from the description's last line) to Resume;
+    - the play group (FP2).
+  - **The picture**, 16:9 at 1024 by 576, whole, at the top right (x 800, y 54).
+  - **The tiles** (FP6), 48 px under the picture, from its left edge.
+  - **The lower band** starts 48 px under the lower of the play group and the tiles: the cast (FP13) once jellyscale serves people, else About's facts. Its heading shows only where it fits inside the safe area; otherwise its photos alone show at the foot of the screen, as a peeking row on Home does. The whole band, with About, is one Down away (FP8).
 
-  The 16:9 picture, 1152 by 648, sits at the top right (x 672, y 54), whole. "Before you press play" is not on the TV's page: its facts are in the play group and in About (FP8).
+  "Before you press play" is not on the TV's page: what will play is in the play group, and the facts are in About (FP8).
 - **FP2. The play group.** On the raised tone, with large corners:
   - Resume or Play, the page's primary, the group's full width;
   - Audio, Subtitles and Version as choice rows, each giving its name and the value that will play, with a down chevron;
-  - "Ends at 10:52 PM, from your place", or "if you start now", which moves on each minute.
+  - the place line with the time left and when it ends ("1 h 12 min left, ends at 10:52 PM"; not started, "2 h 28 min, ends at 11:58 PM"), which moves on each minute.
 
   Version shows for a film with more than one version, each with the facts the server reports; how each would play here is added once jellyscale serves it (README, V1). Audio says "None in this file" where the file has none; Subtitles "Off" or "None in this file".
 
 | # | From | Up | Down | Left | Right | Select | Back |
 |---|---|---|---|---|---|---|---|
-| FP3 | Resume or Play | — | Audio | — | — | Plays (04, B2) | Leaves the page (04, B14) |
-| FP4 | A choice row | The row above, or Resume | The row below; from the last, Trailer | — | — | Opens its menu (FP7) | Leaves the page |
-| FP5 | A tile | The last choice row | The note's More where the note is cut, else About | The tile before; from the first, — | The tile after; from the last, — | As screen 04, B5, B7 and B16 | Leaves the page |
+| FP3 | The description's More, where the description is cut | — | Resume or Play | — | — | Scrolls to About, focused at the whole description (FP8) | Leaves the page (04, B14) |
+| FP4 | Resume or Play | The description's More where it is cut, else — | Audio | — | The tiles, at the one last focused, else the first | Plays (04, B2) | Leaves the page |
+| FP5 | A choice row | The row above, or Resume | The row below; from the last, About (FP8) | — | The tiles, as FP4 | Opens its menu (FP7) | Leaves the page |
 
-- **FP6. The tiles.** One row of tile buttons under the play group, from the column's left edge, 12 px apart, each a quarter of the column (123 by at least 144 px): an icon (36 px) over its label, which takes up to two lines, on the control tone with small corners; focus is the ring. Resume or Play stays the one primary.
+- **FP6. The tiles.** One row of tile buttons, 236 by at least 120 px, 24 px apart: an icon (36 px) over its label, which takes up to two lines, on the control tone with small corners; focus is the ring. Resume or Play stays the one primary.
   - Trailer, once jellyscale serves trailers; Start over, while there is a place; Mark as watched, or Mark as not watched on a watched film, absent where the title menu leaves it out; More. A tile that doesn't apply is absent, and the rest keep their size from the left.
+  - Left and Right move along them; Left from the first returns to the play group's control last focused. Up does nothing, because the picture isn't focusable. Down reaches About (FP8). Select acts as screen 04's B5, B7 and B16 say; Back leaves the page.
   - Mark as watched marks at once, says "Marked as watched." for `duration.linger`, and becomes Mark as not watched; focus stays on it.
-  - Above the default size a label wraps within its tile; from 130% the tiles take two rows of two where their labels don't fit, and Left and Right still move through them in order, so the counts hold (foundations, larger text).
-
 - **FP7. A choice's menu** is a menu at its control ([components](../components.md#sheet-and-scrim)):
-  - It opens beside its row, over the picture, on the raised tone, with the value in use focused and checked, and the scrim over the rest of the page. The picture is covered only while a menu the viewer opened is up.
+  - It opens beside its row, over the picture or the tiles, on the raised tone, with the value in use focused and checked, and the scrim over the rest of the page. The picture is covered only while a menu the viewer opened is up.
   - Up and Down move. Select chooses, closes, and returns focus to the row, which now shows the new value; Back closes unchanged.
   - A choice made here is the same remembered pick the player uses (07, B6), and a change in the player shows here.
-  - From 130% it opens beside its row over the note's place (FP11), as wide as that place. Each choice is whole, wrapping as it needs; where they don't all fit, the menu scrolls by whole items, with a chevron where more follow. At 200% it keeps the same keys.
+  - From 130% it opens beside its row in the space to the right of the play group. Each choice is whole, wrapping as it needs; where they don't all fit, the menu scrolls by whole items, with a chevron where more follow. At 200% it keeps the same keys.
 - **FP8. About.**
-  - Down from the tiles, or from the note's More where the note is cut, scrolls the page until About sits at the top of the safe area, and focuses it as one reading block with the ring.
-  - It holds the people in the film once jellyscale serves them, the whole note, and the facts: the original title where it differs, the audio and the subtitles in the file, then Genre and Age rating once served.
-  - Up and Down scroll it by whole lines. Up from its first line, or Back, returns to the button left.
+  - Down from the last choice row or from the tiles, or Select on the description's More, scrolls the page until About sits at the top of the safe area, and focuses it as one reading block with the ring.
+  - It holds, in this order:
+    - the cast and crew (FP13), every person, in rows of eight;
+    - "About this film": the whole description;
+    - beside it, the facts: Genre and Age rating once served, the original title where it differs, and the audio and the subtitles in the file;
+    - the sources line: "Facts and pictures come from your server, which may take them from TMDB."
+  - Up and Down scroll it by whole lines and whole rows of people. Up from its first line, or Back, returns to the control left.
 - **FP9.** A trailer plays in the picture's frame exactly as screen 04's B6 says.
 - **FP10.** While watching with others, screen 09's B4 applies: Play instead of Resume, no place line and no Start over, and Ends at counted from the start.
 - **FP11. Larger text.**
-  - At 115% the picture narrows, staying 16:9, until the column fits.
-  - From 130% the picture gives way:
-    - the title takes the width;
-    - the play group and the buttons keep the left;
-    - the note takes the picture's place at the right.
-  - Where the note doesn't fit there, Right from the group or the buttons focuses it as a reading block. Up and Down scroll by whole lines; Left or Back returns.
-  - Choice rows wrap their values under their names, never cut.
+  - At 115% the picture narrows to 960 by 540 so the column widens to 720 px and the description keeps its measure. The lower band's heading doesn't fit the safe area, so its photos alone show at the foot.
+  - From 130% the page is one column, and the picture gives way:
+    - the title, the fact line and the description, held to about 50 characters a line (1100 px at 130%, 1360 px at 200%);
+    - the description shows the whole lines that leave Resume on the first screen, with a chevron where more follow. Up from Resume focuses it as one reading block; Up and Down scroll it by whole lines, and Down from its last line, or Back, returns to Resume;
+    - 72 px of clear space, then the play group (900 px wide at 130%, 1100 px at 200%), with choice rows wrapping their values under their names;
+    - the tiles in one row under the group, 400 px wide each, their labels wrapping;
+    - then the cast and About.
+  - The page scrolls by whole items, and nothing shows outside the safe area. Down from the last choice row reaches the tiles; Down from the tiles reaches About.
+- **FP12. Facts that aren't reported are hidden.** The fact line, the tiles, the cast and About show only what jellyscale reports: no "Unknown", no empty label and no placeholder. "Unknown" belongs to the player's info sheet. The age rating's box is named "Age rating 12" for a screen reader.
+- **FP13. The cast and crew.**
+  - Each person is a round photo, 152 px across, with the name under it (24 px, semibold, up to two lines) and the role (24 px, secondary text), in cells 168 px wide, 32 px apart, in the server's order. A person credited twice shows once, with both roles.
+  - A person without a photo shows their initials in the display weight on the placeholder tone, in the same circle, with the name and role as always; the screen reader says "no photo" (components, Person). While a photo loads, the circle shows the placeholder tone.
+  - Photos come only from the signed-in server, at the size shown, never from another service.
+  - No photo takes focus, because selecting one would open nothing: there is no person page. The people are read in About (FP8).
 
 From Resume, on a film with a place, every count including the final Select:
 
-| Task | Presses | How |
-|---|---|---|
-| Resume | 1 | Select |
-| Subtitles to English | 5 | Down twice, Select, Down, Select |
-| Audio to the next track | 4 | Down, Select, Down, Select |
-| Another version | 6 | Down three times, Select, Down, Select |
-| Trailer | 5 | Down four times, Select |
-| Start over | 6 | Down four times, Right, Select |
-| Mark as watched | 7 | Down four times, Right twice, Select |
-| Remove from Continue watching | 9 | Down four times, Right three times to More, Select, Select |
-| About: the whole note, the people and the facts | 6 | Down six times, the note's More then About; 5 when the note fits |
+| Task | Presses | How | From 130% |
+|---|---|---|---|
+| Resume | 1 | Select | 1 |
+| Audio to the next track | 4 | Down, Select, Down, Select | 4 |
+| Subtitles to English | 5 | Down twice, Select, Down, Select | 5 |
+| Another version | 6 | Down three times, Select, Down, Select | 6 |
+| Trailer | 2 | Right, Select | 5 |
+| Start over | 3 | Right twice, Select | 6 |
+| Mark as watched | 4 | Right three times, Select | 7 |
+| Remove from Continue watching | 6 | Right four times to More, Select, Select | 9 |
+| Clear your place | 10 | Right four times to More, Select, Down twice, Select, then Down, Select to confirm | 13 |
+| The whole description | 2 | Up to its More, Select | 1 (Up) |
+| About: the cast, the whole description and the facts | 2 | Right, Down | 5 (Downs) |
 
-Without Version, every count after it is one fewer. Until jellyscale serves trailers, Trailer doesn't show and every tile after it is one Right closer.
+Without Version, the counts through the play group are unchanged and, from 130%, every count after it is one fewer. Until jellyscale serves trailers, Trailer doesn't show and every tile after it is one Right closer (from 130%, one press closer).
 
 ## A show's page
 

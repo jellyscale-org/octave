@@ -19,7 +19,7 @@ The shared screens still give the TV the old layouts, the preview, Before you pr
 
 Decided (octave#545):
 
-- film page A: one column beside the picture;
+- the film page: the description above Resume with clear space between; Resume and its choices in the left column; the action tiles beside it under the picture; the cast with headshots starting below, the full cast one press down; facts that aren't reported hidden; people's photos only through the server;
 - show page B: the show and its choices at the left, the episodes with their descriptions at the right;
 - one Stop after choice, Off or after 1, 2 or 3 episodes, showing the finish time for the pick and, beside it, the total watching time left for those episodes;
 - on the film page, Trailer, Start over, Mark as watched and More as tiles with an icon over the label, a new filled button kind, Resume or Play staying the one primary; Mark as watched is on the page as well as in More;
@@ -29,7 +29,8 @@ How Stop after shows its times is not settled: it may become a switch between th
 
 Added here for approval:
 
-- the film page's play group: Resume, then Audio, Subtitles and Version as rows showing what will play, then when it ends; a menu beside each row; About below;
+- the film page's play group: Resume, then Audio, Subtitles and Version as rows showing what will play, then the place line and when it ends; a menu beside each row; About one press down;
+- the film page's sizes, keys and larger text; the description's More scrolling to About; the headshots taking no focus, as the Person component already says; the round photo and its no-photo circle; the sources line's wording;
 - Version shown for a film with more than one version, with the facts the server reports;
 - the show's choice rows, each row's More, and the show's More at the end of the seasons' line;
 - the season named in the action only when another season is open;
@@ -143,59 +144,68 @@ Replace the bullet "On the TV at large text" with its sub-bullets and the senten
 > | Turn English subtitles on | 5 | Down twice to Subtitles, Select, Down, Select |
 > | Change the audio to the next track | 4 | Down to Audio, Select, Down, Select |
 > | Choose another version | 6 | Down three times to Version, Select, Down, Select |
-> | Watch the trailer | 5 | Down four times, Select |
-> | Start over | 6 | Down four times, Right, Select |
-> | Mark as watched | 7 | Down four times to the tiles, Right twice to Mark as watched, Select |
-> | Remove from Continue watching | 9 | Down four times, Right three times to More, Select, Select |
-> | Clear your place | 13 | Down four times, Right three times to More, Select, Down twice, Select, then Down, Select to confirm |
+> | Watch the trailer | 2 | Right to the tiles, Select |
+> | Start over | 3 | Right twice, Select |
+> | Mark as watched | 4 | Right three times, Select |
+> | Remove from Continue watching | 6 | Right four times to More, Select, Select |
+> | Clear your place | 10 | Right four times to More, Select, Down twice, Select, then Down, Select to confirm |
+> | Read the whole description, the cast and the facts | 2 | Up to the description's More, Select; or Right, Down |
 >
-> A film with one version has no Version row, so everything after it is one press closer. Until jellyscale serves trailers, Trailer doesn't appear, and every tile after it is one Right closer. Where the server can't keep your place when marking, a film where you have one has no Mark as watched, as a tile or in More: More is one Right closer, and Clear your place one Down closer.
+> A film with one version has no Version row. Until jellyscale serves trailers, Trailer doesn't appear, and every tile after it is one Right closer. Where the server can't keep your place when marking, a film where you have one has no Mark as watched, as a tile or in More: More is one Right closer, and Clear your place one Down closer.
 
 **Layout.** Replace the bullet "TV: the words make room for the picture." and its sub-bullets with:
 
-> - **TV: one column beside the picture.**
->   - **The picture** is 1152 by 648 px at the top right inside the safe area: whole, never cropped, and covered only while a menu the viewer opened is up (B13).
->   - **The column**, 528 px at the left, holds, in this order:
+> - **TV: the description above Resume, the tiles beside it.**
+>   - **The column** at the left holds, in this order:
 >     - the title (`title`, in Geist Serif and the display text colour; a long one set smaller is in the display weight, [foundations.md](../design/foundations.md) §3);
->     - one meta line: year and running time, the place line and the time left;
->     - **the play group**, on the raised tone: Resume from 1:16:00 (or Play); then Audio, Subtitles and Version as choice rows, each giving the value that will play; then "Ends at 10:52 PM, from your place" (or "if you start now");
->     - the tiles, in one row: Trailer, Start over, Mark as watched (Mark as not watched on a watched film) and More ([components](../design/components.md#button), tile), each present only where it applies;
->     - the note, at most three lines (four above the default text size), ending with More where it is cut.
->   - **About**, one Down past the tiles, or past the note's More where the note is cut: the people in the film once jellyscale serves them, the whole note, and the facts. The facts are the original title where it differs, and the audio and the subtitles in the file ("None in this file" when it has none), then Genre and Age rating once served.
+>     - the fact line: year, running time and genre, then the age rating in an outlined box, each only where jellyscale reports it;
+>     - the description, in `body` and the text colour, about 50 characters a line, at most four lines (two with a long title), ending with More where it is cut;
+>     - clear space, then **the play group**, on the raised tone: Resume from 1:16:00 (or Play); then Audio, Subtitles and Version as choice rows, each giving the value that will play; then the place line with the time left and when it ends ("1 h 12 min left, ends at 10:52 PM").
+>   - **The picture**, 16:9 at the top right inside the safe area: whole, never cropped, and covered only while a menu the viewer opened is up (B13).
+>   - **The tiles**, under the picture beside the play group: Trailer, Start over, Mark as watched (Mark as not watched on a watched film) and More ([components](../design/components.md#button), tile), each present only where it applies.
+>   - **Below**, starting at the foot of the screen: the people in the film once jellyscale serves them (B17), or else the facts.
+>   - **About**, one press down: every person, the whole description, and the facts. The facts are Genre and Age rating once served, the original title where it differs, and the audio and the subtitles in the file ("None in this file" when it has none).
 >   - The TV has no "Before you press play": what will play is in the play group, and the facts are in About.
 
-In the bullet "Below the note", replace "**Below the note** are the people in the film" with "**Below the note** (on the TV, in About) are the people in the film".
+In the bullet "Below the note", replace "**Below the note** are the people in the film" with "**Below the note** (on the TV, below the actions and whole in About) are the people in the film".
 
 **States.** Add:
 
 > | `choice-open` | TV: Subtitles' menu open beside its row, the value in use checked and focused |
-> | `about` | TV: About focused as one reading block: the people, the whole note, the facts |
+> | `about` | TV: About focused as one reading block: the people, the whole description, the facts |
+> | `no-photo` | TV: two people without photos among the cast, shown by their initials |
+> | `not-reported` | TV: a film with no genre, age rating, cast or second version: the fact line, the tiles and About show only what is reported |
 
 **Behaviours.** Replace B4 and B13 with:
 
-> | B4 | **The column is one path on the TV.** Up and Down move along it: Resume, the choice rows, then the tiles (along which Left and Right move), then the note's More where the note is cut, then About. Right from the column does nothing, because the picture isn't focusable. Focus is the rose ring and nothing scales. Start over appears only when there is a place | D-pad | — |
-> | B13 | **On the TV, Audio, Subtitles and Version** are rows showing the value that will play. Select opens a menu beside its row, over the picture, on the value in use; choosing closes it and the row shows the new value, and Back closes it unchanged. Version shows for a film with more than one version, each with the facts the server reports; how each would play here is added once jellyscale serves it. **On phones,** Subtitles and audio opens the player's overlay (screen 07, B6) before playback, and Before you press play shows the result: "Audio: English 5.1, original. Subtitles: Off." Both read the viewer's languages and this film's remembered pick, the same ones the player uses | Select opens the row's menu | A bottom sheet |
+> | B4 | **Moving on the TV.** Up and Down move along the column: the description's More where the description is cut, Resume, then the choice rows. Right from Resume or a choice row reaches the tiles, along which Left and Right move; Left from the first tile returns to the control left. Down from the last choice row or from the tiles reaches About. Up from a tile does nothing, because the picture isn't focusable. Focus is the rose ring and nothing scales. Start over appears only when there is a place | D-pad | — |
+> | B13 | **On the TV, Audio, Subtitles and Version** are rows showing the value that will play. Select opens a menu beside its row, over the picture or the tiles, on the value in use; choosing closes it and the row shows the new value, and Back closes it unchanged. Version shows for a film with more than one version, each with the facts the server reports; how each would play here is added once jellyscale serves it. **On phones,** Subtitles and audio opens the player's overlay (screen 07, B6) before playback, and Before you press play shows the result: "Audio: English 5.1, original. Subtitles: Off." Both read the viewer's languages and this film's remembered pick, the same ones the player uses | Select opens the row's menu | A bottom sheet |
+
+In B9, add at the end of its first cell: "On the TV the description is above Resume, and Selecting its More scrolls to About, focused at the whole description."
 
 Add:
 
 > | B16 | **Mark as watched (TV)** is a tile on the page as well as in More. It marks at once, shows "Marked as watched." for `duration.linger` ([components.md](../design/components.md), Toast), and becomes Mark as not watched, which undoes it; focus stays on it. It shows where the title menu would offer it (B7) | Select | — |
+> | B17 | **The people (TV).** Each person is a round photo with the name and role under it, in the server's order; a person credited twice shows once, with both roles. A person without a photo shows their initials on the placeholder tone ([components.md](../design/components.md), Person). Photos come only from the signed-in server. No photo takes focus: there is no person page, so selecting one would do nothing; every person is read in About | — | — |
+> | B18 | **Facts that aren't reported are hidden (TV).** The fact line, the tiles, the people and About show only what jellyscale reports: no "Unknown", no empty label and no placeholder. "Unknown" belongs to the player's info sheet | — | — |
 
-**What jellyscale must give.** Replace "For Picture, before play: how the film will play on this device." with "For Picture and Version, before play: how each version would play on this device."
+**What jellyscale must give.** Replace "For Picture, before play: how the film will play on this device." with "For Picture and Version, before play: how each version would play on this device." Add: "Each person once, with every role, and their photo from the server itself."
 
-**Words.** In the Actions row add `settings.version`. In the Facts row add `details.aboutFilm`, `details.audioInFilm`, `details.subtitlesInFilm` and `heading.castAndCrew`.
+**Words.** In the Actions row add `settings.version`. In the Facts row add `details.aboutFilm`, `details.audioInFilm`, `details.subtitlesInFilm`, `details.sourcesNote`, `heading.castAndCrew`, `a11y.ageRating` and `a11y.personNoPhoto`; `details.genre` and `details.ageRating` move from the Sample row once jellyscale serves them.
 
 **Accessibility.** Replace "Before you press play is a description list under its heading: "Audio, English 5.1, original"." with:
 
-> - On the TV the tiles are buttons named by their labels; their icons are decorative.
-> - On phones, Before you press play is a description list under its heading: "Audio, English 5.1, original". On the TV each choice row is a menu button named with its value ("Audio, English 5.1, original"), and About is a description list under its heading.
+> - On the TV the tiles are buttons named by their labels; their icons are decorative. The age rating's box is named "Age rating 12".
+> - On phones, Before you press play is a description list under its heading: "Audio, English 5.1, original". On the TV each choice row is a menu button named with its value ("Audio, English 5.1, original"), and About is a description list under its heading, each person read as "Ingrid Hale, Maren Voss", or "Ama Owusu, Kari, no photo".
 
-Replace the four sub-bullets under "On the TV at large text" ("The title takes the width…" to "People, once served, follow the facts and are read with them.") with:
+Replace the four sub-bullets under "On the TV at large text" ("The title takes the width…" to "People, once served, follow the facts and are read with them."), and the sentence "The press counts hold." after them, with:
 
-> - The title takes the width, at subheading size past 45 characters, with the meta and place line under it.
-> - The play group and the tiles keep their column at the left; the note takes the picture's place at the right.
-> - Where the note doesn't fit there, Right from the column focuses it as one reading block; Up and Down scroll it by whole lines; Left or Back returns. The note is never cut, so B9's More doesn't apply.
-> - Choice rows wrap their values under their names. A row's menu opens over the note's place, each choice whole; where they don't all fit, it scrolls by whole items.
-> - About follows the tiles, and is read in order.
+> - The page is one column: the title, the fact line, and the description at about 50 characters a line.
+> - The description shows the whole lines that leave Resume on the first screen, with a chevron where more follow. Up from Resume reads it as one block; Up and Down scroll it by whole lines; Down from its last line, or Back, returns to Resume.
+> - Clear space, then the play group, its choice rows wrapping their values under their names; a row's menu opens beside it, each choice whole.
+> - The tiles follow in one row under the group, and Down from the last choice row reaches them. The people and About follow.
+>
+> The tiles are below the group, so their counts grow: the trailer 5, Start over 6, Mark as watched 7, Remove from Continue watching 9, Clear your place 13, About 5 Downs.
 
 ### Screen 07, `screens/07-player.md`
 
@@ -207,9 +217,16 @@ In the band, replace ""Stops after E5" when the viewer set it on the show's page
 
 **Button.** Add to Kinds:
 
-> - tile: an icon over its label, on the control tone (`sys.color.surface.control`, the secondary button's fill and text, without its border), with small corners. The words are always under the icon, up to two lines, whole at large text. On the TV at least `sys.size.target-min` wide and twice `sys.size.control` tall; tiles in a row share its width, 12 px apart. Never the primary; Resume or Play stays the one primary button. Used on a film's page on the TV (Trailer, Start over, Mark as watched, More).
+> - tile: an icon over its label, on the control tone (`sys.color.surface.control`, the secondary button's fill and text, without its border), with small corners. The words are always under the icon, up to two lines, whole at large text. On the TV at least `sys.size.target-min` wide and twice `sys.size.control` tall; tiles in a row share its width, 12 px apart. Never the primary; Resume or Play stays the one primary button. Used on a film's page on the TV, under the picture beside the play group (Trailer, Start over, Mark as watched, More).
 
 In Parts, replace "optionally an icon before it" with "optionally an icon before it, or above it on a tile".
+
+**Person.** Replace Parts and Used on with:
+
+> - **Parts:** a person's photo from the signed-in server, with the name and role beneath it. On the TV the photo is round; a person credited twice shows once, with both roles.
+> - **Used on:** a film's page: on the TV starting below the actions and whole in About, elsewhere below the note; not a show's page.
+
+In States, add "loading (the placeholder tone in the photo's place)".
 
 **List row.** Replace the Episode row bullet with these two:
 
@@ -226,13 +243,13 @@ In **Used on**, add "a title page's choice rows (TV)".
 
 **Facts list.** Replace the sentence that begins "On a film's page it is "Before you press play"" with:
 
-> On a film's page on phones it is "Before you press play" ([screen 04](../design/screens/04-title-details.md)): Ends at, Audio, Subtitles, Original title, and, once served, Picture, Genre and Age rating. On the TV it is About's facts: Original title, the audio and the subtitles in the file, and, once served, Genre and Age rating.
+> On a film's page on phones it is "Before you press play" ([screen 04](../design/screens/04-title-details.md)): Ends at, Audio, Subtitles, Original title, and, once served, Picture, Genre and Age rating. On the TV it is About's facts: Genre and Age rating once served, Original title, and the audio and the subtitles in the file, then the sources line. A fact the server doesn't report is left out, never shown as "Unknown", which is the info sheet's.
 
 ### Foundations, `foundations.md`
 
 **Larger text on the TV.** In "At large text no word or function is lost; only pictures and previews give way", replace "and a show page's preview and, where the words need their room, its episode pictures" with "and a show page's picture and, where the words need their room, its episode pictures".
 
-**§6, Artwork.** In the Wide picture row, replace "larger on a film's page, two-thirds of the width" with "larger on a film's page (1152 by 648 on the TV)".
+**§6, Artwork.** In the Wide picture row, replace "larger on a film's page, two-thirds of the width" with "larger on a film's page (1024 by 576 on the TV)".
 
 **§7, Icons.** In "The set", after "film and show", add ", and on the TV's film page trailer, start over and mark as not watched (mark as watched uses check)". In "Words beside them", add at the end: "A tile's word is under its icon."
 
@@ -288,6 +305,10 @@ In "When it ends", add to the Format cell "Past midnight it is the clock time al
 | `action.resumeSeasonEpisodeNumber` | "Resume season {season}, episode {episode}" |
 | `action.playSeasonEpisodeNumber` | "Play season {season}, episode {episode}" |
 | `heading.castAndCrew` | "Cast and crew" |
+| `details.genre` | "Genre" |
+| `details.ageRating` | "Age rating" |
+| `a11y.ageRating` | "Age rating {rating}" |
+| `details.sourcesNote` | "Facts and pictures come from your server, which may take them from TMDB." Proposed wording only: who credits TMDB, and where, is the owner's decision |
 | `details.aboutFilm` | "About this film" |
 | `details.audioInFilm` | "Audio in this film" |
 | `details.subtitlesInFilm` | "Subtitles in this film" |
