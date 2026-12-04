@@ -6,7 +6,6 @@ import androidx.compose.ui.input.key.Key
 import dev.octave.tv.KeyGate
 import dev.octave.tv.library.Library
 import dev.octave.tv.library.Loaded
-import dev.octave.tv.library.TITLE_NOT_FOUND
 import dev.octave.tv.library.TitleData
 import dev.octave.tv.player.PlayRequest
 
@@ -35,21 +34,17 @@ internal class LoadingPage(override val id: String, override val name: String) :
     override fun back() = false
 }
 
-// What a page says in place of the title, and its one button, if any.
-internal enum class PageMessage { Problem, NotFound, NoEpisodes }
-
-// The reason's words in place of the page: Try again, or Back where the title has gone, has focus. A show with no
-// episode yet says so with no button; Back leaves.
+// The reason's words in place of the page, with its button focused. With no problem, a show with no episode yet,
+// which says so with no button; Back leaves.
 internal class MessagePage(
     override val id: String,
     override val name: String,
-    val message: PageMessage,
     val problem: Loaded.Problem? = null,
 ) : TitlePageState {
     val button = FocusRequester()
 
     override fun focusOpening() {
-        if (message == PageMessage.NoEpisodes) return
+        if (problem == null) return
         button.requestFocus()
     }
 
@@ -87,13 +82,11 @@ internal fun loadedPage(
 
 // shortcut: a title gone stays in the lists until Octave opens again, where the reason's words ask that it leave them
 // until they refresh; remove it once lists refresh while Octave is open.
-private fun problemPage(id: String, name: String, problem: Loaded.Problem): TitlePageState {
-    val message = if (problem.reason == TITLE_NOT_FOUND) PageMessage.NotFound else PageMessage.Problem
-    return MessagePage(id, name, message, problem)
-}
+private fun problemPage(id: String, name: String, problem: Loaded.Problem): TitlePageState =
+    MessagePage(id, name, problem)
 
 private fun showPage(id: String, name: String, show: TitleData.Show, gate: KeyGate): TitlePageState {
-    if (show.page.seasons.isEmpty()) return MessagePage(id, name, PageMessage.NoEpisodes)
+    if (show.page.seasons.isEmpty()) return MessagePage(id, name)
     return ShowPageState(show.page, gate)
 }
 

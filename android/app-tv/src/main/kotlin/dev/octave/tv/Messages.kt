@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import dev.octave.contract.Action
 import dev.octave.tv.library.GENERAL_REASON
 import dev.octave.tv.library.Loaded
+import dev.octave.tv.library.TITLE_NOT_FOUND
 import dev.octave.tv.title.PageButton
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
@@ -61,6 +62,21 @@ internal fun Message(heading: String, body: String?, button: MessageButton?, mod
             }
         }
     }
+}
+
+// A refusal's one button. It follows the refusal's action (reasons.en.json, octave.unknown-reason): retry, and any
+// action Octave doesn't know, ask again; the others can only be read, so OK. A title gone has Back, as its own words
+// say. A TV has no sign-in to open yet, so sign-in gets OK too.
+internal enum class ProblemButton(@StringRes val words: Int) {
+    TryAgain(SharedR.string.action_try_again),
+    Ok(SharedR.string.action_ok),
+    Back(SharedR.string.action_back),
+}
+
+internal fun buttonFor(problem: Loaded.Problem): ProblemButton {
+    if (problem.reason == TITLE_NOT_FOUND) return ProblemButton.Back
+    if (problem.action == Action.RETRY) return ProblemButton.TryAgain
+    return ProblemButton.Ok
 }
 
 private class ReasonWords(@StringRes val title: Int, @StringRes val body: Int?)

@@ -8,7 +8,7 @@ private const val VERSION_PREFIX = "/api/v1/"
 private const val TITLES = "titles/"
 private const val JSON = "application/json"
 
-// The server as the pinned contract's example answers describe it, for development builds and tests: it sends
+// The server as the pinned contract's example answers describe it, for debug builds and tests only: it sends
 // nothing anywhere. Built from the text of `shared/contract/contract.json`.
 // A title's id arrives already percent-encoded in the path, and is matched as it is, never decoded.
 internal class ContractExamples(contract: String) : ServerCall {
