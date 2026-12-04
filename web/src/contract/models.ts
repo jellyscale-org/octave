@@ -15,6 +15,19 @@ export interface DeviceRequest {
   verifier: string;
 }
 
+export interface Film {
+  id: string;
+  label: string | null;
+  name: string;
+  poster: string | null;
+  year: number | null;
+}
+
+export interface FilmList {
+  films: readonly Film[];
+  next: string | null;
+}
+
 export interface IdentityVersion {
   operations: readonly string[];
   optionalFields?: Readonly<Record<string, readonly string[]>>;
@@ -27,6 +40,15 @@ export interface Identity {
   versions: readonly IdentityVersion[];
 }
 
+export interface LetterListLetter {
+  from: string;
+  letter: string;
+}
+
+export interface LetterList {
+  letters: readonly LetterListLetter[];
+}
+
 export interface Me {
   isOperator: boolean;
 }
@@ -35,6 +57,18 @@ export interface Refusal {
   action: string;
   reason: string;
   service: string;
+}
+
+export interface Show {
+  id: string;
+  name: string;
+  poster: string | null;
+  year: number | null;
+}
+
+export interface ShowList {
+  next: string | null;
+  shows: readonly Show[];
 }
 
 export interface SignedInDevice {

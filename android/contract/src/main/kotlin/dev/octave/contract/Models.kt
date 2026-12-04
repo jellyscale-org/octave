@@ -23,6 +23,21 @@ data class DeviceRequest(
 )
 
 @Serializable
+data class Film(
+    val id: String,
+    val label: String?,
+    val name: String,
+    val poster: String?,
+    val year: Int?,
+)
+
+@Serializable
+data class FilmList(
+    val films: List<Film>,
+    val next: String?,
+)
+
+@Serializable
 data class IdentityVersion(
     val operations: List<String>,
     val optionalFields: Map<String, List<String>>? = null,
@@ -37,6 +52,17 @@ data class Identity(
 )
 
 @Serializable
+data class LetterListLetter(
+    val from: String,
+    val letter: String,
+)
+
+@Serializable
+data class LetterList(
+    val letters: List<LetterListLetter>,
+)
+
+@Serializable
 data class Me(
     val isOperator: Boolean,
 )
@@ -46,6 +72,20 @@ data class Refusal(
     val action: String,
     val reason: String,
     val service: String,
+)
+
+@Serializable
+data class Show(
+    val id: String,
+    val name: String,
+    val poster: String?,
+    val year: Int?,
+)
+
+@Serializable
+data class ShowList(
+    val next: String?,
+    val shows: List<Show>,
 )
 
 @Serializable

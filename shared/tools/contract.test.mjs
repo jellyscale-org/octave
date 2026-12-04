@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeDevice, decodeDeviceList, decodeIdentity, decodeMe, decodeRefusal, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
+import { decodeDevice, decodeDeviceList, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodeRefusal, decodeShowList, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
 import { renderContractModels } from "./emit-contract.mjs";
 import { readJson } from "./token-source.mjs";
 
@@ -49,6 +49,23 @@ test("every published example answer decodes", () => {
       assert.equal(list.devices[0].id, example.devices[0].id);
     } else if (schema === "#/components/schemas/WebDevice") {
       assert.equal(decodeWebDevice(example).device.id, example.device.id);
+    } else if (schema === "#/components/schemas/FilmList") {
+      const list = decodeFilmList(example);
+      assert.equal(list.films.length, example.films.length);
+      assert.equal(list.films[0].id, example.films[0].id);
+      assert.equal(list.films[0].year, example.films[0].year);
+      assert.equal(list.next, example.next);
+    } else if (schema === "#/components/schemas/ShowList") {
+      const list = decodeShowList(example);
+      assert.equal(list.shows.length, example.shows.length);
+      assert.equal(list.shows[0].id, example.shows[0].id);
+      assert.equal(list.shows[0].year, example.shows[0].year);
+      assert.equal(list.next, example.next);
+    } else if (schema === "#/components/schemas/LetterList") {
+      const list = decodeLetterList(example);
+      assert.equal(list.letters.length, example.letters.length);
+      assert.equal(list.letters[0].letter, example.letters[0].letter);
+      assert.equal(list.letters[0].from, example.letters[0].from);
     } else {
       assert.equal(example.openapi, "3.1.0");
     }
@@ -168,9 +185,33 @@ test("references, nullable strings, maps and formats keep their wire types in bo
   assert.match(kotlin, /val counts: Map<String, List<String>>\? = null,/);
 });
 
+test("integers and nullable integers keep their wire types in both models", () => {
+  const document = {
+    components: {
+      schemas: {
+        Counted: {
+          type: "object",
+          required: ["count", "year"],
+          properties: {
+            count: { type: "integer" },
+            year: { type: ["integer", "null"] },
+          },
+        },
+      },
+    },
+    "x-actions": {},
+  };
+  const outputs = renderContractModels(document);
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.match(typescript, /count: number;/);
+  assert.match(typescript, /year: number \| null;/);
+  assert.match(kotlin, /val count: Int,/);
+  assert.match(kotlin, /val year: Int\?,/);
+});
+
 test("a schema the models cannot express stops generation", () => {
   const unsupported = [
-    { type: "integer" },
     { type: "number" },
     { type: ["string", "integer"] },
     { $ref: "other.json#/owner" },
