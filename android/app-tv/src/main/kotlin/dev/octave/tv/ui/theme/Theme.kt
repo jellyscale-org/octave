@@ -57,6 +57,7 @@ class OctavePalette(tokens: TvDarkTokens) {
     val textDisabled = tokenColor(tokens.sysColorTextDisabled)
     val accentMark = tokenColor(tokens.sysColorAccentMark)
     val accentTint = tokenColor(tokens.sysColorAccentTint)
+    val accentFill = tokenColor(tokens.sysColorAccentFill)
     val lineStrong = tokenColor(tokens.sysColorLineStrong)
     val lineSubtle = tokenColor(tokens.sysColorLineSubtle)
     val sheetFill = tokenColor(tokens.compSheetFill)

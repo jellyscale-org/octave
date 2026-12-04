@@ -64,9 +64,18 @@ enum class Tab(@StringRes val label: Int) {
 class TopBarState {
     var hasFocus by mutableStateOf(false)
     val tabs = Tab.entries.associateWith { FocusRequester() }
+    val account = FocusRequester()
 
-    fun focus(tab: Tab) {
-        tabs.getValue(tab).requestFocus()
+    // Whether focus is being put on a chosen stop, which entering the bar must not move to the current tab.
+    var aiming = false
+        private set
+
+    // A tab, or with none the account button, which Settings is opened from.
+    fun focus(tab: Tab?) {
+        val requester = if (tab == null) account else tabs.getValue(tab)
+        aiming = true
+        requester.requestFocus()
+        aiming = false
     }
 }
 
@@ -81,9 +90,15 @@ private val TAB_HEIGHT = 56.tvDp
 // The wordmark keeps its size at every text size: it is a logo, not text.
 private val WORDMARK_HEIGHT = 34.tvDp
 
-// `onDown` answers whether focus may leave downwards.
+// `current` is the tab shown, none in Settings. `onDown` answers whether focus may leave downwards.
 @Composable
-fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: () -> Boolean) {
+fun TopBar(
+    state: TopBarState,
+    current: Tab?,
+    onSelect: (Tab) -> Unit,
+    onAccount: () -> Unit,
+    onDown: () -> Boolean,
+) {
     val large = isLargeText()
     val height = if (large) Tokens.sysLargeTextNavHeight else Tokens.sysSizeNavHeight
     val avatar = (if (large) Tokens.sysLargeTextAvatar else Tokens.sysSizeAvatar).tvDp
@@ -94,8 +109,8 @@ fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: ()
             .heightIn(min = height.tvDp)
             .onFocusChanged { state.hasFocus = it.hasFocus }
             .focusProperties {
-                // Coming up lands on the current tab, not on whatever is nearest.
-                onEnter = { state.focus(current) }
+                // Coming up lands on the current tab (in Settings, the account button), not on whatever is nearest.
+                onEnter = { if (!state.aiming) state.focus(current) }
                 onExit = {
                     if (requestedFocusDirection == FocusDirection.Down && !onDown()) cancelFocusChange()
                 }
@@ -123,7 +138,7 @@ fun TopBar(state: TopBarState, current: Tab, onSelect: (Tab) -> Unit, onDown: ()
             )
         }
         Spacer(Modifier.weight(1f))
-        AccountButton(avatar)
+        AccountButton(avatar, Modifier.focusRequester(state.account), onAccount)
     }
 }
 
@@ -162,20 +177,21 @@ private fun TopBarTab(label: String, current: Boolean, modifier: Modifier, onCli
 }
 
 // The avatar is drawn at its own size inside a larger target, which reaches into the margin.
-// shortcut: Select does nothing until the account menu exists.
+// shortcut: Select opens Settings, the account menu's one entry the TV can offer yet; the menu (profile-menu.md) comes
+// with Who's watching?, which needs signing in.
 @Composable
-private fun AccountButton(avatar: Dp) {
+private fun AccountButton(avatar: Dp, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val target = max(avatar, Tokens.sysSizeTargetMin.tvDp)
     val label = stringResource(SharedR.string.nav_account)
     Box(
-        Modifier
+        modifier
             .width(avatar)
             .height(avatar)
             .requiredSize(target)
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = label }
-            .clickable(interactionSource = null, indication = null) {},
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
