@@ -19,7 +19,7 @@ private val LICENCES = listOf(
     "Android Jetpack, with Compose, Media3 and DataStore, Apache License 2.0",
     "Kotlin and its kotlinx libraries, Apache License 2.0",
     "Guava, Apache License 2.0",
-    "OkHttp and Okio, Apache License 2.0",
+    "OkHttp, Apache License 2.0",
     "Protocol Buffers, inside DataStore, BSD 3-Clause License",
     "Public Suffix List, inside OkHttp, Mozilla Public License 2.0",
     "Geist, SIL Open Font License 1.1",
