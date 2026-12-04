@@ -88,6 +88,7 @@ internal fun ChoiceRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .drawnOnlyWhole()
             .heightIn(min = scaled(CHOICE_ROW_HEIGHT))
             .drawBehind {
                 if (!separated) return@drawBehind
@@ -130,7 +131,9 @@ internal fun ChoiceRow(
 @Composable
 internal fun PlayGroupEnds(ends: String, watched: Float?, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(start = ROW_PADDING_X, end = ROW_PADDING_X, top = ENDS_TOP, bottom = ENDS_BOTTOM),
+        modifier
+            .drawnOnlyWhole()
+            .padding(start = ROW_PADDING_X, end = ROW_PADDING_X, top = ENDS_TOP, bottom = ENDS_BOTTOM),
         horizontalArrangement = Arrangement.spacedBy(PLACE_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -148,5 +151,8 @@ internal fun PrimaryAction(
     onFocused: () -> Unit,
 ) {
     // shortcut: Resume and Play play nothing until the player exists.
-    PageButton(label, requester, Modifier.fillMaxWidth(), primary = true, spoken = spoken, onFocused = onFocused) {}
+    val whole = Modifier
+        .fillMaxWidth()
+        .drawnOnlyWhole()
+    PageButton(label, requester, whole, primary = true, spoken = spoken, onFocused = onFocused) {}
 }

@@ -101,7 +101,7 @@ private fun LargeDescription(state: FilmPageState, measure: Dp) {
     val note = state.page.note ?: return
     var focused by remember { mutableStateOf(false) }
     val scroll = state.descriptionScroll
-    Column {
+    Column(Modifier.drawnOnlyWhole()) {
         OctaveText(
             note,
             OctaveType.body,

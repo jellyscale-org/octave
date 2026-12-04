@@ -81,6 +81,7 @@ private fun Tile(label: String, icon: Int, width: Dp, modifier: Modifier, onFocu
     val colors = OctaveColors
     Column(
         modifier
+            .drawnOnlyWhole()
             .width(width)
             .heightIn(min = scaled(TILE_HEIGHT))
             .fillMaxHeight()

@@ -21,8 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -35,6 +33,9 @@ import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.tvDp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -63,14 +64,22 @@ internal fun FilmPage(state: FilmPageState) {
     val large = isLargeText()
     SideEffect { state.large = large }
     val scroll = rememberScrollState()
+    // At large text the page shows whole items inside the safe area.
+    val shown = remember { ShownArea() }
+    val insetY = with(LocalDensity.current) { Tokens.sysSpaceInsetY.tvDp.roundToPx() }
     // The page's scrolled content, and About in it.
     val placed = remember { arrayOfNulls<LayoutCoordinates>(2) }
     FollowFocus(state, scroll) { aboutTop(placed) }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
+    CompositionLocalProvider(
+        LocalBringIntoViewSpec provides NoChasing,
+        LocalShownArea provides shown.takeIf { large },
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
-                .clippedAboveTheSafeArea()
+                // Nothing scrolled up past About shows above the safe area; at large text, nothing below it either.
+                .clippedToTheSafeArea(bottom = large)
+                .then(if (large) Modifier.showsItemsIn(shown, inset = insetY) else Modifier)
                 .verticalScroll(scroll, enabled = false)
                 .onPlaced { placed[0] = it }
                 .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
@@ -88,12 +97,6 @@ internal fun FilmPage(state: FilmPageState) {
         }
     }
     ChoiceMenuLayer(state.menus, MENU_WIDTH) { filmMenuValues(state, it) }
-}
-
-// Nothing scrolled up past About shows above the safe area, though a ring there still does.
-private fun Modifier.clippedAboveTheSafeArea(): Modifier = drawWithContent {
-    val top = (Tokens.sysSpaceInsetY - Tokens.sysFocusRingOffset - Tokens.sysFocusRingWidth).tvDp.toPx()
-    clipRect(top = top) { this@drawWithContent.drawContent() }
 }
 
 private fun aboutTop(placed: Array<LayoutCoordinates?>): Int {
@@ -161,13 +164,23 @@ private fun ReturnFromAbout(state: FilmPageState, scroll: ScrollState, reducedMo
     val openGate = rememberOpenGate()
     LaunchedEffect(state, reducedMotion) {
         snapshotFlow { state.returningTo }.filterNotNull().collect { to ->
-            state.aboutScroll.scrollTo(0)
             val target = if (state.large) largeTextScroll(state, to, scroll, insetY) else 0
-            if (reducedMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
+            scrollBack(state, scroll, target, reducedMotion)
             withFrameNanos {}
             state.finishReturn()
             withFrameNanos {}
             openGate()
         }
+    }
+}
+
+// Another scroll interrupting this one doesn't stop the return: focus must still come back and the presses that
+// wait go on. Only the page closing stops it, and the gate opens again as the screen left comes back.
+private suspend fun scrollBack(state: FilmPageState, scroll: ScrollState, target: Int, reducedMotion: Boolean) {
+    try {
+        state.aboutScroll.scrollTo(0)
+        if (reducedMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
+    } catch (interrupted: CancellationException) {
+        currentCoroutineContext().ensureActive()
     }
 }
