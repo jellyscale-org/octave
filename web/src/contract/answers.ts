@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Device, type DeviceList, type Identity, type IdentityVersion, type Me, type Refusal, type SignedInDevice, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Device, type DeviceList, type Film, type FilmList, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Refusal, type Show, type ShowList, type SignedInDevice, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -19,6 +19,11 @@ function text(value: unknown, name: string): string {
 
 function bool(value: unknown, name: string): boolean {
   if (typeof value !== "boolean") throw new Error(`${name} is not a boolean`);
+  return value;
+}
+
+function wholeNumber(value: unknown, name: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value)) throw new Error(`${name} is not a whole number`);
   return value;
 }
 
@@ -110,6 +115,63 @@ export function decodeDeviceList(body: unknown): DeviceList {
 export function decodeWebDevice(body: unknown): WebDevice {
   const answer = object(body, "the web device answer");
   return { device: signedInDevice(field(answer, "device")) };
+}
+
+function film(value: unknown): Film {
+  const entry = object(value, "a film");
+  const label = field(entry, "label");
+  const year = field(entry, "year");
+  const poster = field(entry, "poster");
+  return {
+    id: text(field(entry, "id"), "film.id"),
+    name: text(field(entry, "name"), "film.name"),
+    label: label === null ? null : text(label, "film.label"),
+    year: year === null ? null : wholeNumber(year, "film.year"),
+    poster: poster === null ? null : text(poster, "film.poster"),
+  };
+}
+
+function show(value: unknown): Show {
+  const entry = object(value, "a show");
+  const year = field(entry, "year");
+  const poster = field(entry, "poster");
+  return {
+    id: text(field(entry, "id"), "show.id"),
+    name: text(field(entry, "name"), "show.name"),
+    year: year === null ? null : wholeNumber(year, "show.year"),
+    poster: poster === null ? null : text(poster, "show.poster"),
+  };
+}
+
+function letter(value: unknown): LetterListLetter {
+  const entry = object(value, "a letter");
+  return {
+    letter: text(field(entry, "letter"), "letter.letter"),
+    from: text(field(entry, "from"), "letter.from"),
+  };
+}
+
+export function decodeFilmList(body: unknown): FilmList {
+  const answer = object(body, "the film list");
+  const next = field(answer, "next");
+  return {
+    films: array(field(answer, "films"), "films").map(film),
+    next: next === null ? null : text(next, "next"),
+  };
+}
+
+export function decodeShowList(body: unknown): ShowList {
+  const answer = object(body, "the show list");
+  const next = field(answer, "next");
+  return {
+    shows: array(field(answer, "shows"), "shows").map(show),
+    next: next === null ? null : text(next, "next"),
+  };
+}
+
+export function decodeLetterList(body: unknown): LetterList {
+  const answer = object(body, "the letter list");
+  return { letters: array(field(answer, "letters"), "letters").map(letter) };
 }
 
 export function nextAction(refusal: Refusal): Action {

@@ -20,12 +20,16 @@ const supportedKeywords = {
   array: ["type", "items", "example", "description"],
   string: ["type", "const", "example", "pattern", "format", "description"],
   boolean: ["type", "example", "description"],
+  integer: ["type", "example", "description"],
 };
 
-// The contract marks a field that may be null as ["string", "null"]; no other union is modelled.
+// The contract marks a field that may be null as ["string", "null"] or ["integer", "null"];
+// no other union is modelled.
 function schemaType(schema, name) {
   if (!Array.isArray(schema.type)) return schema.type;
-  if ([...schema.type].sort().join() === "null,string") return "string";
+  const union = [...schema.type].sort().join();
+  if (union === "null,string") return "string";
+  if (union === "integer,null") return "integer";
   throw new Error(`${name}: unsupported schema type in ${quote(schema)}`);
 }
 
@@ -115,6 +119,7 @@ function typeScriptType(schema, name, lines, document) {
     emitTypeScriptObject(name, schema, lines, document);
     return name;
   }
+  if (type === "integer") return isNullable(schema) ? "number | null" : "number";
   return isNullable(schema) ? "string | null" : "string";
 }
 
@@ -157,6 +162,7 @@ function kotlinType(schema, name, lines, document) {
     emitKotlinObject(name, schema, lines, document);
     return name;
   }
+  if (type === "integer") return isNullable(schema) ? "Int?" : "Int";
   return isNullable(schema) ? "String?" : "String";
 }
 
