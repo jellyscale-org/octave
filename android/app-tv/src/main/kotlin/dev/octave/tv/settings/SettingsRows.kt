@@ -195,15 +195,14 @@ private fun SwitchParts(on: Boolean, gap: Dp) {
     }
 }
 
-// Words under the list: what the focused setting does, or why a choice wasn't kept.
+// Why a choice wasn't kept, under the list.
 @Composable
-internal fun UnderTheList(words: String, alert: Boolean) {
-    val color = if (alert) OctaveColors.textPrimary else OctaveColors.textSecondary
+internal fun UnderTheList(words: String) {
     Row(
         Modifier.padding(horizontal = ROW_PADDING_X).fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(TRAILING_GAP),
     ) {
-        if (alert) Icon(SharedR.drawable.ic_alert, scaled(CHECK), OctaveColors.textAccent)
-        OctaveText(words, OctaveType.body, color = color)
+        Icon(SharedR.drawable.ic_alert, scaled(CHECK), OctaveColors.textAccent)
+        OctaveText(words, OctaveType.body, color = OctaveColors.textPrimary)
     }
 }

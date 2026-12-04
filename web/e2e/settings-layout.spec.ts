@@ -69,7 +69,7 @@ for (const { text, ...size } of [
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
-    const autoplay = page.getByRole("switch", { name: "Play the next episode by itself" });
+    const autoplay = page.getByRole("switch", { name: "Autoplay next episode" });
     await expect(autoplay).toBeFocused();
     await expectFocusedInView(page);
     await page.keyboard.press("Space");
