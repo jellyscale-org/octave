@@ -16,6 +16,10 @@ const operations = {
   me: { method: "GET", path: "/api/v1/me" },
   finishWebSignIn: { method: "POST", path: "/api/v1/sign-in/web" },
   signOut: { method: "POST", path: "/api/v1/sign-out" },
+  listFilms: { method: "GET", path: "/api/v1/films" },
+  listShows: { method: "GET", path: "/api/v1/shows" },
+  listFilmLetters: { method: "GET", path: "/api/v1/films/letters" },
+  listShowLetters: { method: "GET", path: "/api/v1/shows/letters" },
 } as const;
 
 export type Operation = keyof typeof operations;
@@ -24,10 +28,12 @@ const pageKeyHeader = "Jellyscale-Page-Key";
 // The contract asks apps to wait at least 15 seconds for an answer.
 const answerWait = 30_000;
 
-interface CallOptions {
+export interface CallOptions {
   body?: object;
   // A key not yet kept, for the one request that needs it before it is.
   key?: string;
+  // The query the operation's contract names, each value written exactly as it names it.
+  query?: Record<string, string>;
 }
 
 const endedListeners = new Set<(key: string) => void>();
@@ -63,6 +69,7 @@ async function send(operation: Operation, options: CallOptions, key: string | nu
   const { method, path } = operations[operation];
   const address = ownAddress(path);
   if (!address) return { kind: "no-answer" };
+  for (const [name, value] of Object.entries(options.query ?? {})) address.searchParams.set(name, value);
   const headers = new Headers({ Accept: "application/json" });
   if (key) headers.set(pageKeyHeader, key);
   if (options.body) headers.set("Content-Type", "application/json");
