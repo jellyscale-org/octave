@@ -18,8 +18,8 @@ Add this section after "Start here":
 >
 > - Put a working app first: Home, the Films and Shows lists, the film and show pages, playback and playback settings, on Android TV and the web.
 > - Take your next task from the Product Owner's order on the board; start nothing else without the Product Owner.
-> - Rank every new task against that list; park any task that moves no item on it.
-> - Fix a broken binding gate or a bug that stops a listed screen working; park every other refinement until the list works.
+> - Rank every new task against that list; park any task that moves no item on it, but run groundwork for a listed item in parallel.
+> - Never park a security fix, a safety-rule breach, a crash, a broken binding gate, or a CI or dependency fix that holds up a listed item.
 
 ### `.claude/agents/product-owner.md`
 
@@ -32,6 +32,7 @@ Replace "Keep the work on Octave's purpose; hardening, process and tooling come 
 
 - Every agent and session: what they start next, and which bugs and refinements they take up.
 - The Product Owner: owns the order and parks what doesn't serve it.
-- `AGENTS.md` grows by six lines, to 203; the file is already past its target of about 150 lines.
+- `AGENTS.md` grows by seven lines (a heading, four rules and two blank lines), from 197 to 204; it is already past its target of about 150 lines.
+- "Prove each feature on Android TV and the web before the Android phone and Apple apps build it; run groundwork in parallel" stays as it is.
 - What is parked now, and why, is in `docs/plans/005-working-app.md`, not in the rule.
 - No code, design or test changes.
