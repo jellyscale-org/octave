@@ -29,9 +29,6 @@ internal sealed interface ShowSpot {
 
     data class Season(val season: Int) : ShowSpot
 
-    // The show's own More, after the seasons.
-    data object ShowMore : ShowSpot
-
     // The whole note, in its sheet.
     data object Note : ShowSpot
 }
@@ -61,9 +58,6 @@ internal class ShowPageState(
     var spot: ShowSpot by mutableStateOf(ShowSpot.Action)
         private set
 
-    // The show's More shows while it would hold something: Remove from Continue watching, for a show on it.
-    val hasShowMore: Boolean = page.show.place != null && !page.show.watched
-
     // Set as the page is laid out.
     var noteCut by mutableStateOf(false)
     var large = false
@@ -73,7 +67,6 @@ internal class ShowPageState(
     val noteMore = FocusRequester()
     val noteWords = FocusRequester()
     val seasons = List(page.seasons.size) { FocusRequester() }
-    val showMore = FocusRequester()
     val listScroll = ScrollState(0)
     val columnScroll = ScrollState(0)
     val noteScroll = ScrollState(0)
@@ -84,7 +77,6 @@ internal class ShowPageState(
     private val marked = mutableStateMapOf<EpisodeAt, Boolean>()
 
     val episodeMenu = ActionSheet(gate)
-    val showMenu = ActionSheet(gate)
     val toast = PageToast()
 
     // The episode whose menu is open, and its name as its row gives it.
@@ -120,7 +112,7 @@ internal class ShowPageState(
     fun listFocus(): EpisodeAt? = (spot as? ShowSpot.Episode)?.at
 
     // Whether focus is in the episodes or the seasons, below the details at large text.
-    fun inList(): Boolean = spot is ShowSpot.Episode || spot is ShowSpot.Season || spot == ShowSpot.ShowMore
+    fun inList(): Boolean = spot is ShowSpot.Episode || spot is ShowSpot.Season
 
     fun episode(at: EpisodeAt): FocusRequester = episodes.getOrPut(at) { FocusRequester() }
 
@@ -182,14 +174,13 @@ internal class ShowPageState(
 
     private fun menuName(at: EpisodeAt): String = rowNames[at].orEmpty()
 
-    private fun anythingOpen(): Boolean = menus.open != null || episodeMenu.open || showMenu.open || noteOpen
+    private fun anythingOpen(): Boolean = menus.open != null || episodeMenu.open || noteOpen
 
     override fun press(key: Key): Boolean {
         episodePage?.let { return it.press(key) }
         when {
             menus.open != null -> menus.press(key)
             episodeMenu.open -> episodeMenu.press(key)
-            showMenu.open -> showMenu.press(key)
             noteOpen -> scrollNote(key)
             else -> pressOn(spot, key)
         }
@@ -203,7 +194,6 @@ internal class ShowPageState(
             is ShowSpot.Row -> pressOnRow(at.kind, key)
             is ShowSpot.Episode -> pressOnEpisode(at.at, key)
             is ShowSpot.Season -> pressOnSeason(at.season, key)
-            ShowSpot.ShowMore -> pressOnShowMore(key)
             ShowSpot.Note -> Unit
         }
     }
@@ -251,23 +241,12 @@ internal class ShowPageState(
         }
     }
 
-    // Up and Down along the seasons, the show's More after the last; Left enters the season focused.
+    // Up and Down along the seasons; Left enters the season focused.
     private fun pressOnSeason(index: Int, key: Key) {
         when (key) {
             Key.DirectionUp -> seasons.getOrNull(index - 1)?.requestFocus()
-            Key.DirectionDown -> seasons.getOrNull(index + 1)?.requestFocus() ?: focusShowMore()
+            Key.DirectionDown -> seasons.getOrNull(index + 1)?.requestFocus()
             Key.DirectionLeft -> enterSeason(index)
-        }
-    }
-
-    private fun focusShowMore() {
-        if (hasShowMore) showMore.requestFocus()
-    }
-
-    private fun pressOnShowMore(key: Key) {
-        when (key) {
-            Key.DirectionUp -> seasons.last().requestFocus()
-            Key.DirectionLeft -> enterSeason(season)
         }
     }
 
@@ -378,10 +357,6 @@ internal class ShowPageState(
             closeEpisodeMenu()
             return true
         }
-        if (showMenu.open) {
-            closeShowMenu()
-            return true
-        }
         if (!noteOpen) return false
         noteOpen = false
         noteMore.requestFocus()
@@ -391,11 +366,6 @@ internal class ShowPageState(
     fun closeEpisodeMenu() {
         episodeMenu.close()
         menuFor?.let(::focusEpisode)
-    }
-
-    fun closeShowMenu() {
-        showMenu.close()
-        showMore.requestFocus()
     }
 }
 

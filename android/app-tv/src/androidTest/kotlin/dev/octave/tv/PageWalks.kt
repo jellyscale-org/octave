@@ -68,10 +68,9 @@ private fun filmWalk(rows: Int, hasMore: Boolean, descriptionCut: Boolean): List
     add(Step.Tap(KEYCODE_BACK))
 }
 
-// From More: its sheet to its end and back, Back to More, then a place action, which closes it on More.
+// From More: its sheet on Start over, Down and Up going nowhere, Back to More, and Right going nowhere.
 private fun moreWalk(): List<Step> = buildList {
-    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
-    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT))
+    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_RIGHT))
 }
 
 // From Resume or Play: the film plays, Select pauses it on the band's Play, along the buttons to both ends, the
@@ -140,9 +139,9 @@ internal fun showsFromShows(): List<Step> = buildList {
 }
 
 // Audio's menu chosen from; Quality's menu along and closed; the note's More, its sheet and Back; the list from the
-// place to its end, the seasons to the show's More, its sheet, and Left into the season listed; a held Select's menu
-// on the place, to the episode's page, More's sheet there, the rows, and Back to the row; Down and Left together
-// into another season, and Back out.
+// place to its end, the seasons to the last, and Left into the season listed; a held Select's menu on the place,
+// marking it and back; to the episode's page, More's sheet there, the rows, and Back to the row; Down and Left
+// together into another season, and Back out.
 private fun showUnderWayWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
@@ -150,10 +149,11 @@ private fun showUnderWayWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_BACK))
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT))
     add(Step.Hold(KEYCODE_DPAD_DOWN, 5))
-    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT))
     add(HOLD_SELECT)
-    addAll(times(5, KEYCODE_DPAD_DOWN))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
+    add(HOLD_SELECT)
+    addAll(times(4, KEYCODE_DPAD_DOWN))
     addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
     addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
     addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))

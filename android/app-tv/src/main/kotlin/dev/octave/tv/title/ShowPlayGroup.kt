@@ -37,8 +37,9 @@ internal fun ShowActions(state: ShowPageState, modifier: Modifier) {
 }
 
 private fun actionPlace(state: ShowPageState): Float? {
-    if (state.isWatched(state.next)) return null
-    return state.page.episode(state.next).place?.watched
+    val facts = state.page.episode(state.next)
+    if (facts.watched) return null
+    return facts.place?.watched
 }
 
 // "Resume episode 4"; "Resume season 2, episode 4" while another season is listed. Read with the time left.
@@ -46,7 +47,7 @@ private fun actionPlace(state: ShowPageState): Float? {
 private fun showAction(state: ShowPageState, now: Long): Pair<String, String> {
     val next = state.next
     val facts = state.page.episode(next)
-    val place = facts.place?.takeIf { !state.isWatched(next) }
+    val place = facts.place?.takeIf { !facts.watched }
     val season = "season" to state.page.seasons[next.season].number.toString()
     val episode = "episode" to facts.number.toString()
     val listed = state.season == next.season
@@ -65,7 +66,7 @@ private fun showAction(state: ShowPageState, now: Long): Pair<String, String> {
 private fun actionEnds(state: ShowPageState, now: Long): String? {
     if (state.page.show.watched) return stringResource(SharedR.string.state_watched)
     val facts = state.page.episode(state.next)
-    val place = facts.place?.takeIf { !state.isWatched(state.next) }
+    val place = facts.place?.takeIf { !facts.watched }
     if (place != null) return endsAt(timeLeft(place.minutesLeft), now, place.minutesLeft)
     val minutes = facts.minutes ?: return null
     return endsAt(runningTime(minutes), now, minutes)

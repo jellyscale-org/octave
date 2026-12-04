@@ -22,6 +22,7 @@ import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.cornerShape
+import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import kotlinx.coroutines.delay
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -49,7 +50,8 @@ internal class PageToast {
     }
 }
 
-// At the foot of the safe area, at the left; a screen reader reads it as it shows. It takes no focus.
+// At the foot of the safe area, at the left; at large text, where the page's one column scrolls its controls to the
+// foot, at the right, clear of them. A screen reader reads it as it shows. It takes no focus.
 @Composable
 internal fun ToastLayer(toast: PageToast) {
     LaunchedEffect(toast.shown) {
@@ -61,7 +63,7 @@ internal fun ToastLayer(toast: PageToast) {
         Modifier
             .fillMaxSize()
             .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
-        contentAlignment = Alignment.BottomStart,
+        contentAlignment = if (isLargeText()) Alignment.BottomEnd else Alignment.BottomStart,
     ) {
         OctaveText(
             stringResource(words),

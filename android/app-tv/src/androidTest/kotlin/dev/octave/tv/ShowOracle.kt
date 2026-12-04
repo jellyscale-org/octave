@@ -4,7 +4,6 @@ import android.view.KeyEvent
 
 // A show's page, written from the TV supplement's show page (SP1 to SP13) and episode page (EP1 to EP3) with its own
 // copy of the pages. Sizes are in dp.
-private const val MORE_SIZE = 36
 
 // An episode row is never shorter than its still and padding.
 private const val ROW_LEAST = 83
@@ -31,8 +30,6 @@ internal class ShowModel(
     val watched: List<Pair<Int, Int>> = emptyList(),
     // Whether the note is cut, so that its More shows.
     val noteCut: Boolean = false,
-    // The show's own More shows for a show on Continue watching.
-    val hasShowMore: Boolean = false,
     // Audio, Subtitles, and Quality where offered; made afresh for each page.
     val rows: () -> List<ChoiceModel> = ::showTracks,
 )
@@ -48,8 +45,6 @@ private sealed interface ShowSpot {
 
     data class Season(val season: Int) : ShowSpot
 
-    data object ShowMore : ShowSpot
-
     data object Note : ShowSpot
 }
 
@@ -61,10 +56,9 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
     private var menu: MenuModel? = null
     private val watched = show.watched.toMutableSet()
 
-    // The episode menu and the episode it is for; the show's More; an episode's page.
+    // The episode menu and the episode it is for; an episode's page.
     private var episodeMenu: SheetModel? = null
     private var menuFor: ShowSpot.Episode? = null
-    private var showMenu: SheetModel? = null
     private var episodePage: FilmOracle? = null
 
     // Select on the action or a row plays, which only a scripted walk might do; the gate's walks don't.
@@ -81,13 +75,11 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
             episodePage?.let { return it.expected }
             menu?.let { return it.expected() }
             episodeMenu?.let { return it.expected() }
-            showMenu?.let { return it.expected() }
             return when (val at = spot) {
                 ShowSpot.NoteMore -> Expected.Control("More", height = PAGE_BUTTON_HEIGHT)
                 ShowSpot.Action -> Expected.Control(actionName(), height = PAGE_BUTTON_HEIGHT, named = Naming.Start)
                 is ShowSpot.Row -> rows[at.index].expected()
                 is ShowSpot.Season -> Expected.Block("Season ${at.season + 1}, ")
-                ShowSpot.ShowMore -> Expected.Control("More", MORE_SIZE, MORE_SIZE)
                 is ShowSpot.Episode -> Expected.Row(show.seasons[at.season][at.episode], ROW_LEAST)
                 ShowSpot.Note -> Expected.Block("A late-night presenter")
             }
@@ -121,16 +113,15 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
             is ShowSpot.Row -> pressOnRow(at.index, key)
             is ShowSpot.Episode -> pressOnEpisode(at, key)
             is ShowSpot.Season -> pressOnSeason(at.season, key)
-            ShowSpot.ShowMore -> pressOnShowMore(key)
             // The note's sheet scrolls; nothing moves focus out of it but Back.
             ShowSpot.Note -> Unit
         }
         return false
     }
 
-    private fun anythingOpen() = menu != null || episodeMenu != null || showMenu != null || spot == ShowSpot.Note
+    private fun anythingOpen() = menu != null || episodeMenu != null || spot == ShowSpot.Note
 
-    // A choice's menu, the episode menu or the show's More. Answers whether one was open.
+    // A choice's menu or the episode menu. Answers whether one was open.
     private fun pressInOpen(key: Int): Boolean {
         menu?.let { shown ->
             if (shown.press(key)) menu = null
@@ -138,10 +129,6 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
         }
         episodeMenu?.let { shown ->
             pressInEpisodeMenu(shown, key)
-            return true
-        }
-        showMenu?.let { shown ->
-            if (key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_DPAD_CENTER) showMenu = null else shown.move(key)
             return true
         }
         return false
@@ -198,41 +185,24 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
     private fun pressOnSeason(season: Int, key: Int) {
         when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> if (season > 0) spot = ShowSpot.Season(season - 1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> belowSeason(season)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (season < show.seasons.lastIndex) spot = ShowSpot.Season(season + 1)
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_CENTER -> enter(season)
         }
     }
 
-    private fun belowSeason(season: Int) {
-        if (season < show.seasons.lastIndex) {
-            spot = ShowSpot.Season(season + 1)
-            return
-        }
-        if (show.hasShowMore) spot = ShowSpot.ShowMore
-    }
-
-    private fun pressOnShowMore(key: Int) {
-        when (key) {
-            KeyEvent.KEYCODE_DPAD_UP -> spot = ShowSpot.Season(show.seasons.lastIndex)
-            KeyEvent.KEYCODE_DPAD_LEFT -> enter(listed)
-            KeyEvent.KEYCODE_DPAD_CENTER -> showMenu = SheetModel(listOf(REMOVE))
-        }
-    }
-
+    // The server's place: marking on the page keeps it.
     private fun isUnderWay(at: ShowSpot.Episode) =
         at.season == show.nextSeason && at.episode == show.nextEpisode && show.resumeFrom != null &&
-            (at.season to at.episode) !in watched
+            (at.season to at.episode) !in show.watched
 
-    // Play or Resume first, then the title menu's other items in their order, then Episode page.
+    // Play or Resume first, then the title menu's other items the server can carry out, then Episode page.
     private fun episodeActions(at: ShowSpot.Episode): List<String> {
         val underWay = isUnderWay(at)
         val marked = (at.season to at.episode) in watched
         return listOfNotNull(
             if (underWay) "Resume" else "Play",
-            REMOVE.takeIf { underWay },
             if (marked) "Mark as not watched" else "Mark as watched",
             START_OVER.takeIf { underWay },
-            CLEAR_PLACE.takeIf { underWay },
             "Episode page",
         )
     }
@@ -273,7 +243,7 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
             primary = if (underWay) show.resumeFrom.orEmpty() else "Play",
             descriptionCut = false,
             rows = show.rows(),
-            more = if (underWay) listOf(START_OVER, CLEAR_PLACE) else emptyList(),
+            more = if (underWay) listOf(START_OVER) else emptyList(),
             about = "",
         )
     }

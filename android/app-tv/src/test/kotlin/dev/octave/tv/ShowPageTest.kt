@@ -9,6 +9,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -115,25 +116,17 @@ class ShowPageTest {
         compose.assertFocused("1, New Frequency")
     }
 
-    // The show's More follows the last season; Up returns to it; Select opens its sheet, and Back closes it on More.
+    // The show's More would hold only Remove from Continue watching, which the server can't carry out yet, so it
+    // doesn't show: Down from the last season does nothing.
     @Test
-    fun theShowsMoreFollowsTheSeasons() {
+    fun noShowsMoreWhileItWouldHoldNothing() {
         compose.openSaltmarshRadio()
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_RIGHT)
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
 
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("More", compose.focusedName())
-        compose.assertRingAroundControl()
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("More", compose.focusedName())
-        compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Remove from Continue watching", compose.focusedName())
-        compose.press(KEYCODE_BACK)
-        assertEquals("More", compose.focusedName())
-        compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Season 3")
+        compose.onNode(hasContentDescription("More")).assertDoesNotExist()
     }
 
     // Back from an episode reaches the open season; Back from the seasons leaves the page.

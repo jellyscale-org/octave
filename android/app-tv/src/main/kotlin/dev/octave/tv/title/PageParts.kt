@@ -187,6 +187,8 @@ internal fun PageSheet(
     headingStyle: TextStyle = OctaveType.heading,
     // In canvas pixels at the default text size; at large text every sheet takes half the screen.
     width: Int = Tokens.sysSizeSheetWidth,
+    // Close under the heading, in secondary words, such as an episode's running time.
+    underHeading: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = OctaveTokens
@@ -228,13 +230,13 @@ internal fun PageSheet(
             verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
         ) {
             kicker?.let { OctaveText(it, OctaveType.meta, color = colors.textSecondary) }
-            TightText(
-                heading,
-                headingStyle,
-                Modifier
-                    .padding(bottom = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceXs.tvDp)
-                    .semantics { heading() },
-            )
+            Column(
+                Modifier.padding(bottom = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceXs.tvDp),
+                verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
+            ) {
+                TightText(heading, headingStyle, Modifier.semantics { heading() })
+                underHeading?.let { OctaveText(it, OctaveType.meta, color = colors.textSecondary) }
+            }
             content()
         }
     }

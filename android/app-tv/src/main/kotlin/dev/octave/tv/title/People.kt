@@ -38,7 +38,7 @@ private const val PHOTO = 112
 private const val CELL = 160
 private val CELL_GAP = 28.tvDp
 private val ROW_GAP = 28.tvDp
-private val HEADING_GAP = 24.tvDp
+private val HEADING_GAP = 16.tvDp
 private val NAME_TOP = 12.tvDp
 private const val INITIALS = 2
 

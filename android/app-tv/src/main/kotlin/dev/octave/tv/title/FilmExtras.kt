@@ -20,7 +20,7 @@ import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.R as SharedR
 
-private val PARTS_GAP = 40.tvDp
+private val PARTS_GAP = 24.tvDp
 private val FACT_NAME_GAP = 24.tvDp
 private val FACT_ROW_GAP = 12.tvDp
 

@@ -1,7 +1,7 @@
 package dev.octave.tv.title
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Constraints
@@ -114,7 +115,7 @@ private fun HeadingAndDescription(state: FilmPageState, measure: Dp) {
 }
 
 // The description as one block: where it doesn't all show, Up from Resume focuses it with the ring, Up and Down
-// scroll it a line at a time, and a chevron says more follows.
+// scroll it a line at a time, and a chevron says more follows. Select opens About, as More does beside the picture.
 @Composable
 private fun LargeDescription(state: FilmPageState, measure: Dp) {
     val note = state.page.note ?: return
@@ -133,7 +134,7 @@ private fun LargeDescription(state: FilmPageState, measure: Dp) {
                     focused = it.isFocused
                     if (it.isFocused) state.focused(FilmSpot.Description)
                 }
-                .focusable()
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
                 .focusRing(focused, OctaveColors.focusRing)
                 .verticalScroll(scroll, enabled = false),
         )
@@ -142,7 +143,7 @@ private fun LargeDescription(state: FilmPageState, measure: Dp) {
 }
 
 // The people and facts after the rows, as one reading block at the column's measure: Down from the last row reaches
-// it, so nothing is lost at large text.
+// it, and Select opens About with everyone, so nothing is lost at large text.
 @Composable
 private fun ExtrasBlock(state: FilmPageState, modifier: Modifier) {
     val people = state.page.extras?.people.orEmpty().take(PEOPLE_SHOWN)
@@ -158,7 +159,7 @@ private fun ExtrasBlock(state: FilmPageState, modifier: Modifier) {
                 focused = it.isFocused
                 if (it.isFocused) state.focused(FilmSpot.Extras)
             }
-            .focusable()
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
             .clearAndSetSemantics { contentDescription = spoken }
             .focusRing(focused, OctaveColors.focusRing),
     ) {

@@ -124,7 +124,7 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
         }
     }
 
-    // Start over plays from the start; the place actions close the sheet on More, as Back does.
+    // Start over plays from the start; Back closes the sheet on More.
     private fun pressInSheet(shown: SheetModel, key: Int) {
         when (key) {
             KeyEvent.KEYCODE_DPAD_CENTER -> {
