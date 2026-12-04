@@ -32,6 +32,12 @@ fun decodeDeviceList(body: String): DeviceList = Json.decodeFromJsonElement(Devi
 
 fun decodeWebDevice(body: String): WebDevice = Json.decodeFromJsonElement(WebDevice.serializer(), Json.parseToJsonElement(body).withDeclaredNames(WebDevice.serializer().descriptor))
 
+fun decodeFilmList(body: String): FilmList = Json.decodeFromJsonElement(FilmList.serializer(), Json.parseToJsonElement(body).withDeclaredNames(FilmList.serializer().descriptor))
+
+fun decodeShowList(body: String): ShowList = Json.decodeFromJsonElement(ShowList.serializer(), Json.parseToJsonElement(body).withDeclaredNames(ShowList.serializer().descriptor))
+
+fun decodeLetterList(body: String): LetterList = Json.decodeFromJsonElement(LetterList.serializer(), Json.parseToJsonElement(body).withDeclaredNames(LetterList.serializer().descriptor))
+
 fun Refusal.nextAction(): Action = Action.entries.firstOrNull { it.wire == action } ?: Action.RETRY
 
 // Anything that does not name jellyscale is a foreign answer, to be judged by its HTTP status.

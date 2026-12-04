@@ -54,6 +54,18 @@ class AnswersTest {
                     example.getValue("device").jsonObject.getValue("id").jsonPrimitive.content,
                     decodeWebDevice(example.toString()).device.id,
                 )
+                "#/components/schemas/FilmList" -> assertEquals(
+                    example.getValue("films").jsonArray.size,
+                    decodeFilmList(example.toString()).films.size,
+                )
+                "#/components/schemas/ShowList" -> assertEquals(
+                    example.getValue("shows").jsonArray.size,
+                    decodeShowList(example.toString()).shows.size,
+                )
+                "#/components/schemas/LetterList" -> assertEquals(
+                    example.getValue("letters").jsonArray.size,
+                    decodeLetterList(example.toString()).letters.size,
+                )
                 else -> assertEquals("3.1.0", example.getValue("openapi").jsonPrimitive.content)
             }
         }
