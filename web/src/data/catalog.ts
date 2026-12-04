@@ -61,27 +61,31 @@ export async function showPage(request: CatalogRequest = {}): Promise<CatalogRes
 // Every film, page by page: the server's cursor goes back as from until the list ends.
 export async function allFilms(request: CatalogRequest = {}): Promise<CatalogResult<readonly Film[]>> {
   const films: Film[] = [];
+  const asked = new Set<string>();
   let from = request.from;
   for (;;) {
+    if (from !== undefined) asked.add(from);
     const page = await filmPage({ ...request, from });
     if (page.kind !== "ok") return page;
     films.push(...page.value.films);
     const next = page.value.next;
-    // The same cursor again would ask for the same page for ever.
-    if (next === null || next === from) return { kind: "ok", value: films };
+    // A cursor already asked for would go round the same pages for ever.
+    if (next === null || asked.has(next)) return { kind: "ok", value: films };
     from = next;
   }
 }
 
 export async function allShows(request: CatalogRequest = {}): Promise<CatalogResult<readonly Show[]>> {
   const shows: Show[] = [];
+  const asked = new Set<string>();
   let from = request.from;
   for (;;) {
+    if (from !== undefined) asked.add(from);
     const page = await showPage({ ...request, from });
     if (page.kind !== "ok") return page;
     shows.push(...page.value.shows);
     const next = page.value.next;
-    if (next === null || next === from) return { kind: "ok", value: shows };
+    if (next === null || asked.has(next)) return { kind: "ok", value: shows };
     from = next;
   }
 }
