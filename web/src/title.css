@@ -59,14 +59,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.title-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sys-space-m);
-  margin-block-start: var(--sys-space-l);
-}
-
-/* More sits with the buttons, outlined like them. */
+/* The show's More ends its seasons, outlined like a button. */
 .title-page__more {
   border: var(--ref-border-rule) solid var(--comp-button-secondary-border-rest);
   background: var(--comp-button-secondary-fill-rest);
@@ -76,13 +69,27 @@
   border-color: var(--sys-color-text-primary);
 }
 
-/* The note is never cut. */
+/* A note is never cut, except a film's description in a wide window, which opens in place. */
 .title-page__note {
   max-inline-size: 65ch;
   margin-block-start: var(--sys-space-l);
   font-family: var(--sys-type-note-font-family);
   font-size: var(--sys-type-note-font-size);
   line-height: var(--sys-type-note-line-height);
+}
+
+.description__toggle {
+  margin-block-start: var(--sys-space-xs);
+  margin-inline-start: calc(-1 * var(--sys-space-s));
+}
+
+@container page (width > @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
+  .title-page__note--short {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
 }
 
 .title-page__message {
@@ -207,6 +214,54 @@
 }
 
 
+/* ---------- Tiles: the film's other actions, an icon over each label ---------- */
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--sys-space-s);
+}
+
+.tile {
+  display: flex;
+  flex: 0 1 152px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sys-space-s);
+  min-inline-size: 0;
+  max-inline-size: 152px;
+  min-block-size: 76px;
+  padding: var(--sys-space-s);
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-small);
+  background: var(--comp-button-secondary-fill-rest);
+  color: var(--comp-button-secondary-text-rest);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-meta-line-height);
+  text-align: center;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.tile .icon {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.tile:hover {
+  background: var(--sys-color-surface-highlight);
+  outline: var(--ref-border-hairline) solid var(--comp-button-secondary-border-rest);
+}
+
+.tile:focus-visible {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
 /* ---------- Cast and crew, and About this film ---------- */
 
 .title-page__about {
@@ -318,10 +373,16 @@
 
 .title-page--film {
   grid-template-columns: minmax(18rem, 26.25rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
   grid-template-areas:
     "words picture"
+    "words tiles"
     "about about";
-  row-gap: var(--sys-space-2xl);
+  row-gap: var(--ref-space-32);
+}
+
+.title-page--film > .tiles {
+  grid-area: tiles;
 }
 
 .title-page--film > .title-page__words {
@@ -336,6 +397,7 @@
 
 .title-page--film > .title-page__about {
   grid-area: about;
+  margin-block-start: var(--ref-space-32);
 }
 
 /* Without a picture the words and facts are one column. */
@@ -682,8 +744,19 @@
 
   .title-page--film > .title-page__picture,
   .title-page--film > .title-page__words,
+  .title-page--film > .tiles,
   .title-page--film > .title-page__about {
     grid-area: auto;
+  }
+
+  .title-page--film {
+    grid-template-rows: none;
+  }
+
+  /* One column: the tiles share the width four across. */
+  .tile {
+    flex: 0 1 calc((100% - 3 * var(--sys-space-s)) / 4);
+    max-inline-size: none;
   }
 
   /* Capped so the title and the primary action stay on the first screen, even at larger text. */
@@ -733,16 +806,5 @@
 
   .episode__still {
     display: none;
-  }
-}
-
-/* A phone's width: a film's Resume takes the whole line; a show's shares it with More. */
-@container page (max-width: @breakpoint-rem(ref.breakpoint.width.lead-stacked-max)) {
-  .title-page__actions > .button {
-    flex: 1 1 auto;
-  }
-
-  .title-page--film .title-page__actions > .button--primary {
-    flex-basis: 100%;
   }
 }

@@ -7,6 +7,7 @@ import { onContinue, serverCan } from "../data/home.ts";
 import { lengthMinutes, namedTracks, notReadyVersions, readyVersions, versionNames, versionProblem } from "../data/titleDetails.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
+import { Description } from "../components/Description.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { People } from "../components/People.tsx";
 import { Picture } from "../components/Picture.tsx";
@@ -83,7 +84,7 @@ export function FilmPage({ details, sample }: FilmPageProps) {
         <TitleName name={details.name} headingRef={heading} />
         {details.label && <p className="title-page__label">{details.label}</p>}
         {facts && <p className="title-page__meta">{facts}</p>}
-        {sample?.note && <p className="title-page__note">{sample.note}</p>}
+        {sample?.note && <Description text={sample.note} />}
         {ready.length === 0 ? (
           <p className="title-page__not-ready" role="status">{words["title.notReady"]()}</p>
         ) : (
@@ -106,35 +107,38 @@ export function FilmPage({ details, sample }: FilmPageProps) {
             )}
           </PlayGroup>
         )}
-        {sample && (
-          <div className="title-page__actions">
-            {place && (
-              <button className="button button--secondary" type="button" onClick={() => navigate(`/watch/${sample.id}?start=beginning`)}>
-                {words["action.startOver"]()}
-              </button>
-            )}
-            {canMark && (
-              <button className="button button--secondary" type="button" onClick={() => viewer.mark(sample.id, !watched)}>
-                {watched ? words["action.markNotWatched"]() : words["action.markWatched"]()}
-              </button>
-            )}
-            <TitleMenu
-              target={{
-                title: sample,
-                key: sample.id,
-                watched,
-                onContinue: onContinue(sample.id, viewer.historyOf),
-                hasPlace: Boolean(sample.place),
-                showDetails: false,
-              }}
-            >
-              <button className="icon-button title-page__more" type="button" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
-                <Icon name="more" />
-              </button>
-            </TitleMenu>
-          </div>
-        )}
       </div>
+      {sample && (
+        <div className="tiles">
+          {place && (
+            <button className="tile" type="button" onClick={() => navigate(`/watch/${sample.id}?start=beginning`)}>
+              <Icon name="start-over" />
+              <span>{words["action.startOver"]()}</span>
+            </button>
+          )}
+          {canMark && (
+            <button className="tile" type="button" onClick={() => viewer.mark(sample.id, !watched)}>
+              <Icon name={watched ? "mark-not-watched" : "check"} />
+              <span>{watched ? words["action.markNotWatched"]() : words["action.markWatched"]()}</span>
+            </button>
+          )}
+          <TitleMenu
+            target={{
+              title: sample,
+              key: sample.id,
+              watched,
+              onContinue: onContinue(sample.id, viewer.historyOf),
+              hasPlace: Boolean(sample.place),
+              showDetails: false,
+            }}
+          >
+            <button className="tile" type="button" data-menu-open>
+              <Icon name="more" />
+              <span>{words["action.more"]()}</span>
+            </button>
+          </TitleMenu>
+        </div>
+      )}
       <section className="title-page__about" aria-labelledby="about-film">
         {sample?.people && (
           <>

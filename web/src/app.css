@@ -413,6 +413,14 @@ a {
   --icon-source: url("../public/icons/play.svg");
 }
 
+.icon--start-over {
+  --icon-source: url("../public/icons/start-over.svg");
+}
+
+.icon--mark-not-watched {
+  --icon-source: url("../public/icons/mark-not-watched.svg");
+}
+
 .icon--check {
   --icon-source: url("../public/icons/check.svg");
 }
