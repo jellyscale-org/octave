@@ -245,7 +245,7 @@ One component with several layouts:
 ## The player
 
 ### Band
-- **Parts:** the title and episode, "Stops after E5" when the viewer set it (on the TV, "Stops after episode 5") ([screen 03](screens/03-seasons-and-episodes.md)), the timeline and times with when it ends ("Ends at 23:14"), the transport (Back by the skip step, Pause, Forward by the skip step, each skip icon showing its number), then Subtitles and audio, Next episode (episodes only), Quality, and How it plays.
+- **Parts:** the title and episode, "Stops after E5" when the viewer set it ([screen 03](screens/03-seasons-and-episodes.md)), the timeline and times with when it ends ("Ends at 23:14"), the transport (Back by the skip step, Pause, Forward by the skip step, each skip icon showing its number), then Subtitles and audio, Next episode (episodes only), Quality, and How it plays.
 - **States:** hidden, shown on the timeline (Up), shown on Subtitles and audio (Down), paused, a menu open.
 - **Rules:** the ground colour, solid (`sys.color.player.band`), never a gradient. Its words sit only on it. It hides after 5 s without a press, never while paused or while a menu is open.
 
