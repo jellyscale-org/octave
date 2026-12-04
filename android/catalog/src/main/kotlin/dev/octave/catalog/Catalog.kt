@@ -68,7 +68,10 @@ sealed interface ServerAnswer {
  * server's address. This library sends no request of its own and knows no credential.
  */
 fun interface ServerCall {
-    /** Sends one GET to the signed-in server and gives the status and body back. */
+    /**
+     * Sends one GET to the signed-in server and gives the status and body back. The path arrives
+     * already percent-encoded: use it as it is, never encoding it again. The query values are not encoded.
+     */
     fun get(path: String, query: Map<String, String>): ServerAnswer
 }
 
@@ -150,9 +153,14 @@ class Catalog(private val server: ServerCall) {
     }
 
     /** One title's details: the answer names its kind, and the details follow that kind. */
-    fun getTitle(titleId: String): CatalogResult<TitleDetails> =
-        decoded(server.get(titlePath(titleId), emptyMap()), ::decodeTitleDetails)
+    fun getTitle(titleId: String): CatalogResult<TitleDetails> {
+        // A URL reads these as "this folder" or "the folder above", however they are escaped.
+        if (titleId in unaskableIds) return CatalogResult.Failed
+        return decoded(server.get(titlePath(titleId), emptyMap()), ::decodeTitleDetails)
+    }
 }
+
+private val unaskableIds = setOf("", ".", "..")
 
 // The title's id goes into the path as one segment: every other byte is escaped, so it cannot change the path.
 private fun titlePath(titleId: String): String {
