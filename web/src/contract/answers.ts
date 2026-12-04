@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Device, type DeviceList, type Film, type FilmList, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Refusal, type Show, type ShowList, type SignedInDevice, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Chapter, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type Version, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -51,7 +51,7 @@ function optionalFields(value: unknown): Record<string, string[]> {
   return Object.fromEntries(entries.map(([operation, fields]) => [operation, texts(fields, `optionalFields.${operation}`)]));
 }
 
-function version(value: unknown): IdentityVersion {
+function identityVersion(value: unknown): IdentityVersion {
   const entry = object(value, "a version");
   const optional = field(entry, "optionalFields");
   const decoded = {
@@ -67,7 +67,7 @@ export function decodeIdentity(body: unknown): Identity {
   return {
     service,
     release: text(field(answer, "release"), "release"),
-    versions: array(field(answer, "versions"), "versions").map(version),
+    versions: array(field(answer, "versions"), "versions").map(identityVersion),
   };
 }
 
@@ -172,6 +172,167 @@ export function decodeShowList(body: unknown): ShowList {
 export function decodeLetterList(body: unknown): LetterList {
   const answer = object(body, "the letter list");
   return { letters: array(field(answer, "letters"), "letters").map(letter) };
+}
+
+function picture(value: unknown): Picture {
+  const entry = object(value, "a picture");
+  return {
+    codec: text(field(entry, "codec"), "picture.codec"),
+    width: wholeNumber(field(entry, "width"), "picture.width"),
+    height: wholeNumber(field(entry, "height"), "picture.height"),
+    hdr: text(field(entry, "hdr"), "picture.hdr"),
+  };
+}
+
+function track(value: unknown): Track {
+  const entry = object(value, "a track");
+  const channels = field(entry, "channels");
+  const language = field(entry, "language");
+  const title = field(entry, "title");
+  return {
+    id: text(field(entry, "id"), "track.id"),
+    kind: text(field(entry, "kind"), "track.kind"),
+    codec: text(field(entry, "codec"), "track.codec"),
+    language: language === null ? null : text(language, "track.language"),
+    title: title === null ? null : text(title, "track.title"),
+    channels: channels === null ? null : wholeNumber(channels, "track.channels"),
+    text: bool(field(entry, "text"), "track.text"),
+    image: bool(field(entry, "image"), "track.image"),
+    beside: bool(field(entry, "beside"), "track.beside"),
+    default: bool(field(entry, "default"), "track.default"),
+    forced: bool(field(entry, "forced"), "track.forced"),
+    hearingImpaired: bool(field(entry, "hearingImpaired"), "track.hearingImpaired"),
+    audioDescription: bool(field(entry, "audioDescription"), "track.audioDescription"),
+    commentary: bool(field(entry, "commentary"), "track.commentary"),
+  };
+}
+
+function chapter(value: unknown): Chapter {
+  const entry = object(value, "a chapter");
+  const name = field(entry, "name");
+  return {
+    startMs: wholeNumber(field(entry, "startMs"), "chapter.startMs"),
+    name: name === null ? null : text(name, "chapter.name"),
+  };
+}
+
+function version(value: unknown): Version {
+  const entry = object(value, "a version");
+  const lengthMs = field(entry, "lengthMs");
+  const pictureValue = field(entry, "picture");
+  const tracks = field(entry, "tracks");
+  const chapters = field(entry, "chapters");
+  const reason = field(entry, "reason");
+  const decoded: Version = {
+    id: text(field(entry, "id"), "version.id"),
+    state: text(field(entry, "state"), "version.state"),
+    lengthMs: lengthMs === null ? null : wholeNumber(lengthMs, "version.lengthMs"),
+    picture: pictureValue === null ? null : picture(pictureValue),
+    tracks: tracks === null ? null : array(tracks, "version.tracks").map(track),
+    chapters: chapters === null ? null : array(chapters, "version.chapters").map(chapter),
+  };
+  if (reason === undefined) return decoded;
+  return { ...decoded, reason: text(reason, "version.reason") };
+}
+
+function episode(value: unknown): Episode {
+  const entry = object(value, "an episode");
+  const lastNumber = field(entry, "lastNumber");
+  const name = field(entry, "name");
+  const number = field(entry, "number");
+  const seasonName = field(entry, "seasonName");
+  return {
+    id: text(field(entry, "id"), "episode.id"),
+    number: number === null ? null : wholeNumber(number, "episode.number"),
+    lastNumber: lastNumber === null ? null : wholeNumber(lastNumber, "episode.lastNumber"),
+    name: name === null ? null : text(name, "episode.name"),
+    seasonNumber: wholeNumber(field(entry, "seasonNumber"), "episode.seasonNumber"),
+    seasonSpecials: bool(field(entry, "seasonSpecials"), "episode.seasonSpecials"),
+    seasonName: seasonName === null ? null : text(seasonName, "episode.seasonName"),
+    showName: text(field(entry, "showName"), "episode.showName"),
+    ready: bool(field(entry, "ready"), "episode.ready"),
+  };
+}
+
+function season(value: unknown): Season {
+  const entry = object(value, "a season");
+  const name = field(entry, "name");
+  return {
+    id: text(field(entry, "id"), "season.id"),
+    number: wholeNumber(field(entry, "number"), "season.number"),
+    specials: bool(field(entry, "specials"), "season.specials"),
+    name: name === null ? null : text(name, "season.name"),
+    episodes: array(field(entry, "episodes"), "season.episodes").map(episode),
+  };
+}
+
+export function decodeFilmDetails(body: unknown): FilmDetails {
+  const answer = object(body, "the film details");
+  const label = field(answer, "label");
+  const year = field(answer, "year");
+  const poster = field(answer, "poster");
+  return {
+    id: text(field(answer, "id"), "film.id"),
+    kind: text(field(answer, "kind"), "film.kind"),
+    name: text(field(answer, "name"), "film.name"),
+    label: label === null ? null : text(label, "film.label"),
+    year: year === null ? null : wholeNumber(year, "film.year"),
+    poster: poster === null ? null : text(poster, "film.poster"),
+    ready: bool(field(answer, "ready"), "film.ready"),
+    versions: array(field(answer, "versions"), "film.versions").map(version),
+  };
+}
+
+export function decodeShowDetails(body: unknown): ShowDetails {
+  const answer = object(body, "the show details");
+  const year = field(answer, "year");
+  const poster = field(answer, "poster");
+  return {
+    id: text(field(answer, "id"), "show.id"),
+    kind: text(field(answer, "kind"), "show.kind"),
+    name: text(field(answer, "name"), "show.name"),
+    year: year === null ? null : wholeNumber(year, "show.year"),
+    poster: poster === null ? null : text(poster, "show.poster"),
+    seasons: array(field(answer, "seasons"), "show.seasons").map(season),
+  };
+}
+
+export function decodeSeasonDetails(body: unknown): SeasonDetails {
+  const answer = object(body, "the season details");
+  const name = field(answer, "name");
+  return {
+    id: text(field(answer, "id"), "season.id"),
+    kind: text(field(answer, "kind"), "season.kind"),
+    number: wholeNumber(field(answer, "number"), "season.number"),
+    specials: bool(field(answer, "specials"), "season.specials"),
+    name: name === null ? null : text(name, "season.name"),
+    episodes: array(field(answer, "episodes"), "season.episodes").map(episode),
+    showId: text(field(answer, "showId"), "season.showId"),
+    showName: text(field(answer, "showName"), "season.showName"),
+  };
+}
+
+export function decodeEpisodeDetails(body: unknown): EpisodeDetails {
+  const answer = object(body, "the episode details");
+  const lastNumber = field(answer, "lastNumber");
+  const name = field(answer, "name");
+  const number = field(answer, "number");
+  const seasonName = field(answer, "seasonName");
+  return {
+    id: text(field(answer, "id"), "episode.id"),
+    kind: text(field(answer, "kind"), "episode.kind"),
+    number: number === null ? null : wholeNumber(number, "episode.number"),
+    lastNumber: lastNumber === null ? null : wholeNumber(lastNumber, "episode.lastNumber"),
+    name: name === null ? null : text(name, "episode.name"),
+    seasonNumber: wholeNumber(field(answer, "seasonNumber"), "episode.seasonNumber"),
+    seasonSpecials: bool(field(answer, "seasonSpecials"), "episode.seasonSpecials"),
+    seasonName: seasonName === null ? null : text(seasonName, "episode.seasonName"),
+    showName: text(field(answer, "showName"), "episode.showName"),
+    ready: bool(field(answer, "ready"), "episode.ready"),
+    showId: text(field(answer, "showId"), "episode.showId"),
+    seasonId: text(field(answer, "seasonId"), "episode.seasonId"),
+    versions: array(field(answer, "versions"), "episode.versions").map(version),
+  };
 }
 
 export function nextAction(refusal: Refusal): Action {

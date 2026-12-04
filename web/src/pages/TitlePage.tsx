@@ -21,9 +21,9 @@ function MissingTitle() {
   return (
     <>
       <h1 className="page-title" tabIndex={-1} ref={heading}>
-        {words["reason.server.not-found.title"]({ kind: "other" })}
+        {words["reason.server.title-not-found.title"]({ kind: "other" })}
       </h1>
-      <p className="title-page__note title-page__message">{words["reason.server.not-found.body"]()}</p>
+      <p className="title-page__note title-page__message">{words["reason.server.title-not-found.body"]()}</p>
       <Link className="button button--quiet" to="/">{words["action.back"]()}</Link>
     </>
   );

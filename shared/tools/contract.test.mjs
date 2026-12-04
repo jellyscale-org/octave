@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeDevice, decodeDeviceList, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodeRefusal, decodeShowList, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
+import { decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
 import { renderContractModels } from "./emit-contract.mjs";
 import { readJson } from "./token-source.mjs";
 
 const contract = readJson("shared/contract/contract.json");
 const cases = readJson("shared/cases/contract-tolerance.json");
+
+// A title's details come in four shapes, each with its own kind.
+const kinds = new Map();
+for (const [name, schema] of Object.entries(contract.components.schemas)) {
+  const kind = schema.properties?.kind?.const;
+  if (kind !== undefined) kinds.set(kind, `#/components/schemas/${name}`);
+}
 
 function exampleAnswers() {
   const found = [];
@@ -14,7 +21,12 @@ function exampleAnswers() {
     for (const operation of Object.values(methods)) {
       for (const response of Object.values(operation.responses)) {
         const answer = response.content?.["application/json"];
-        if (answer?.example) found.push({ schema: answer.schema?.$ref, example: answer.example });
+        if (!answer) continue;
+        if (answer.example) found.push({ schema: answer.schema?.$ref, example: answer.example });
+        for (const named of Object.values(answer.examples ?? {})) {
+          const shape = answer.schema?.$ref ?? (answer.schema?.oneOf ? kinds.get(named.value.kind) : undefined);
+          found.push({ schema: shape, example: named.value });
+        }
       }
     }
   }
@@ -66,6 +78,41 @@ test("every published example answer decodes", () => {
       assert.equal(list.letters.length, example.letters.length);
       assert.equal(list.letters[0].letter, example.letters[0].letter);
       assert.equal(list.letters[0].from, example.letters[0].from);
+    } else if (schema === "#/components/schemas/FilmDetails") {
+      const details = decodeFilmDetails(example);
+      assert.equal(details.id, example.id);
+      assert.equal(details.name, example.name);
+      assert.equal(details.year, example.year);
+      assert.equal(details.versions.length, example.versions.length);
+      assert.equal(details.versions[0].picture?.codec, example.versions[0].picture.codec);
+      assert.equal(details.versions[0].tracks?.[0].codec, example.versions[0].tracks[0].codec);
+      assert.equal(details.versions[0].chapters?.[0].startMs, example.versions[0].chapters[0].startMs);
+      assert.equal(details.versions[1].reason, example.versions[1].reason);
+      assert.equal(details.versions[1].picture, null);
+      assert.equal(details.versions[1].tracks, null);
+    } else if (schema === "#/components/schemas/ShowDetails") {
+      const details = decodeShowDetails(example);
+      assert.equal(details.id, example.id);
+      assert.equal(details.name, example.name);
+      assert.equal(details.year, example.year);
+      assert.equal(details.seasons.length, example.seasons.length);
+      assert.equal(details.seasons[0].episodes.length, example.seasons[0].episodes.length);
+      assert.equal(details.seasons[0].episodes[0].id, example.seasons[0].episodes[0].id);
+    } else if (schema === "#/components/schemas/SeasonDetails") {
+      const details = decodeSeasonDetails(example);
+      assert.equal(details.id, example.id);
+      assert.equal(details.number, example.number);
+      assert.equal(details.showName, example.showName);
+      assert.equal(details.episodes.length, example.episodes.length);
+      assert.equal(details.episodes[0].id, example.episodes[0].id);
+    } else if (schema === "#/components/schemas/EpisodeDetails") {
+      const details = decodeEpisodeDetails(example);
+      assert.equal(details.id, example.id);
+      assert.equal(details.number, example.number);
+      assert.equal(details.showName, example.showName);
+      assert.equal(details.versions.length, example.versions.length);
+      assert.equal(details.versions[0].picture?.codec, example.versions[0].picture.codec);
+      assert.equal(details.versions[0].tracks?.[0].codec, example.versions[0].tracks[0].codec);
     } else {
       assert.equal(example.openapi, "3.1.0");
     }
@@ -208,6 +255,53 @@ test("integers and nullable integers keep their wire types in both models", () =
   assert.match(typescript, /year: number \| null;/);
   assert.match(kotlin, /val count: Int,/);
   assert.match(kotlin, /val year: Int\?,/);
+});
+
+test("a nullable list and a nullable reference keep their wire types in both models", () => {
+  const document = {
+    components: {
+      schemas: {
+        Picture: {
+          type: "object",
+          required: ["codec"],
+          properties: { codec: { type: "string" } },
+        },
+        Version: {
+          type: "object",
+          required: ["picture", "chapters"],
+          properties: {
+            picture: { oneOf: [{ $ref: "#/components/schemas/Picture" }, { type: "null" }] },
+            chapters: { type: ["array", "null"], items: { $ref: "#/components/schemas/Picture" } },
+          },
+        },
+      },
+    },
+    "x-actions": {},
+  };
+  const outputs = renderContractModels(document);
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.match(typescript, /picture: Picture \| null;/);
+  assert.match(typescript, /chapters: readonly Picture\[\] \| null;/);
+  assert.match(kotlin, /val picture: Picture\?,/);
+  assert.match(kotlin, /val chapters: List<Picture>\?,/);
+});
+
+test("a name that means different things in different models has no constant", () => {
+  const document = {
+    components: {
+      schemas: {
+        Film: { type: "object", properties: { kind: { type: "string", const: "film" } } },
+        Show: { type: "object", properties: { kind: { type: "string", const: "show" } } },
+      },
+    },
+    "x-actions": {},
+  };
+  const outputs = renderContractModels(document);
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.doesNotMatch(typescript, /export const kind/);
+  assert.doesNotMatch(kotlin, /const val kind/);
 });
 
 test("a schema the models cannot express stops generation", () => {

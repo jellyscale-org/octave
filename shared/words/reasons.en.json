@@ -47,8 +47,7 @@
       "actions": [{"key": "action.ok", "role": "primary", "does": "Closes the message; nothing changes."}],
       "behaviour": ["Never names a title, so it reveals nothing that is hidden from the viewer."]
     },
-    "not-found": {
-      "workingName": true,
+    "title-not-found": {
       "when": "The title, or the version asked for, is no longer on the server, or a link pointed to something that is not there.",
       "shown": "screen",
       "title": "{kind, select, film {This film isn’t available any more.} show {This show isn’t available any more.} episode {This episode isn’t available any more.} other {This isn’t available any more.}}",

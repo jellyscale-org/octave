@@ -23,18 +23,29 @@ const supportedKeywords = {
   integer: ["type", "example", "description"],
 };
 
-// The contract marks a field that may be null as ["string", "null"] or ["integer", "null"];
-// no other union is modelled.
+// The contract marks a field that may be null as ["string", "null"], ["integer", "null"] or
+// ["array", "null"]; no other union is modelled.
 function schemaType(schema, name) {
   if (!Array.isArray(schema.type)) return schema.type;
   const union = [...schema.type].sort().join();
   if (union === "null,string") return "string";
   if (union === "integer,null") return "integer";
+  if (union === "array,null") return "array";
   throw new Error(`${name}: unsupported schema type in ${quote(schema)}`);
 }
 
 function isNullable(schema) {
   return Array.isArray(schema.type);
+}
+
+// The contract marks a reference that may be null as oneOf with a null beside it.
+function nullableReference(schema) {
+  const options = schema.oneOf;
+  if (!Array.isArray(options) || options.length !== 2) return null;
+  const reference = options.find((option) => Object.hasOwn(option, "$ref"));
+  const absent = options.find((option) => option.type === "null");
+  if (!reference || !absent) return null;
+  return reference;
 }
 
 function referenceName(schema, document) {
@@ -47,10 +58,16 @@ function referenceName(schema, document) {
 }
 
 // Guessing a type would ship a model that silently misreads the server, so stop instead.
-function assertSupported(schema, name) {
+function assertSupported(schema, name, document) {
   if (Object.hasOwn(schema, "$ref")) {
     const unknown = Object.keys(schema).filter((keyword) => keyword !== "$ref");
     if (unknown.length > 0) throw new Error(`${name}: unsupported schema keywords: ${unknown.join(", ")}`);
+    return;
+  }
+  if (Object.hasOwn(schema, "oneOf")) {
+    const reference = nullableReference(schema);
+    if (!reference) throw new Error(`${name}: unsupported schema in ${quote(schema)}`);
+    referenceName(reference, document);
     return;
   }
   const type = schemaType(schema, name);
@@ -66,18 +83,27 @@ function assertSupported(schema, name) {
   if (type === "object" && schema.properties && schema.additionalProperties) {
     throw new Error(`${name}: unsupported object with both properties and additionalProperties`);
   }
-  if (type === "object" && schema.additionalProperties) assertSupported(schema.additionalProperties, name);
+  if (type === "object" && schema.additionalProperties) assertSupported(schema.additionalProperties, name, document);
 }
 
 function assertSupportedModel(schema, name) {
   if (schema.type !== "object") throw new Error(`${name}: unsupported model that is not an object`);
 }
 
+// A name that means one thing in every model keeps its value as a constant; a name that means
+// something else in another model, such as a title's kind, has no single value and is left out.
 function constants(document) {
   const found = new Map();
+  const differing = new Set();
   for (const schema of Object.values(document.components.schemas)) {
     for (const [key, property] of Object.entries(schema.properties ?? {})) {
-      if (property.const !== undefined) found.set(key, property.const);
+      if (property.const === undefined || differing.has(key)) continue;
+      if (found.has(key) && found.get(key) !== property.const) {
+        found.delete(key);
+        differing.add(key);
+        continue;
+      }
+      found.set(key, property.const);
     }
   }
   return found;
@@ -96,7 +122,7 @@ function renderTypeScript(document) {
 }
 
 function emitTypeScriptObject(name, schema, lines, document) {
-  assertSupported(schema, name);
+  assertSupported(schema, name, document);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
     const optional = required.has(key) ? "" : "?";
@@ -108,9 +134,14 @@ function emitTypeScriptObject(name, schema, lines, document) {
 
 function typeScriptType(schema, name, lines, document) {
   if (Object.hasOwn(schema, "$ref")) return referenceName(schema, document);
-  assertSupported(schema, name);
+  assertSupported(schema, name, document);
+  const nullable = nullableReference(schema);
+  if (nullable) return `${referenceName(nullable, document)} | null`;
   const type = schemaType(schema, name);
-  if (type === "array") return `readonly ${typeScriptType(schema.items, name, lines, document)}[]`;
+  if (type === "array") {
+    const list = `readonly ${typeScriptType(schema.items, name, lines, document)}[]`;
+    return isNullable(schema) ? `${list} | null` : list;
+  }
   if (type === "boolean") return "boolean";
   if (type === "object" && schema.additionalProperties) {
     return `Readonly<Record<string, ${typeScriptType(schema.additionalProperties, name, lines, document)}>>`;
@@ -139,7 +170,7 @@ function renderKotlin(document) {
 }
 
 function emitKotlinObject(name, schema, lines, document) {
-  assertSupported(schema, name);
+  assertSupported(schema, name, document);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
     const type = kotlinType(property, nestedName(name, key), lines, document);
@@ -151,9 +182,14 @@ function emitKotlinObject(name, schema, lines, document) {
 
 function kotlinType(schema, name, lines, document) {
   if (Object.hasOwn(schema, "$ref")) return referenceName(schema, document);
-  assertSupported(schema, name);
+  assertSupported(schema, name, document);
+  const nullable = nullableReference(schema);
+  if (nullable) return `${referenceName(nullable, document)}?`;
   const type = schemaType(schema, name);
-  if (type === "array") return `List<${kotlinType(schema.items, name, lines, document)}>`;
+  if (type === "array") {
+    const list = `List<${kotlinType(schema.items, name, lines, document)}>`;
+    return isNullable(schema) ? `${list}?` : list;
+  }
   if (type === "boolean") return "Boolean";
   if (type === "object" && schema.additionalProperties) {
     return `Map<String, ${kotlinType(schema.additionalProperties, name, lines, document)}>`;
