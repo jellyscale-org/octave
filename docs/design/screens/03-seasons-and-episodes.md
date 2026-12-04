@@ -55,7 +55,7 @@ Where the server can't keep your place when marking, Mark as watched is absent o
 |---|---|
 | `first-view` | Season 2, the viewer's place in it, focus on Resume episode 4 |
 | `focus-moved` | Focus on episode 5, its description on its row |
-| `stop-after` | TV: Stop after set to 2 episodes, its finish time on its row, and "Stops after this one" on episode 5's row |
+| `stop-after` | TV: Stop after set to 2 episodes on its row, and "Stops after this one" on episode 5's row |
 | `other-season` | TV: Season 3 open, the action reading "Resume season 2, episode 4" |
 | `season-switch` | Focus on Season 3; its episodes are New |
 | `episode-menu` | Remove from Continue watching, Mark as watched, Resume, Start over and Clear your place for the viewer's episode |
@@ -89,7 +89,7 @@ Where the server can't keep your place when marking, Mark as watched is absent o
 | B16 | **The show's More** opens a menu for the show: Remove from Continue watching while the show is on it, and Mark as watched once the server can mark a whole show. It doesn't show while it would be empty. On the TV it ends the seasons' line, in the rows' column of More buttons; on phones it sits beside the action | Right from the last season; Select opens a side sheet | Tap |
 | B17 | **Tonight** (phones). A choice of 1, 2 or 3 episodes, counted from the one the action plays, in the order the player would play them; only as many as are left. 1 episode is chosen when the page opens. A sentence says which and when they finish, from the viewer's place: "E4 and E5, finished by 23:50". It appears only when every chosen episode's running time is served | — (the TV has Stop after, B19) | Tap |
 | B18 | **Stop after.** A switch under Tonight, off when the page opens: "Stop after E5", with "The next episode won't play by itself." under it. When on, the player says "Stops after E5" on its band, plays the chosen episodes, and after the last one shows no countdown and returns here, focused on the action (screen 07, B15). It lasts until that episode ends, the viewer changes it, or Octave closes, and is kept on this device only | — (B19) | Tap |
-| B19 | **Stop after (TV).** One choice, Off when the page opens: Off ("Plays on, one episode after another"), or after 1, 2 or 3 episodes, counted from the one the action plays, in the order the player plays them, across seasons, and only as many as are left. Each count gives what is left to watch and when it ends, over where it stops: "2 episodes: 1 h 16 min, ends at 12:36 AM" over "Stops after episode 5" ("Stops after season 3, episode 1" when it stops in another season). The row shows the choice over what is left to watch over when it ends ("2 episodes", "1 h 16 min", "Ends at 12:36 AM"), three lines at a fixed height, and the row of the episode it stops after says "Stops after this one". What is left to watch is the rest of a part-watched episode and the whole of each other ([voice.md](../voice.md#tonights-time)). Times move on each minute and show only when every chosen episode's running time is served | A choice row; Select opens its menu beside it, over the list | — |
+| B19 | **Stop after (TV).** One choice, Off when the page opens: Off ("Plays on, one episode after another"), or after 1, 2 or 3 episodes, counted from the one the action plays, in the order the player plays them, across seasons, and only as many as are left. Each count says where it stops: "Stops after episode 5" ("Stops after season 3, episode 1" when it stops in another season). The row shows the choice ("2 episodes"), and the row of the episode it stops after says "Stops after this one" | A choice row; Select opens its menu beside it, over the list | — |
 | B20 | **What Stop after does (TV).** With Off, the next episode plays after the player's countdown (screen 07, B13 and B14). With a count, the player says "Stops after episode 5" on its band, plays to the end of that episode, shows no countdown and returns here, focused on the action (screen 07, B15). The stop lasts until that episode ends, the viewer changes it, or Octave closes, and is kept on this device only | — | — |
 
 ## Words
@@ -99,7 +99,7 @@ Where the server can't keep your place when marking, Mark as watched is absent o
 | Actions | `action.resumeEpisode`, `action.playEpisode`, `action.startOver`, `action.markWatched`, `action.markNotWatched`, `action.more`, `action.undo`, `action.resumeEpisodeNumber`, `action.playEpisodeNumber`, `action.resumeSeasonEpisodeNumber`, `action.playSeasonEpisodeNumber` |
 | States | `state.watched`, `state.inProgress`, `state.youStoppedHere`, `toast.markedWatched`, `toast.markedNotWatched` |
 | Tonight | `heading.tonight`, `tonight.episodeCount`, `tonight.finishedBy`, `tonight.stopAfter`, `tonight.stopAfterHelp`, `format.endsAt`, `format.episodeList` |
-| Stop after (TV) | `heading.stopAfter`, `stopAfter.off`, `stopAfter.playsOn`, `stopAfter.offHelp`, `stopAfter.choice`, `format.episodeCount`, `format.duration`, `stopAfter.thisOne`, `player.stopsAfterEpisode`, `player.stopsAfterSeasonEpisode`, `player.endsAt` |
+| Stop after (TV) | `heading.stopAfter`, `stopAfter.off`, `stopAfter.playsOn`, `stopAfter.offHelp`, `format.episodeCount`, `stopAfter.thisOne`, `player.stopsAfterEpisode`, `player.stopsAfterSeasonEpisode` |
 | Formats | `format.season`, `format.specials`, `format.seasonEpisode`, `format.episodeUntitled`, `format.newWithDuration`, `format.duration`, `format.episodeCount`, `format.seasonCount` |
 | Messages | `heading.seasons`, `empty.seasonTitle`, `empty.seasonBody`, `error.loadEpisodes`, `details.holdForDescription` |
 | Reasons | `server-failure` and `not-found` (kind show or episode), from [reasons.en.json](../../../shared/words/reasons.en.json): working names until jellyscale's new contract publishes its own |
@@ -122,7 +122,7 @@ An episode without a title, note or picture of its own reads "Episode 4" in its 
 
 - The seasons are a tab list, with each tab's selected state read out. The Season button says "Season 9, 14 seasons and specials".
 - Each row's accessible name reads "4, Night Shift, 38 minutes left, ends at 23:14, you stopped here", followed on the TV by its description.
-- On phones, Tonight's choices are a group of radio buttons named "Tonight"; its sentence is announced when it changes. On the TV, Stop after is a menu button named with its value ("Stop after, 2 episodes, 1 hour 16 minutes, ends at 12:36 AM"), and its choices are radio items, each read with where it stops. The More button's name is "More for episode 4".
+- On phones, Tonight's choices are a group of radio buttons named "Tonight"; its sentence is announced when it changes. On the TV, Stop after is a menu button named with its value ("Stop after, 2 episodes"), and its choices are radio items, each read with where it stops. The More button's name is "More for episode 4".
 - The place line is a progress bar with its value.
 - The episode menu and sheets keep focus inside until closed; nothing behind the scrim can take focus.
 - At 200% text, rows grow taller and the meta line wraps; nothing is cut.

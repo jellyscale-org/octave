@@ -178,7 +178,7 @@ One component with several layouts:
 - **Track row:** a track's name and a rose check on the one in use.
 - **Filter row:** a filter's name and a tick box.
 - **Editor row:** the row's number in the display weight, its name and kind ("Built in. Fresh each morning"), Move, and a switch.
-- **Choice row (TV):** a name and the value in use, with a down chevron; Select opens its menu (Sheet and scrim, menu at its control). Its value can take more lines at a fixed height, so choosing never moves what follows ("2 episodes", "1 h 16 min", "Ends at 12:36 AM").
+- **Choice row (TV):** a name and the value in use, with a down chevron; Select opens its menu (Sheet and scrim, menu at its control). Choosing never moves what follows.
 - **Episode row:** the episode's number as a numeral, a 16:9 still (TV; the web drops it in a narrow window), the title, one meta line, on the TV its description, and a More button. It is as tall as its still or its words, whichever is taller.
 
 **States:** rest, focused (the rose ring, or on the TV the focus fill where its supplement says), current (the viewer's place), selected (check or tick), disabled (a filter that can't show: focusable, says why), lifted (being moved: Up and Down move it, Select puts it down, Back puts it back), loading, long text.
