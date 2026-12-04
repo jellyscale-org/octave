@@ -5,6 +5,7 @@ import type { DisplayTitle } from "../data/display.ts";
 import { durationWord } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { lengthMinutes, namedTracks, notReadyVersions, readyVersions, versionNames, versionProblem } from "../data/titleDetails.ts";
+import { untrusted } from "../data/untrusted.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Description } from "../components/Description.tsx";
@@ -49,6 +50,7 @@ export function FilmPage({ details, sample }: FilmPageProps) {
   const audio = namedTracks(version, "audio");
   const subtitles = namedTracks(version, "subtitle");
   const facts = factLine(details.year, minutes);
+  const label = untrusted(details.label);
 
   // Only a sample build plays, marks and keeps a place.
   const watched = sample ? viewer.isWatched(sample.id, sample.watched) : false;
@@ -82,7 +84,7 @@ export function FilmPage({ details, sample }: FilmPageProps) {
       )}
       <div className="title-page__words">
         <TitleName name={details.name} headingRef={heading} />
-        {details.label && <p className="title-page__label">{details.label}</p>}
+        {label && <p className="title-page__label">{label}</p>}
         {facts && <p className="title-page__meta">{facts}</p>}
         {sample?.note && <Description text={sample.note} />}
         {ready.length === 0 ? (

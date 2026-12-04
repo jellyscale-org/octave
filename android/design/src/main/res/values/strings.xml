@@ -27,6 +27,8 @@
   <string name="action_play_episode_numbers">Play episodes {numbers}</string>
   <string name="action_resume_season_episode_numbers">Resume season {season}, episodes {numbers}</string>
   <string name="action_play_season_episode_numbers">Play season {season}, episodes {numbers}</string>
+  <string name="action_resume_specials_episode_number">Resume Specials, episode {episode}</string>
+  <string name="action_play_specials_episode_number">Play Specials, episode {episode}</string>
   <string name="action_resume_named_episode">Resume “{name}”</string>
   <string name="action_play_named_episode">Play “{name}”</string>
   <string name="action_resume_unnumbered">Resume the unnumbered episode</string>

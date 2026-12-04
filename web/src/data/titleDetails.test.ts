@@ -70,14 +70,14 @@ test("versions alike are numbered in the server's order, and each kind not ready
 test("tracks named alike take the file's own title, and are numbered only when still alike", () => {
   const names = trackNames([
     track({ channels: 6 }),
-    track({ channels: 6, title: "Director’s commentary" }),
+    track({ channels: 6, title: " Director’s\ncommentary " }),
     track({ channels: 6 }),
     track({ language: null, channels: 1 }),
     track({ language: "fre", channels: 2, audioDescription: true }),
     track({ language: "spa", commentary: true }),
   ]);
   assert.deepEqual(names, [
-    "English 5.1", "Director’s commentary", "English 5.1 (2)", "Undetermined language mono",
+    "English 5.1", "\u2068Director’s commentary\u2069", "English 5.1 (2)", "Undetermined language mono",
     "French stereo, audio description", "Spanish stereo, commentary",
   ]);
   assert.deepEqual(trackNames([track({ kind: "subtitle", channels: null, forced: true })]), ["English, signs and foreign words only"]);
@@ -88,13 +88,24 @@ test("episodes say their numbers, their own name, or that they have none, and th
   assert.equal(episodeTitle(episode({ number: 4, lastNumber: 6 })), "Episodes 4 to 6");
   assert.equal(episodeTitle(episode({ number: 4 })), "Episode 4");
   assert.equal(episodeTitle(episode({ number: null })), "Unnumbered episode");
-  assert.equal(episodeTitle(episode({ number: null, name: "Pilot" })), "Pilot");
+  assert.equal(episodeTitle(episode({ number: null, name: "Pilot" })), "\u2068Pilot\u2069");
   assert.equal(episodeAction(episode({ number: 4 }), true), "Resume episode 4");
-  assert.equal(episodeAction(episode({ number: 4 }), false, 2), "Play season 2, episode 4");
+  assert.equal(episodeAction(episode({ number: 4 }), false, { number: 2, specials: false }), "Play season 2, episode 4");
   assert.equal(episodeAction(episode({ number: 4, lastNumber: 5 }), true), "Resume episodes 4 and 5");
-  assert.equal(episodeAction(episode({ number: null, name: "Pilot" }), true), "Resume “Pilot”");
+  assert.equal(episodeAction(episode({ number: null, name: "Pilot" }), true), "Resume “\u2068Pilot\u2069”");
   assert.equal(episodeAction(episode({ number: null }), false), "Play the unnumbered episode");
   assert.equal(episodeNotReady(episode({ number: 4 })), "Episode 4 isn’t ready to play yet.");
+  assert.equal(episodeAction(episode({ number: 1 }), true, { number: 0, specials: true }), "Resume Specials, episode 1");
+});
+
+test("names the server sends are cleaned of controls and isolated, alone and inside sentences", () => {
+  const spoofed = "Pilot\u202E\u0000 txet";
+  const hebrew = "\u05E4\u05D9\u05D9\u05DC\u05D5\u05D8";
+  assert.equal(episodeTitle(episode({ name: spoofed })), "\u2068Pilot txet\u2069");
+  assert.equal(episodeAction(episode({ number: null, name: hebrew }), true), `Resume “\u2068${hebrew}\u2069”`);
+  assert.equal(episodeNotReady(episode({ number: null, name: "\u202E" })), "The unnumbered episode isn’t ready to play yet.");
+  assert.equal(seasonLabel({ name: `${hebrew}\u2066`, number: 2, specials: false }), `\u2068${hebrew}\u2069`);
+  assert.deepEqual(trackNames([track({ channels: 6 }), track({ channels: 6, title: "\u202Bשמע\u202C" })]), ["English 5.1", "\u2068שמע\u2069"]);
 });
 
 test("unnumbered episodes follow the numbered ones, specials come last, and an address finds its season", () => {
@@ -106,7 +117,7 @@ test("unnumbered episodes follow the numbered ones, specials come last, and an a
     { id: "three", number: 3, name: "The Last Winter", specials: false, episodes: [] },
   ];
   const ordered = orderedSeasons(seasons);
-  assert.deepEqual(ordered.map(seasonLabel), ["Season 1", "The Last Winter", "Specials"]);
+  assert.deepEqual(ordered.map(seasonLabel), ["Season 1", "\u2068The Last Winter\u2069", "Specials"]);
   assert.equal(seasonAt(ordered, "2")?.id, "one");
   assert.equal(seasonAt(ordered, "specials")?.id, "specials");
   assert.equal(seasonAt(ordered, undefined)?.id, "one");

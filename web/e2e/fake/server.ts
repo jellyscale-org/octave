@@ -419,6 +419,18 @@ addShow("show-atlas", "Atlas", 2019, Array.from({ length: 6 }, (_, index) => ({
 })));
 addShow("show-ferry", "Night Ferry", 2021, [{ id: "ferry-1", number: 1, episodes: [{ id: "ferry-1-1", number: 1, ready: false }, { id: "ferry-1-2", number: 2 }] }]);
 addShow("show-ice", "Under the Ice", null, []);
+// Names that try to reorder the page: a right-to-left name, direction overrides and a control character; and two
+// seasons with the same number.
+addShow("show-mirror", "Mirror", 2020, [
+  { id: "mirror-1", number: 1, name: "\u202Eretniw\u0007", episodes: [{ id: "mirror-1-pilot", number: null, name: "\u05E4\u05D9\u05D9\u05DC\u05D5\u05D8\u202E 1", ready: false }] },
+  { id: "mirror-1-again", number: 1, episodes: [{ id: "mirror-again-1", number: 1, name: "Again\u2066" }] },
+]);
+titleDetails.set("film-mirror", film("film-mirror", "Mirror", 2020, [
+  ready("mirror-version", 90, 1920, "sdr", [
+    track("mirror-a", "audio", "heb", { default: true, title: "\u202Bראשי\u202C" }),
+    track("mirror-b", "audio", "heb", { title: "\u05E4\u05E8\u05E9\u05E0\u05D5\u05EA" }),
+  ]),
+], "\u202Eтuc s’rotcerid"));
 
 function getTitle(request: IncomingMessage, response: ServerResponse, id: string) {
   if (!signedIn(request)) return refuse(response, "not-signed-in");

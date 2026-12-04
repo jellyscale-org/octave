@@ -32,7 +32,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 800, height: 260 }, {
 
 test("removing on an episode row takes the show off Continue watching everywhere", async ({ page }) => {
   await page.goto(`${appAddress}#/title/saltmarsh-radio`);
-  await page.getByRole("button", { name: "More, Storm Signal" }).click();
+  await page.getByRole("button", { name: "More, \u2068Storm Signal\u2069" }).click();
   await page.getByRole("menuitem", { name: "Remove from Continue watching" }).click();
   await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Home", exact: true }).click();
@@ -106,8 +106,8 @@ test("a show's lead marks its episode, as the show's page does", async ({ page }
   await expect(page.getByRole("menuitem", { name: "Mark as not watched" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("region", { name: "Saltmarsh Radio" }).getByRole("link", { name: "Details" }).click();
-  await expect(page.getByRole("link", { name: /Storm Signal, Watched/ })).toBeVisible();
-  await page.getByRole("button", { name: "More, Storm Signal" }).click();
+  await expect(page.getByRole("link", { name: /\u2068Storm Signal\u2069, Watched/ })).toBeVisible();
+  await page.getByRole("button", { name: "More, \u2068Storm Signal\u2069" }).click();
   await page.getByRole("menuitem", { name: "Mark as not watched" }).click();
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await screenReady(page, "Home");
