@@ -36,7 +36,7 @@ The release APK is unsigned. Keep the signing key outside every checkout and sig
 
 ## Format lab
 
-A developer tool for [the picture and sound tests](../../docs/plans/018-android-tv-picture-sound.md): the `lab` build type (`src/lab/`), installed beside the app as `cloud.jellyscale.octave.dogfood.lab`. It is not debuggable, asks for no `INTERNET` permission and is never part of release.
+A developer tool for the picture and sound tests (`octave-docs: docs/plans/018-android-tv-picture-sound.md`): the `lab` build type (`src/lab/`), installed beside the app as `cloud.jellyscale.octave.dogfood.lab`. It is not debuggable, asks for no `INTERNET` permission and is never part of release.
 
 To sign it, set `OCTAVE_SIGNING_PROPERTIES` to the absolute path of a Java properties file outside every checkout that holds `storeFile` (absolute, or relative to the file), `storePassword`, `keyAlias` and `keyPassword`. Then, from `android/`:
 
@@ -51,7 +51,7 @@ While a file plays, the lab shows what the `:player` library reports, updated as
 
 ## Test media
 
-`app-tv/scripts/generate-samples.sh` (from `android/`) builds the picture, sound and subtitle samples and checks them with `ffprobe`. It needs Python 3, and `ffmpeg` with libx264, libx265, libsvtav1 and the experimental `dca` encoder. The output, `app-tv/build/test-media/` (about 500 MB), replaced only after a run passes its checks, is ignored by git, and Gradle's `clean` removes it. Never commit media. [The picture and sound plan](../../docs/plans/018-android-tv-picture-sound.md) says what each file is for.
+`app-tv/scripts/generate-samples.sh` (from `android/`) builds the picture, sound and subtitle samples and checks them with `ffprobe`. It needs Python 3, and `ffmpeg` with libx264, libx265, libsvtav1 and the experimental `dca` encoder. The output, `app-tv/build/test-media/` (about 500 MB), replaced only after a run passes its checks, is ignored by git, and Gradle's `clean` removes it. Never commit media. The picture and sound plan (`octave-docs: docs/plans/018-android-tv-picture-sound.md`) says what each file is for.
 
 ## Sample artwork
 

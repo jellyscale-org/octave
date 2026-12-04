@@ -70,7 +70,7 @@
     {"kind": "focus-change", "foreground": "comp.button.primary.fill-focus", "background": "comp.button.primary.fill-rest", "formFactors": ["tv"], "where": "The primary button gains focus on the TV (elsewhere a ring marks it)"},
     {"kind": "info", "foreground": "comp.button.primary.border-rest", "background": "sys.color.ground", "where": "The primary button's rose edge (its label identifies it, so this is not required)"},
     {"kind": "info", "foreground": "sys.color.surface.highlight", "background": "sys.color.ground", "where": "The current row's tone (its words also say it is current)"},
-    {"kind": "inactive-text", "foreground": "comp.button.disabled.text", "background": "comp.button.disabled.fill", "where": "A disabled button (inactive text, 3:1; docs/design/review-criteria.md, C1)"},
+    {"kind": "inactive-text", "foreground": "comp.button.disabled.text", "background": "comp.button.disabled.fill", "where": "A disabled button (inactive text, 3:1; octave-docs: docs/design/review-criteria.md, C1)"},
     {"kind": "inactive-text", "foreground": "sys.color.text.disabled", "background": "sys.color.ground", "where": "An index letter with no titles (inactive text, 3:1)"},
     {"kind": "inactive-text", "foreground": "sys.color.text.disabled", "background": "sys.color.surface.raised", "where": "A disabled switch's words in a sheet (inactive text, 3:1)"}
   ]

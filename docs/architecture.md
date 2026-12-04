@@ -6,10 +6,10 @@
 - `android/`: one Gradle build, with an `app-tv` and an `app-mobile` module and the libraries they share.
 - `apple/`: the iOS and iPadOS app and its Swift packages; Apple TV adds an app target.
 - `web/`: the web app.
-- `docs/`: guiding documents, `plans/`, `decisions/`, `design/` and `proposals/`.
+- `docs/`: guiding documents and `decisions/`. `plans/`, `design/` and `proposals/` are under `docs/` in the private repository `jellyscale-org/octave-docs` (`octave-docs`).
 - Create a folder or module with its first code.
 - Keep each app's commands and test setup in a `README.md` in its own folder.
-- Keep each plan in `docs/plans/` and name its platform in it.
+- Keep each plan in `octave-docs: docs/plans/` and name its platform in it.
 
 ## Ownership
 
