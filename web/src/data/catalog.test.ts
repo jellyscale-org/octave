@@ -94,6 +94,14 @@ test("a cursor the server gives again stops the pages", async () => {
   assert.equal(asked.length, 1);
 });
 
+test("cursors that go round in a circle stop the pages", async () => {
+  asked.length = 0;
+  replies = ["cursor-a", "cursor-b", "cursor-a"].map((next) => ({ status: 200, body: { films: [], next } }));
+  const films = await allFilms();
+  assert.equal(films.kind, "ok");
+  assert.equal(asked.length, 3);
+});
+
 test("a page size the contract does not allow is left out", async () => {
   asked.length = 0;
   answer(published("/api/{version}/films", "200"));
