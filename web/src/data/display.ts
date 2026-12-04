@@ -67,7 +67,7 @@ export interface DisplayTitle {
   watched?: boolean;
   seasons?: readonly Season[];
   added?: number;
-  // Known only from the server's list: no running time, seasons or history, and no page of its own yet.
+  // Known only from the server's list: no running time, seasons or history; its page asks the server for the rest.
   listOnly?: boolean;
 }
 
@@ -108,63 +108,14 @@ export function titleMeta(title: DisplayTitle, hasPlace = true): string {
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }
 
-// A title page's one meta line: the year, then a film's running time or a show's seasons.
-export function titleFacts(title: DisplayTitle): string {
-  const detail = title.kind === "film"
-    ? durationWord(title.minutes)
-    : words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
-  return words["format.titleMeta"]({ year: title.year, detail });
-}
-
-// This episode and every one after it, in the order the player plays them.
-export function episodesFrom(title: DisplayTitle, from: EpisodeAt): EpisodeAt[] {
-  const all = (title.seasons ?? []).flatMap((season) => season.episodes.map((episode) => ({ season, episode })));
-  const start = all.findIndex((entry) => entry.episode === from.episode);
-  return start < 0 ? [] : all.slice(start);
-}
-
 export function cardName(title: DisplayTitle, hasPlace = true): string {
   const meta = titleMeta(title, hasPlace);
   if (!title.place || !hasPlace) return `${title.name} ${meta}`;
   return `${title.name} ${meta}, ${timeLeft(title.place)}`;
 }
 
-export function seasonName(season: Season): string {
-  if (season.number === undefined) return words["format.specials"]();
-  return words["format.season"]({ season: season.number });
-}
-
-export function seasonPath(title: DisplayTitle, season: Season): string {
-  if (season.number === undefined) return `/title/${title.id}/season/specials`;
-  return `/title/${title.id}/season/${season.number}`;
-}
-
-export function findSeason(title: DisplayTitle, seasonId: string | undefined): Season {
-  const seasons = title.seasons ?? [];
-  const fallback = title.place?.season;
-  const wanted = seasonId ?? (fallback === undefined ? undefined : String(fallback));
-  if (wanted === "specials") return seasons.find((season) => season.number === undefined) ?? seasons[0] ?? { episodes: [] };
-  const number = Number(wanted);
-  const numbered = seasons.filter((season) => season.number !== undefined);
-  if (!Number.isFinite(number) || numbered.length === 0) return seasons[0] ?? { episodes: [] };
-  // A season that isn't there shows the nearest one, so an old address still lands close.
-  const distance = (season: Season) => Math.abs((season.number ?? 0) - number);
-  return numbered.reduce((nearest, season) => (distance(season) < distance(nearest) ? season : nearest));
-}
-
 export function episodeName(episode: Episode): string {
   return episode.name ?? words["format.episodeUntitled"]({ episode: episode.number });
-}
-
-export function episodeLabel(season: Season, episode: Episode): string {
-  if (season.number === undefined) return words["format.episodeUntitled"]({ episode: episode.number });
-  return words["format.seasonEpisode"]({ season: season.number, episode: episode.number });
-}
-
-export function episodeMeta(episode: Episode, hasPlace: boolean): string {
-  if (episode.place && hasPlace) return words["state.youStoppedHere"]({ timeLeft: timeLeft(episode.place) });
-  if (episode.isNew) return words["format.newWithDuration"]({ duration: durationWord(episode.minutes) });
-  return durationWord(episode.minutes);
 }
 
 export function episodeKey(title: DisplayTitle, season: Season, episode: Episode): string {

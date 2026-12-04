@@ -44,21 +44,17 @@
   line-height: var(--sys-type-lead-line-height);
 }
 
-.title-page__place {
-  margin-block-start: var(--sys-space-m);
-}
-
-.title-page__place .place {
+.play-group__time .place {
   flex-wrap: wrap;
   margin-block-start: var(--ref-space-0);
   column-gap: var(--sys-space-m);
 }
 
-.title-page__place .place__bar {
+.play-group__time .place__bar {
   flex: 0 1 var(--sys-size-row-poster-width);
 }
 
-.title-page__place .place__time {
+.play-group__time .place__time {
   white-space: normal;
   font-variant-numeric: tabular-nums;
 }
@@ -98,74 +94,165 @@
   border-radius: var(--ref-radius-large);
 }
 
-/* ---------- Before you press play ---------- */
-
-.facts {
-  margin-block-start: var(--sys-space-l);
-  padding-block: var(--sys-space-m);
-  border-block: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+/* A film's own cut, once, after its title. */
+.title-page__label {
+  margin-block-start: var(--sys-space-xs);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
 }
 
-.facts__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: var(--sys-space-m) var(--sys-space-l);
-  margin: var(--ref-space-0);
+.title-page__not-ready {
+  margin-block-start: var(--ref-space-48);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
 }
 
-.facts__item {
+/* ---------- The play group: Play, the choices and when it ends, on the raised tone ---------- */
+
+.play-group {
   display: grid;
-  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
-  min-inline-size: 0;
+  margin-block-start: var(--ref-space-48);
+  padding: var(--sys-space-s);
+  border-radius: var(--ref-radius-large);
+  background: var(--sys-color-surface-raised);
 }
 
-.facts__name {
+.play-group > .button--primary {
+  inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+.choices {
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.choices > li + li {
+  border-block-start: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
+}
+
+/* A row names what it chooses, then what will play, then the chevron; with large text the value wraps under its name. */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-xs) var(--sys-space-m);
+  inline-size: 100%;
+  min-block-size: var(--ref-space-48);
+  padding: var(--sys-space-s) var(--sys-space-s);
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-small);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--sys-color-surface-control);
+}
+
+.choice:focus-visible {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--ref-space-0);
+}
+
+.choice--fixed {
+  cursor: default;
+}
+
+.choice__label {
+  flex: 0 0 5.5rem;
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
   line-height: var(--sys-type-meta-line-height);
 }
 
-.facts__value {
-  margin: var(--ref-space-0);
+.choice__value {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
   overflow-wrap: break-word;
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
   line-height: var(--sys-type-label-line-height);
+}
+
+.choice .icon {
+  margin-inline-start: auto;
+}
+
+.choice[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.play-group__time {
+  padding: var(--sys-space-s) var(--sys-space-s) var(--sys-space-xs);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
   font-variant-numeric: tabular-nums;
 }
 
-/* A track menu reads as its value: its words line up with the fact's name above. */
-.facts__menu {
-  max-inline-size: calc(100% + var(--sys-space-s));
-  min-block-size: var(--sys-size-target-min);
-  margin-inline-start: calc(-1 * var(--sys-space-s));
-  padding-block: var(--sys-space-xs);
-  justify-content: start;
-  text-align: start;
+
+/* ---------- Cast and crew, and About this film ---------- */
+
+.title-page__about {
+  min-inline-size: 0;
 }
 
-/* Without hover the menu stays close under its name, and its target reaches 48 px around its words. */
-@media (hover: none) {
-  .facts__menu {
-    position: relative;
-    min-block-size: var(--sys-size-target-min);
-  }
+.title-page__heading {
+  margin-block: var(--sys-space-xl) var(--sys-space-m);
+  font-family: var(--sys-type-subheading-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
+  line-height: var(--sys-type-subheading-line-height);
+}
 
-  .facts__menu::after {
-    content: "";
-    position: absolute;
-    inset-inline: var(--ref-space-0);
-    inset-block: min(var(--ref-space-0), calc((100% - var(--sys-size-target-min) * 2) / 2));
-  }
+.title-page__heading:first-child {
+  margin-block-start: var(--ref-space-0);
+}
+
+.about {
+  display: grid;
+  gap: var(--sys-space-m);
+  max-inline-size: 65ch;
+  margin: var(--ref-space-0);
+}
+
+.about__item {
+  display: grid;
+  gap: var(--sys-space-xs);
+}
+
+.about__item dt {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+.about__item dd {
+  margin: var(--ref-space-0);
+  overflow-wrap: break-word;
 }
 
 /* ---------- People ---------- */
 
 .people {
-  margin-block-start: var(--sys-space-xl);
+  margin-block-end: var(--sys-space-xl);
 }
 
 .people__list {
@@ -227,11 +314,14 @@
   line-height: var(--sys-type-meta-line-height);
 }
 
-/* ---------- A film: the words, then the large picture beside them ---------- */
+/* ---------- A film: the words in a column, the large picture beside them, then cast and facts ---------- */
 
 .title-page--film {
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-areas: "words picture";
+  grid-template-columns: minmax(18rem, 26.25rem) minmax(0, 1fr);
+  grid-template-areas:
+    "words picture"
+    "about about";
+  row-gap: var(--sys-space-2xl);
 }
 
 .title-page--film > .title-page__words {
@@ -240,20 +330,25 @@
 
 .title-page--film > .title-page__picture {
   grid-area: picture;
-  justify-self: end;
   inline-size: 100%;
   max-inline-size: calc(70vh * 16 / 9);
 }
 
+.title-page--film > .title-page__about {
+  grid-area: about;
+}
+
+/* Without a picture the words and facts are one column. */
+.title-page--film:not(:has(> .title-page__picture)) {
+  grid-template-columns: minmax(0, 46rem);
+  grid-template-areas:
+    "words"
+    "about";
+}
+
 @media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
   .title-page--film {
-    --title-size: var(--sys-type-display-font-size);
     column-gap: var(--sys-space-2xl);
-  }
-
-  .title-page--film .title-page__name:not(.title-page__name--long) {
-    line-height: var(--sys-type-display-line-height);
-    letter-spacing: var(--sys-type-display-letter-spacing);
   }
 }
 
@@ -284,54 +379,20 @@
   }
 }
 
-/* ---------- Tonight ---------- */
+/* ---------- Seasons ---------- */
 
-.tonight {
-  min-inline-size: 0;
-  margin: var(--sys-space-l) var(--ref-space-0) var(--ref-space-0);
-  padding: var(--sys-space-m);
-  border: var(--ref-space-0);
-  border-radius: var(--ref-radius-large);
-  background: var(--sys-color-surface-raised);
-}
-
-/* Floated, the heading sits inside the panel rather than on its edge. */
-.tonight__heading {
-  float: inline-start;
-  inline-size: 100%;
-  padding: var(--ref-space-0);
-  font-family: var(--sys-type-label-font-family);
-  font-size: var(--sys-type-label-font-size);
-  font-weight: var(--sys-type-label-font-weight);
-  line-height: var(--sys-type-label-line-height);
-}
-
-.tonight__choices {
-  clear: both;
+/* The seasons, ended by the show's More. */
+.seasons-line {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sys-space-s);
-  padding-block: var(--sys-space-m);
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--sys-space-s) var(--sys-space-m);
 }
 
-.tonight__choice {
-  position: relative;
+.seasons-line > .seasons {
+  flex: 1 1 auto;
 }
-
-.tonight__choice:has(:focus-visible) {
-  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
-  outline-offset: var(--sys-focus-ring-offset);
-}
-
-.tonight__result {
-  font-family: var(--sys-type-label-font-family);
-  font-size: var(--sys-type-label-font-size);
-  font-weight: var(--sys-type-label-font-weight);
-  line-height: var(--sys-type-label-line-height);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- Seasons ---------- */
 
 .seasons {
   display: flex;
@@ -421,6 +482,7 @@
 }
 
 .episodes__list {
+  --number-column: 2.25rem;
   display: grid;
   gap: var(--sys-space-xs);
   margin: var(--ref-space-0);
@@ -442,7 +504,7 @@
 .episode__row {
   position: relative;
   display: grid;
-  grid-template-columns: 2.25rem var(--sys-size-thumb-width) minmax(0, 1fr) auto;
+  grid-template-columns: var(--number-column) var(--sys-size-thumb-width) minmax(0, 1fr) auto;
   /* The spare height above and below centres the words, place line and note beside the still. */
   grid-template-rows: 1fr repeat(3, auto) 1fr;
   grid-template-areas:
@@ -455,6 +517,15 @@
   column-gap: var(--sys-space-l);
   padding: var(--sys-space-s);
   border-radius: var(--ref-radius-large);
+}
+
+/* A server's episodes have no still yet and don't play: the number beside the words. */
+.episode__row--still-less {
+  grid-template-columns: var(--number-column) minmax(0, 1fr);
+  grid-template-areas:
+    "number ."
+    "number play"
+    "number .";
 }
 
 .episode__row:has(.episode__play:focus-visible) {
@@ -492,6 +563,16 @@
   letter-spacing: var(--sys-type-numeral-letter-spacing);
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+/* One file of several episodes: "4 and 5" is words, set smaller than a single number, in a wider column for every row. */
+.episodes__list--spans {
+  --number-column: 4.5rem;
+}
+
+.episode__number.episode__number--span {
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
 }
 
 .episode--current .episode__number {
@@ -600,7 +681,8 @@
   }
 
   .title-page--film > .title-page__picture,
-  .title-page--film > .title-page__words {
+  .title-page--film > .title-page__words,
+  .title-page--film > .title-page__about {
     grid-area: auto;
   }
 
@@ -617,8 +699,12 @@
 }
 
 @container page (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
+  .episodes__list:not(.episodes__list--spans) {
+    --number-column: 1.75rem;
+  }
+
   .episode__row {
-    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    grid-template-columns: var(--number-column) minmax(0, 1fr) auto;
     grid-template-areas:
       "number . more"
       "number play more"
@@ -627,6 +713,14 @@
       "number . more";
     column-gap: var(--sys-space-m);
     padding-inline: var(--sys-space-xs) var(--ref-space-0);
+  }
+
+  .episode__row--still-less {
+    grid-template-columns: var(--number-column) minmax(0, 1fr);
+    grid-template-areas:
+      "number ."
+      "number play"
+      "number .";
   }
 
   .episode__number {

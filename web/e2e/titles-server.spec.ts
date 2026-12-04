@@ -1,0 +1,216 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { emptyBrowser, fakeServerAddress } from "./servers.ts";
+import { recordRequests, seedSignIn } from "./signIn.ts";
+
+// A release build signed in to the local fake of jellyscale, which answers getTitle with the contract's examples
+// and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
+// numbers or none, and episodes not ready. Nothing of a real server's title plays, shows a picture or a note yet.
+test.use({ storageState: emptyBrowser });
+
+const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
+const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+function titleAddress(id: string, season?: string): string {
+  return `${fakeServerAddress}#/title/${id}${season ? `/season/${season}` : ""}`;
+}
+
+async function openSignedIn(page: Page, address: string) {
+  await seedSignIn(page, page.request);
+  await page.goto(address);
+}
+
+function titleRequests(sent: readonly { url: string }[]): string[] {
+  return sent.map((request) => new URL(request.url).pathname).filter((path) => path.startsWith("/api/v1/titles/"));
+}
+
+test("a film's card in Films opens its page from the server, with only what the server reports", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/films`);
+  await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
+  await expect(page.getByText("Director’s cut", { exact: true })).toBeVisible();
+  await expect(page.getByText("2004, 1 h 52 min", { exact: true })).toBeVisible();
+  // Nothing plays from a server yet, and it serves no picture, note or people.
+  await expect(page.getByRole("button", { name: /Play|Resume/ })).toHaveCount(0);
+  await expect(page.locator(".picture")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
+  await expect(page.getByText(/^1 h 52 min, ends at /)).toBeVisible();
+});
+
+test("a film's versions are named by their picture, and choosing one changes its running time and tracks", async ({ page }) => {
+  await openSignedIn(page, titleAddress("film-rooms"));
+  const version = page.getByRole("button", { name: "Version 4K" });
+  await expect(page.getByRole("button", { name: "Audio English 5.1" })).toBeVisible();
+  await page.getByRole("button", { name: "Subtitles Off" }).click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([
+    "Off", "English", "English, for the deaf or hard of hearing", "French, signs and foreign words only",
+  ]);
+  await page.keyboard.press("Escape");
+
+  await version.click();
+  await expect(page.getByRole("menuitemradio", { name: "4K" })).toBeFocused();
+  await expect(page.getByRole("menuitemradio", { name: "4K" })).toHaveAttribute("aria-checked", "true");
+  // Up wraps to the last; a version not ready is never a choice.
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("menuitemradio", { name: "1080p" })).toBeFocused();
+  await expect(page.getByRole("menuitemradio")).toHaveCount(2);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Version 1080p" })).toBeFocused();
+  await expect(page.getByText("2004, 1 h 50 min", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^1 h 50 min, ends at /)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
+
+  const about = page.getByRole("region", { name: "About this film" });
+  await expect(about.getByText("4K", { exact: true })).toBeVisible();
+  await expect(about.getByText("Another version: Not ready yet")).toBeVisible();
+  await expect(about.getByText("Another version: A disc image or folder, which can’t play here")).toBeVisible();
+});
+
+test("the contract's film has one ready version, so no Version row, and says why its other version can't play", async ({ page }) => {
+  await openSignedIn(page, titleAddress(quietCoast));
+  await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
+  await expect(page.getByText("1961, 1 h 35 min", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
+  await expect(page.getByText("Audio", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Subtitles Off" })).toBeVisible();
+  await expect(page.getByText("Another version: Couldn’t be read. It will be tried again.")).toBeVisible();
+});
+
+test("a film with no ready version says it isn't ready to play, with no year it doesn't have", async ({ page }) => {
+  await openSignedIn(page, titleAddress("film-emile"));
+  await expect(page.getByRole("heading", { level: 1, name: "Émile" })).toBeVisible();
+  await expect(page.getByText("Not ready to play yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Audio|^Subtitles/ })).toHaveCount(0);
+  await expect(page.getByText("Another version: Couldn’t be read in full")).toBeVisible();
+  await expect(page.locator(".title-page__meta")).toHaveCount(0);
+});
+
+test("a show lists its episodes as the server does, asking once for each running time", async ({ page }) => {
+  const sent = recordRequests(page);
+  await openSignedIn(page, `${fakeServerAddress}#/shows`);
+  await page.getByRole("link", { name: "The Harbour, 2012, no picture", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeFocused();
+  await expect(page.getByText("2012, 3 seasons", { exact: true })).toBeVisible();
+  // Specials come last, and a season's own name stands for it.
+  await expect(page.getByRole("tab")).toHaveText(["Season 1", "The Last Winter", "Specials"]);
+  const rows = page.locator(".episode .visually-hidden");
+  await expect(rows).toHaveText([
+    "1, Episode 1, 41 min", "2, Low Tide, 42 min", "4 and 5, The Long Night, 44 min", "6 and 7, Episodes 6 and 7, 46 min",
+    "8, Unfinished, Not ready yet", "Pilot, 49 min", "Unnumbered episode, 49 min",
+  ]);
+  await expect(page.getByText("Audio", { exact: true })).toBeVisible();
+  const asked = titleRequests(sent);
+  expect(asked.filter((path, index) => asked.indexOf(path) !== index)).toEqual([]);
+  expect(asked).toHaveLength(8);
+
+  await page.getByRole("tab", { name: "Specials" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/specials$`));
+  await expect(rows).toHaveText(["1, Christmas at the Harbour, 41 min"]);
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Specials" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("an episode's own address opens its show at its season", async ({ page }) => {
+  await openSignedIn(page, titleAddress("harbour-2-1"));
+  await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/2$`));
+  await expect(page.getByRole("tab", { name: "The Last Winter" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a show whose first episode isn't ready says so where the action would be", async ({ page }) => {
+  await openSignedIn(page, titleAddress("show-ferry"));
+  await expect(page.getByText("Episode 1 isn’t ready to play yet.")).toBeVisible();
+  await expect(page.locator(".episode .visually-hidden")).toHaveText(["1, Episode 1, Not ready yet", "2, Episode 2, 42 min"]);
+});
+
+test("more than five seasons use a Season menu, each season with its own address", async ({ page }) => {
+  await openSignedIn(page, titleAddress("show-atlas"));
+  const seasons = page.getByRole("button", { name: "Season 1, 6 seasons" });
+  await seasons.click();
+  await expect(page.getByRole("menuitemradio", { name: "Season 1, 1 episode" })).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/title\/show-atlas\/season\/6$/);
+  await expect(page.getByRole("button", { name: "Season 6, 6 seasons" })).toBeFocused();
+});
+
+test("a show with no seasons says so", async ({ page }) => {
+  await openSignedIn(page, titleAddress("show-ice"));
+  await expect(page.getByText("0 seasons", { exact: true })).toBeVisible();
+  await expect(page.getByText("No episodes in this season yet")).toBeVisible();
+});
+
+test("a title that is gone says so, and a problem says why with Try again, which asks again", async ({ page }) => {
+  await openSignedIn(page, titleAddress("not-a-title"));
+  await expect(page.getByRole("heading", { level: 1, name: "This isn’t available any more." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back" })).toBeVisible();
+
+  let refusals = 1;
+  await page.route("**/api/v1/titles/**", (route: Route) => {
+    if (refusals === 0) return route.continue();
+    refusals -= 1;
+    return route.fulfill({ status: 503, json: { service: "jellyscale", reason: "unavailable", action: "retry" } });
+  });
+  await page.goto(titleAddress(quietCoast));
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeFocused();
+  await retry.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
+
+  // An answer the contract doesn't describe is a problem, never a blank screen.
+  await page.unroute("**/api/v1/titles/**");
+  await page.route("**/api/v1/titles/**", (route: Route) => route.fulfill({ status: 200, json: { kind: "trailer", id: "x" } }));
+  await page.goto(titleAddress("film-rooms"));
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("a film's page works from the keyboard alone, and its choices close on Tab unchanged", async ({ page }) => {
+  await openSignedIn(page, titleAddress("film-rooms"));
+  await page.getByRole("heading", { level: 1, name: "12 Rooms" }).focus();
+  for (const name of ["Audio English 5.1", "Subtitles Off", "Version 4K"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name })).toBeFocused();
+  }
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Version 4K" })).toBeFocused();
+});
+
+// Words that reach outside the window, or a page that scrolls sideways.
+function overflow(page: Page) {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const found: string[] = [];
+    if (document.documentElement.scrollWidth > width) found.push("the page scrolls sideways");
+    for (const part of document.querySelectorAll<HTMLElement>("main *")) {
+      const box = part.getBoundingClientRect();
+      if (box.width > 0 && !part.closest(".visually-hidden") && (box.left < -1 || box.right > width + 1)) found.push(part.className || part.tagName);
+    }
+    return found;
+  });
+}
+
+for (const id of ["film-rooms", harbour]) {
+  test(`${id} keeps everything inside a narrow window, and at 200% zoom`, async ({ page }) => {
+    await seedSignIn(page, page.request);
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto(titleAddress(id));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".choice").first()).toBeVisible();
+    expect(await overflow(page)).toEqual([]);
+
+    await page.setViewportSize({ width: 640, height: 720 });
+    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+    expect(await overflow(page)).toEqual([]);
+    await expect(page.locator(".choice").first()).toBeInViewport();
+  });
+
+  test(`${id} has no serious accessibility finding`, async ({ page }) => {
+    await openSignedIn(page, titleAddress(id));
+    await expect(page.locator(".choice").first()).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+  });
+}

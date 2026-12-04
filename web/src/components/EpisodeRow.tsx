@@ -1,8 +1,10 @@
 import type { KeyboardEvent } from "react";
 import { Link } from "react-router";
-import type { DisplayTitle, Episode, Place, Season } from "../data/display.ts";
-import { durationWord, episodeKey, episodeName, timeLeft } from "../data/display.ts";
+import type { Episode as ServerEpisode } from "../contract/models.ts";
+import type { DisplayTitle, EpisodeAt, Place } from "../data/display.ts";
+import { durationWord, episodeKey, timeLeft } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
+import { episodeNumbers, episodeTitle, spansNumbers } from "../data/titleDetails.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
@@ -12,41 +14,77 @@ import { endsAt } from "./useClock.ts";
 // Longer names may be cut at two lines, so the whole name also shows in a tooltip.
 const tooltipFrom = 40;
 
+interface RowState {
+  ready: boolean;
+  minutes: number | undefined;
+  watched: boolean;
+  place?: Place;
+  isNew?: boolean;
+  now: number;
+}
+
+// The meta line says one thing: watched, the time left and when it ends, not ready, new, or the running time once known.
+function rowMeta({ ready, minutes, watched, place, isNew, now }: RowState): string {
+  if (watched) return words["state.watched"]();
+  if (place) return words["format.endsAt"]({ length: timeLeft(place), time: endsAt(now, place.leftMinutes) });
+  if (!ready) return words["episode.notReady"]();
+  if (minutes === undefined) return "";
+  if (isNew) return words["format.newWithDuration"]({ duration: durationWord(minutes) });
+  return durationWord(minutes);
+}
+
+function numberClass(episode: ServerEpisode): string {
+  return spansNumbers(episode) ? "episode__number episode__number--span" : "episode__number";
+}
+
+function spoken(parts: readonly (string | undefined)[]): string {
+  return parts.filter((part) => part !== undefined && part !== "").join(", ");
+}
+
 interface EpisodeRowProps {
-  title: DisplayTitle;
-  season: Season;
-  episode: Episode;
+  episode: ServerEpisode;
+  // From the episode's own details, once asked for.
+  minutes: number | undefined;
+  // A sample build's own episode: its still, note, place, and that it plays.
+  sample?: { title: DisplayTitle; at: EpisodeAt };
   index: number;
   active: boolean;
   now: number;
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) => void;
 }
 
-interface RowState {
-  watched: boolean;
-  place?: Place;
-  now: number;
+export function EpisodeRow({ episode, minutes, sample, ...rest }: EpisodeRowProps) {
+  if (sample) return <PlayableRow episode={episode} minutes={minutes} sample={sample} {...rest} />;
+  const numbers = episodeNumbers(episode);
+  const name = episodeTitle(episode);
+  const meta = rowMeta({ ready: episode.ready, minutes, watched: false, now: rest.now });
+  return (
+    <li className="episode">
+      <div className="episode__row episode__row--still-less">
+        <span className={numberClass(episode)} aria-hidden="true">{numbers}</span>
+        <div className="episode__play">
+          <span className="visually-hidden">{spoken([numbers, name, meta])}</span>
+          <span className="episode__name" aria-hidden="true" title={name.length > tooltipFrom ? name : undefined}>{name}</span>
+          {meta && <span className="episode__meta" aria-hidden="true">{meta}</span>}
+        </div>
+      </div>
+    </li>
+  );
 }
 
-// The meta line says one thing: watched, the time left and when it ends, new, or the running time.
-function rowMeta(episode: Episode, { watched, place, now }: RowState): string {
-  if (watched) return words["state.watched"]();
-  if (place) return words["format.endsAt"]({ length: timeLeft(place), time: endsAt(now, place.leftMinutes) });
-  if (episode.isNew) return words["format.newWithDuration"]({ duration: durationWord(episode.minutes) });
-  return durationWord(episode.minutes);
-}
-
-export function EpisodeRow({ title, season, episode, index, active, now, onKeyDown }: EpisodeRowProps) {
+function PlayableRow({ episode, minutes, sample, index, active, now, onKeyDown }: EpisodeRowProps & { sample: { title: DisplayTitle; at: EpisodeAt } }) {
   const viewer = useViewer();
-  const key = episodeKey(title, season, episode);
-  const watched = viewer.isWatched(key, episode.watched);
-  const place = viewer.hasPlace(key, Boolean(episode.place)) ? episode.place : undefined;
-  const name = episodeName(episode);
-  const meta = rowMeta(episode, { watched, place, now });
+  const { title, at } = sample;
+  const key = episodeKey(title, at.season, at.episode);
+  const watched = viewer.isWatched(key, at.episode.watched);
+  const place = viewer.hasPlace(key, Boolean(at.episode.place)) ? at.episode.place : undefined;
+  const numbers = episodeNumbers(episode);
+  const name = episodeTitle(episode);
+  const meta = rowMeta({ ready: episode.ready, minutes, watched, place, isNew: at.episode.isNew, now });
   const said = place && !watched ? words["state.youStoppedHere"]({ timeLeft: meta }) : meta;
   const to = {
     pathname: `/watch/${title.id}`,
-    search: `?${new URLSearchParams({ season: String(season.number ?? "specials"), episode: String(episode.number) })}`,
+    search: `?${new URLSearchParams({ season: String(at.season.number ?? "specials"), episode: String(at.episode.number) })}`,
   };
 
   return (
@@ -54,19 +92,19 @@ export function EpisodeRow({ title, season, episode, index, active, now, onKeyDo
       <TitleMenu
         target={{
           title,
-          season,
-          episode,
+          season: at.season,
+          episode: at.episode,
           key,
           watched,
-          onContinue: Boolean(episode.place) && onContinue(title.id, viewer.historyOf),
-          hasPlace: Boolean(episode.place),
+          onContinue: Boolean(at.episode.place) && onContinue(title.id, viewer.historyOf),
+          hasPlace: Boolean(at.episode.place),
           showDetails: false,
         }}
       >
         <div className="episode__row">
-          <span className="episode__number" aria-hidden="true">{episode.number}</span>
+          <span className={numberClass(episode)} aria-hidden="true">{numbers}</span>
           <span className="episode__still" aria-hidden="true">
-            {episode.still && <img src={episode.still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
+            {at.episode.still && <img src={at.episode.still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
           </span>
           <Link
             className="episode__play"
@@ -76,12 +114,14 @@ export function EpisodeRow({ title, season, episode, index, active, now, onKeyDo
             onKeyDown={(event) => onKeyDown(event, index)}
           >
             {/* Read as one sentence, "4, Storm Signal, 38 min left, ends at 23:14, you stopped here", from the row's own words. */}
-            <span className="visually-hidden">{`${episode.number}, ${name}, ${said}`}</span>
+            <span className="visually-hidden">{spoken([numbers, name, said])}</span>
             <span className="episode__name" aria-hidden="true" title={name.length > tooltipFrom ? name : undefined}>{name}</span>
-            <span className="episode__meta" aria-hidden="true">
-              {watched && <Icon name="check" />}
-              {meta}
-            </span>
+            {meta && (
+              <span className="episode__meta" aria-hidden="true">
+                {watched && <Icon name="check" />}
+                {meta}
+              </span>
+            )}
           </Link>
           {place && !watched && (
             <progress
@@ -92,7 +132,7 @@ export function EpisodeRow({ title, season, episode, index, active, now, onKeyDo
               aria-valuetext={timeLeft(place)}
             />
           )}
-          {episode.note && <p className="episode__note">{episode.note}</p>}
+          {at.episode.note && <p className="episode__note">{at.episode.note}</p>}
           <button
             className="icon-button episode__more"
             type="button"

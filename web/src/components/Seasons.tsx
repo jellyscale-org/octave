@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
-import type { Season } from "../data/display.ts";
-import { seasonName } from "../data/display.ts";
+import type { Season } from "../contract/models.ts";
+import { seasonLabel, seasonSlug } from "../data/titleDetails.ts";
 import { words } from "../words.ts";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
@@ -13,20 +13,8 @@ export function seasonsAsTabs(seasons: readonly Season[]): boolean {
   return seasons.length > 1 && seasons.length <= mostTabs;
 }
 
-export function seasonKey(season: Season): string {
-  return String(season.number ?? "specials");
-}
-
 export function seasonTabId(season: Season): string {
-  return `season-tab-${seasonKey(season)}`;
-}
-
-// What the Season menu says beside each season: watched, in progress, or how many episodes.
-function seasonState(season: Season): string {
-  const { episodes } = season;
-  if (episodes.length > 0 && episodes.every((episode) => episode.watched)) return words["state.watched"]();
-  if (episodes.some((episode) => episode.watched || episode.place)) return words["state.inProgress"]();
-  return words["format.episodeCount"]({ count: episodes.length });
+  return `season-tab-${seasonSlug(season)}`;
 }
 
 interface SeasonsProps {
@@ -45,17 +33,17 @@ export function Seasons({ seasons, selected, panelId, onChoose }: SeasonsProps) 
       <div className="seasons seasons--many">
         <ChoiceMenu
           name={words["heading.seasons"]()}
-          buttonName={`${seasonName(selected)}, ${words["format.seasonCount"]({ count: seasons.length })}`}
+          buttonName={`${seasonLabel(selected)}, ${words["format.seasonCount"]({ count: seasons.length })}`}
           className="button button--secondary"
-          button={<><span>{seasonName(selected)}</span><Icon name="down" /></>}
+          button={<><span>{seasonLabel(selected)}</span><Icon name="down" /></>}
           choices={seasons.map((season) => ({
-            id: seasonKey(season),
-            label: seasonName(season),
-            detail: seasonState(season),
+            id: season.id,
+            label: seasonLabel(season),
+            detail: words["format.episodeCount"]({ count: season.episodes.length }),
             selected: season === selected,
           }))}
           onPick={(id) => {
-            const season = seasons.find((item) => seasonKey(item) === id);
+            const season = seasons.find((item) => item.id === id);
             if (season) onChoose(season);
           }}
         />
@@ -79,15 +67,15 @@ export function Seasons({ seasons, selected, panelId, onChoose }: SeasonsProps) 
             className="seasons__tab"
             role="tab"
             type="button"
-            key={seasonKey(season)}
+            key={season.id}
             id={seasonTabId(season)}
-            data-season-key={seasonKey(season)}
+            data-season-key={seasonSlug(season)}
             aria-selected={isSelected}
             aria-controls={isSelected ? panelId : undefined}
             onClick={() => onChoose(season)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
-            {seasonName(season)}
+            {seasonLabel(season)}
           </button>
         );
       })}

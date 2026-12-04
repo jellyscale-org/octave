@@ -56,14 +56,13 @@ test("Films loads the server's pages only as the viewer nears the end, in its ti
   expect(pages.slice(1).every((address) => address.searchParams.get("from"))).toBe(true);
 });
 
-test("a film's card can't be opened until the app reads its page", async ({ page }) => {
+test("a film's card opens its page", async ({ page }) => {
   await openSignedIn(page, films);
   const card = page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true });
-  await expect(card).toHaveAttribute("aria-disabled", "true");
   await card.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(films);
-  await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
+  await expect(page).toHaveURL(`${fakeServerAddress}#/title/film-rooms`);
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
 });
 
 async function letterPlaces(page: Page): Promise<Map<string, string>> {

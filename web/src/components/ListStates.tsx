@@ -10,7 +10,7 @@ const placeholderCount = 12;
 
 type Problem = Extract<ServerList, { status: "refused" | "failed" }>;
 
-interface ProblemWords {
+export interface ProblemWords {
   title: string;
   body: string;
 }
@@ -23,12 +23,8 @@ function actionSentence(action: string): string {
 }
 
 // The reason's own words where it has them; any other reason gets the general message and its action.
-function problemWords(problem: Problem, kind: BrowseKind): ProblemWords {
-  if (problem.status === "failed") {
-    const title = words[kind === "films" ? "error.loadFilms" : "error.loadShows"]();
-    return { title, body: words["reason.server.failed.body"]({ ...unnamed, repeated: "no" }) };
-  }
-  switch (problem.reason) {
+export function refusalWords(reason: string, action: string): ProblemWords {
+  switch (reason) {
     case "failed":
       return { title: words["reason.server.failed.title"](unnamed), body: words["reason.server.failed.body"]({ ...unnamed, repeated: "no" }) };
     case "invalid-request":
@@ -38,8 +34,16 @@ function problemWords(problem: Problem, kind: BrowseKind): ProblemWords {
     case "wrong-origin":
       return { title: words["reason.server.wrong-origin.title"](unnamed), body: words["reason.server.wrong-origin.body"](unnamed) };
     default:
-      return { title: words["reason.octave.unknown-reason.title"](unnamed), body: actionSentence(problem.action) };
+      return { title: words["reason.octave.unknown-reason.title"](unnamed), body: actionSentence(action) };
   }
+}
+
+function problemWords(problem: Problem, kind: BrowseKind): ProblemWords {
+  if (problem.status === "failed") {
+    const title = words[kind === "films" ? "error.loadFilms" : "error.loadShows"]();
+    return { title, body: words["reason.server.failed.body"]({ ...unnamed, repeated: "no" }) };
+  }
+  return refusalWords(problem.reason, problem.action);
 }
 
 function canRetry(problem: Problem): boolean {
