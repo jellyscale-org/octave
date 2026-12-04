@@ -40,10 +40,11 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Start here
 
+- Keep plans, proposals and design documents in the private repository `jellyscale-org/octave-docs` (`octave-docs`), and review them there.
 - Read `PRODUCT.md` before changing scope or what a viewer sees; build nothing it excludes.
 - Read every owner-approved guiding document that covers your work before you change that work.
 - Read the open issues for your platform and the open `from:jellyscale` issues on this repository's board before planning.
-- Treat every document under `docs/proposals/` as undecided; never build on one as if approved.
+- Treat every document under `octave-docs: docs/proposals/` as undecided; never build on one as if approved.
 - Name your platform, or "shared", in every issue, plan and pull request.
 
 ## Decisions
@@ -75,7 +76,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Commit with a Conventional Commit subject.
 - Run one plain command per tool call; never chain a removal, a kill or a heredoc with other commands.
 - When a command is denied, stop and report it; never retry it in another place or form.
-- Keep each plan in `docs/plans/` and link it from an issue.
+- Keep each plan in `octave-docs: docs/plans/` and link it from an issue.
 - Reuse old code only by copying it from the tag `react-native-final`; never restore the old app or its tooling.
 - Propose a test, lint or rule after the second correction for the same mistake.
 
@@ -163,7 +164,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 ## Guiding documents
 
 - Treat `PRODUCT.md`, this file, and each design or architecture document the owner approves as guiding documents.
-- Change one only in this order: a standalone proposal in `docs/proposals/` (what is wrong or missing, the exact new text, what it affects); a fresh-context review; the owner's explicit approval; a pull request for that change alone.
+- Change one only in this order: a standalone proposal in `octave-docs: docs/proposals/` (what is wrong or missing, the exact new text, what it affects); a fresh-context review; the owner's explicit approval; a pull request for that change alone.
 - Only the owner approves a guiding-document change; the Product Owner may recommend one.
 - Add no history, reason, status or per-task detail to a guiding document.
 - Keep this file, agent files and skill files to short imperative rules; keep this file near 150 lines and never past 500.
