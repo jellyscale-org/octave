@@ -221,14 +221,13 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
   const viewer = useViewer();
   const started = viewer.hasPlace(placeKey(title), Boolean(title.place));
   const lines = caption(title, viewer, started, endsFrom);
-  // shortcut: a title known only from the server's list has no page or menu yet, so its card stays in the grid's
-  // keyboard path but opens nothing; give it its link and menu once the app reads a title's own details.
+  // shortcut: a server's title opens its page but has no title menu, since nothing of it plays or is marked yet;
+  // give it the menu once the server serves playback or watched marks.
   if (title.listOnly) {
     return (
-      <a
+      <Link
         className="poster-card"
-        role="link"
-        aria-disabled="true"
+        to={`/title/${title.id}`}
         aria-label={cardName(title, started, lines)}
         tabIndex={tabStop ? 0 : -1}
         data-index={index}
@@ -242,7 +241,7 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
           <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
           <span className="poster-card__meta">{lines.meta}</span>
         </span>
-      </a>
+      </Link>
     );
   }
   return (

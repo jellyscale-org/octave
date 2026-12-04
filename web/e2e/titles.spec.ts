@@ -32,25 +32,30 @@ test("a film opens with its heading, then the primary action, with the whole not
   expect(failures).toEqual([]);
 });
 
-test("a film says what to expect before it plays, and its subtitles can be changed there", async ({ page }) => {
+test("a film's play group says what will play and when it ends, and its tracks can be changed there", async ({ page }) => {
   await page.goto(titleAddress("the-long-quiet"));
-  const facts = page.getByRole("region", { name: "Before you press play" });
-  await expect(facts.getByText(/^\d{1,2}:\d{2}.*, from your place$/)).toBeVisible();
-  await expect(facts.getByText("El largo silencio")).toBeVisible();
+  await expect(page.getByText(/^24 min left, ends at \d{1,2}:\d{2}/)).toBeVisible();
+  const about = page.getByRole("region", { name: "About this film" });
+  await expect(about.getByText("El largo silencio")).toBeVisible();
+  await expect(about.getByText("Spanish 5.1; English stereo")).toBeVisible();
 
-  const subtitles = facts.getByRole("button", { name: "Subtitles, English" });
+  const subtitles = page.getByRole("button", { name: "Subtitles English" });
   await subtitles.click();
   await expect(page.getByRole("menuitemradio", { name: "English" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(subtitles).toBeFocused();
+  await subtitles.click();
   await page.getByRole("menuitemradio", { name: "French" }).click();
-  await expect(facts.getByRole("button", { name: "Subtitles, French" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Subtitles French" })).toBeFocused();
 
-  // A film not started counts from the start; one with a single track names it without a menu.
+  // A film not started gives its running time and when it would end; one with a single track names it without a menu.
   await page.goto(titleAddress("browse-ash-and-amber"));
-  const fresh = page.getByRole("region", { name: "Before you press play" });
-  await expect(fresh.getByText(/, if you start now$/)).toBeVisible();
-  await expect(fresh.getByText("English", { exact: true })).toBeVisible();
-  await expect(fresh.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
+  await expect(page.getByText(/^\d+ h \d+ min, ends at /)).toBeVisible();
+  await expect(page.getByText("Audio", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
 });
 
 test("a film's page works from the keyboard alone, in screen order", async ({ page }) => {
@@ -58,16 +63,16 @@ test("a film's page works from the keyboard alone, in screen order", async ({ pa
   await page.getByRole("link", { name: "The Long Quiet", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "The Long Quiet" })).toBeFocused();
-  for (const name of [/The Long Quiet, Resume/, "Start over", "Mark as watched", "More", "Audio, Spanish 5.1", "Subtitles, English"]) {
+  for (const name of [/The Long Quiet, Resume/, "Audio Spanish 5.1", "Subtitles English", "Start over", "Mark as watched", "More"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name, exact: typeof name === "string" })).toBeFocused();
   }
-  await page.keyboard.press("Shift+Tab");
+  await page.getByRole("button", { name: "Audio Spanish 5.1" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitemradio", { name: "Spanish 5.1" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Audio, English stereo" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Audio English stereo" })).toBeFocused();
 });
 
 test("a film's Resume and Start over open the player at the place and at the beginning", async ({ page }) => {
@@ -186,7 +191,7 @@ test("a show puts its action before the episodes and names its season and place"
   await page.getByRole("region", { name: "Saltmarsh Radio" }).getByRole("link", { name: "Details" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Saltmarsh Radio" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume S2 E4/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeFocused();
   await expect(page.getByRole("tab", { name: "Season 2" })).toHaveAttribute("aria-selected", "true");
 
   const more = page.getByRole("button", { name: "More, Storm Signal" });
@@ -219,7 +224,7 @@ test("a season that doesn't exist shows the nearest one", async ({ page }) => {
 
 test("a show's More names its episode as the main button does", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio"));
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume S2 E4/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeVisible();
   await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Resume S2 E4" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Play S2 E4" })).toHaveCount(0);
@@ -267,17 +272,13 @@ test("an episode row plays that episode, names the viewer's place, and arrows mo
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=5$/);
 });
 
-test("a show's page works from the keyboard alone: action, Tonight, seasons, then the episodes", async ({ page }) => {
+test("a show's page works from the keyboard alone: action, seasons, More, then the episodes, with no Tonight", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio"));
   await page.getByRole("heading", { level: 1 }).focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume S2 E4/ })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "More", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("radio", { name: "1 episode" })).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "2 episodes" })).toBeChecked();
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeFocused();
+  await expect(page.getByRole("group", { name: "Tonight" })).toHaveCount(0);
+  await expect(page.getByText("Stop after")).toHaveCount(0);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("tab", { name: "Season 1" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -285,30 +286,14 @@ test("a show's page works from the keyboard alone: action, Tonight, seasons, the
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Season 3" })).toBeFocused();
   await expect(page).toHaveURL(/#\/title\/saltmarsh-radio\/season\/3$/);
+  // Another season open, the action names the season it plays from.
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume season 2, episode 4/ })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "More", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: /^1, After the Storm, / })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=3&episode=1$/);
-});
-
-test("Tonight says which episodes a choice covers and when they finish, across a season's end", async ({ page }) => {
-  await page.goto(titleAddress("saltmarsh-radio"));
-  const tonight = page.getByRole("group", { name: "Tonight" });
-  const result = tonight.getByText(/finished by/);
-  await expect(tonight.getByRole("radio", { name: "1 episode" })).toBeChecked();
-  await expect(result).toHaveText(/^S2 E4, finished by \d{1,2}:\d{2}/);
-
-  await tonight.getByText("2 episodes").click();
-  await expect(tonight.getByRole("radio", { name: "2 episodes" })).toBeChecked();
-  await expect(result).toHaveText(/^S2 E4 and S2 E5, finished by /);
-
-  await page.keyboard.press("ArrowRight");
-  await expect(tonight.getByRole("radio", { name: "3 episodes" })).toBeChecked();
-  await expect(result).toHaveText(/^S2 E4, S2 E5 and S3 E1, finished by /);
-
-  // Only as many as are left: the last episode of a show offers one.
-  await page.goto(titleAddress("low-tide"));
-  await expect(page.getByRole("group", { name: "Tonight" }).getByRole("radio")).toHaveCount(1);
 });
 
 test("a season with no episodes says so, and a film that is gone says why", async ({ page }) => {

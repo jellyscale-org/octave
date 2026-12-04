@@ -307,6 +307,126 @@ function listLetters(request: IncomingMessage, response: ServerResponse, kind: "
   json(response, 200, { letters });
 }
 
+// One title's details: the contract's own examples, and invented titles for what the examples don't show.
+interface Shaped {
+  [field: string]: unknown;
+}
+
+type TitleExamples = Record<"film" | "show" | "season" | "episode", { value: Shaped }>;
+const titleExamples = (contract as unknown as {
+  paths: Record<string, { get: { responses: Record<string, { content: Record<string, { examples: TitleExamples }> }> } }>;
+}).paths["/api/{version}/titles/{titleId}"]?.get.responses["200"]?.content["application/json"]?.examples;
+if (!titleExamples) throw new Error("the contract has no title examples");
+
+function track(id: string, kind: "audio" | "subtitle", language: string | null, marks: Shaped = {}): Shaped {
+  return {
+    id, kind, codec: kind === "audio" ? "eac3" : "subrip", language, title: null, channels: kind === "audio" ? 6 : null,
+    text: kind === "subtitle", image: false, beside: false, default: false, forced: false, hearingImpaired: false,
+    audioDescription: false, commentary: false, ...marks,
+  };
+}
+
+function ready(id: string, minutes: number, width: number, hdr: string, tracks: Shaped[]): Shaped {
+  return { id, state: "ready", lengthMs: minutes * 60_000, picture: { codec: "hevc", width, height: Math.round(width * 9 / 16), hdr }, tracks, chapters: [] };
+}
+
+function notReady(id: string, state: string, reason?: string): Shaped {
+  return { id, state, ...(reason ? { reason } : {}), lengthMs: null, picture: null, tracks: null, chapters: null };
+}
+
+const plainTracks = [track("plain-audio", "audio", "eng", { default: true })];
+
+function film(id: string, name: string, year: number | null, versions: Shaped[], label: string | null = null): Shaped {
+  return { kind: "film", id, name, label, poster: null, ready: versions.some((version) => version.state === "ready"), year, versions };
+}
+
+interface EpisodeDraft {
+  id: string;
+  number: number | null;
+  lastNumber?: number;
+  name?: string;
+  ready?: boolean;
+}
+
+interface SeasonDraft {
+  id: string;
+  number: number;
+  name?: string;
+  specials?: boolean;
+  episodes: EpisodeDraft[];
+}
+
+const titleDetails = new Map<string, Shaped>();
+
+function addShow(id: string, name: string, year: number | null, seasons: SeasonDraft[]) {
+  const listed = seasons.map((season) => ({
+    id: season.id, number: season.number, name: season.name ?? null, specials: season.specials ?? false,
+    episodes: season.episodes.map((episode) => ({
+      id: episode.id, number: episode.number, lastNumber: episode.lastNumber ?? null, name: episode.name ?? null,
+      ready: episode.ready ?? true, seasonName: season.name ?? null, seasonNumber: season.number,
+      seasonSpecials: season.specials ?? false, showName: name,
+    })),
+  }));
+  titleDetails.set(id, { kind: "show", id, name, poster: null, year, seasons: listed });
+  for (const season of listed) {
+    titleDetails.set(season.id, { kind: "season", ...season, showId: id, showName: name });
+    for (const episode of season.episodes) {
+      const length = 40 + (episode.number ?? 9);
+      const versions = episode.ready ? [ready(`${episode.id}-version`, length, 1920, "sdr", plainTracks)] : [notReady(`${episode.id}-version`, "waiting")];
+      titleDetails.set(episode.id, { kind: "episode", ...episode, seasonId: season.id, showId: id, versions });
+    }
+  }
+}
+
+for (const name of ["film", "show", "season", "episode"] as const) {
+  const example = titleExamples[name].value;
+  titleDetails.set(String(example.id), example);
+}
+titleDetails.set("film-rooms", film("film-rooms", "12 Rooms", 2004, [
+  ready("rooms-4k", 112, 3840, "dolby-vision", [
+    track("rooms-en", "audio", "eng", { default: true }),
+    track("rooms-fr", "audio", "fre", { channels: 2 }),
+    track("rooms-commentary", "audio", "eng", { channels: 2, commentary: true }),
+    track("rooms-en-sub", "subtitle", "eng"),
+    track("rooms-sdh", "subtitle", "eng", { hearingImpaired: true }),
+    track("rooms-forced", "subtitle", "fre", { forced: true }),
+  ]),
+  ready("rooms-1080", 110, 1920, "sdr", [track("rooms-1080-en", "audio", "eng", { default: true })]),
+  notReady("rooms-waiting", "waiting"),
+  notReady("rooms-folder", "unsupported"),
+], "Director’s cut"));
+titleDetails.set("film-emile", film("film-emile", "Émile", null, [notReady("emile-limit", "failed", "limit")]));
+for (const listed of catalog.films) {
+  if (!titleDetails.has(listed.id)) titleDetails.set(listed.id, film(listed.id, listed.name, listed.year, [ready(`${listed.id}-version`, 95, 1920, "sdr", plainTracks)]));
+}
+addShow("0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11", "The Harbour", 2012, [
+  { id: "harbour-specials", number: 0, specials: true, episodes: [{ id: "harbour-special-1", number: 1, name: "Christmas at the Harbour" }] },
+  {
+    id: "3b0f6a7e-2d44-4a55-8c0a-1a5f0e9b7c21", number: 1, episodes: [
+      { id: "harbour-pilot", number: null, name: "Pilot" },
+      { id: "harbour-unnumbered", number: null },
+      { id: "9a1c2e4f-6b7d-4c88-9d3e-2f4a6b8c0d12", number: 1 },
+      { id: "harbour-1-2", number: 2, name: "Low Tide" },
+      { id: "harbour-1-4", number: 4, lastNumber: 5, name: "The Long Night" },
+      { id: "harbour-1-6", number: 6, lastNumber: 7 },
+      { id: "harbour-1-8", number: 8, name: "Unfinished", ready: false },
+    ],
+  },
+  { id: "harbour-2", number: 2, name: "The Last Winter", episodes: [{ id: "harbour-2-1", number: 1, name: "First Frost" }] },
+]);
+addShow("show-atlas", "Atlas", 2019, Array.from({ length: 6 }, (_, index) => ({
+  id: `atlas-${index + 1}`, number: index + 1, episodes: [{ id: `atlas-${index + 1}-1`, number: 1 }],
+})));
+addShow("show-ferry", "Night Ferry", 2021, [{ id: "ferry-1", number: 1, episodes: [{ id: "ferry-1-1", number: 1, ready: false }, { id: "ferry-1-2", number: 2 }] }]);
+addShow("show-ice", "Under the Ice", null, []);
+
+function getTitle(request: IncomingMessage, response: ServerResponse, id: string) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const details = titleDetails.get(id.toLowerCase()) ?? titleDetails.get(id);
+  if (!details) return refuse(response, "title-not-found");
+  json(response, 200, details);
+}
+
 function serveFile(response: ServerResponse, pathname: string) {
   const relative = pathname === "/" ? "index.html" : normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
   if (relative.startsWith("..")) return refuse(response, "unknown-address");
@@ -369,6 +489,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     case "GET /fake/provider/done":
       return providerDone(response, query);
   }
+  const titlePath = /^\/api\/v1\/titles\/([^/]+)$/.exec(address.pathname);
+  if (request.method === "GET" && titlePath?.[1]) return getTitle(request, response, decodeURIComponent(titlePath[1]));
   if (address.pathname.startsWith("/api")) return refuse(response, "not-offered");
   if (request.method !== "GET") return refuse(response, "unknown-address");
   serveFile(response, address.pathname);

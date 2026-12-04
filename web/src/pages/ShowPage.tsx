@@ -1,56 +1,111 @@
 import { useLayoutEffect, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import type { DisplayTitle, Episode, Season } from "../data/display.ts";
-import { episodeKey, episodesFrom, findSeason, nextEpisode, placeKey, seasonName, seasonPath, titleFacts } from "../data/display.ts";
+import type { Episode, Season, ShowDetails } from "../contract/models.ts";
+import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
+import { episodeKey, nextEpisode, placeKey } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
+import { sampleEpisodes } from "../data/sampleDetails.ts";
+import {
+  episodeAction,
+  episodeNotReady,
+  lengthMinutes,
+  namedTracks,
+  orderedEpisodes,
+  orderedSeasons,
+  readyVersions,
+  seasonAt,
+  seasonLabel,
+  seasonSlug,
+  spansNumbers,
+} from "../data/titleDetails.ts";
+import { useEpisodeDetails } from "../data/titles.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { EpisodeRow } from "../components/EpisodeRow.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
-import { Seasons, seasonKey, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
+import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows } from "../components/PlayGroup.tsx";
+import { Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
-import { Tonight } from "../components/Tonight.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
 import { useFitsWindow } from "../components/useFitsWindow.ts";
 import { TitleName } from "../components/TitleName.tsx";
 
 interface ShowPageProps {
-  title: DisplayTitle;
+  details: ShowDetails;
+  // A sample build's own extras: its pictures, note, and the viewer's places in it. A server gives none of them yet.
+  sample?: DisplayTitle;
   seasonId?: string;
+}
+
+interface Located {
+  season: Season;
+  episode: Episode;
 }
 
 const panelId = "season-episodes";
 // Room kept above and below the show's words when they stay in view.
 const sideSpare = 48;
+const noSampleEpisodes: ReadonlyMap<string, EpisodeAt> = new Map();
 
-function episodeActionLabel(season: Season, episode: Episode, hasPlace: boolean): string {
-  const values = { season: season.number ?? "specials", episode: episode.number };
-  return hasPlace ? words["action.resumeEpisode"](values) : words["action.playEpisode"](values);
+function locate(seasons: readonly Season[], id: string | undefined): Located | undefined {
+  for (const season of seasons) {
+    const episode = season.episodes.find((item) => item.id === id);
+    if (episode) return { season, episode };
+  }
+  return undefined;
 }
 
-export function ShowPage({ title, seasonId }: ShowPageProps) {
+// What the action plays: the episode at the viewer's place in a sample build; else the first episode listed.
+function episodeToPlay(seasons: readonly Season[], sample: DisplayTitle | undefined): Located | undefined {
+  const next = sample ? nextEpisode(sample) : undefined;
+  const found = sample && next ? locate(seasons, episodeKey(sample, next.season, next.episode)) : undefined;
+  if (found) return found;
+  const season = seasons.find((item) => item.episodes.length > 0);
+  const [episode] = orderedEpisodes(season?.episodes ?? []);
+  return season && episode ? { season, episode } : undefined;
+}
+
+// Seasons and the year, each only where known.
+function factLine(seasonCount: number, year: number | null): string {
+  const detail = words["format.seasonCount"]({ count: seasonCount });
+  return year === null ? detail : words["format.titleMeta"]({ year, detail });
+}
+
+export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
   const viewer = useViewer();
   const now = useMinuteClock();
-  const season = findSeason(title, seasonId);
-  const seasons = title.seasons ?? [];
-  const next = nextEpisode(title);
-  const [activeEpisode, setActiveEpisode] = useState(0);
   const side = useFitsWindow<HTMLDivElement>(sideSpare);
+  const [activeEpisode, setActiveEpisode] = useState(0);
+  const [chosenAudio, setChosenAudio] = useState<string>();
+  const [chosenSubtitles, setChosenSubtitles] = useState<string>();
 
-  const showOnContinue = viewer.isOnContinue(title.id, onContinue(title.id, viewer.historyOf));
-  const showMore = (showOnContinue && serverCan.placeActions) || (serverCan.placeActions && serverCan.markWholeShow);
-  const hasPlace = next ? viewer.hasPlace(episodeKey(title, next.season, next.episode), Boolean(next.episode.place)) : false;
-  const place = hasPlace ? next?.episode.place : undefined;
-  const episodeCount = season.episodes.length;
+  const seasons = orderedSeasons(details.seasons);
+  const own = sample ? sampleEpisodes(sample) : noSampleEpisodes;
+  const toPlay = episodeToPlay(seasons, sample);
+  const season = seasonAt(seasons, seasonId ?? (toPlay ? seasonSlug(toPlay.season) : undefined));
+  const episodes = orderedEpisodes(season?.episodes ?? []);
+  const episodeCount = episodes.length;
   const selected = Math.min(activeEpisode, Math.max(0, episodeCount - 1));
   const tabs = seasonsAsTabs(seasons);
+
+  const known = useEpisodeDetails([...(toPlay ? [toPlay.episode.id] : []), ...episodes.map((episode) => episode.id)], viewer.historyOf);
+  const minutesOf = (id: string) => lengthMinutes(readyVersions(known.get(id)?.versions ?? [])[0]);
+  const playVersion = toPlay ? readyVersions(known.get(toPlay.episode.id)?.versions ?? [])[0] : undefined;
+  const audio = namedTracks(playVersion, "audio");
+  const subtitles = namedTracks(playVersion, "subtitle");
+
+  const playAt = toPlay ? own.get(toPlay.episode.id) : undefined;
+  const playKey = sample && playAt ? episodeKey(sample, playAt.season, playAt.episode) : undefined;
+  const place = playKey && playAt && viewer.hasPlace(playKey, Boolean(playAt.episode.place)) ? playAt.episode.place : undefined;
+  const showOnContinue = sample ? viewer.isOnContinue(sample.id, onContinue(sample.id, viewer.historyOf)) : false;
+  const showMore = Boolean(sample) && serverCan.placeActions && (showOnContinue || serverCan.markWholeShow);
 
   // Focus moves to the chosen season once its episodes are drawn, never before: the address changes first, and a
   // key pressed in between would land in the season being replaced. The first change of address mounts the page afresh.
@@ -63,85 +118,99 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
 
   function chooseSeason(chosen: Season) {
     // A season replaces the page's entry, so one Back leaves the show.
-    navigate(seasonPath(title, chosen), { replace: true, state: { sameView: true, focusSeason: seasonKey(chosen) } });
+    const slug = seasonSlug(chosen);
+    navigate(`/title/${details.id}/season/${slug}`, { replace: true, state: { sameView: true, focusSeason: slug } });
     setActiveEpisode(0);
   }
 
   function onEpisodeKeyDown(event: KeyboardEvent<HTMLElement>, index: number) {
-    const moves: Record<string, number> = {
-      ArrowDown: index + 1,
-      ArrowUp: index - 1,
-      Home: 0,
-      End: episodeCount - 1,
-    };
+    const moves: Record<string, number> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: episodeCount - 1 };
     const target = moves[event.key];
     if (target === undefined) return;
     event.preventDefault();
     const clamped = Math.max(0, Math.min(target, episodeCount - 1));
     setActiveEpisode(clamped);
-    document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(`${title.id}/episode/${clamped}`)}"]`)?.focus();
+    document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(`${details.id}/episode/${clamped}`)}"]`)?.focus();
   }
 
   function playNext() {
-    if (!next) return;
-    const search = new URLSearchParams({ season: String(next.season.number ?? "specials"), episode: String(next.episode.number) });
-    navigate({ pathname: `/watch/${title.id}`, search: `?${search}` });
+    if (!sample || !playAt) return;
+    const search = new URLSearchParams({ season: String(playAt.season.number ?? "specials"), episode: String(playAt.episode.number) });
+    navigate({ pathname: `/watch/${sample.id}`, search: `?${search}` });
+  }
+
+  function action() {
+    if (!toPlay) return undefined;
+    if (!toPlay.episode.ready) return <p className="title-page__not-ready" role="status">{episodeNotReady(toPlay.episode)}</p>;
+    if (!sample || !playAt) return undefined;
+    const otherSeason = season !== toPlay.season && !toPlay.season.specials ? toPlay.season.number : undefined;
+    return (
+      <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>
+        <Icon name="play" />
+        <span>
+          <span className="visually-hidden">{details.name}, </span>
+          {episodeAction(toPlay.episode, Boolean(place), otherSeason)}
+        </span>
+      </button>
+    );
   }
 
   return (
     <article className="title-page title-page--show">
       <div className="title-page__side" ref={side.ref} data-stays={side.fits || undefined}>
-        <div className="title-page__picture">
-          <Picture title={title} shape="wide" priority initialOnly />
-        </div>
-        <TitleName title={title} headingRef={heading} />
-        <p className="title-page__meta">{titleFacts(title)}</p>
-        {place && (
-          <div className="title-page__place">
-            <PlaceLine title={title} place={place} endsAt={endsAt(now, place.leftMinutes)} />
+        {sample && (
+          <div className="title-page__picture">
+            <Picture title={sample} shape="wide" priority initialOnly />
           </div>
         )}
-        {(next || showMore) && (
-          <div className="title-page__actions">
-            {next && (
-              <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>
-                <Icon name="play" />
-                <span>
-                  <span className="visually-hidden">{title.name}, </span>
-                  {episodeActionLabel(next.season, next.episode, hasPlace)}
-                </span>
-              </button>
-            )}
-            {showMore && (
-              <TitleMenu
-                target={{
-                  title,
-                  key: placeKey(title),
-                  hasPlace: Boolean(title.place),
-                  watched: viewer.isWatched(title.id, title.watched),
-                  onContinue: showOnContinue,
-                  showDetails: false,
-                }}
-              >
-                <button className="icon-button title-page__more" type="button" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
-                  <Icon name="more" />
-                </button>
-              </TitleMenu>
-            )}
-          </div>
-        )}
-        {next && <Tonight upcoming={episodesFrom(title, next)} firstMinutes={place?.leftMinutes ?? next.episode.minutes} now={now} />}
-        {title.note && <p className="title-page__note">{title.note}</p>}
+        <TitleName name={details.name} headingRef={heading} />
+        <p className="title-page__meta">{factLine(seasons.length, details.year)}</p>
+        {sample?.note && <p className="title-page__note">{sample.note}</p>}
+        <PlayGroup
+          action={action()}
+          time={place && sample && <PlaceLine title={sample} place={place} endsAt={endsAt(now, place.leftMinutes)} />}
+        >
+          {audio.length > 0 && (
+            <TrackRows
+              audio={audio}
+              subtitles={subtitles}
+              chosenAudio={chosenTrack(audio, chosenAudio)?.track.id}
+              chosenSubtitles={chosenSubtitle(subtitles, chosenSubtitles)}
+              onAudio={setChosenAudio}
+              onSubtitles={setChosenSubtitles}
+            />
+          )}
+        </PlayGroup>
       </div>
 
       <section className="title-page__episodes" aria-labelledby="episodes-heading">
-        <h2 className="visually-hidden" id="episodes-heading">{`${words["heading.episodes"]()}, ${seasonName(season)}`}</h2>
-        <Seasons seasons={seasons} selected={season} panelId={panelId} onChoose={chooseSeason} />
+        <h2 className="visually-hidden" id="episodes-heading">
+          {season ? `${words["heading.episodes"]()}, ${seasonLabel(season)}` : words["heading.episodes"]()}
+        </h2>
+        <div className="seasons-line">
+          {season && <Seasons seasons={seasons} selected={season} panelId={panelId} onChoose={chooseSeason} />}
+          {sample && showMore && (
+            <TitleMenu
+              target={{
+                title: sample,
+                key: placeKey(sample),
+                hasPlace: Boolean(sample.place),
+                watched: viewer.isWatched(sample.id, sample.watched),
+                onContinue: showOnContinue,
+                showDetails: false,
+              }}
+            >
+              <button className="icon-button title-page__more" type="button" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
+                <Icon name="more" />
+              </button>
+            </TitleMenu>
+          )}
+        </div>
         <div
           className="episodes"
           id={panelId}
-          role={tabs ? "tabpanel" : undefined}
-          aria-labelledby={tabs ? seasonTabId(season) : undefined}
+          role={tabs && season ? "tabpanel" : undefined}
+          aria-labelledby={tabs && season ? seasonTabId(season) : undefined}
         >
           <p className="episodes__count">{words["format.episodeCount"]({ count: episodeCount })}</p>
           {episodeCount === 0 ? (
@@ -150,19 +219,22 @@ export function ShowPage({ title, seasonId }: ShowPageProps) {
               <p>{words["empty.seasonBody"]()}</p>
             </div>
           ) : (
-            <ol className="episodes__list">
-              {season.episodes.map((item, index) => (
-                <EpisodeRow
-                  key={episodeKey(title, season, item)}
-                  title={title}
-                  season={season}
-                  episode={item}
-                  index={index}
-                  active={selected === index}
-                  now={now}
-                  onKeyDown={onEpisodeKeyDown}
-                />
-              ))}
+            <ol className={episodes.some(spansNumbers) ? "episodes__list episodes__list--spans" : "episodes__list"}>
+              {episodes.map((episode, index) => {
+                const at = own.get(episode.id);
+                return (
+                  <EpisodeRow
+                    key={episode.id}
+                    episode={episode}
+                    minutes={minutesOf(episode.id)}
+                    sample={sample && at ? { title: sample, at } : undefined}
+                    index={index}
+                    active={selected === index}
+                    now={now}
+                    onKeyDown={onEpisodeKeyDown}
+                  />
+                );
+              })}
             </ol>
           )}
         </div>

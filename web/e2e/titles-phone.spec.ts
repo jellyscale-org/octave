@@ -75,24 +75,17 @@ for (const width of [320, 360, 390]) {
   }
 }
 
-test("on a phone, a film's track menu sits close under its name and keeps a 48 px touch target", async ({ browser, browserName }) => {
+test("on a phone, a film's choice rows keep a 48 px touch target across the play group", async ({ browser, browserName }) => {
   const context = await phone(browser, browserName, 390);
   const page = await context.newPage();
   await page.goto(film);
   await screenReady(page);
-  const menu = page.getByRole("button", { name: "Audio, Spanish 5.1" });
-  await menu.scrollIntoViewIfNeeded();
-  const layout = await menu.evaluate((button) => {
-    const box = button.getBoundingClientRect();
-    const name = button.closest(".facts__item")?.querySelector("dt")?.getBoundingClientRect();
-    const across = box.left + Math.min(box.width / 2, 12);
-    const centre = box.top + box.height / 2;
-    // A finger anywhere in the 48 px around the words reaches the menu.
-    const reached = [-23, -12, 0, 12, 23].every((offset) => document.elementFromPoint(across, centre + offset)?.closest("button") === button);
-    return { gap: box.top - (name?.bottom ?? 0), reached };
-  });
-  expect(layout.reached).toBe(true);
-  expect(layout.gap).toBeLessThanOrEqual(8);
+  const row = page.getByRole("button", { name: "Audio Spanish 5.1" });
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  const group = await page.locator(".play-group").boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(48);
+  expect(box?.width).toBeGreaterThan((group?.width ?? 0) - 24);
   await context.close();
 });
 

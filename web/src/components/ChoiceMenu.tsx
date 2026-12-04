@@ -18,10 +18,12 @@ interface ChoiceMenuProps {
   className?: string;
   // Where the button's words alone don't say what it chooses.
   buttonName?: string;
+  // A title page's choice rows close on Tab, unchanged, as the title menu does.
+  closesOnTab?: boolean;
 }
 
 // A button with a small menu: Sort and Jump to a letter use the same opening, focus and placement rules.
-export function ChoiceMenu({ name, button, choices, onPick, className, buttonName }: ChoiceMenuProps) {
+export function ChoiceMenu({ name, button, choices, onPick, className, buttonName, closesOnTab = false }: ChoiceMenuProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -80,8 +82,9 @@ export function ChoiceMenu({ name, button, choices, onPick, className, buttonNam
       event.preventDefault();
       close();
     } else if (event.key === "Tab") {
-      // A menu keeps focus until it is closed; only the title menu closes on Tab.
+      // A menu keeps focus until it is closed; only the title menu and a title page's choices close on Tab.
       event.preventDefault();
+      if (closesOnTab) close();
     }
   }
 

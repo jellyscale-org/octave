@@ -61,7 +61,7 @@ test("a cleared place leaves the lead, its name and the show's page", async ({ p
   await expect(lead.getByText("3 seasons")).toBeVisible();
   await expect(lead.getByRole("progressbar")).toHaveCount(0);
   await lead.getByRole("link", { name: "Details" }).click();
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Play S2 E4/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Play episode 4/ })).toBeVisible();
   await expect(page.getByText(/38 min left/)).toHaveCount(0);
 });
 
