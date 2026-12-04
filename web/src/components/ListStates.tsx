@@ -46,18 +46,30 @@ function canRetry(problem: Problem): boolean {
   return problem.status === "failed" || problem.action === "retry" || problem.action === "reload";
 }
 
-// An error replaces the grid with the reason's words and Try again, which takes focus.
-export function ListProblem({ problem, kind, onRetry }: { problem: Problem; kind: BrowseKind; onRetry: () => void }) {
+interface ListProblemProps {
+  problem: Problem;
+  kind: BrowseKind;
+  onRetry: () => void;
+  // In place of the grid, or after the pages already shown, which stay.
+  placement?: "grid" | "end";
+}
+
+// An error replaces the grid with the reason's words and Try again, which takes focus; with nothing to try again,
+// the message takes it. After pages already shown it is announced and leaves focus where the viewer is.
+export function ListProblem({ problem, kind, onRetry, placement = "grid" }: ListProblemProps) {
+  const message = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const { title, body } = problemWords(problem, kind);
   const retry = canRetry(problem);
+  const replacesGrid = placement === "grid";
 
   useEffect(() => {
-    button.current?.focus();
-  }, []);
+    if (!replacesGrid) return;
+    (button.current ?? message.current)?.focus();
+  }, [replacesGrid]);
 
   return (
-    <div className="browse__empty" id="browse-grid" tabIndex={-1} role="alert">
+    <div className="browse__empty" id={replacesGrid ? "browse-grid" : undefined} tabIndex={-1} role="alert" ref={message}>
       <p className="browse__empty-title">{title}</p>
       <p className="browse__empty-body">{body}</p>
       {retry && (

@@ -76,7 +76,9 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       finishBy: keptFinish === null ? undefined : minutesOfDay(keptFinish),
     });
   }, [location.search, kind, viewer.preferences]);
-  const server = useServerList(kind, parsed.sort, attempt);
+  const { list: server, loader } = useServerList(kind, parsed.sort, attempt);
+  // The server's list grows in place; this says when it did.
+  const version = server.status === "ready" ? server.version : 0;
   const allTitles = useMemo(() => {
     if (!listsFromServer) return library(kind, viewer.historyOf);
     return server.status === "ready" ? server.titles : [];
@@ -93,7 +95,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const finishBy = activeFinish(state.finishBy, now);
   const shown = useMemo(() => {
     // The server sends its list in the order asked for, and nothing a filter could read.
-    if (listsFromServer) return [...allTitles];
+    if (listsFromServer) return allTitles;
     if (finishBy === undefined) return applyState(allTitles, options, state);
     const deadline = finishInstant(finishBy, now);
     return applyState(allTitles, options, state, (title) => now + minutesToGo(title, viewer) * minute <= deadline);
@@ -101,10 +103,11 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const byTitle = state.sort === "titleAsc" || state.sort === "titleDesc";
   const filtersOn = state.filters.length + (finishBy === undefined ? 0 : 1);
   const serverLetters = server.status === "ready" ? server.letters : undefined;
+  // The server's list grows in place, as its version says.
   const available = useMemo(() => {
     const present = new Set(serverLetters ?? shown.map(letterOf));
     return letters.filter((letter) => present.has(letter));
-  }, [shown, serverLetters]);
+  }, [shown, serverLetters, version]);
 
   function write(next: Partial<BrowseState>) {
     setSwitchedFor(undefined);
@@ -131,9 +134,11 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     pendingJump.current = undefined;
     queueMicrotask(() => {
       const found = grid.current?.jump(pending.letter, pending.focusCard) ?? false;
-      if (!found && !complete && pendingJump.current === undefined) pendingJump.current = pending;
+      if (found || complete || pendingJump.current !== undefined) return;
+      pendingJump.current = pending;
+      loader.jump(pending.letter);
     });
-  }, [byTitle, shown, complete]);
+  }, [byTitle, shown, complete, version, loader]);
 
   // Back to the earlier order returns to the place in it, once the whole list is redrawn in that order.
   useLayoutEffect(() => {
@@ -179,6 +184,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       if (switchedFor) setSwitchedFor(letter);
       const found = grid.current?.jump(letter, focusCard) ?? false;
       pendingJump.current = found || complete ? undefined : { letter, focusCard };
+      if (pendingJump.current) loader.jump(letter);
       return;
     }
     const from = { sort: state.sort, scroll: window.scrollY };
@@ -195,10 +201,10 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   }
 
   const count = (value: number) => words[kind === "films" ? "format.filmCount" : "format.showCount"]({ count: value });
-  // The server gives no count: it is known once the last page is in.
   let countWords = count(allTitles.length);
   if (filtersOn > 0) countWords = words["filter.ofTotal"]({ shown: shown.length.toLocaleString(), total: count(allTitles.length) });
-  if (!complete) countWords = words["state.loading"]();
+  // The server gives no count: it is known once every page is in.
+  if (!complete) countWords = server.status === "loading" ? words["state.loading"]() : "";
   const problem = server.status === "refused" || server.status === "failed" ? server : undefined;
   if (problem) countWords = "";
   const waiting = listsFromServer && !problem && allTitles.length === 0 && !complete;
@@ -298,7 +304,11 @@ export function Browse({ kind }: { kind: BrowseKind }) {
               emptyBody={emptyBody}
               onActiveLetter={setCurrentLetter}
               endsFrom={finishBy === undefined ? undefined : now}
+              onRange={listsFromServer ? loader.reach : undefined}
             />
+          )}
+          {server.status === "ready" && server.pageProblem && (
+            <ListProblem problem={server.pageProblem} kind={kind} onRetry={loader.retry} placement="end" />
           )}
           {shown.length === 0 && hasTitles && (
             <button
