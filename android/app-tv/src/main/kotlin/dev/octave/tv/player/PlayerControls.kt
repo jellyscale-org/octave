@@ -14,9 +14,6 @@ import dev.octave.player.SubtitleChoice
 import dev.octave.player.SubtitleTrack
 import dev.octave.player.VideoPlayer
 
-// shortcut: the skip step is always 10 s; Settings' choice of 5 or 30 s comes with Settings.
-internal const val SKIP_MS = 10_000L
-
 // What shows over the picture.
 internal enum class Shown {
     // The picture alone, with nothing focused: every key acts directly.
@@ -69,8 +66,9 @@ internal fun audioRows(state: PlayerState): List<TrackRow> =
     state.audioTracks.filter { it.supported }.map { TrackRow.Audio(it) }
 
 // What shows over the picture, where focus is, and how the remote moves it (screen 07 and the TV supplement's
-// player). `player` is the one open now, none while Octave is put away.
-internal class PlayerControls(startedAtMs: Long) {
+// player). `player` is the one open now, none while Octave is put away. `skipMs` is the skip step chosen in Settings,
+// read at each press.
+internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     var player: VideoPlayer? = null
     var state by mutableStateOf(PlayerState())
 
@@ -184,8 +182,8 @@ internal class PlayerControls(startedAtMs: Long) {
             Key.MediaPlayPause -> togglePlay()
             Key.MediaPlay -> player?.play()
             Key.MediaPause -> pause()
-            Key.MediaRewind -> skip(-SKIP_MS)
-            Key.MediaFastForward -> skip(SKIP_MS)
+            Key.MediaRewind -> skip(-skipMs())
+            Key.MediaFastForward -> skip(skipMs())
             Key.MediaPrevious -> player?.seekTo(0)
             else -> return false
         }
@@ -197,8 +195,8 @@ internal class PlayerControls(startedAtMs: Long) {
     private fun pressOnPicture(key: Key): Boolean {
         when (key) {
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> togglePlay()
-            Key.DirectionLeft -> skip(-SKIP_MS)
-            Key.DirectionRight -> skip(SKIP_MS)
+            Key.DirectionLeft -> skip(-skipMs())
+            Key.DirectionRight -> skip(skipMs())
             Key.DirectionDown -> showBand(BandControl.Tracks)
             Key.DirectionUp -> showBand(BandControl.Timeline)
             else -> return false
@@ -224,8 +222,8 @@ internal class PlayerControls(startedAtMs: Long) {
     private fun pressOnTimeline(key: Key): Boolean {
         when (key) {
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> playFromTimeline()
-            Key.DirectionLeft -> moveSeek(-SKIP_MS)
-            Key.DirectionRight -> moveSeek(SKIP_MS)
+            Key.DirectionLeft -> moveSeek(-skipMs())
+            Key.DirectionRight -> moveSeek(skipMs())
             Key.DirectionDown -> focus(BandControl.PlayPause)
             Key.DirectionUp -> Unit
             else -> return false
@@ -236,9 +234,9 @@ internal class PlayerControls(startedAtMs: Long) {
     fun activate(control: BandControl) {
         when (control) {
             BandControl.Timeline -> playFromTimeline()
-            BandControl.SkipBack -> skip(-SKIP_MS)
+            BandControl.SkipBack -> skip(-skipMs())
             BandControl.PlayPause -> togglePlay()
-            BandControl.SkipForward -> skip(SKIP_MS)
+            BandControl.SkipForward -> skip(skipMs())
             BandControl.Tracks -> openTracks()
         }
     }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,7 +32,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.octave.tv.grid.Collection
 import dev.octave.tv.grid.GridScreen
 import dev.octave.tv.grid.GridSheets
@@ -43,6 +46,10 @@ import dev.octave.tv.player.PlayRequest
 import dev.octave.tv.player.PlayRequestSaver
 import dev.octave.tv.player.PlayerControls
 import dev.octave.tv.player.PlayerScreen
+import dev.octave.tv.settings.PlaybackChoices
+import dev.octave.tv.settings.PlaybackSettings
+import dev.octave.tv.settings.SettingsScreen
+import dev.octave.tv.settings.SettingsState
 import dev.octave.tv.title.TitlePage
 import dev.octave.tv.title.TitlePageState
 import dev.octave.tv.title.titlePage
@@ -97,9 +104,14 @@ private fun AppShell() {
     }
     val topBar = remember { TopBarState() }
     val gate = LocalKeyGate.current
+    // The playback settings, kept on this device; the defaults until they are read.
+    val context = LocalContext.current
+    val playback = remember(context) { PlaybackSettings.of(context) }
+    val choices by playback.choices.collectAsStateWithLifecycle(PlaybackChoices())
+    val latestChoices by rememberUpdatedState(choices)
     // A film playing, over everything else. The page it was played from keeps its place underneath.
     var playing by rememberSaveable(stateSaver = PlayRequestSaver) { mutableStateOf<PlayRequest?>(null) }
-    val player = remember(playing) { playing?.let { PlayerControls(it.positionMs) } }
+    val player = remember(playing) { playing?.let { PlayerControls(it.positionMs) { latestChoices.skipMs } } }
 
     // Presses wait until the player, or the page it closes to, has its opening focus.
     fun play(request: PlayRequest) {
@@ -140,6 +152,30 @@ private fun AppShell() {
         return true
     }
 
+    // Settings, in place of the tab's screen, opened from the account button. Each opening starts on the first group.
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsClosed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val settings = remember(settingsOpen) {
+        if (!settingsOpen) return@remember null
+        SettingsState(playback, scope, { latestChoices }, toTopBar = { topBar.focus(null) }, holdPresses = gate::close)
+    }
+
+    fun openSettings() {
+        if (settingsOpen) return
+        settingsOpen = true
+        gate.close()
+    }
+
+    // Back from the top bar in Settings returns to the screen it was opened from, on the account button.
+    fun closeSettings(): Boolean {
+        if (!settingsOpen) return false
+        settingsOpen = false
+        settingsClosed = true
+        gate.close()
+        return true
+    }
+
     fun gridOn(shown: Tab): GridState? = when (shown) {
         Tab.Films -> films
         Tab.Shows -> shows
@@ -154,7 +190,7 @@ private fun AppShell() {
 
     // The screen last composed. Presses can arrive after a tab is chosen and before its screen replaces this.
     val composed = remember { AtomicReference<Any>() }
-    val screen = playing ?: page ?: screenOn(tab)
+    val screen = playing ?: page ?: settings ?: screenOn(tab)
     SideEffect { composed.set(screen) }
 
     fun isComposed(shown: Tab) = composed.get() === screenOn(shown)
@@ -162,6 +198,10 @@ private fun AppShell() {
     // Down from the top bar, to what the screen had focused last. It waits for the chosen screen: moving before
     // then would enter the one before, and change its place.
     fun goDown(): Boolean {
+        settings?.let {
+            it.focusHere()
+            return true
+        }
         if (!isComposed(tab)) return false
         if (tab == Tab.Home) home.focusFirstRow()
         gridOn(tab)?.focusLast()
@@ -170,7 +210,13 @@ private fun AppShell() {
 
     // A grid's sheet, controls and letters take Back first. Then Home scrolls back to its top; a grid stays on the
     // card the viewer left.
-    BackToTopBar(gate, topBar, stays = { playerBack() || pageBack() || gridOn(tab)?.back() == true }) {
+    BackToTopBar(
+        gate,
+        topBar,
+        stays = { playerBack() || pageBack() || settings?.back() == true || gridOn(tab)?.back() == true },
+        leavesTopBar = ::closeSettings,
+    ) {
+        if (settings != null) return@BackToTopBar topBar.focus(null)
         if (tab == Tab.Home) home.showRow(0)
         topBar.focus(tab)
     }
@@ -178,6 +224,7 @@ private fun AppShell() {
     val shownGrid = gridOn(tab)
     val shownPage = page
     OpenGateOnReturn(shownPage)
+    BackOnTheAccountButton(settingsClosed, topBar) { settingsClosed = false }
     val shownFilm = playing
     Box(Modifier.fillMaxSize().background(OctaveColors.ground)) {
         if (shownFilm != null && player != null) {
@@ -196,20 +243,26 @@ private fun AppShell() {
         ) {
             TopBar(
                 state = topBar,
-                current = tab,
+                current = tab.takeIf { settings == null },
                 onSelect = { selected ->
+                    settingsOpen = false
                     tab = selected
                     // Choosing Home opens it afresh, on its opening focus.
                     if (selected == Tab.Home) home = HomeState()
                     // A grid still composed does not open again, so its card is asked for here.
                     if (isComposed(selected)) gridOn(selected)?.focusPlace()
                 },
+                onAccount = ::openSettings,
                 onDown = ::goDown,
             )
+            if (settings != null) {
+                SettingsScreen(settings, choices)
+                return@Column
+            }
             Screen(tab, home, shownGrid, ::openPage)
         }
         // Nothing drawn for one grid is carried over to the other.
-        if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }
+        if (shownGrid != null && settings == null) key(shownGrid) { GridSheets(shownGrid) }
     }
 }
 
@@ -222,6 +275,21 @@ private fun OpenGateOnReturn(page: TitlePageState?) {
         if (page != null) return@LaunchedEffect
         withFrameNanos {}
         withFrameNanos {}
+        openGate()
+    }
+}
+
+// Once Settings has closed, the screen it was opened from takes its opening focus as it is drawn again; the account
+// button takes it back, by the frame after, and the presses that waited go on to it.
+@Composable
+private fun BackOnTheAccountButton(closed: Boolean, topBar: TopBarState, done: () -> Unit) {
+    val openGate = rememberOpenGate()
+    LaunchedEffect(closed) {
+        if (!closed) return@LaunchedEffect
+        withFrameNanos {}
+        withFrameNanos {}
+        topBar.focus(null)
+        done()
         openGate()
     }
 }
@@ -239,13 +307,21 @@ private fun Screen(tab: Tab, home: HomeState, grid: GridState?, onOpen: (String)
     key(grid) { GridScreen(grid, onOpen) }
 }
 
-// Back goes to the top bar; with focus already there it is the system's, and leaves Octave. Where focus is gets
-// read when Back is pressed: a handler switched on and off by recomposition is a frame late for a quick key pair.
-// `stays` answers whether the screen kept Back for itself. Back waits behind presses the gate holds.
+// Back goes to the top bar; with focus already there it is the system's, and leaves Octave, unless `leavesTopBar`
+// takes it. Where focus is gets read when Back is pressed: a handler switched on and off by recomposition is a frame
+// late for a quick key pair. `stays` answers whether the screen kept Back for itself. Back waits behind presses the
+// gate holds.
 @Composable
-private fun BackToTopBar(gate: KeyGate, topBar: TopBarState, stays: () -> Boolean, goToTopBar: () -> Unit) {
+private fun BackToTopBar(
+    gate: KeyGate,
+    topBar: TopBarState,
+    stays: () -> Boolean,
+    leavesTopBar: () -> Boolean,
+    goToTopBar: () -> Unit,
+) {
     val dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
     val latestStays by rememberUpdatedState(stays)
+    val latestLeavesTopBar by rememberUpdatedState(leavesTopBar)
     val latestGoToTopBar by rememberUpdatedState(goToTopBar)
     DisposableEffect(dispatcher, topBar) {
         val callback = object : OnBackPressedCallback(true) {
@@ -255,6 +331,7 @@ private fun BackToTopBar(gate: KeyGate, topBar: TopBarState, stays: () -> Boolea
                     if (!latestStays()) latestGoToTopBar()
                     return
                 }
+                if (latestLeavesTopBar()) return
                 // Stand aside and let the same Back through.
                 isEnabled = false
                 dispatcher.onBackPressed()

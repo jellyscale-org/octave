@@ -96,14 +96,14 @@ private fun statusLine(controls: PlayerControls, waiting: Boolean): String? {
 // Back and Forward by the skip step, and Pause or Play, at the left; Subtitles and audio at the right.
 @Composable
 private fun BandButtons(controls: PlayerControls, modifier: Modifier) {
-    val step = (SKIP_MS / 1000).toInt()
+    val step = (controls.skipMs() / 1000).toInt()
     val playing = !controls.paused
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
             IconButton(
                 controls,
                 BandControl.SkipBack,
-                SharedR.drawable.ic_skip_back_10,
+                skipBackIcon(step),
                 sharedWords(SharedR.string.action_skip_back, "count" to step),
             )
             IconButton(
@@ -115,7 +115,7 @@ private fun BandButtons(controls: PlayerControls, modifier: Modifier) {
             IconButton(
                 controls,
                 BandControl.SkipForward,
-                SharedR.drawable.ic_skip_forward_10,
+                skipForwardIcon(step),
                 sharedWords(SharedR.string.action_skip_forward, "count" to step),
             )
         }
@@ -128,6 +128,19 @@ private fun BandButtons(controls: PlayerControls, modifier: Modifier) {
             sharedWords(SharedR.string.action_subtitles_and_audio),
         )
     }
+}
+
+// The pair for the step in use, so an icon never shows a number the press doesn't skip (foundations, §7).
+private fun skipBackIcon(seconds: Int): Int = when (seconds) {
+    5 -> SharedR.drawable.ic_skip_back_5
+    30 -> SharedR.drawable.ic_skip_back_30
+    else -> SharedR.drawable.ic_skip_back_10
+}
+
+private fun skipForwardIcon(seconds: Int): Int = when (seconds) {
+    5 -> SharedR.drawable.ic_skip_forward_5
+    30 -> SharedR.drawable.ic_skip_forward_30
+    else -> SharedR.drawable.ic_skip_forward_10
 }
 
 @Composable
