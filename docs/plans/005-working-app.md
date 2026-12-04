@@ -18,7 +18,7 @@ Checked on 2026-12-04 against `main`, the open branches, both boards and jellysc
 |---|---|---|
 | Home | Built, sample data only | Built (Dark room), sample data only |
 | Films and Shows lists | Built on sample data; the data layer for the server's lists is on `main` but no screen uses it (#546) | Built on sample data; the Kotlin lists request is committed on an unpushed branch (#413) |
-| Film and show pages | Built on sample data; nothing reads `getTitle` yet (#548) | Rebuilt to the approved design on sample data, committed on `tv/dark-room-title` but not pushed; pull request #543 still shows the older pages |
+| Film and show pages | Built on sample data; nothing reads `getTitle` yet (#548) | Rebuilt to the approved design on sample data, in pull request #543, not merged |
 | Playback | Player built (original file and converted stream), on test films only | Player library in progress (#410); no player screen in the app |
 | Playback settings | Built: skip step, next episode on or off | None |
 | Sign-in | Built against a fake of the contract (#504) | None; a TV can sign in only by approval, which jellyscale has not built |
@@ -33,6 +33,8 @@ Checked on 2026-12-04 against `main`, the open branches, both boards and jellysc
 
 In order. Each item lands on its own; sample data stays in development builds only.
 
+From the contract (#546, #548): lists carry no counts and don't say whether a title can play, so cards show neither; a title page shows a film or episode with `ready: false` as not playable yet. A version's `label` tells cuts and parts apart. After a letter jump, earlier titles load by paging backwards from the letter before (unproven against a server).
+
 ### Web (web session)
 
 1. **Films and Shows lists from the server** (#546): wire the screens to the catalog data layer, with paging, letters and refusals.
@@ -45,13 +47,13 @@ In order. Each item lands on its own; sample data stays in development builds on
 
 ### Android libraries (web session)
 
-1. **Catalog library** (#413): review and merge the lists branch, then add `getTitle`, with refusals. This is on the TV's critical path; it comes before web item 3.
+1. **Catalog library** (#413): the lists are on `main`; add `getTitle`, with refusals. This is on the TV's critical path; it comes before web item 3.
 2. **Playback library** (#414), once JS-308 is in the contract.
 3. **Session library** sign-in by approval (#411), once JS-311 is in the contract.
 
 ### Android TV (TV session)
 
-1. **Film and show pages** (#543, #545): push the rebuild on `tv/dark-room-title` to #543, then review and ship it.
+1. **Film and show pages** (#543, #545): review and ship #543.
 2. **Home's focus bug** (#460): ship the fix on its branch; it breaks a binding gate.
 3. **Play a film in the app** (#554): a player screen on the Player library, playing the test films, with pause, seek, audio and subtitles.
 4. **Settings with playback settings** (#555): the same playback settings as the web, plus version and licences.
@@ -67,7 +69,7 @@ In order. Each item lands on its own; sample data stays in development builds on
 | Player (`:player`) | On `main`, in progress (#410) | Item 3, with local test films |
 | Contract (`:contract`) | On `main`: models and answer readers | Stage B against the contract's examples |
 | Session (`:session`) | On `main`: server address and one client limited to that origin; no sign-in, no signed-in requests | Naming the server only |
-| Catalog lists (`:catalog`) | Committed on `feat/android-catalog-lists`, not pushed or merged (#413) | Nothing yet; it reaches a server only through Session's signed-in client, which waits for TV approval (JS-311) |
+| Catalog lists (`:catalog`) | Lists and letters on `main`; no `getTitle` yet (#413) | Nothing yet; it reaches a server only through Session's signed-in client, which waits for TV approval (JS-311) |
 | Playback | Not started (#414) | Nothing until JS-308 |
 
 ### Shared
@@ -82,7 +84,7 @@ Each comes back once the delivery list is done, or as noted.
 - Design refinements beyond what is already approved: the plate's picture and the row below it (#528), the Hero's picture (#518), how many rows Home shows (#520), Collections (design change H), moods (#552).
 - Trailers (#529).
 - Picture and sound fixes until a film plays from the server: frame-rate matching (#531, #535), channel and Atmos wording (#536, #537), speed while sound passes through (#530), Dolby Vision profile 7.
-- The device list and signing a device out (#469), and the web's own device list.
+- The device list and signing a device out (#469), and the web's own device list. It is in the contract, and jellyscale needs it in Octave before its test installation moves to the new server, at the end of its first stage.
 - Android phones, the Apple apps and the Apple TV plan (#428).
 
 ## Who does what
