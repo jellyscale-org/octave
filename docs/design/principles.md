@@ -26,7 +26,7 @@ Octave is mostly watched in the evening, often with the lights down. Everything 
 3. **Focus is a rose ring, plain to see.** It surrounds what has focus past a gap of ground, following its corners. Nothing scales or slides when focus moves, and a focused card's words don't change.
 4. **A title card, then quiet type.** A film's or show's name set large is in Geist Serif, like a title card; everything else is Geist, from Regular to Bold and never lighter. I, l and 1 always differ, and zeros are open, so titles and years read cleanly.
 5. **Large pictures, shown whole.** Posters and wide pictures are large, never cropped, with their words beneath or beside them. Nothing is printed on a picture except the play mark of [foundations.md](foundations.md) §6.
-6. **Shelves.** Collections are rows that scroll sideways, with no scrollbar. A card cut at the row's edge always shows there is more. Captions move with their cards and never blink.
+6. **Shelves.** Rows scroll sideways, with no scrollbar. A card cut at the row's edge always shows there is more. Captions move with their cards and never blink.
 7. **Every row says why it is there.** Its heading names what it holds and its order ("Newest first"); a pick gives its reason; a mood shows its rule in one sentence.
 8. **Tonight, in clock time.** Where the running time and your place are known, Octave says when a title will end ("ends at 23:14"), and finds what will finish by a time you choose.
 9. **Quiet shapes.** Soft corners sized to what they round, and no shadows. Layers separate by tone and by the scrim behind a sheet.

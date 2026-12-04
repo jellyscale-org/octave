@@ -60,11 +60,13 @@ A friend who runs the film club: knows the films, speaks plainly, never fusses. 
 | Running time | The same, with no "left" | 52 min; 2 h 14 min |
 | Episode, where space is tight | S, season number, space, E, episode number | S2 E4 |
 | Episode, where there is room | Season and episode in words, a colon, the title | Season 2, episode 4: Night Shift |
+| Episode, on the TV, where its season already shows | "episode" and its number | Resume episode 4 |
+| Episode, on the TV, where another season shows | "season", its number, "episode" and its number | Resume season 2, episode 4 |
 | A place in a film | h:mm:ss, or m:ss under an hour | 1:02:15; 38:20 |
 | Counts | Digits with the locale's grouping | 1,204 films |
 | Waiting time | Under 90 s: seconds. Under 90 min: whole minutes, rounded up. Otherwise hours | 34 seconds; 12 minutes; 2 hours |
 | Clock time | The device's locale and 12- or 24-hour setting | 07:00; 7:00 AM |
-| When it ends | "ends at" and the clock time, after the time left or running time; at the start of a line, "Ends at" | 38 min left, ends at 23:14; Ends at 23:14 |
+| When it ends | "ends at" and the clock time, after the time left or running time; at the start of a line, "Ends at". Past midnight it is the clock time alone, in the device's format, with no date and no "tomorrow": every end Octave shows is less than a day away | 38 min left, ends at 23:14; Ends at 23:14; ends at 00:36; ends at 12:36 AM |
 | A time to finish by | "Finish by" and a clock time; with none chosen, "Finish by: any time" | Finish by 23:30 |
 | The order in use | "Sort:" and the order | Sort: Title, A to Z |
 | A length limit, in a mood's rule only | "Under" or "Over" and a running time | under 1 h 40 min |
@@ -76,7 +78,8 @@ The middle dot is not used as a separator; lines say things in words or put fact
 ## Tonight's time
 
 - **Ends at** is now plus the time left: from the viewer's place, or from the start for a title not started. It is worked out again each minute and whenever the place changes, so a paused film's end moves on. It shows only where the server serves the running time, and the place where there is one.
-- **Finish by** offers "any time", then five times half an hour apart, the first a whole or half hour at least 45 minutes away. A title passes when it would end by that time if started now; a show is judged by its next episode. A chosen time that has passed returns to "any time". The choice is shared by Films, Shows and Home's moods, and kept on this device while Octave is open.
+- **Stop after's time (TV)** is what is left to watch of the chosen episodes: the rest of a part-watched episode and the whole of each other, summed exactly and rounded once, only for display, as a running time. Its end is now plus that sum, worked out again each minute.
+- **Finish by** offers "any time", then five times half an hour apart, the first a whole or half hour at least 45 minutes away. A title passes when it would end by that time if started now; a show is judged by its next episode. A chosen time that has passed returns to "any time". The choice is shared by Films, Shows and Home's moods, and kept on this device while Octave is open. A time past midnight reads as the clock time alone ("Finish by 12:00 AM").
 - **A mood's rule is one sentence**, read from its parts in order: the kinds, the length, the ages, then the finish time, and how many titles fit. "Comedy, family or animation, under 1 h 40 min, for any age. 7 titles fit." With a time: "Thriller, horror, crime or mystery, any length, for any age, finished by 23:30. 4 titles fit." Genre names are the server's, shown as untrusted words.
 - **The moods,** in this order: Any mood, Light and short, Edge of the seat, Something gentle, Big and sweeping, Strange and curious. The names are Octave's words. Each mood's rule is shared data beside the words, so every client applies the same one.
 - **A reason is plain and specific:** "Not watched yet", "Watched in 2021", "Because you watched East of the Orchard", "Also adventure". Never "Recommended" or "For you".
@@ -88,7 +91,7 @@ Octave names the server by its own name only where the message is about **the se
 - reaching it, its being busy and its failing;
 - who runs it.
 
-Everything else talks about the film, the show or the collection, and never names the server.
+Everything else talks about the film, the show or your library, and never names the server.
 
 | Where | Example | Uses the name? |
 |---|---|---|
@@ -97,7 +100,7 @@ Everything else talks about the film, the show or the collection, and never name
 | Reaching, busy, failing | Can't reach Fernhill. / Fernhill is busy right now. / Something went wrong on Fernhill. | Yes |
 | Signed out | You've been signed out of Fernhill. | Yes |
 | Who to ask | Ask whoever runs Fernhill. | Yes |
-| About a title or the collection | This film isn't available any more. / No films here yet. | No |
+| About a title or your library | This film isn't available any more. / No films here yet. | No |
 | Buttons, tabs, menus, notifications, the window or tab title | Try now; Sign in; "Octave" | Never |
 
 A name is never put inside a longer sentence or made possessive.

@@ -15,7 +15,7 @@ None of these needs hover, and no row shows a scrollbar.
 
 - **One card is always cut at the window's edge** while more follow, at every width: cards widen or narrow from their token size so that about two fifths of the next one shows. The cut card is cut whole, caption and picture together, so nothing changes as the row scrolls; its name stays available to assistive technology ([components.md](../components.md#row)).
 - **Back and forward arrows** beside the heading, round and outlined, shown wherever the device can hover, dimmed at the ends. Each pages by the whole cards in view.
-- The heading gives **the count** ("12 titles"), with **See all**, which opens the collection as a filtered grid.
+- The heading gives **the count** ("12 titles"), with **See all**, which opens your library as a filtered grid.
 
 ## Using a row
 
