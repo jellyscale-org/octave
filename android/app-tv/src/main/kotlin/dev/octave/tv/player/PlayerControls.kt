@@ -108,6 +108,16 @@ internal class PlayerControls(startedAtMs: Long) {
 
     val paused: Boolean get() = !state.playWhenReady
 
+    // The test film couldn't be read out of the app.
+    var linkFailed by mutableStateOf(false)
+
+    // The film can't play: only the message's buttons can take focus.
+    val failed: Boolean get() = linkFailed || state.phase == PlayerPhase.FAILED
+
+    // While the film plays or is meant to, waiting for more of it included; never paused, ended or failed.
+    val keepsScreenOn: Boolean
+        get() = state.playWhenReady && (state.phase == PlayerPhase.READY || state.phase == PlayerPhase.BUFFERING)
+
     fun focused(control: BandControl) {
         spot = control
     }
@@ -146,10 +156,27 @@ internal class PlayerControls(startedAtMs: Long) {
         hide()
     }
 
-    // Back from being put away: the band, paused (the TV supplement, P3).
-    fun returned() {
-        player?.pause()
-        showBand(BandControl.PlayPause)
+    // A new player has opened. Back from being put away, it waits paused on the band (the TV supplement, P3);
+    // otherwise focus goes where what shows says, as the message it replaces held it.
+    fun opened(opened: VideoPlayer, returning: Boolean) {
+        player = opened
+        state = opened.state
+        if (returning) {
+            opened.pause()
+            showBand(BandControl.PlayPause)
+            return
+        }
+        when (shown) {
+            Shown.Band -> focus(spot)
+            Shown.Tracks -> showBand(BandControl.Tracks)
+            Shown.Nothing, Shown.Timeline -> picture.requestFocus()
+        }
+    }
+
+    // Try again shows only the timeline until the new player has the film.
+    fun tryAgain() {
+        shown = Shown.Timeline
+        seekingTo = null
     }
 
     private fun pressMedia(key: Key): Boolean {

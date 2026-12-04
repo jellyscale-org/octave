@@ -10,8 +10,9 @@ import java.io.File
 internal data class TestFilm(val asset: String, val lengthMs: Long)
 
 // A film being played: its title, its file, and the place the player is at, kept as it plays so that the player
-// starts there again after Octave is put away or Android rebuilds the screen.
-internal class PlayRequest(val title: String, val film: TestFilm, startMs: Long) {
+// starts there again after Octave is put away or Android rebuilds the screen. `returning` is set while Octave is put
+// away, and on a request Android rebuilt: the next player waits paused, with the band showing (the TV supplement, P3).
+internal class PlayRequest(val title: String, val film: TestFilm, startMs: Long, var returning: Boolean = false) {
     var positionMs: Long = startMs
 }
 
@@ -29,7 +30,7 @@ internal val PlayRequestSaver: Saver<PlayRequest?, Any> = Saver(
     restore = { saved ->
         val (title, position) = saved as List<*>
         val film = SampleFilms.film(title as String)
-        film?.let { PlayRequest(title, it, position as Long) }
+        film?.let { PlayRequest(title, it, position as Long, returning = true) }
     },
 )
 

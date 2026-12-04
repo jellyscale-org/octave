@@ -40,6 +40,9 @@ internal class FakePlayer : VideoPlayer {
 
     fun end() = publish(state.copy(phase = PlayerPhase.ENDED))
 
+    // Waiting for more of the film, still meant to play.
+    fun buffer() = publish(state.copy(phase = PlayerPhase.BUFFERING))
+
     override fun setListener(listener: ((PlayerState) -> Unit)?) {
         this.listener = listener
     }
