@@ -40,12 +40,12 @@ What is approved, proposed and still open is in [status.md](status.md).
 - **N4.** Up from a screen's first line lands on its own tab; in Settings, on the account button. While watching with others or going straight, a line comes first ([WL5, GS2](shared-screens.md#while-watching-with-others)).
 - **N5.** Back from the top bar in Settings returns to where Settings was opened from, focus on the account button.
 - **N6.** While watching with others, the account button shows the person's initial with the "hidden" mark, and the line sits under the bar ([WL1](shared-screens.md#while-watching-with-others)).
-- **N7. Tabs:** Home, Films, Shows, Collections, Search, then the account button. Approved: one Collections tab, never one tab per collection. Collections is Sample: a release build shows it only once jellyscale serves collections. Until then the bar holds the other four, without the wordmark, in the same places, so nothing moves when Collections arrives (proposed). N1 and N2 hold; Right from Shows reaches Collections, and Right from Collections reaches Search.
-- **N8. No wordmark.** Approved on Home, Films and Shows: the bar starts with the Home tab at the left safe edge, so five tabs end before the plate's picture (x 914): at x 804 at the default size, 111 px before it, and at x 876 at 115%, 38 px before it. Proposed: on Search and Settings the bar is the same, so the tabs never move between screens. The wordmark stays on Who's watching?, signing in and the launcher banner.
+- **N7. Tabs:** Home, Films, Shows, Collections, Search, then the account button: one Collections tab, never one tab per collection. Collections is Sample: a release build shows it only once jellyscale serves collections (CO5). Until then the bar holds Home, Films, Shows and Search, without the wordmark; when Collections arrives, Search moves one place right and nothing else moves. N1 and N2 hold; Right from Shows reaches Collections, and Right from Collections reaches Search.
+- **N8. No wordmark.** The bar starts with the Home tab at the left safe edge, so five tabs end before the plate's picture (x 914): at x 804 at the default size, 111 px before it, and at x 876 at 115%, 38 px before it. On Search and Settings the bar is the same, so the tabs never move between screens. The wordmark stays on Who's watching?, signing in and the launcher banner.
 
 ## Collections (Sample)
 
-Shown only once jellyscale serves the collections whoever runs the server makes. Approved: one tab opening one list.
+Shown only once jellyscale serves the collections whoever runs the server makes: one tab opening one list.
 
 | # | From | Up | Down | Left, Right | Select | Back |
 |---|---|---|---|---|---|---|
@@ -54,8 +54,9 @@ Shown only once jellyscale serves the collections whoever runs the server makes.
 
 - **CO3. The list** is a side sheet from the right, as the account menu (AM1), on the raised tone with the scrim. It is headed "Collections" with the count under it ("12 collections"). Each row holds the collection's name, which is the server's untrusted words ([voice.md](../voice.md#other-untrusted-words)), and how many titles it holds ("42 films and shows"). Rows come in the server's order, whole rows only, and the list scrolls by whole rows with a chevron where more follow. The current tab keeps its bar beneath the scrim.
 - **CO4.** A collection's page isn't designed yet; until it is, a collection opens as a grid like Films and Shows, with its name as the heading.
-- **CO5.** Loading: the list's rows show as placeholders after `duration.patience`. An error replaces the rows with the reason's words and Try again, which takes focus. With no collections, the tab doesn't show.
-- **CO6.** At large text the sheet takes `sys.large-text.sheet-width`; names and counts wrap, never cut.
+- **CO5. Whether the tab shows.** Octave asks jellyscale for the collections when it starts and when a person is chosen, and shows the tab only when the answer holds at least one. The bar never changes while a screen shows: a first collection added, or the last removed, shows at the next start or change of person. An answer that fails or hasn't come leaves the tab out, and nothing says so.
+- **CO6. Opening the list** asks again. Its rows show as placeholders after `duration.patience`. An error replaces the rows with the reason's words and Try again, which takes focus. With none left, the sheet says "No collections yet" and Back closes it.
+- **CO7.** At large text the sheet takes `sys.large-text.sheet-width`; names and counts wrap, never cut.
 
 From Home's opening focus: the first collection 6 (Up, Right three times, Select, Select), the sixth 11, the twelfth 17. From the first title on Films: the same counts (Up brings back the filter line, Up reaches the Films tab, Right twice, Select, Select).
 
@@ -80,7 +81,7 @@ The quick filters, Finish by, the moods, the plates, a film's page and a show's 
 
 ## Version picker
 
-- **V1.** On a [film's page](../screens/04-title-details.md), the Version row in the play group ([browsing](browse.md#a-films-page), FP2), giving the version in use ("4K HDR, original"): Sample until jellyscale serves versions and how each would play here, and until then only with more than one version. In the [episode menu](../screens/03-seasons-and-episodes.md), "Version: 1080p" after Start over, else after Resume or Play, so before Clear your place.
+- **V1.** On a [film's page](../screens/04-title-details.md), the Version row in the play group ([browsing](browse.md#a-films-page), FP2), giving the version in use ("4K HDR, original"), for a film with more than one version. How each would play here is added once jellyscale serves it. In the [episode menu](../screens/03-seasons-and-episodes.md), "Version: 1080p" after Start over, else after Resume or Play, so before Clear your place.
 - **V2.** On a film's page it opens a menu beside its row (FP6); from the episode menu, a side sheet (pattern: [Sheet](../components.md#sheet-and-scrim)). Either opens on the version in use. Each shows picture size, HDR, running time and audio languages, and nothing the server did not report.
 - **V3.** Select chooses and closes, focus on the Version row (from the episode menu, on the menu's Resume or Play). Back closes, focus on Version.
 - **V4.** Resume, Play and Start over use it. Resume keeps the place; a place past a shorter version's end starts at the beginning.
