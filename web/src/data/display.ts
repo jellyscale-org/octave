@@ -78,6 +78,16 @@ export interface HomeRow {
   titles: readonly DisplayTitle[];
 }
 
+// Name order leaves out a leading article, as the server's does; a name that is only an article keeps it.
+export function withoutArticle(name: string): string {
+  return name.replace(/^(the|a|an)\s+/i, "") || name;
+}
+
+// The letter a card without a picture shows: the one the title is filed under.
+export function cardLetter(name: string): string | undefined {
+  return Array.from(withoutArticle(name))[0];
+}
+
 export function timeLeft(place: Place): string {
   if (place.leftMinutes < 60) return words["format.minutesLeft"]({ minutes: String(place.leftMinutes) });
   const hours = String(Math.floor(place.leftMinutes / 60));

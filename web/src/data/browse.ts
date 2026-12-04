@@ -1,6 +1,6 @@
 import type { DisplayTitle, PlainWordKey } from "./display.ts";
 import { filterIds, sortIds, type FilterId, type SortId } from "./preferences.ts";
-import { nextEpisode, placeKey } from "./display.ts";
+import { nextEpisode, placeKey, withoutArticle } from "./display.ts";
 import { sampleLibrary } from "./home.ts";
 import type { ViewerValue } from "./viewer.tsx";
 import { words } from "../words.ts";
@@ -39,9 +39,8 @@ export function sortWord(sort: SortId): string {
   return words[sortKeys[sort]]();
 }
 
-// Leading articles are ignored, as the server's own title sort does.
 export function sortName(title: DisplayTitle): string {
-  return title.name.replace(/^(the|a|an)\s+/i, "");
+  return withoutArticle(title.name);
 }
 
 export function letterOf(title: DisplayTitle): string {

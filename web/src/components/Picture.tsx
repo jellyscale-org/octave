@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { DisplayTitle } from "../data/display.ts";
+import { cardLetter, type DisplayTitle } from "../data/display.ts";
 import { words } from "../words.ts";
 
 interface PictureProps {
@@ -62,7 +62,7 @@ export function Picture({ title, shape, priority = false, initialOnly = false }:
   // The words are drawn, not text: the card's caption and its name already say them.
   return (
     <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true">
-      <span className="type-card__initial" data-words={Array.from(title.name)[0]} />
+      <span className="type-card__initial" data-words={cardLetter(title.name)} />
       {!initialOnly && <span className="type-card__title" data-words={title.name} />}
     </span>
   );
