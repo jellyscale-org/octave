@@ -6,6 +6,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +15,15 @@ import java.io.File
 class AnswersTest {
     private val published = Json.parseToJsonElement(File("../../shared/contract/contract.json").readText()).jsonObject
     private val cases = Json.parseToJsonElement(File("../../shared/cases/contract-tolerance.json").readText()).jsonObject
+
+    // A title's details come in four shapes, each with its own kind.
+    private val kinds = published.getValue("components").jsonObject.getValue("schemas").jsonObject
+        .mapNotNull { (name, value) ->
+            val schema = value as? JsonObject ?: return@mapNotNull null
+            val kind = (schema["properties"] as? JsonObject)?.get("kind")?.let { it as? JsonObject }
+                ?.get("const")?.jsonPrimitive?.content
+            kind?.let { it to "#/components/schemas/$name" }
+        }.toMap()
 
     @Test
     fun everyPublishedExampleAnswerDecodes() {
@@ -66,6 +76,46 @@ class AnswersTest {
                     example.getValue("letters").jsonArray.size,
                     decodeLetterList(example.toString()).letters.size,
                 )
+                "#/components/schemas/FilmDetails" -> {
+                    val details = decodeFilmDetails(example.toString())
+                    assertEquals(example.getValue("id").jsonPrimitive.content, details.id)
+                    assertEquals(example.getValue("name").jsonPrimitive.content, details.name)
+                    assertEquals(example.getValue("versions").jsonArray.size, details.versions.size)
+                    assertEquals("hevc", details.versions[0].picture?.codec)
+                    assertEquals("eac3", details.versions[0].tracks?.first()?.codec)
+                    assertEquals(2000, details.versions[0].chapters?.first()?.startMs)
+                    assertEquals("unreadable", details.versions[1].reason)
+                    assertNull(details.versions[1].picture)
+                    assertNull(details.versions[1].tracks)
+                }
+                "#/components/schemas/ShowDetails" -> {
+                    val details = decodeShowDetails(example.toString())
+                    assertEquals(example.getValue("id").jsonPrimitive.content, details.id)
+                    assertEquals(example.getValue("name").jsonPrimitive.content, details.name)
+                    assertEquals(example.getValue("seasons").jsonArray.size, details.seasons.size)
+                    assertEquals(
+                        example.getValue("seasons").jsonArray[0].jsonObject.getValue("episodes").jsonArray.size,
+                        details.seasons[0].episodes.size,
+                    )
+                }
+                "#/components/schemas/SeasonDetails" -> {
+                    val details = decodeSeasonDetails(example.toString())
+                    assertEquals(example.getValue("id").jsonPrimitive.content, details.id)
+                    assertEquals(example.getValue("showName").jsonPrimitive.content, details.showName)
+                    assertEquals(example.getValue("episodes").jsonArray.size, details.episodes.size)
+                    assertEquals(
+                        example.getValue("episodes").jsonArray[0].jsonObject.getValue("id").jsonPrimitive.content,
+                        details.episodes[0].id,
+                    )
+                }
+                "#/components/schemas/EpisodeDetails" -> {
+                    val details = decodeEpisodeDetails(example.toString())
+                    assertEquals(example.getValue("id").jsonPrimitive.content, details.id)
+                    assertEquals(example.getValue("showName").jsonPrimitive.content, details.showName)
+                    assertEquals(example.getValue("versions").jsonArray.size, details.versions.size)
+                    assertEquals("hevc", details.versions[0].picture?.codec)
+                    assertEquals("eac3", details.versions[0].tracks?.first()?.codec)
+                }
                 else -> assertEquals("3.1.0", example.getValue("openapi").jsonPrimitive.content)
             }
         }
@@ -120,10 +170,21 @@ class AnswersTest {
             for (response in responses.values) {
                 val content = (response as? JsonObject)?.get("content") as? JsonObject ?: continue
                 val answer = content["application/json"] as? JsonObject ?: continue
-                val example = answer["example"] as? JsonObject ?: continue
-                val schema = (answer["schema"] as? JsonObject)?.get("\$ref")?.jsonPrimitive?.content
-                into.add(schema to example)
+                val schema = answer["schema"] as? JsonObject
+                (answer["example"] as? JsonObject)?.let { into.add(schema?.get("\$ref")?.jsonPrimitive?.content to it) }
+                val examples = answer["examples"] as? JsonObject ?: continue
+                for (named in examples.values) {
+                    val value = (named as JsonObject).getValue("value").jsonObject
+                    into.add(shapeOf(schema, value) to value)
+                }
             }
         }
+    }
+
+    private fun shapeOf(schema: JsonObject?, example: JsonObject): String? {
+        schema?.get("\$ref")?.jsonPrimitive?.content?.let { return it }
+        if (schema?.get("oneOf") == null) return null
+        val kind = example["kind"]?.jsonPrimitive?.content ?: return null
+        return kinds[kind]
     }
 }

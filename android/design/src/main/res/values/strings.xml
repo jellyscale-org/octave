@@ -512,8 +512,8 @@
   <string name="reason_server_not_signed_in_body">Sign in again to keep watching. Your place in every film and show is kept.</string>
   <string name="reason_server_forbidden_title">This account can’t do that.</string>
   <string name="reason_server_forbidden_body">{serverNamed, select, yes {If you think it should, ask whoever runs {serverName}.} other {If you think it should, ask whoever runs the server.}}</string>
-  <string name="reason_server_not_found_title">{kind, select, film {This film isn’t available any more.} show {This show isn’t available any more.} episode {This episode isn’t available any more.} other {This isn’t available any more.}}</string>
-  <string name="reason_server_not_found_body">It may have been removed or replaced.</string>
+  <string name="reason_server_title_not_found_title">{kind, select, film {This film isn’t available any more.} show {This show isn’t available any more.} episode {This episode isn’t available any more.} other {This isn’t available any more.}}</string>
+  <string name="reason_server_title_not_found_body">It may have been removed or replaced.</string>
   <string name="reason_server_invalid_request_title">Octave couldn’t do that.</string>
   <string name="reason_server_invalid_request_body">Updating Octave may fix it.</string>
   <string name="reason_server_no_capacity_title">{repeated, select, yes {{serverNamed, select, yes {{serverName} is still busy.} other {The server is still busy.}}} other {{kind, select, show {This episode can’t start yet.} episode {This episode can’t start yet.} other {This film can’t start yet.}}}}</string>
