@@ -9,7 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import dev.octave.tv.sample.SampleTracks
 
-internal enum class ChoiceKind { StopAfter, Audio, Subtitles, Version }
+internal enum class ChoiceKind { Audio, Subtitles, Version }
 
 // A choice row in a play group: how many values its menu offers, and which one is in use.
 internal class Choice(val kind: ChoiceKind, val size: Int, chosen: Int) {

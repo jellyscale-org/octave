@@ -136,7 +136,6 @@ internal fun FilmPlayGroup(state: FilmPageState, modifier: Modifier = Modifier) 
 
 @Composable
 internal fun choiceName(kind: ChoiceKind): String = when (kind) {
-    ChoiceKind.StopAfter -> stringResource(R.string.stop_after_heading)
     ChoiceKind.Audio -> stringResource(SharedR.string.heading_audio)
     ChoiceKind.Subtitles -> stringResource(SharedR.string.heading_subtitles)
     ChoiceKind.Version -> stringResource(SharedR.string.settings_version)
@@ -160,7 +159,7 @@ internal fun trackValues(tracks: SampleTracks, kind: ChoiceKind): List<String> {
 
 // What a film's menus offer.
 @Composable
-internal fun filmMenuValues(state: FilmPageState, choice: Choice): List<MenuValue> {
-    if (choice.kind == ChoiceKind.Version) return state.page.versions.map { MenuValue(it) }
-    return trackValues(state.page.tracks, choice.kind).map { MenuValue(it) }
+internal fun filmMenuValues(state: FilmPageState, choice: Choice): List<String> {
+    if (choice.kind == ChoiceKind.Version) return state.page.versions
+    return trackValues(state.page.tracks, choice.kind)
 }

@@ -85,23 +85,20 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.openSaltmarshRadio(large)
 
         assertFocusedWhole("Resume episode 4, 22 minutes left, ends at 22:02")
-        listOf("Stop after, Off, Plays on", "Audio, English 5.1, original", "Subtitles, Off").forEach { row ->
+        listOf("Audio, English 5.1, original", "Subtitles, Off").forEach { row ->
             compose.press(KEYCODE_DPAD_DOWN)
             assertFocusedWhole(row)
         }
-        compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_CENTER)
-        listOf("Off", "1 episode", "2 episodes", "3 episodes").forEachIndexed { index, value ->
+        listOf("Off", "English", "English for deaf and hard of hearing").forEachIndexed { index, value ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
-            assertTrue(compose.focusedName().startsWith(value))
-            assertWhole(value)
+            assertFocusedWhole(value)
         }
         compose.press(KEYCODE_BACK)
 
         // The seasons: Right then Back beside the column; Down from Subtitles from 130%.
         if (large) {
-            repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+            compose.press(KEYCODE_DPAD_DOWN)
         } else {
             compose.press(KEYCODE_DPAD_RIGHT)
             compose.press(KEYCODE_BACK)

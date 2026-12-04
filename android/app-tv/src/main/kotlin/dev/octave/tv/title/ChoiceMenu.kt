@@ -63,17 +63,13 @@ private const val CHECK = 30
 // Between a row and its menu.
 private val BESIDE = 56.tvDp
 
-// A value is as tall as a control; one with a line under it, this tall.
+// A value is as tall as a control.
 private const val ITEM_HEIGHT = 72
-private const val TWO_LINE_ITEM_HEIGHT = 96
-
-// One value in a menu, and the line under it in secondary text where it has one.
-internal data class MenuValue(val label: String, val help: String? = null)
 
 // The menus at their rows, over a scrim. Each is always there, unseen and unfocusable while closed, so focus moves
 // into it in the same step as it opens; focus stays inside it while it is open. `width` is in canvas pixels.
 @Composable
-internal fun ChoiceMenuLayer(menus: ChoiceMenus, width: Int, values: @Composable (Choice) -> List<MenuValue>) {
+internal fun ChoiceMenuLayer(menus: ChoiceMenus, width: Int, values: @Composable (Choice) -> List<String>) {
     val open = menus.open
     var last by remember { mutableStateOf(open) }
     if (open != null) last = open
@@ -101,7 +97,7 @@ internal fun ChoiceMenuLayer(menus: ChoiceMenus, width: Int, values: @Composable
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChoiceMenu(menus: ChoiceMenus, choice: Choice, values: List<MenuValue>, width: Int, visible: () -> Float) {
+private fun ChoiceMenu(menus: ChoiceMenus, choice: Choice, values: List<String>, width: Int, visible: () -> Float) {
     val open = menus.open == choice
     val shape = cornerShape(OctaveCorners.large)
     val colors = OctaveColors
@@ -153,23 +149,21 @@ private fun Modifier.beside(choice: Choice, width: Int): Modifier = layout { mea
 
 // A value: the check and rose words on the one in use. Select chooses it and closes the menu.
 @Composable
-private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: MenuValue) {
+private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: String) {
     var focused by remember { mutableStateOf(false) }
     val chosen = choice.chosen == index
     val colors = OctaveColors
-    val spoken = listOfNotNull(value.label, value.help).joinToString(", ")
-    val least = if (value.help == null) ITEM_HEIGHT else TWO_LINE_ITEM_HEIGHT
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = scaled(least))
+            .heightIn(min = scaled(ITEM_HEIGHT))
             .focusRequester(choice.items[index])
             .focusProperties { canFocus = menus.open == choice }
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) menus.focused(index)
             }
-            .semantics { contentDescription = spoken }
+            .semantics { contentDescription = value }
             .selectable(chosen, interactionSource = null, indication = null, role = Role.RadioButton) {
                 menus.choose(choice, index)
             }
@@ -181,9 +175,7 @@ private fun MenuItem(menus: ChoiceMenus, choice: Choice, index: Int, value: Menu
         Box(Modifier.size(scaled(CHECK))) {
             if (chosen) Icon(SharedR.drawable.ic_check, scaled(CHECK), colors.textAccent)
         }
-        Column(Modifier.weight(1f)) {
-            OctaveText(value.label, OctaveType.label, color = if (chosen) colors.textAccent else colors.textPrimary)
-            value.help?.let { OctaveText(it, OctaveType.time, color = colors.textSecondary) }
-        }
+        val words = if (chosen) colors.textAccent else colors.textPrimary
+        OctaveText(value, OctaveType.label, Modifier.weight(1f), words)
     }
 }

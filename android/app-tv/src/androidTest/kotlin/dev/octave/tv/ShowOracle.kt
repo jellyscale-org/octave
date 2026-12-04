@@ -11,8 +11,7 @@ private const val SHEET_ROW_HEIGHT = 36
 // An episode row is never shorter than its still and padding.
 private const val ROW_LEAST = 83
 
-// Stop after offers 1, 2 or 3 episodes; up to five seasons are tabs.
-private const val MOST_EPISODES = 3
+// Up to five seasons are tabs.
 private const val MOST_TABS = 5
 
 // "Resume episode 4"; "Resume season 2, episode 4" while another season is listed. It is read on with the time left.
@@ -34,17 +33,9 @@ internal class ShowModel(
     val noteCut: Boolean,
     // The show's own More shows for a show on Continue watching.
     val hasShowMore: Boolean,
-    tracks: List<ChoiceModel>,
-) {
-    // Stop after: Off, then as many counts as are left from the action's episode, at most three.
-    private val left = seasons.drop(nextSeason).sumOf { it.size } - nextEpisode
-    val stopAfter = ChoiceModel(
-        "Stop after",
-        listOf("Off") + (1..left.coerceAtMost(MOST_EPISODES)).map { if (it == 1) "1 episode" else "$it episodes" },
-        tall = true,
-    )
-    val rows: List<ChoiceModel> = listOf(stopAfter) + tracks
-}
+    // Audio and Subtitles.
+    val rows: List<ChoiceModel>,
+)
 
 private sealed interface ShowSpot {
     data object NoteMore : ShowSpot
@@ -101,13 +92,8 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
     // The action, then the time left where there is a place: matched by its start.
     private fun actionName() = show.action.name(otherSeasonListed = listed != show.nextSeason)
 
-    // "Stop after, Off, Plays on"; with a count, "Stop after, 2 episodes, " and when it ends.
-    private fun rowExpected(row: ChoiceModel): Expected {
-        val value = row.values[row.chosen]
-        if (row !== show.stopAfter) return Expected.Control("${row.name}, $value", height = row.height)
-        if (row.chosen == 0) return Expected.Control("Stop after, Off, Plays on", height = row.height)
-        return Expected.Control("Stop after, $value, ", height = row.height, named = Naming.Start)
-    }
+    private fun rowExpected(row: ChoiceModel): Expected =
+        Expected.Control("${row.name}, ${row.values[row.chosen]}", height = PAGE_BUTTON_HEIGHT)
 
     // A row's name is its number and title: "4, The Night Ferry" names "The Night Ferry".
     private fun episodeTitle(at: ShowSpot.EpisodeMore): String =
@@ -170,21 +156,10 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
         }
     }
 
-    // A track is its name. Stop after's values have a line under them: Off what it does, each count when it ends
-    // and where it stops, so a count is matched by its start.
+    // A track's value is named by its words.
     private fun openMenu(row: ChoiceModel) {
         if (!row.opens) return
-        if (row !== show.stopAfter) {
-            menu = MenuModel(row) { Expected.Control(row.values[it], height = PAGE_BUTTON_HEIGHT) }
-            return
-        }
-        menu = MenuModel(row) { index ->
-            if (index == 0) {
-                Expected.Control("Off, Plays on, one episode after another", height = PAGE_TWO_LINE_HEIGHT)
-            } else {
-                Expected.Control("${row.values[index]}, ends at ", height = PAGE_TWO_LINE_HEIGHT, named = Naming.Start)
-            }
-        }
+        menu = MenuModel(row) { Expected.Control(row.values[it], height = PAGE_BUTTON_HEIGHT) }
     }
 
     private fun pressOnSeasons(key: Int, tab: Int?) {

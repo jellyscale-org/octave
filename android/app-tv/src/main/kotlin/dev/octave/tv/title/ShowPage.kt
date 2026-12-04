@@ -53,8 +53,8 @@ private const val LARGEST_TEXT = 2f
 // A note stops at three lines, then More.
 private const val NOTE_LINES = 3
 
-// A menu beside a show's choice row, over the list, in canvas pixels.
-private const val MENU_WIDTH = 760
+// A menu beside a show's choice row, over the list, in canvas pixels: as wide as a film's.
+private const val MENU_WIDTH = 616
 
 private enum class Part { Words, Picture }
 
