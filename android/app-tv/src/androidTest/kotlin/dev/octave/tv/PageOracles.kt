@@ -11,15 +11,19 @@ private const val TILE_HEIGHT = 72
 internal sealed interface PageOracle {
     val expected: Expected
 
-    // Every key does something or nothing harmless on a page: Select plays nothing yet, and a tile, a More or a
-    // row's Select opens nothing yet.
+    // Select would play a film, which only the gate's scripted walk does: playing, the band hides after five
+    // seconds by itself.
+    val maySelect: Boolean get() = true
+
+    // Every key does something or nothing harmless on a page: a show's Select plays nothing yet, and a tile, a More
+    // or a row's Select opens nothing yet.
     val movingKeys: List<Int>
-        get() = listOf(
+        get() = listOfNotNull(
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_DPAD_CENTER.takeIf { maySelect },
             KeyEvent.KEYCODE_BACK,
         )
 
@@ -59,6 +63,7 @@ internal class MenuModel(private val row: ChoiceModel, private val item: (Int) -
 }
 
 internal class FilmModel(
+    val title: String,
     val primary: String,
     // Whether the description is cut, so that its More shows.
     val descriptionCut: Boolean,
@@ -81,16 +86,26 @@ private sealed interface FilmSpot {
 }
 
 // A film's page: the column from the description's More through Resume and the choice rows, the tiles beside it,
-// About one Down away, and each row's menu. Back closes a menu, leaves About, then closes the page.
+// About one Down away, and each row's menu. Back closes a menu, leaves About, then closes the page. Resume, Play and
+// Start over play the film; leaving the player returns to Resume or Play.
 internal class FilmOracle(private val film: FilmModel) : PageOracle {
     private var spot: FilmSpot = FilmSpot.Primary
     private var lastPlay: FilmSpot = FilmSpot.Primary
     private var lastTile = 0
     private var beforeAbout: FilmSpot = FilmSpot.Primary
     private var menu: MenuModel? = null
+    private var player: PlayerOracle? = null
+
+    override val maySelect: Boolean
+        get() {
+            val at = spot
+            if (player != null || at == FilmSpot.Primary) return false
+            return !(at is FilmSpot.Tile && film.tiles[at.index] == START_OVER)
+        }
 
     override val expected: Expected
         get() {
+            player?.let { return it.expected }
             menu?.let { return it.expected() }
             return when (val at = spot) {
                 FilmSpot.More -> Expected.Control("More", height = PAGE_BUTTON_HEIGHT)
@@ -105,6 +120,10 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
         Expected.Control("${row.name}, ${row.values[row.chosen]}", height = PAGE_BUTTON_HEIGHT)
 
     override fun press(key: Int): Boolean {
+        player?.let { playing ->
+            if (playing.press(key)) leavePlayer()
+            return false
+        }
         menu?.let { shown ->
             if (shown.press(key)) menu = null
             return false
@@ -119,6 +138,11 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
             FilmSpot.About -> if (key == KeyEvent.KEYCODE_DPAD_UP) spot = beforeAbout
         }
         return false
+    }
+
+    private fun leavePlayer() {
+        player = null
+        move(FilmSpot.Primary)
     }
 
     private fun move(to: FilmSpot) {
@@ -140,6 +164,7 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
             KeyEvent.KEYCODE_DPAD_UP -> if (film.descriptionCut) move(FilmSpot.More)
             KeyEvent.KEYCODE_DPAD_DOWN -> move(FilmSpot.Row(0))
             KeyEvent.KEYCODE_DPAD_RIGHT -> move(FilmSpot.Tile(lastTile))
+            KeyEvent.KEYCODE_DPAD_CENTER -> player = PlayerOracle(film.title)
         }
     }
 
@@ -167,6 +192,7 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
             KeyEvent.KEYCODE_DPAD_LEFT -> move(if (index == 0) lastPlay else FilmSpot.Tile(index - 1))
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (index < film.tiles.lastIndex) move(FilmSpot.Tile(index + 1))
             KeyEvent.KEYCODE_DPAD_DOWN -> move(FilmSpot.About)
+            KeyEvent.KEYCODE_DPAD_CENTER -> if (film.tiles[index] == START_OVER) player = PlayerOracle(film.title)
         }
     }
 
@@ -177,6 +203,8 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
         return false
     }
 }
+
+private const val START_OVER = "Start over"
 
 private fun numbered(vararg titles: String) = titles.mapIndexed { index, title -> "${index + 1}, $title" }
 
@@ -197,6 +225,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
     "Nine Winters North" to {
         FilmOracle(
             FilmModel(
+                title = "Nine Winters North",
                 primary = "Resume from 1 hour 16 minutes",
                 descriptionCut = true,
                 rows = listOf(
@@ -212,6 +241,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
     "The Long Quiet" to {
         FilmOracle(
             FilmModel(
+                title = "The Long Quiet",
                 primary = "Play",
                 descriptionCut = false,
                 rows = listOf(audio("English 5.1, original", "English stereo"), subtitles("English", "French")),

@@ -1,0 +1,325 @@
+package dev.octave.tv.player
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import dev.octave.player.AudioTrack
+import dev.octave.player.PlayerPhase
+import dev.octave.player.PlayerState
+import dev.octave.player.SubtitleChoice
+import dev.octave.player.SubtitleTrack
+import dev.octave.player.VideoPlayer
+
+// shortcut: the skip step is always 10 s; Settings' choice of 5 or 30 s comes with Settings.
+internal const val SKIP_MS = 10_000L
+
+// What shows over the picture.
+internal enum class Shown {
+    // The picture alone, with nothing focused: every key acts directly.
+    Nothing,
+
+    // The band without its buttons, nothing focused: while a skip, the start or a wait shows where the film is.
+    Timeline,
+
+    // The whole band, a control focused.
+    Band,
+
+    // Subtitles and audio, open over the band.
+    Tracks,
+}
+
+internal enum class BandControl { Timeline, SkipBack, PlayPause, SkipForward, Tracks }
+
+// The band's buttons, left to right, under the timeline.
+private val BUTTONS = listOf(BandControl.SkipBack, BandControl.PlayPause, BandControl.SkipForward, BandControl.Tracks)
+
+internal enum class TrackColumn { Subtitles, Audio }
+
+// One row of Subtitles and audio. `key` tells its focus apart from every other row's.
+internal sealed interface TrackRow {
+    val key: String
+    val inUse: Boolean
+
+    data class SubtitlesOff(override val inUse: Boolean) : TrackRow {
+        override val key = "subtitles-off"
+    }
+
+    data class Subtitles(val track: SubtitleTrack) : TrackRow {
+        override val key = "subtitles-${track.id}"
+        override val inUse get() = track.selected
+    }
+
+    data class Audio(val track: AudioTrack) : TrackRow {
+        override val key = "audio-${track.id}"
+        override val inUse get() = track.selected
+    }
+}
+
+// Off, then each subtitle track this TV can show.
+internal fun subtitleRows(state: PlayerState): List<TrackRow> {
+    val tracks = state.subtitleTracks.filter { it.supported }
+    return listOf(TrackRow.SubtitlesOff(tracks.none { it.selected })) + tracks.map { TrackRow.Subtitles(it) }
+}
+
+internal fun audioRows(state: PlayerState): List<TrackRow> =
+    state.audioTracks.filter { it.supported }.map { TrackRow.Audio(it) }
+
+// What shows over the picture, where focus is, and how the remote moves it (screen 07 and the TV supplement's
+// player). `player` is the one open now, none while Octave is put away.
+internal class PlayerControls(startedAtMs: Long) {
+    var player: VideoPlayer? = null
+    var state by mutableStateOf(PlayerState())
+
+    // Where the film is, read from the player as it plays.
+    var positionMs by mutableLongStateOf(startedAtMs)
+
+    var shown by mutableStateOf(Shown.Timeline)
+        private set
+
+    // The control focused in the band.
+    var spot by mutableStateOf(BandControl.PlayPause)
+        private set
+
+    // A place chosen on the timeline, waiting for Select; the old place stays marked until then.
+    var seekingTo by mutableStateOf<Long?>(null)
+        private set
+
+    // "Resumed at" on the band, for a while after the start (screen 07, B1).
+    var resumedAt by mutableStateOf(startedAtMs.takeIf { it > 0 })
+
+    // Counts presses, so the band's five seconds start again at each.
+    var presses by mutableIntStateOf(0)
+        private set
+
+    var column by mutableStateOf(TrackColumn.Subtitles)
+        private set
+    var row by mutableIntStateOf(0)
+        private set
+
+    val picture = FocusRequester()
+    val requesters = BandControl.entries.associateWith { FocusRequester() }
+    private val rowRequesters = mutableMapOf<String, FocusRequester>()
+
+    fun rowRequester(row: TrackRow): FocusRequester = rowRequesters.getOrPut(row.key) { FocusRequester() }
+
+    val paused: Boolean get() = !state.playWhenReady
+
+    fun focused(control: BandControl) {
+        spot = control
+    }
+
+    fun rows(of: TrackColumn): List<TrackRow> = when (of) {
+        TrackColumn.Subtitles -> subtitleRows(state)
+        TrackColumn.Audio -> audioRows(state)
+    }
+
+    // A key pressed with no overlay of Octave's own over the player. Answers whether the player took it.
+    fun press(key: Key): Boolean {
+        presses++
+        if (pressMedia(key)) return true
+        return when (shown) {
+            Shown.Nothing, Shown.Timeline -> pressOnPicture(key)
+            Shown.Band -> pressInBand(key)
+            Shown.Tracks -> pressInTracks(key)
+        }
+    }
+
+    // Back: closes Subtitles and audio, or hides the band, dropping a seek not yet chosen. With nothing on screen it
+    // answers false, and the player is left.
+    fun back(): Boolean {
+        if (state.phase == PlayerPhase.FAILED) return false
+        when (shown) {
+            Shown.Nothing -> return false
+            Shown.Tracks -> closeTracks()
+            Shown.Band, Shown.Timeline -> hide()
+        }
+        return true
+    }
+
+    // Five seconds without a press: the band hides, never while paused or while a menu is open.
+    fun quiet() {
+        if (paused || shown == Shown.Tracks || shown == Shown.Nothing) return
+        hide()
+    }
+
+    // Back from being put away: the band, paused (the TV supplement, P3).
+    fun returned() {
+        player?.pause()
+        showBand(BandControl.PlayPause)
+    }
+
+    private fun pressMedia(key: Key): Boolean {
+        when (key) {
+            Key.MediaPlayPause -> togglePlay()
+            Key.MediaPlay -> player?.play()
+            Key.MediaPause -> pause()
+            Key.MediaRewind -> skip(-SKIP_MS)
+            Key.MediaFastForward -> skip(SKIP_MS)
+            Key.MediaPrevious -> player?.seekTo(0)
+            else -> return false
+        }
+        return true
+    }
+
+    // Select pauses and shows the band on Play, or plays where Back hid the paused band; Left and Right skip; Down
+    // shows the band on Subtitles and audio, and Up on the timeline.
+    private fun pressOnPicture(key: Key): Boolean {
+        when (key) {
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> togglePlay()
+            Key.DirectionLeft -> skip(-SKIP_MS)
+            Key.DirectionRight -> skip(SKIP_MS)
+            Key.DirectionDown -> showBand(BandControl.Tracks)
+            Key.DirectionUp -> showBand(BandControl.Timeline)
+            else -> return false
+        }
+        return true
+    }
+
+    private fun pressInBand(key: Key): Boolean {
+        if (spot == BandControl.Timeline) return pressOnTimeline(key)
+        val index = BUTTONS.indexOf(spot)
+        when (key) {
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> activate(spot)
+            Key.DirectionLeft -> BUTTONS.getOrNull(index - 1)?.let(::focus)
+            Key.DirectionRight -> BUTTONS.getOrNull(index + 1)?.let(::focus)
+            Key.DirectionUp -> focus(BandControl.Timeline)
+            Key.DirectionDown -> Unit
+            else -> return false
+        }
+        return true
+    }
+
+    // Left and Right choose a place; Select plays from it, or from where the film is when none waits.
+    private fun pressOnTimeline(key: Key): Boolean {
+        when (key) {
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> playFromTimeline()
+            Key.DirectionLeft -> moveSeek(-SKIP_MS)
+            Key.DirectionRight -> moveSeek(SKIP_MS)
+            Key.DirectionDown -> focus(BandControl.PlayPause)
+            Key.DirectionUp -> Unit
+            else -> return false
+        }
+        return true
+    }
+
+    fun activate(control: BandControl) {
+        when (control) {
+            BandControl.Timeline -> playFromTimeline()
+            BandControl.SkipBack -> skip(-SKIP_MS)
+            BandControl.PlayPause -> togglePlay()
+            BandControl.SkipForward -> skip(SKIP_MS)
+            BandControl.Tracks -> openTracks()
+        }
+    }
+
+    // Up and Down stay in the column; Right reaches Audio and Left returns, each on its track in use; Select applies
+    // the row and closes.
+    private fun pressInTracks(key: Key): Boolean {
+        val rows = rows(column)
+        when (key) {
+            Key.DirectionUp -> focusRow(column, (row - 1).coerceAtLeast(0))
+            Key.DirectionDown -> focusRow(column, (row + 1).coerceAtMost(rows.lastIndex))
+            Key.DirectionRight -> if (column == TrackColumn.Subtitles) openColumn(TrackColumn.Audio)
+            Key.DirectionLeft -> if (column == TrackColumn.Audio) openColumn(TrackColumn.Subtitles)
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> rows.getOrNull(row)?.let(::choose)
+            else -> return false
+        }
+        return true
+    }
+
+    fun choose(choice: TrackRow) {
+        val open = player ?: return
+        when (choice) {
+            is TrackRow.SubtitlesOff -> open.selectSubtitles(SubtitleChoice.Off)
+            is TrackRow.Subtitles -> open.selectSubtitles(SubtitleChoice.Track(choice.track.id))
+            is TrackRow.Audio -> open.selectAudio(choice.track.id)
+        }
+        closeTracks()
+    }
+
+    fun focusedRow(of: TrackColumn, index: Int) {
+        column = of
+        row = index
+    }
+
+    private fun openTracks() {
+        shown = Shown.Tracks
+        openColumn(TrackColumn.Subtitles)
+    }
+
+    private fun openColumn(of: TrackColumn) {
+        val rows = rows(of)
+        if (rows.isEmpty()) return
+        focusRow(of, rows.indexOfFirst { it.inUse }.coerceAtLeast(0))
+    }
+
+    private fun focusRow(of: TrackColumn, index: Int) {
+        val target = rows(of).getOrNull(index) ?: return
+        column = of
+        row = index
+        rowRequester(target).requestFocus()
+    }
+
+    private fun closeTracks() {
+        showBand(BandControl.Tracks)
+    }
+
+    private fun togglePlay() {
+        if (paused) {
+            player?.play()
+            return
+        }
+        pause()
+    }
+
+    // Pausing shows the band on Play, wherever it was asked for.
+    private fun pause() {
+        player?.pause()
+        if (shown == Shown.Nothing || shown == Shown.Timeline) showBand(BandControl.PlayPause)
+    }
+
+    // Playing or paused, the state is kept. With nothing on screen the band shows only the timeline.
+    private fun skip(by: Long) {
+        val open = player ?: return
+        val end = state.durationMs ?: return
+        open.seekTo((open.positionMs() + by).coerceIn(0, end))
+        positionMs = open.positionMs()
+        if (shown == Shown.Nothing) shown = Shown.Timeline
+    }
+
+    private fun moveSeek(by: Long) {
+        val end = state.durationMs ?: return
+        seekingTo = ((seekingTo ?: positionMs) + by).coerceIn(0, end)
+    }
+
+    private fun playFromTimeline() {
+        val open = player ?: return
+        seekingTo?.let { place ->
+            open.seekTo(place)
+            positionMs = place
+        }
+        seekingTo = null
+        open.play()
+    }
+
+    fun showBand(control: BandControl) {
+        shown = Shown.Band
+        focus(control)
+    }
+
+    private fun focus(control: BandControl) {
+        if (control != BandControl.Timeline) seekingTo = null
+        spot = control
+        requesters.getValue(control).requestFocus()
+    }
+
+    fun hide() {
+        shown = Shown.Nothing
+        seekingTo = null
+        picture.requestFocus()
+    }
+}

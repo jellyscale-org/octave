@@ -117,7 +117,7 @@ internal fun FilmPlayGroup(state: FilmPageState, modifier: Modifier = Modifier) 
     val minutes = place?.minutesLeft ?: film.minutes
     val length = if (place != null) timeLeft(minutes) else runningTime(minutes)
     PlayGroup(modifier) {
-        PrimaryAction(label, spoken, state.primary) { state.focused(FilmSpot.Primary) }
+        PrimaryAction(label, spoken, state.primary, { state.focused(FilmSpot.Primary) }, state::playPrimary)
         state.menus.choices.forEachIndexed { index, choice ->
             val name = choiceName(choice.kind)
             val value = filmChoiceValue(state, choice)

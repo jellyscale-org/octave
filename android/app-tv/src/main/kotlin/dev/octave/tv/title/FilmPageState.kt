@@ -8,6 +8,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import dev.octave.tv.KeyGate
+import dev.octave.tv.player.PlayRequest
+import dev.octave.tv.player.playRequest
 import dev.octave.tv.sample.SampleFilmPage
 
 // The tiles beside the play group, left to right. Trailer is left out until the server has trailers.
@@ -31,7 +33,11 @@ internal sealed interface FilmSpot {
     data object About : FilmSpot
 }
 
-internal class FilmPageState(val page: SampleFilmPage, private val gate: KeyGate) : TitlePageState {
+internal class FilmPageState(
+    val page: SampleFilmPage,
+    private val gate: KeyGate,
+    private val play: (PlayRequest) -> Unit,
+) : TitlePageState {
     override val title: String get() = page.film.title
 
     private val film get() = page.film
@@ -89,6 +95,16 @@ internal class FilmPageState(val page: SampleFilmPage, private val gate: KeyGate
 
     override fun focusOpening() {
         primary.requestFocus()
+    }
+
+    // Resume from the place, or Play from the start where there is none.
+    // shortcut: the page's Audio, Subtitles and Version choices don't reach the player; the test film has its own.
+    fun playPrimary() = startPlaying(film.place?.watched?.takeIf { hasPlace })
+
+    fun startOver() = startPlaying(null)
+
+    private fun startPlaying(watched: Float?) {
+        playRequest(title, watched)?.let(play)
     }
 
     fun focused(at: FilmSpot) {

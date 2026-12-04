@@ -16,7 +16,8 @@ internal fun ShowPlayGroup(state: ShowPageState, modifier: Modifier) {
     val now = currentMinute()
     PlayGroup(modifier) {
         val (label, spoken) = showAction(state, now)
-        PrimaryAction(label, spoken, state.action) { state.focused(ShowSpot.Action) }
+        // shortcut: a show's episodes play nothing yet; the player plays films only.
+        PrimaryAction(label, spoken, state.action, { state.focused(ShowSpot.Action) }) {}
         PlayGroupEnds(actionEnds(state, now), watched = null)
         state.menus.choices.forEachIndexed { index, choice ->
             val name = choiceName(choice.kind)

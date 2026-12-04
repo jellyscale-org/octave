@@ -149,10 +149,10 @@ internal fun PrimaryAction(
     spoken: String,
     requester: FocusRequester,
     onFocused: () -> Unit,
+    onClick: () -> Unit,
 ) {
-    // shortcut: Resume and Play play nothing until the player exists.
     val whole = Modifier
         .fillMaxWidth()
         .drawnOnlyWhole()
-    PageButton(label, requester, whole, primary = true, spoken = spoken, onFocused = onFocused) {}
+    PageButton(label, requester, whole, primary = true, spoken = spoken, onFocused = onFocused, onClick = onClick)
 }

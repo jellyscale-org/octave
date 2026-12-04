@@ -62,6 +62,11 @@ class OctavePalette(tokens: TvDarkTokens) {
     val sheetFill = tokenColor(tokens.compSheetFill)
     val rowFillCurrent = tokenColor(tokens.compRowFillCurrent)
     val scrim = tokenColor(tokens.compSheetScrim, tokens.compSheetScrimAlpha)
+    val playerBand = tokenColor(tokens.sysColorPlayerBand, tokens.sysColorPlayerBandAlpha)
+    val playerFill = tokenColor(tokens.sysColorPlayerFill)
+    val playerTextPrimary = tokenColor(tokens.sysColorPlayerTextPrimary)
+    val playerTextSecondary = tokenColor(tokens.sysColorPlayerTextSecondary)
+    val scrubberThumb = tokenColor(tokens.compScrubberThumb)
 }
 
 // The design's variant for the device's contrast and motion settings.

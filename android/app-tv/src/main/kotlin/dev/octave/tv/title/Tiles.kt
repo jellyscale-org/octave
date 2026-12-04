@@ -47,16 +47,21 @@ private const val ICON = 36
 private const val TILE_HEIGHT = 144
 
 // The tiles in one row, each `width` wide, as tall as the tallest: an icon over its label, on the control tone.
-// shortcut: Select on a tile does nothing yet. Start over needs the player; Mark as watched and More need the
-// server's place actions.
+// Start over plays from the start. shortcut: Mark as watched and More do nothing yet; they need the server's place
+// actions.
 @Composable
 internal fun FilmTiles(state: FilmPageState, width: Dp, modifier: Modifier = Modifier) {
     Row(modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
         state.tiles.forEach { tile ->
             val (label, icon) = tileFace(state, tile)
-            Tile(label, icon, width, Modifier.focusRequester(state.tileRequesters.getValue(tile))) {
-                state.focused(FilmSpot.Tile(tile))
-            }
+            Tile(
+                label,
+                icon,
+                width,
+                Modifier.focusRequester(state.tileRequesters.getValue(tile)),
+                onFocused = { state.focused(FilmSpot.Tile(tile)) },
+                onClick = { if (tile == FilmTile.StartOver) state.startOver() },
+            )
         }
     }
 }
@@ -76,7 +81,7 @@ private fun markFace(watched: Boolean): Pair<String, Int> {
 
 // Named by its label; the icon is decorative.
 @Composable
-private fun Tile(label: String, icon: Int, width: Dp, modifier: Modifier, onFocused: () -> Unit) {
+private fun Tile(label: String, icon: Int, width: Dp, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
     Column(
@@ -90,7 +95,7 @@ private fun Tile(label: String, icon: Int, width: Dp, modifier: Modifier, onFocu
                 if (it.isFocused) onFocused()
             }
             .semantics { contentDescription = label }
-            .clickable(interactionSource = null, indication = null, role = Role.Button) {}
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .focusRing(focused, colors.focusRing)
             .background(colors.surfaceControl, cornerShape(OctaveCorners.small))
             .padding(horizontal = TILE_PADDING_X, vertical = TILE_PADDING_Y),
