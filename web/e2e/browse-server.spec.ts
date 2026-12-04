@@ -4,7 +4,7 @@ import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
 
 // A release build signed in to the local fake of jellyscale, which serves its lists from the contract's examples
-// among invented titles: 234 films, two pages of 200 at most, none under X.
+// among invented titles: 234 films, three pages of 100, none under X.
 test.use({ storageState: emptyBrowser });
 
 const films = `${fakeServerAddress}#/films`;
@@ -24,24 +24,36 @@ async function openSignedIn(page: Page, address: string) {
   await page.goto(address);
 }
 
-test("Films lists every film the server sends, page after page, in its title order, with no filters it can't answer", async ({ page }) => {
+// Presses End on the grid until the count shows, each press nearing the end of the pages loaded.
+async function loadToEnd(page: Page, count: RegExp) {
+  await page.getByRole("grid").locator("[data-index='0']").focus();
+  for (let press = 0; press < 6 && !(await page.getByText(count).isVisible()); press += 1) {
+    await page.keyboard.press("End");
+    await page.waitForTimeout(200);
+  }
+  await expect(page.getByText(count)).toBeVisible();
+}
+
+test("Films loads the server's pages only as the viewer nears the end, in its title order, with no filters it can't answer", async ({ page }) => {
   const sent = recordRequests(page);
   await openSignedIn(page, films);
-  await expect(page.getByText(/^234 films$/)).toBeVisible();
-
-  const pages = listRequests(sent, "/api/v1/films");
-  expect(pages).toHaveLength(2);
-  expect(pages.map((address) => address.searchParams.get("sort"))).toEqual(["name", "name"]);
-  expect(pages[0]?.searchParams.get("from")).toBeNull();
-  expect(pages[1]?.searchParams.get("from")).toBeTruthy();
-
   const grid = page.getByRole("grid", { name: "Films" });
   // Digits first; a missing year is left out of the card; no poster gives a type card.
   await expect(grid.locator("[data-index='0']")).toHaveAccessibleName("12 Rooms, 2004, no picture");
   await expect(page.getByRole("link", { name: "Émile, no picture", exact: true })).toBeVisible();
+  // The server gives no count, so none shows until every page is in.
+  await expect(page.getByText(/^\d+ films$/)).toHaveCount(0);
+  expect(listRequests(sent, "/api/v1/films")).toHaveLength(1);
   await expect(page.getByRole("button", { name: /^Sort: Title, A to Z/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Clear all" })).toHaveCount(0);
+
+  await loadToEnd(page, /^234 films$/);
+  const pages = listRequests(sent, "/api/v1/films");
+  expect(pages).toHaveLength(3);
+  expect(pages.map((address) => address.searchParams.get("sort"))).toEqual(["name", "name", "name"]);
+  expect(pages[0]?.searchParams.get("from")).toBeNull();
+  expect(pages.slice(1).every((address) => address.searchParams.get("from"))).toBe(true);
 });
 
 test("a film's card can't be opened until the app reads its page", async ({ page }) => {
@@ -54,32 +66,59 @@ test("a film's card can't be opened until the app reads its page", async ({ page
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
 });
 
-test("a letter the server lists but no page has brought yet is reached once its page arrives", async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route((address) => address.pathname === "/api/v1/films" && address.searchParams.has("from"), async (route) => {
-    await held;
-    await route.continue();
-  });
+test("a letter not loaded yet loads from the server's place for it, and the titles before it fill in as the viewer looks up", async ({ page }) => {
+  const sent = recordRequests(page);
+  const lettersAnswer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/films/letters");
   await openSignedIn(page, films);
+  const starts: { letters: { letter: string; from: string }[] } = await (await lettersAnswer).json();
+  const zFrom = starts.letters.find((entry) => entry.letter === "Z")?.from;
   await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
-  await expect(page.getByText("Loading…", { exact: true })).toBeVisible();
 
   const letters = page.getByRole("navigation", { name: "Letters" });
   // No film starts with X, so the index skips it.
   await expect(letters.getByRole("button", { name: "Jump to X" })).toHaveCount(0);
   await letters.getByRole("button", { name: "Jump to Z" }).click();
-  release();
-  await expect(page.getByText(/^234 films$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true })).toBeInViewport();
+  const zephyr = page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true });
+  await expect(zephyr).toBeInViewport();
+  // Above Z, the titles fill in from the letters before it, never by loading on from the start.
+  const asked = listRequests(sent, "/api/v1/films").map((address) => address.searchParams.get("from"));
+  const letterPlaces = starts.letters.map((entry) => entry.from);
+  expect(asked.slice(0, 2)).toEqual([null, zFrom]);
+  expect(asked.slice(2).every((from) => from !== null && letterPlaces.includes(from))).toBe(true);
+
+  for (let step = 0; step < 10 && !(await page.getByRole("link", { name: "Yarrow 9, 1954, no picture", exact: true }).isVisible()); step += 1) {
+    await page.mouse.wheel(0, -150);
+    await page.waitForTimeout(150);
+  }
+  const yarrow = page.getByRole("link", { name: "Yarrow 9, 1954, no picture", exact: true });
+  await expect(yarrow).toBeVisible();
+  const before = Number(await yarrow.getAttribute("data-index"));
+  await expect(zephyr).toHaveAttribute("data-index", String(before + 1));
+  await expect(page.getByText(/^234 films$/)).toHaveCount(0);
+});
+
+test("a later page that fails keeps the titles shown and offers Try again after them", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films" && address.searchParams.has("from"), refusal("unavailable", "retry", 503));
+  await openSignedIn(page, films);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await grid.locator("[data-index='0']").focus();
+  await page.keyboard.press("End");
+  const tryAgain = page.getByRole("button", { name: "Try again" });
+  await expect(page.getByText("The server couldn’t do that.")).toBeVisible();
+  await expect(tryAgain).toBeVisible();
+  await expect(grid.locator("[data-index='99']")).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeFocused();
+
+  await page.unrouteAll();
+  await tryAgain.click();
+  await expect(tryAgain).toHaveCount(0);
+  await expect(grid.locator("[data-index='100']")).toBeAttached();
 });
 
 test("Sort asks the server for its order instead of sorting on the page", async ({ page }) => {
   const sent = recordRequests(page);
   await openSignedIn(page, films);
-  await expect(page.getByText(/^234 films$/)).toBeVisible();
   await page.getByRole("button", { name: /^Sort: Title, A to Z/ }).click();
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
 
@@ -91,7 +130,7 @@ test("Sort asks the server for its order instead of sorting on the page", async 
 
 test("a letter chosen in another order asks for title order and lands on that letter once it arrives", async ({ page }) => {
   await openSignedIn(page, `${films}?sort=newest`);
-  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "North 10, 1969, no picture", exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to Z" }).click();
   await expect(page.getByText("Sorted by title, A to Z, to jump to Z.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Zephyr 1, 1973, no picture", exact: true })).toBeInViewport();
@@ -127,7 +166,7 @@ test("a server that can't answer for now replaces the grid with its reason and T
 
   await page.unrouteAll();
   await tryAgain.click();
-  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
 });
 
 test("a request the server won't take says updating may fix it, with nothing to try again", async ({ page }) => {
@@ -136,6 +175,7 @@ test("a request the server won't take says updating may fix it, with nothing to 
   await expect(page.getByText("Octave couldn’t do that.")).toBeVisible();
   await expect(page.getByText("Updating Octave may fix it.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(page.getByRole("alert")).toBeFocused();
 });
 
 test("a reason the app doesn't know gets the general message, never a blank screen", async ({ page }) => {

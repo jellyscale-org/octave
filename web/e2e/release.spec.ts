@@ -33,7 +33,7 @@ test("a release build's Home has nothing invented: no lead, rows or pictures", a
 
 test("a release build shows no invented titles", async ({ page }) => {
   await page.goto(`${fakeServerAddress}?crowd=50#/films`);
-  await expect(page.getByText(/^234 films$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Crowded Film|Ash and Amber|7 Days South/ })).toHaveCount(0);
   await page.goto(`${fakeServerAddress}#/title/browse-ice-bound`);
   await screenReady(page, "This isn’t available any more.");

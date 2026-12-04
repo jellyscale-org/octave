@@ -13,6 +13,7 @@ import { Picture, pictureName } from "./Picture.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { savedFocusKey } from "./focus.ts";
 import { endsAt } from "./useClock.ts";
+import { useKeepPlace } from "./keepPlace.ts";
 import { useRowWindow } from "./rowWindow.ts";
 
 export interface PosterGridHandle {
@@ -37,9 +38,11 @@ interface PosterGridProps {
   onActiveLetter?: (letter: string) => void;
   // The time now while Finish by is set: each caption then says when its title ends.
   endsFrom?: number;
+  // Told the first title on screen and the last one mounted, so a list loaded in pages can load ahead.
+  onRange?: (visible: number, last: number, anchor: number) => void;
 }
 
-export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom }: PosterGridProps) {
+export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange }: PosterGridProps) {
   const grid = useRef<HTMLDivElement>(null);
   const [chosen, setActive] = useState(() => {
     const key = savedFocusKey();
@@ -68,7 +71,9 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
     };
   }, []);
 
-  const { columns, segments, rowCount } = useRowWindow(grid, titles.length, active);
+  const { columns, segments, rowCount, pitch, lastMounted } = useRowWindow(grid, titles.length, active);
+  const lastIndex = Math.min(titles.length - 1, (lastMounted + 1) * columns - 1);
+  useKeepPlace({ grid, titles, columns, pitch, active, setActive, lastMounted: lastIndex, onRange });
 
   useLayoutEffect(() => {
     if (previousColumns.current === columns) return;
