@@ -234,6 +234,7 @@ test("a letter chosen in another order switches to title order, says so, and kee
   await expect(sort).toHaveText("Sort: Title, A to Z");
   await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to M.");
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Marrow and Stone/);
+  await expect(page.getByRole("button", { name: "Jump to M" })).toHaveAttribute("aria-current", "true");
   await expect(page).toHaveURL(/#\/films$/);
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
 
@@ -244,6 +245,21 @@ test("a letter chosen in another order switches to title order, says so, and kee
   await sort.click();
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
   await expect(page.getByRole("grid", { name: "Films" }).getByRole("link").first()).toHaveAccessibleName(/^Zero Hour/);
+});
+
+test("after a new sort the letter index marks the top title's letter, not the one jumped to before", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(films);
+  await page.getByRole("button", { name: "Jump to M" }).click();
+  await expect(page.getByRole("button", { name: "Jump to M" })).toHaveAttribute("aria-current", "true");
+
+  await page.getByRole("button", { name: /^Sort/ }).click();
+  await page.getByRole("menuitemradio", { name: "Title, Z to A" }).click();
+  const topName = await page.getByRole("grid", { name: "Films" }).getByRole("link").first().getAttribute("aria-label");
+  const index = page.getByRole("navigation", { name: "Letters" });
+  await expect(index.locator("[aria-current]")).toHaveCount(1);
+  await expect(index.locator("[aria-current]")).toHaveAccessibleName(`Jump to ${topName?.charAt(0).toUpperCase()}`);
+  await expect(page.getByRole("button", { name: "Jump to M" })).not.toHaveAttribute("aria-current", "true");
 });
 
 test("a letter switches the order but keeps the filters in use", async ({ page }) => {
