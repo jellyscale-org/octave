@@ -6,7 +6,10 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
 import android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+import android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
+import android.view.KeyEvent.KEYCODE_MEDIA_REWIND
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -243,6 +246,44 @@ class PlayerTest {
     }
 
     @Test
+    fun theRemotesRewindFastForwardAndPreviousKeysMoveTheFilm() {
+        playTheFilm()
+
+        compose.press(KEYCODE_MEDIA_FAST_FORWARD)
+        assertEquals(PLACE_MS + 10_000, player.position)
+        compose.press(KEYCODE_MEDIA_REWIND)
+        compose.press(KEYCODE_MEDIA_REWIND)
+        assertEquals(PLACE_MS - 10_000, player.position)
+        compose.press(KEYCODE_MEDIA_PREVIOUS)
+        assertEquals(0L, player.position)
+        assertTrue(player.state.isPlaying)
+    }
+
+    // "Buffering…" shows only once a wait has lasted `duration.patience`, half a second: not 400 ms in, and by 800.
+    @Test
+    fun bufferingShowsOnlyAfterHalfASecond() {
+        playTheFilm()
+
+        compose.runOnUiThread { player.buffer() }
+        compose.mainClock.advanceTimeBy(PATIENCE_MS - 100)
+        compose.onNode(hasText("Buffering…")).assertDoesNotExist()
+        // The test clock moves a frame at a time, so the wait ends a frame or two after it is due.
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNode(hasText("Buffering…")).assertIsDisplayed()
+    }
+
+    // Waiting for more of the film is still playing: the screen must not sleep.
+    @Test
+    fun theScreenStaysOnWhileTheFilmWaitsForMore() {
+        playTheFilm()
+
+        compose.runOnUiThread { player.buffer() }
+        compose.waitForIdle()
+
+        assertTrue(checkNotNull(player.shownOn).keepScreenOn)
+    }
+
+    @Test
     fun theScreenStaysOnOnlyWhilePlaying() {
         playTheFilm()
         val picture = checkNotNull(player.shownOn)
@@ -271,6 +312,52 @@ class PlayerTest {
         assertEquals("Play", compose.focusedName())
     }
 
+    // Android may rebuild Octave while it is away; the film waits at the same place, paused, on the band's Play.
+    @Test
+    fun aRebuiltScreenReturnsPausedAtThePlace() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        val first = player
+
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(WAIT_MS) { players.size == 2 }
+        compose.waitForIdle()
+
+        assertTrue(first.released)
+        assertEquals(PLACE_MS + 10_000, player.media?.startPositionMs)
+        assertFalse(player.state.playWhenReady)
+        assertEquals("Play", compose.focusedName())
+    }
+
+    // Put away while it couldn't play, then back: the new player opens paused, focus on the band's Play.
+    @Test
+    fun goingAwayFromAFilmThatCantPlayReturnsWithFocus() {
+        playTheFilm()
+        compose.runOnUiThread { player.fail() }
+        compose.waitForIdle()
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        assertEquals(2, players.size)
+        assertFalse(player.state.playWhenReady)
+        assertEquals("Play", compose.focusedName())
+        compose.onNode(hasText("This device couldn’t play this film.")).assertDoesNotExist()
+    }
+
+    @Test
+    fun backLeavesAFilmThatCantPlay() {
+        playTheFilm()
+        compose.runOnUiThread { player.fail() }
+        compose.waitForIdle()
+
+        compose.press(KEYCODE_BACK)
+
+        assertTrue(compose.focusedName().startsWith("Resume from"))
+        assertTrue(player.released)
+    }
+
     @Test
     fun aFilmThatCantPlaySaysSoWithTryAgainFocused() {
         playTheFilm()
@@ -285,6 +372,7 @@ class PlayerTest {
         assertEquals(2, players.size)
         assertTrue(players.first().released)
         assertTrue(player.state.isPlaying)
+        assertEquals(FILM, compose.focusedName())
     }
 
     @Test
@@ -325,3 +413,4 @@ class PlayerTest {
 
 private const val WAIT_MS = 5_000L
 private const val BAND_MS = 5_000L
+private const val PATIENCE_MS = 500L

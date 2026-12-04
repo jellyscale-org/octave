@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -79,35 +80,35 @@ internal fun PlayerScreen(request: PlayRequest, controls: PlayerControls, onLeav
     }
     val leave by rememberUpdatedState(onLeave)
 
+    LaunchedEffect(link) { controls.linkFailed = link?.isFailure == true }
     PlayerLifecycle(request, controls, surface, subtitles, link?.getOrNull(), attempt)
     PlayerTimers(request, controls)
     OpeningFocus(controls)
-    SideEffect { surface.keepScreenOn = controls.state.isPlaying }
+    SideEffect { surface.keepScreenOn = controls.keepsScreenOn }
     LaunchedEffect(controls.state.phase) {
         // The end of a film returns to its page (screen 07, B15).
         if (controls.state.phase == PlayerPhase.ENDED) leave()
     }
 
-    val failed = link?.isFailure == true || controls.state.phase == PlayerPhase.FAILED
+    // The band and the overlay stay composed under the message, so that a player made afresh can focus them at once.
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onPreviewKeyEvent { event -> !failed && controls.handle(event) },
+            .onPreviewKeyEvent { event -> !controls.failed && controls.handle(event) },
     ) {
         Picture(request.title, controls, surface, subtitles)
-        if (failed) {
+        Band(request.title, controls, waiting = waiting(link, controls))
+        TracksOverlay(controls)
+        if (controls.failed) {
             CantPlay(
                 onTryAgain = {
+                    controls.tryAgain()
                     attempt++
-                    controls.hide()
                 },
                 onBack = { leave() },
             )
-            return@Box
         }
-        Band(request.title, controls, waiting = waiting(link, controls))
-        TracksOverlay(controls)
     }
 }
 
@@ -128,7 +129,6 @@ private fun PlayerLifecycle(
     link: String?,
     attempt: Int,
 ) {
-    val stopped = remember { booleanArrayOf(false) }
     LifecycleStartEffect(link, attempt) {
         if (link == null) return@LifecycleStartEffect onStopOrDispose {}
         val player = Players.make(surface.context)
@@ -136,14 +136,12 @@ private fun PlayerLifecycle(
         player.show(surface)
         player.showSubtitles(subtitles)
         player.load(Media(link, startPositionMs = request.positionMs))
-        controls.player = player
-        controls.state = player.state
-        if (stopped[0]) controls.returned()
+        controls.opened(player, returning = request.returning)
         onStopOrDispose {
             request.positionMs = player.positionMs()
             controls.player = null
             // Put away, as opposed to a try again making a new player.
-            stopped[0] = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            request.returning = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             player.release()
         }
     }
@@ -207,6 +205,7 @@ private fun BoxScope.Picture(title: String, controls: PlayerControls, surface: S
         Modifier
             .matchParentSize()
             .focusRequester(controls.picture)
+            .focusProperties { canFocus = !controls.failed }
             .focusable()
             .semantics { contentDescription = title },
     ) {

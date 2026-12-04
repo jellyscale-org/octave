@@ -59,7 +59,7 @@ private val CHECK_GAP = 16.tvDp
 // settings say. Every track is listed: "Show only my languages" waits for Settings.
 @Composable
 internal fun BoxScope.TracksOverlay(controls: PlayerControls) {
-    val open = controls.shown == Shown.Tracks
+    val open = controls.shown == Shown.Tracks && !controls.failed
     val colors = OctaveColors
     Box(
         Modifier
@@ -119,7 +119,7 @@ private fun TrackRowItem(controls: PlayerControls, column: TrackColumn, index: I
             .fillMaxWidth()
             .heightIn(min = controlSize())
             .focusRequester(controls.rowRequester(row))
-            .focusProperties { canFocus = controls.shown == Shown.Tracks }
+            .focusProperties { canFocus = controls.shown == Shown.Tracks && !controls.failed }
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) controls.focusedRow(column, index)

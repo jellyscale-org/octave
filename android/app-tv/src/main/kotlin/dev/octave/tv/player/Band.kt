@@ -54,7 +54,7 @@ private val ICON_GAP = 14.tvDp
 @Composable
 internal fun BoxScope.Band(title: String, controls: PlayerControls, waiting: Boolean) {
     val shown = controls.shown
-    val visible = shown != Shown.Nothing || waiting
+    val visible = (shown != Shown.Nothing || waiting) && !controls.failed
     val colors = OctaveColors
     Column(
         Modifier
@@ -162,7 +162,7 @@ private fun BandButton(
         Modifier
             .heightIn(min = controlSize())
             .focusRequester(controls.requesters.getValue(control))
-            .focusProperties { canFocus = controls.shown == Shown.Band }
+            .focusProperties { canFocus = controls.shown == Shown.Band && !controls.failed }
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) controls.focused(control)

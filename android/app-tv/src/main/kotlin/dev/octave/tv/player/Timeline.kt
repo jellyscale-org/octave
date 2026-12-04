@@ -66,7 +66,7 @@ internal fun Timeline(controls: PlayerControls) {
                 .fillMaxWidth()
                 .height(TRACK_AREA)
                 .focusRequester(controls.requesters.getValue(BandControl.Timeline))
-                .focusProperties { canFocus = controls.shown == Shown.Band }
+                .focusProperties { canFocus = controls.shown == Shown.Band && !controls.failed }
                 .onFocusChanged {
                     focused = it.isFocused
                     if (it.isFocused) controls.focused(BandControl.Timeline)
