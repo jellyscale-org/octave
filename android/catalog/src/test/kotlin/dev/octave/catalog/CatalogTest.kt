@@ -289,6 +289,24 @@ class CatalogTest {
         assertEquals("/api/v1/titles/%2E%2E%2F%2E%2E%2Ffilms%3Flimit%3D1", server.asked[0].first)
     }
 
+    @Test
+    fun anIdThatNamesAnotherFolderIsNeverAsked() {
+        for (titleId in listOf("", ".", "..")) {
+            assertTrue(catalog.getTitle(titleId) is CatalogResult.Failed)
+        }
+        assertTrue(server.asked.isEmpty())
+    }
+
+    @Test
+    fun slashesEscapesAndOtherScriptsStayOneSegment() {
+        val expected = mapOf("a/b" to "a%2Fb", "%2f" to "%252f", "é" to "%C3%A9")
+        for ((titleId, segment) in expected) {
+            server.answer(404, publishedExample(titlesContractPath, "404", "title-not-found"))
+            catalog.getTitle(titleId)
+            assertEquals("/api/v1/titles/$segment", server.asked.last().first)
+        }
+    }
+
     // One title's details, read from an answer the test gives.
     private fun title(body: String): TitleDetails {
         server.answer(200, body)
