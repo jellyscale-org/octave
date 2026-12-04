@@ -72,7 +72,7 @@ The film page's people have invented headshots, in `src/debug/assets/sample-art/
 
 - **Sample features:** a film's cast, genre and age rating are Sample features ([components](../../docs/design/components.md), Sample mark): jellyscale doesn't serve them yet. They are in `src/debug/` only; every other build type compiles `src/withoutSampleFeatures/`, which holds none, so a release build never shows them, and the page hides what isn't reported.
 - **Not built yet:** Resume, Play, Start over and an episode row play nothing until the player exists. Mark as watched, the film's More, an episode's More and the show's More open nothing until the server's place actions exist, a later stage of [the TV plan](../../docs/plans/018-android-tv.md). Trailer doesn't show until jellyscale serves trailers. Each place is marked `shortcut:` in the code.
-- **Words and icons:** the words the title pages’ design proposes for `shared/words/` are in this app's `strings.xml`, and the start over and mark as not watched icons in its `res/drawable/`, until the web session adds them to `shared/`; each is marked `shortcut:`.
+- **Still local:** Stop after's words, in this app's `strings.xml`, while how Stop after shows its times may change, and the episode still's width (240), which `sys.size.thumb-width` takes with the Home task's size changes. Each is marked `shortcut:`.
 
 ## Tests
 

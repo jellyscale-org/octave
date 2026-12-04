@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import dev.octave.tv.R
 import dev.octave.tv.sample.DrawnPicture
 import dev.octave.tv.sample.SamplePerson
 import dev.octave.tv.sample.rememberPicture
@@ -49,7 +48,8 @@ private const val INITIALS = 2
 internal fun People(people: List<SamplePerson>, onRowPlaced: (Int, LayoutCoordinates) -> Unit) {
     val cell = scaled(CELL)
     Column(verticalArrangement = Arrangement.spacedBy(HEADING_GAP)) {
-        OctaveText(stringResource(R.string.heading_cast_and_crew), OctaveType.label, Modifier.semantics { heading() })
+        val castAndCrew = stringResource(SharedR.string.heading_cast_and_crew)
+        OctaveText(castAndCrew, OctaveType.label, Modifier.semantics { heading() })
         BoxWithConstraints {
             val fit = ((maxWidth + CELL_GAP) / (cell + CELL_GAP)).toInt().coerceIn(1, PER_ROW)
             PeopleRows(people.chunked(fit), onRowPlaced)

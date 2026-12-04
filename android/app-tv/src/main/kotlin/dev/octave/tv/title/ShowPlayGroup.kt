@@ -52,13 +52,14 @@ private fun showAction(state: ShowPageState, now: Long): Pair<String, String> {
     val next = state.next
     val facts = state.page.episode(next)
     val place = facts.place?.takeIf { !facts.watched }
-    val season = state.page.seasons[next.season].number
+    val season = "season" to state.page.seasons[next.season].number.toString()
+    val episode = "episode" to facts.number.toString()
     val listed = state.season == next.season
     val label = when {
-        listed && place != null -> stringResource(R.string.action_resume_episode_number, facts.number)
-        listed -> stringResource(R.string.action_play_episode_number, facts.number)
-        place != null -> stringResource(R.string.action_resume_season_episode_number, season, facts.number)
-        else -> stringResource(R.string.action_play_season_episode_number, season, facts.number)
+        listed && place != null -> sharedWords(SharedR.string.action_resume_episode_number, episode)
+        listed -> sharedWords(SharedR.string.action_play_episode_number, episode)
+        place != null -> sharedWords(SharedR.string.action_resume_season_episode_number, season, episode)
+        else -> sharedWords(SharedR.string.action_play_season_episode_number, season, episode)
     }
     val left = place?.let { endsAt(spokenTimeLeft(it.minutesLeft), now, it.minutesLeft) } ?: return label to label
     return label to twoFacts(label, left)
