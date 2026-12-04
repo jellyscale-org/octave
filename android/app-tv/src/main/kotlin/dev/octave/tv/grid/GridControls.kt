@@ -133,7 +133,7 @@ private fun HeadingWords(grid: GridState, modifier: Modifier = Modifier) {
 @Composable
 private fun countWords(grid: GridState): String {
     val collection = grid.collection
-    val total = sharedWords(collection.countWords, "count" to collection.titles.size)
+    val total = sharedWords(collection.countWords, "count" to grid.titles.size)
     if (!grid.filtering) return total
     return sharedWords(SharedR.string.filter_of_total, "shown" to grid.shown.size, "total" to total)
 }

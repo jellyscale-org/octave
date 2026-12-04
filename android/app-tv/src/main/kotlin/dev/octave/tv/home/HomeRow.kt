@@ -74,7 +74,7 @@ internal fun LazyItemScope.HomeRow(
     listHeight: Dp,
     onFocus: () -> Unit,
     onFocusCard: (Int) -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (id: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val heading = stringResource(state.row.heading)
@@ -159,7 +159,7 @@ internal fun LazyItemScope.HomeRow(
                             // Select resumes a card with a place, and opens any other's page.
                             // shortcut: resuming does nothing until playback exists.
                             .clickable(interactionSource = null, indication = null, onClickLabel = action) {
-                                if (card.progress == null) onOpen(card.title)
+                                if (card.progress == null) onOpen(card.id, card.title)
                             },
                     ) {
                         when (layout) {
@@ -180,8 +180,9 @@ internal fun LazyItemScope.HomeRow(
 @Composable
 private fun cardName(card: SampleCard, wide: Boolean, withNote: Boolean): String {
     val spoken = spokenName(card, wide)
-    if (!withNote) return spoken
-    return "$spoken. ${card.note}"
+    val note = card.note
+    if (!withNote || note == null) return spoken
+    return "$spoken. $note"
 }
 
 // A row whose layout changes, gaining or losing focus at large text, rests at its place in the new one, where the

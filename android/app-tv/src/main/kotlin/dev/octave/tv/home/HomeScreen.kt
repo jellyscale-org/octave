@@ -80,7 +80,7 @@ private fun ShrinkPicturesToFit(list: LazyListState, row: RowState, isFocusedRow
 }
 
 @Composable
-internal fun HomeScreen(home: HomeState, onOpen: (String) -> Unit) {
+internal fun HomeScreen(home: HomeState, onOpen: (id: String, name: String) -> Unit) {
     val large = isLargeText()
     val reducedMotion = isReducedMotion()
 
@@ -109,7 +109,7 @@ internal fun HomeScreen(home: HomeState, onOpen: (String) -> Unit) {
 // The column scrolls a whole row at a time, to the focused one.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp, onOpen: (String) -> Unit) {
+private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp, onOpen: (id: String, name: String) -> Unit) {
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
         LazyColumn(
             state = home.list,

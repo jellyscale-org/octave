@@ -64,18 +64,23 @@ internal fun endsAtLine(card: SampleCard): String? {
 // What the title is, where there is room for words: the plate and the large card.
 @Composable
 internal fun leadLine(card: SampleCard): String = when (val kind = card.kind) {
-    is SampleKind.Film -> kindLine(SharedR.string.kind_film, kind.year.toString())
+    is SampleKind.Film -> kindLine(SharedR.string.kind_film, kind.year?.toString())
     is SampleKind.Show -> kindLine(SharedR.string.kind_show, seasons(kind))
     is SampleKind.Episode -> episodeLine(kind)
 }
 
 @Composable
-private fun kindLine(@StringRes kind: Int, detail: String): String =
-    stringResource(R.string.format_kind_detail, stringResource(kind), detail)
+private fun kindLine(@StringRes kind: Int, detail: String?): String {
+    if (detail == null) return stringResource(kind)
+    return stringResource(R.string.format_kind_detail, stringResource(kind), detail)
+}
 
+// How many seasons, else the show's year where the server gives only that, else nothing.
 @Composable
-private fun seasons(show: SampleKind.Show): String =
-    sharedWords(SharedR.string.format_season_count, "count" to show.seasons)
+private fun seasons(show: SampleKind.Show): String? {
+    val count = show.seasons ?: return show.year?.toString()
+    return sharedWords(SharedR.string.format_season_count, "count" to count)
+}
 
 @Composable
 private fun episodeLine(kind: SampleKind.Episode): String {
@@ -111,7 +116,7 @@ internal fun spokenName(card: SampleCard, wide: Boolean): String {
     val kind = when (val kind = card.kind) {
         is SampleKind.Episode ->
             stringResource(R.string.a11y_season_episode, kind.episode.season, kind.episode.number)
-        is SampleKind.Film -> kind.year.toString()
+        is SampleKind.Film -> kind.year?.toString()
         is SampleKind.Show -> seasons(kind)
     }
     val facts = listOfNotNull(title, kind, card.progress?.let { spokenTimeLeft(it.minutesLeft) })
@@ -123,8 +128,8 @@ internal fun spokenName(card: SampleCard, wide: Boolean): String {
 internal fun metaLine(card: SampleCard): String {
     val progress = card.progress
     val kind = card.kind
-    if (progress == null && kind is SampleKind.Film) return kind.year.toString()
-    if (progress == null && kind is SampleKind.Show) return seasons(kind)
+    if (progress == null && kind is SampleKind.Film) return kind.year?.toString().orEmpty()
+    if (progress == null && kind is SampleKind.Show) return seasons(kind).orEmpty()
     if (progress == null) return leadLine(card)
     val left = timeLeft(progress.minutesLeft)
     val episode = (kind as? SampleKind.Episode)?.episode ?: return left

@@ -73,8 +73,10 @@ internal class Tonight(finishBy: Long? = null) {
     }
 
     // Whether the title would end by the chosen time if started now.
-    fun fits(minutesToGo: Int): Boolean {
+    // A title whose running time isn't known can't be said to.
+    fun fits(minutesToGo: Int?): Boolean {
         val chosen = finishBy ?: return true
+        if (minutesToGo == null) return false
         return now + minutesToGo * MINUTE_MILLIS <= chosen
     }
 

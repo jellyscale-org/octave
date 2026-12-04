@@ -42,12 +42,13 @@ internal sealed interface ShowSpot {
 }
 
 internal class ShowPageState(val page: SampleShowPage, private val gate: KeyGate) : TitlePageState {
-    override val title: String get() = page.show.title
+    override val id: String get() = page.show.id
+    override val name: String get() = page.show.title
 
     // The episode the action plays.
     val next: EpisodeAt = page.nextEpisode()
 
-    val menus = ChoiceMenus(trackChoices(page.tracks))
+    val menus = ChoiceMenus(page.tracks?.let(::trackChoices).orEmpty())
     val rows: List<ChoiceKind> = menus.choices.map { it.kind }
 
     // The season whose episodes are listed: the action's, as the page opens.

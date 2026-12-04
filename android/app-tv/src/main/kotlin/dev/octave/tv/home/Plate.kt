@@ -83,7 +83,7 @@ private fun PlateContent(card: SampleCard) {
             TightText(leadLine(card), OctaveType.lead, maxLines = lines)
             PlacePlate(card)
             OctaveText(
-                card.note,
+                card.note.orEmpty(),
                 OctaveType.body,
                 Modifier.widthIn(max = MEASURE).weight(1f, fill = false),
                 color = OctaveColors.textSecondary,

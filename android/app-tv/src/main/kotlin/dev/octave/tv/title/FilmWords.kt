@@ -52,19 +52,16 @@ internal fun FilmHeading(state: FilmPageState, width: Dp?) {
 private fun FactLine(state: FilmPageState) {
     val film = state.page.film
     val extras = state.page.extras
-    val meta = sharedWords(
-        SharedR.string.format_title_meta,
-        "year" to film.year.toString(),
-        "detail" to runningTime(film.minutes),
-    )
-    val genres = extras?.genres.orEmpty()
-    val line = if (genres.isEmpty()) meta else twoFacts(meta, genres.joinToString(", "))
+    val year = film.year?.toString()
+    val length = film.minutes?.let { runningTime(it) }
+    val genres = extras?.genres.orEmpty().joinToString(", ").ifEmpty { null }
+    val line = listOfNotNull(year, length, genres).reduceOrNull { first, second -> twoFacts(first, second) }
     FlowRow(
         Modifier.drawnOnlyWhole(),
         horizontalArrangement = Arrangement.spacedBy(FACTS_GAP),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        OctaveText(line, OctaveType.meta, color = OctaveColors.textSecondary)
+        line?.let { OctaveText(it, OctaveType.meta, color = OctaveColors.textSecondary) }
         extras?.ageRating?.let { AgeRating(it) }
     }
 }
@@ -110,12 +107,13 @@ internal fun FilmDescription(state: FilmPageState, columnWidth: Dp) {
 internal fun FilmPlayGroup(state: FilmPageState, modifier: Modifier = Modifier) {
     val film = state.page.film
     val place = film.place?.takeIf { state.hasPlace }
-    val position = place?.let { film.minutes - it.minutesLeft }
+    val position = place?.let { film.minutes?.minus(it.minutesLeft) }
     val label = position?.let { stringResource(R.string.action_resume_from, placeTime(it)) }
         ?: stringResource(SharedR.string.action_play)
     val spoken = position?.let { stringResource(R.string.action_resume_from, spokenPlace(it)) } ?: label
     val minutes = place?.minutesLeft ?: film.minutes
-    val length = if (place != null) timeLeft(minutes) else runningTime(minutes)
+    val now = currentMinute()
+    val ends = minutes?.let { endsAt(if (place != null) timeLeft(it) else runningTime(it), now, it) }
     PlayGroup(modifier) {
         PrimaryAction(label, spoken, state.primary, { state.focused(FilmSpot.Primary) }, state::playPrimary)
         state.menus.choices.forEachIndexed { index, choice ->
@@ -131,7 +129,8 @@ internal fun FilmPlayGroup(state: FilmPageState, modifier: Modifier = Modifier) 
                 onOpen = { state.menus.open(choice) },
             )
         }
-        PlayGroupEnds(endsAt(length, currentMinute(), minutes), place?.watched)
+        // When it ends shows only where the running time is known.
+        ends?.let { PlayGroupEnds(it, place?.watched) }
     }
 }
 
@@ -151,7 +150,9 @@ private fun filmChoiceValue(state: FilmPageState, choice: Choice): String {
 // The values a track row offers: the file's sound tracks; Off and its subtitle tracks. "None in this file" alone
 // where it has none.
 @Composable
-internal fun trackValues(tracks: SampleTracks, kind: ChoiceKind): List<String> {
+internal fun trackValues(known: SampleTracks?, kind: ChoiceKind): List<String> {
+    // A file the server says nothing of offers no menus.
+    val tracks = known ?: return emptyList()
     val none = stringResource(SharedR.string.details_no_subtitles_in_file)
     if (kind == ChoiceKind.Audio) return tracks.audio.ifEmpty { listOf(none) }
     if (tracks.subtitles.isEmpty()) return listOf(none)

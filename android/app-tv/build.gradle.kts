@@ -59,9 +59,21 @@ androidComponents.onVariants { variant ->
     variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSampleFeatures/kotlin")
 }
 
+// The pinned contract, whose example answers a debug build can show (README, Server titles). Never in release.
+androidComponents.onVariants { variant ->
+    if (variant.buildType != "debug") return@onVariants
+    variant.sources.assets?.addStaticSourceDirectory("../../shared/contract")
+}
+
+// The tests read the pinned contract's example answers, so a changed contract must run them again.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootDir.resolve("../shared/contract")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
+    implementation(project(":catalog"))
     implementation(project(":design"))
     implementation(project(":player"))
     implementation(libs.activity.compose)

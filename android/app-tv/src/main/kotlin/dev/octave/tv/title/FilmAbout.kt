@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import dev.octave.tv.sample.SampleTracks
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -194,7 +195,15 @@ private fun facts(state: FilmPageState): List<Fact> {
         page.originalTitle?.takeIf { it != page.film.title }?.let {
             Fact(stringResource(SharedR.string.heading_original_title), it)
         },
-        Fact(stringResource(SharedR.string.details_audio_in_film), inFile(page.tracks.audio, none)),
-        Fact(stringResource(SharedR.string.details_subtitles_in_film), inFile(page.tracks.subtitles, none)),
+    ) + trackFacts(page.tracks, none)
+}
+
+// What the file offers, where the server says.
+@Composable
+private fun trackFacts(tracks: SampleTracks?, none: String): List<Fact> {
+    if (tracks == null) return emptyList()
+    return listOf(
+        Fact(stringResource(SharedR.string.details_audio_in_film), inFile(tracks.audio, none)),
+        Fact(stringResource(SharedR.string.details_subtitles_in_film), inFile(tracks.subtitles, none)),
     )
 }

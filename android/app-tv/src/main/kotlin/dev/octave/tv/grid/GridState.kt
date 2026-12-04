@@ -8,21 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import dev.octave.tv.sample.SampleGridData
 import dev.octave.tv.sample.SampleTitle
 import java.util.Locale
 import kotlin.math.abs
 import dev.octave.design.R as SharedR
 
 // The two ways into your library. `kind` chooses the words of the empty-result message.
-internal enum class Collection(
-    @StringRes val heading: Int,
-    @StringRes val countWords: Int,
-    val kind: String,
-    val titles: List<SampleTitle>,
-) {
-    Films(SharedR.string.heading_films, SharedR.string.format_film_count, "film", SampleGridData.films),
-    Shows(SharedR.string.heading_shows, SharedR.string.format_show_count, "show", SampleGridData.shows),
+internal enum class Collection(@StringRes val heading: Int, @StringRes val countWords: Int, val kind: String) {
+    Films(SharedR.string.heading_films, SharedR.string.format_film_count, "film"),
+    Shows(SharedR.string.heading_shows, SharedR.string.format_show_count, "show"),
 }
 
 // The quick filters, in their order on the row.
@@ -63,10 +57,11 @@ private object StandingStill : GridMover {
     override fun showControls() = Unit
 }
 
-// One grid's order, filters and the card the viewer left, kept while the grid is away. `tonight` is shared by both
-// grids.
+// One grid's order, filters and the card the viewer left, kept while the grid is away. `titles` is newest added first;
+// `tonight` is shared by both grids.
 internal class GridState(
     val collection: Collection,
+    val titles: List<SampleTitle>,
     val tonight: Tonight,
     sort: Sort = Sort.TitleAscending,
     toggles: Set<Toggle> = emptySet(),
@@ -92,7 +87,7 @@ internal class GridState(
         private set
 
     val shown: List<SampleTitle> by derivedStateOf {
-        browse(collection.titles, this.sort, this.toggles, Locale.getDefault()) { tonight.fits(it.minutesToGo) }
+        browse(titles, this.sort, this.toggles, Locale.getDefault()) { tonight.fits(it.minutesToGo) }
     }
     val letterStarts: Map<Char, Int> by derivedStateOf { letterStarts(shown) }
 
@@ -112,7 +107,7 @@ internal class GridState(
     var mover: GridMover = StandingStill
 
     // One for each control, so that one can be asked for before it is drawn where it was just brought.
-    val cards = collection.titles.associate { it.title to FocusRequester() }
+    val cards = titles.associate { it.id to FocusRequester() }
     val chips = Chip.entries.associateWith { FocusRequester() }
     val sortButton = FocusRequester()
     val letters = LETTERS.associateWith { FocusRequester() }
@@ -173,7 +168,7 @@ internal class GridState(
         if (shown.isEmpty()) return
         val at = index.coerceIn(0, shown.lastIndex)
         mover.showTitle(at)
-        cards.getValue(shown[at].title).requestFocus()
+        cards.getValue(shown[at].id).requestFocus()
     }
 
     // Answers whether Back stays on this screen: from a sheet, the controls or the letters, it returns to the grid.
@@ -317,8 +312,8 @@ internal class GridState(
     // The clock moved on: a title that no longer fits by the chosen time goes. A focused card that stays keeps
     // focus; one that went gives it to the card in its place.
     fun keepPlace(before: List<SampleTitle>) {
-        val left = before.getOrNull(place)?.title
-        val kept = shown.indexOfFirst { it.title == left }
+        val left = before.getOrNull(place)?.id
+        val kept = shown.indexOfFirst { it.id == left }
         place = if (kept >= 0) kept else place.coerceIn(0, (shown.size - 1).coerceAtLeast(0))
         if (spot != Spot.Card) return
         if (shown.isEmpty()) return focusChip(Chip.All)
@@ -330,13 +325,13 @@ internal class GridState(
 
         // shortcut: the order and filters are kept while Octave is open, as saved screen state, not on the device
         // across a restart as screen 02 asks; store them once a server's lists replace the sample.
-        fun saver(collection: Collection, tonight: Tonight): Saver<GridState, List<Int>> = Saver(
+        fun saver(collection: Collection, titles: List<SampleTitle>, tonight: Tonight): Saver<GridState, List<Int>> = Saver(
             save = { grid ->
                 listOf(grid.place, grid.sort.ordinal) + Toggle.entries.map { if (it in grid.toggles) 1 else 0 }
             },
             restore = { saved ->
                 val toggles = Toggle.entries.filterIndexed { index, _ -> saved[2 + index] == 1 }.toSet()
-                GridState(collection, tonight, Sort.entries[saved[1]], toggles, saved[0])
+                GridState(collection, titles, tonight, Sort.entries[saved[1]], toggles, saved[0])
             },
         )
     }

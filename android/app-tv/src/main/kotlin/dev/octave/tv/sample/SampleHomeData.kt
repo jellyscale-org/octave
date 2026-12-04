@@ -9,8 +9,9 @@ data class SampleEpisode(val season: Int, val number: Int, val title: String? = 
 data class SampleProgress(val watched: Float, val minutesLeft: Int)
 
 sealed interface SampleKind {
-    data class Film(val year: Int, val minutes: Int? = null) : SampleKind
-    data class Show(val seasons: Int) : SampleKind
+    data class Film(val year: Int?, val minutes: Int? = null) : SampleKind
+    // A show's year, where its season count isn't known.
+    data class Show(val seasons: Int?, val year: Int? = null) : SampleKind
     data class Episode(val episode: SampleEpisode) : SampleKind
 }
 
@@ -21,9 +22,11 @@ data class SampleArt(val wide: String? = null, val poster: String? = null)
 data class SampleCard(
     val title: String,
     val kind: SampleKind,
-    val note: String,
+    val note: String?,
     val progress: SampleProgress? = null,
     val art: SampleArt = SampleArt(),
+    // The server's id for the title; a sample title's is its name.
+    val id: String = title,
 )
 
 data class SampleRow(

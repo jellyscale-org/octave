@@ -14,26 +14,28 @@ import dev.octave.design.R as SharedR
 // chosen, how long it runs and when it ends instead, broken after its comma so that when it ends is never cut.
 @Composable
 internal fun metaLine(title: SampleTitle, tonight: Tonight): String {
-    if (tonight.finishBy != null) return endsAtLine(title, tonight).replaceFirst(", ", ",\n")
-    return factLine(title)
+    val ends = tonight.finishBy?.let { endsAtLine(title, tonight) } ?: return factLine(title)
+    return ends.replaceFirst(", ", ",\n")
 }
 
 @Composable
 private fun factLine(title: SampleTitle): String = when (title) {
-    is SampleTitle.Film -> title.year.toString()
+    is SampleTitle.Film -> title.year?.toString().orEmpty()
     is SampleTitle.Show -> showLine(title)
 }
 
 @Composable
 private fun showLine(show: SampleTitle.Show): String {
     if (show.newEpisode) return stringResource(SharedR.string.state_new_episode)
-    return sharedWords(SharedR.string.format_season_count, "count" to show.seasons)
+    val seasons = show.seasons ?: return show.year?.toString().orEmpty()
+    return sharedWords(SharedR.string.format_season_count, "count" to seasons)
 }
 
-// The time left from the viewer's place, or the running time, and when it ends if started now.
+// The time left from the viewer's place, or the running time, and when it ends if started now. None where the running
+// time isn't known.
 @Composable
-private fun endsAtLine(title: SampleTitle, tonight: Tonight): String {
-    val minutes = title.minutesToGo
+private fun endsAtLine(title: SampleTitle, tonight: Tonight): String? {
+    val minutes = title.minutesToGo ?: return null
     val length = if (title.place != null) timeLeft(minutes) else runningTime(minutes)
     val ends = clockTime(tonight.endsAt(minutes))
     return sharedWords(SharedR.string.format_ends_at, "length" to length, "time" to ends)
@@ -50,8 +52,8 @@ internal fun spokenName(title: SampleTitle, tonight: Tonight): String {
     }
     val time = when {
         tonight.finishBy != null -> endsAtLine(title, tonight)
-        title.place != null -> spokenTimeLeft(title.minutesToGo)
+        title.place != null -> title.minutesToGo?.let { spokenTimeLeft(it) }
         else -> null
     }
-    return listOfNotNull(name, factLine(title), time).joinToString(", ")
+    return listOfNotNull(name, factLine(title).ifEmpty { null }, time).joinToString(", ")
 }

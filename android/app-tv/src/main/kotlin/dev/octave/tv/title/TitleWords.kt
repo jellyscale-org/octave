@@ -62,13 +62,17 @@ internal fun twoFacts(first: String, second: String): String = stringResource(R.
 @Composable
 internal fun showMeta(page: SampleShowPage): String {
     val seasons = sharedWords(SharedR.string.format_season_count, "count" to page.seasons.size)
-    val last = page.lastYear
-    val years = if (last == null) {
-        stringResource(R.string.format_years_running, page.firstYear)
-    } else {
-        stringResource(R.string.format_years, page.firstYear, last)
-    }
+    val years = showYears(page) ?: return seasons
     return twoFacts(seasons, years)
+}
+
+// "2023 to now"; "2019 to 2024"; only the first year where the server gives no more; none where it gives none.
+@Composable
+private fun showYears(page: SampleShowPage): String? {
+    val first = page.firstYear ?: return null
+    if (!page.lastYearKnown) return first.toString()
+    val last = page.lastYear ?: return stringResource(R.string.format_years_running, first)
+    return stringResource(R.string.format_years, first, last)
 }
 
 // An episode's title, or "Episode 4" for one known by its number alone.
@@ -89,7 +93,8 @@ internal fun episodeMeta(facts: SampleEpisodeFacts, now: Long): String {
     if (facts.watched) return stringResource(SharedR.string.state_watched)
     val place = facts.place
     if (place != null) return endsAt(timeLeft(place.minutesLeft), now, place.minutesLeft)
-    val length = runningTime(facts.minutes)
+    // Nothing where the running time isn't known.
+    val length = facts.minutes?.let { runningTime(it) } ?: return ""
     if (facts.isNew) return sharedWords(SharedR.string.format_new_with_duration, "duration" to length)
     return length
 }
@@ -104,7 +109,7 @@ internal fun endsAt(length: String, now: Long, minutes: Int): String =
 internal fun spokenEpisode(facts: SampleEpisodeFacts, now: Long): String {
     val start = "${facts.number}, ${episodeTitle(facts)}"
     val place = facts.place
-    if (facts.watched || place == null) return "$start, ${episodeMeta(facts, now)}"
+    if (facts.watched || place == null) return listOf(start, episodeMeta(facts, now)).filter { it.isNotEmpty() }.joinToString(", ")
     val left = endsAt(spokenTimeLeft(place.minutesLeft), now, place.minutesLeft)
     return "$start, ${sharedWords(SharedR.string.state_you_stopped_here, "timeLeft" to left)}"
 }
