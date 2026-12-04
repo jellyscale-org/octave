@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Action } from "../contract/models.ts";
-import { allFilms, allShows, filmLetters, filmPage, showLetters, type CatalogResult } from "./catalog.ts";
+import { allFilms, allShows, filmLetters, filmPage, getTitle, showLetters, type CatalogResult } from "./catalog.ts";
 
 const origin = "https://octave.example";
 
@@ -10,7 +10,7 @@ interface ContractDocument {
   paths: Record<string, {
     get: {
       responses: Record<string, {
-        content?: { "application/json"?: { example?: unknown } };
+        content?: { "application/json"?: { example?: unknown; examples?: Record<string, { value: unknown }> } };
       }>;
     };
   }>;
@@ -23,6 +23,13 @@ function published(path: string, status: string): unknown {
   const answer = contract.paths[path]?.get.responses[status]?.content?.["application/json"]?.example;
   assert.ok(answer !== undefined, `${path} has no example for ${status}`);
   return answer;
+}
+
+function publishedTitle(status: string, name: string): unknown {
+  const answer = contract.paths["/api/{version}/titles/{titleId}"]?.get.responses[status];
+  const example = answer?.content?.["application/json"]?.examples?.[name]?.value;
+  assert.ok(example !== undefined, `titles has no ${name} example for ${status}`);
+  return example;
 }
 
 const asked: string[] = [];
@@ -210,4 +217,60 @@ test("the show letters are asked of the server's own path", async () => {
   assert.equal(letters.value[0]?.letter, "Q");
   assert.equal(askedAt(0).pathname, "/api/v1/shows/letters");
   assert.equal(askedAt(0).searchParams.get("order"), "asc");
+});
+
+test("each kind of title reads as the server published it", async () => {
+  for (const kind of ["film", "show", "season", "episode"]) {
+    const example = publishedTitle("200", kind) as { id: string };
+    answer(example);
+    const title = await getTitle(example.id);
+    assert.equal(title.kind, "ok");
+    if (title.kind !== "ok") return;
+    assert.equal(title.value.kind, kind);
+    assert.deepEqual(title.value, example);
+  }
+});
+
+test("a title that answers under another id gives the answered one", async () => {
+  asked.length = 0;
+  answer(publishedTitle("200", "film"));
+  const title = await getTitle("joined-into-another");
+  assert.equal(askedAt(0).pathname, "/api/v1/titles/joined-into-another");
+  assert.equal(title.kind, "ok");
+  if (title.kind !== "ok") return;
+  assert.equal(title.value.id, "5eb97db7-0e14-4f7e-a883-38f7173f875f");
+});
+
+test("a title id stays one path segment, whatever is in it", async () => {
+  for (const id of ["../me", "a/b", "a\\..\\b", "?x=1#y", "%2e%2e", ".%2E", "$&", "..."]) {
+    asked.length = 0;
+    answer(publishedTitle("200", "film"));
+    await getTitle(id);
+    const url = askedAt(0);
+    const segments = url.pathname.split("/");
+    assert.deepEqual(segments.slice(0, -1), ["", "api", "v1", "titles"], id);
+    assert.equal(decodeURIComponent(segments.at(-1) ?? ""), id);
+    assert.equal(url.search + url.hash, "", id);
+  }
+});
+
+test("an id that cannot be a path segment is never asked for", async () => {
+  asked.length = 0;
+  for (const id of ["", ".", "..", "\ud800"]) {
+    assert.equal((await getTitle(id)).kind, "failed");
+  }
+  assert.equal(asked.length, 0);
+});
+
+test("a refused title keeps its reason and action", async () => {
+  answer(publishedTitle("404", "title-not-found"), 404);
+  const refusal = refusalOf(await getTitle("gone"));
+  assert.equal(refusal.reason, "title-not-found");
+  assert.equal(refusal.action, "reload");
+});
+
+test("a kind of title this release has never seen fails without breaking", async () => {
+  const example = publishedTitle("200", "film") as Record<string, unknown>;
+  answer({ ...example, kind: "collection" });
+  assert.equal((await getTitle("some-id")).kind, "failed");
 });

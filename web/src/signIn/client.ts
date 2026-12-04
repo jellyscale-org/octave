@@ -20,6 +20,7 @@ const operations = {
   listShows: { method: "GET", path: "/api/v1/shows" },
   listFilmLetters: { method: "GET", path: "/api/v1/films/letters" },
   listShowLetters: { method: "GET", path: "/api/v1/shows/letters" },
+  getTitle: { method: "GET", path: "/api/v1/titles/{titleId}" },
 } as const;
 
 export type Operation = keyof typeof operations;
@@ -34,6 +35,8 @@ export interface CallOptions {
   key?: string;
   // The query the operation's contract names, each value written exactly as it names it.
   query?: Record<string, string>;
+  // The id of the title asked for, as it is: it is escaped here.
+  titleId?: string;
 }
 
 const endedListeners = new Set<(key: string) => void>();
@@ -47,6 +50,24 @@ export function onSignInEnded(listener: (key: string) => void): () => void {
 function ownAddress(path: string): URL | null {
   const address = new URL(path, window.location.origin);
   return address.origin === window.location.origin ? address : null;
+}
+
+// An id goes into a path as one escaped segment. A URL reads "." and ".." as "this folder" and "the folder
+// above", however they are escaped, so they are never asked for.
+function pathSegment(id: string | undefined): string | null {
+  if (id === undefined || id === "" || id === "." || id === "..") return null;
+  try {
+    return encodeURIComponent(id);
+  } catch {
+    // Half of a surrogate pair has no escaped form.
+    return null;
+  }
+}
+
+function operationPath(path: string, titleId: string | undefined): string | null {
+  if (!path.includes("{titleId}")) return path;
+  const segment = pathSegment(titleId);
+  return segment === null ? null : path.replace("{titleId}", segment);
 }
 
 async function readBody(response: Response): Promise<unknown> {
@@ -67,7 +88,8 @@ function refusalOf(body: unknown): Refusal | null {
 
 async function send(operation: Operation, options: CallOptions, key: string | null): Promise<Answer> {
   const { method, path } = operations[operation];
-  const address = ownAddress(path);
+  const filled = operationPath(path, options.titleId);
+  const address = filled === null ? null : ownAddress(filled);
   if (!address) return { kind: "no-answer" };
   for (const [name, value] of Object.entries(options.query ?? {})) address.searchParams.set(name, value);
   const headers = new Headers({ Accept: "application/json" });

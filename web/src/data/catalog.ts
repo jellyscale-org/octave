@@ -1,8 +1,28 @@
-import { decodeFilmList, decodeLetterList, decodeShowList, nextAction } from "../contract/answers.ts";
-import type { Action, Film, FilmList, LetterListLetter, Show, ShowList } from "../contract/models.ts";
+import {
+  decodeEpisodeDetails,
+  decodeFilmDetails,
+  decodeFilmList,
+  decodeLetterList,
+  decodeSeasonDetails,
+  decodeShowDetails,
+  decodeShowList,
+  nextAction,
+} from "../contract/answers.ts";
+import type {
+  Action,
+  EpisodeDetails,
+  Film,
+  FilmDetails,
+  FilmList,
+  LetterListLetter,
+  SeasonDetails,
+  Show,
+  ShowDetails,
+  ShowList,
+} from "../contract/models.ts";
 import { callServer, type Answer } from "../signIn/client.ts";
 
-// The films and shows the signed-in viewer may see, and where their letters begin.
+// The films and shows the signed-in viewer may see, where their letters begin, and one title's details.
 
 export type CatalogSort = "name" | "year" | "added";
 export type CatalogOrder = "asc" | "desc";
@@ -21,6 +41,37 @@ export type CatalogResult<T> =
   | { kind: "refused"; reason: string; action: Action }
   // The server answered as something else, or not at all.
   | { kind: "failed" };
+
+// One title's details, shaped by the kind the server answered. The id is the answered one: a title joined
+// into another answers under that one's id.
+export type TitleDetails =
+  | (FilmDetails & { kind: "film" })
+  | (ShowDetails & { kind: "show" })
+  | (SeasonDetails & { kind: "season" })
+  | (EpisodeDetails & { kind: "episode" });
+
+// The contract matches field names in any capitals, so the kind may be spelled in any capitals too.
+function answeredKind(body: unknown): unknown {
+  if (typeof body !== "object" || body === null) return undefined;
+  const kinds = Object.entries(body).filter(([name]) => name.toLowerCase() === "kind");
+  return kinds.length === 1 ? kinds[0]?.[1] : undefined;
+}
+
+function decodeTitleDetails(body: unknown): TitleDetails {
+  const kind = answeredKind(body);
+  switch (kind) {
+    case "film":
+      return { ...decodeFilmDetails(body), kind };
+    case "show":
+      return { ...decodeShowDetails(body), kind };
+    case "season":
+      return { ...decodeSeasonDetails(body), kind };
+    case "episode":
+      return { ...decodeEpisodeDetails(body), kind };
+    default:
+      throw new Error("the answer names no kind of title this app knows");
+  }
+}
 
 // The contract asks for one of each name, exactly as it names it.
 function listQuery(request: CatalogRequest): Record<string, string> {
@@ -101,4 +152,8 @@ export async function showLetters(order: CatalogOrder = "asc"): Promise<CatalogR
   const letters = decoded(await callServer("listShowLetters", { query: { order } }), decodeLetterList);
   if (letters.kind !== "ok") return letters;
   return { kind: "ok", value: letters.value.letters };
+}
+
+export async function getTitle(titleId: string): Promise<CatalogResult<TitleDetails>> {
+  return decoded(await callServer("getTitle", { titleId }), decodeTitleDetails);
 }
