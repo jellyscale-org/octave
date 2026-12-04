@@ -25,6 +25,8 @@
   <string name="action_play_season_episode_number">Play season {season}, episode {episode}</string>
   <string name="action_start_over">Start over</string>
   <string name="action_mark_watched">Mark as watched</string>
+  <string name="action_mark_watched_short">Mark watched</string>
+  <string name="action_episode_page">Episode page</string>
   <string name="action_mark_not_watched">Mark as not watched</string>
   <string name="action_remove_from_continue">Remove from Continue watching</string>
   <string name="action_undo">Undo</string>
@@ -481,6 +483,10 @@
   <string name="info_connection_value">{rate} Mbit/s</string>
   <string name="quality_automatic">Automatic</string>
   <string name="quality_original">Original, {resolution}</string>
+  <string name="quality_automatic_help">The original when this TV and connection allow</string>
+  <string name="quality_original_help">As the file is</string>
+  <string name="quality_step">{height}p</string>
+  <string name="quality_step_help">Lighter, for a slower connection</string>
   <string name="settings_subtitles_and_audio_help">Every film and show starts with these. A choice made while watching stays with that title.</string>
   <string name="settings_audio">Audio</string>
   <string name="settings_subtitles">Subtitles</string>
@@ -507,6 +513,7 @@
   <string name="a11y_progress">{title}, {timeLeft}</string>
   <string name="a11y_type_card">{title}, no picture</string>
   <string name="a11y_age_rating">Age rating {rating}</string>
+  <string name="a11y_open_episode_menu">Open the episode menu</string>
   <string name="a11y_jump_to_letter">Jump to {letter}</string>
   <string name="a11y_countdown">Octave tries again in {wait}</string>
   <string name="reason_action_ask_operator_sentence">{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}</string>
