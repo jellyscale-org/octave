@@ -45,6 +45,8 @@ interface PendingJump {
 interface EarlierOrder {
   sort: SortId;
   scroll: number;
+  // The last title mounted there: a list loaded in pages needs it again before the place can be restored.
+  last: number;
 }
 
 export function Browse({ kind }: { kind: BrowseKind }) {
@@ -64,7 +66,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   // Only a window too short for the strip below the line of controls has it beside the line.
   const [stripBesideLine, setStripBesideLine] = useState(false);
   const pendingJump = useRef<PendingJump | undefined>(undefined);
-  const pendingScroll = useRef<number | undefined>(undefined);
+  const pendingPlace = useRef<Omit<EarlierOrder, "sort"> | undefined>(undefined);
+  const lastMounted = useRef(0);
   const grid = useRef<PosterGridHandle>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -140,13 +143,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     });
   }, [byTitle, shown, complete, version, loader]);
 
-  // Back to the earlier order returns to the place in it, once the whole list is redrawn in that order.
+  // Back to the earlier order returns to the place in it, once the list is loaded that far in that order.
   useLayoutEffect(() => {
-    const scroll = pendingScroll.current;
-    if (scroll === undefined || !complete) return;
-    pendingScroll.current = undefined;
-    window.scrollTo({ top: scroll, behavior: "instant" });
-  }, [shown, complete]);
+    const place = pendingPlace.current;
+    if (place === undefined) return;
+    if (!complete && allTitles.length <= place.last) return loader.loadThrough(place.last);
+    pendingPlace.current = undefined;
+    window.scrollTo({ top: place.scroll, behavior: "instant" });
+  }, [allTitles, complete, version, loader]);
 
   // The address and the page carry the filters; this device remembers them where its storage allows.
   function keep(filters: readonly FilterId[], finish: number | undefined) {
@@ -187,16 +191,21 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       if (pendingJump.current) loader.jump(letter);
       return;
     }
-    const from = { sort: state.sort, scroll: window.scrollY };
+    const from = { sort: state.sort, scroll: window.scrollY, last: lastMounted.current };
     if (!pickSort("titleAsc")) return;
     setSwitchedFor(letter);
     setEarlier(from);
     pendingJump.current = { letter, focusCard };
   }
 
+  function onRange(last: number) {
+    lastMounted.current = last;
+    if (listsFromServer) loader.reach(last);
+  }
+
   function backToEarlier() {
     if (!earlier || !pickSort(earlier.sort)) return;
-    pendingScroll.current = earlier.scroll;
+    pendingPlace.current = { scroll: earlier.scroll, last: earlier.last };
     focusControl("sort");
   }
 
@@ -304,7 +313,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
               emptyBody={emptyBody}
               onActiveLetter={setCurrentLetter}
               endsFrom={finishBy === undefined ? undefined : now}
-              onRange={listsFromServer ? loader.reach : undefined}
+              onRange={onRange}
             />
           )}
           {server.status === "ready" && server.pageProblem && (

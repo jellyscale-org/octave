@@ -34,18 +34,6 @@ const serverOrder: Record<SortId, Required<Pick<CatalogRequest, "sort" | "order"
 
 const pageSize = 100;
 
-// A stretch of the list loaded from one cursor: the start, or where a letter begins.
-interface Run {
-  letter: string | undefined;
-  titles: DisplayTitle[];
-  next: string | null;
-  // The cursor of the page last asked for, to ask again after it failed.
-  resume: string | undefined;
-  asked: Set<string>;
-  loading: boolean;
-  problem: ListProblem | undefined;
-}
-
 // The list tells only a name, a year and whether a picture exists; everything else waits for the title's own page.
 function displayed(entry: Film | Show, kind: DisplayTitle["kind"]): DisplayTitle {
   return { id: entry.id, name: entry.name, kind, year: entry.year ?? 0, minutes: 0, seed: 0, listOnly: true };
@@ -77,24 +65,33 @@ async function letterStarts(kind: BrowseKind, order: CatalogOrder): Promise<read
   return answer.kind === "ok" ? answer.value : undefined;
 }
 
-// One list for one kind and order. Pages load only as the viewer nears a stretch's end; a letter not loaded yet
-// starts its own stretch at the server's cursor for it, and the stretches join where they meet.
+// One list for one kind and order, always one unbroken stretch from where it starts: the start of the list, or
+// where a letter begins. Pages load on only as the viewer nears the end. A letter not loaded yet starts the list
+// again at the server's place for it; the letters are the way back to anything before it, so no title is skipped.
 export class ListLoader {
-  private readonly runs: Run[] = [];
-  private readonly titles: DisplayTitle[] = [];
-  // Which stretch holds each title loaded.
-  private readonly owner = new Map<string, Run>();
-  private starts: readonly LetterListLetter[] | undefined;
-  private range = { visible: 0, last: 0, anchor: 0 };
-  // With no letter positions, a letter is found by loading on until it appears.
-  private seeking = false;
-  private stopped = false;
-  private version = 0;
+  private titles: DisplayTitle[] = [];
+  private next: string | null = null;
+  private asked = new Set<string>();
+  private loading = false;
+  // The cursor of the page last asked for, to ask again after it failed.
+  private resume: string | undefined;
   private problem: ListProblem | undefined;
-  private firstPageIn = false;
+  // Where the list starts: undefined for the start of the whole list.
+  private startLetter: string | undefined;
+  // Each new start; a page asked for under an earlier one is dropped.
+  private generation = 0;
+  private starts: readonly LetterListLetter[] | undefined;
+  private startsKnown: Promise<void> = Promise.resolve();
+  private last = 0;
+  // Load on until the list holds this many titles, to return to a place in it.
+  private through = -1;
+  // With no letter positions, a letter is found by loading on until it appears.
+  private seeking: string | undefined;
   // A letter chosen before the first page and the letters' places are in.
   private wanted: string | undefined;
-  private startsKnown: Promise<void> = Promise.resolve();
+  private firstPageIn = false;
+  private stopped = false;
+  private version = 0;
   snapshot: ServerList = { status: "loading" };
   private readonly listeners = new Set<() => void>();
 
@@ -122,108 +119,88 @@ export class ListLoader {
     this.startsKnown = startsLater.then((starts) => {
       this.starts = starts;
     });
-    const head: Run = { letter: undefined, titles: [], next: null, resume: undefined, asked: new Set(), loading: false, problem: undefined };
-    this.runs.push(head);
-    await this.load(head, undefined);
+    await this.load(undefined);
   }
 
   stop() {
     this.stopped = true;
   }
 
-  // The viewer sees titles from `visible`, has cards mounted up to `last`, and is looking at `anchor`.
-  reach = (visible: number, last: number, anchor: number) => {
-    this.range = { visible, last, anchor };
+  // The viewer has cards mounted up to `last`.
+  reach = (last: number) => {
+    this.last = last;
     this.check();
   };
 
+  // Loads on until the title at `index` is in, or the list ends.
+  loadThrough(index: number) {
+    this.through = index;
+    this.check();
+  }
+
   retry = () => {
-    for (const run of this.runs) {
-      if (!run.problem) continue;
-      run.problem = undefined;
-      void this.load(run, run.resume);
-    }
+    if (!this.problem) return;
+    this.problem = undefined;
+    void this.load(this.resume);
   };
 
-  // Starts loading at the letter if no title of it is loaded yet.
+  // Starts the list at the letter if no title of it is loaded yet.
   jump(letter: string) {
     if (this.stopped) return;
-    if (!this.firstPageIn) {
+    // Until a start's first page is in, the letter waits for it, so the list never starts again for the same choice.
+    if (!this.firstPageIn || (this.loading && this.titles.length === 0)) {
       this.wanted = letter;
       return;
     }
     if (this.titles.some((title) => letterOf(title) === letter)) return;
     const named = serverOrder[this.sort].sort === "name";
     const start = this.starts?.find((entry) => indexLetter(entry.letter) === letter);
-    if (!named || !start) {
-      this.seeking = true;
-      this.check();
-      return;
-    }
-    this.startRun(start);
+    if (named && start) return this.restart(start);
+    this.seeking = letter;
+    this.check();
   }
 
-  private startRun(start: LetterListLetter) {
-    if (this.runs.some((run) => run.letter === start.letter)) return;
-    const run: Run = { letter: start.letter, titles: [], next: null, resume: undefined, asked: new Set(), loading: false, problem: undefined };
-    this.runs.splice(this.runIndexFor(start.letter), 0, run);
-    void this.load(run, start.from);
+  private restart(start: LetterListLetter) {
+    this.generation += 1;
+    this.titles = [];
+    this.next = null;
+    this.asked = new Set();
+    this.loading = false;
+    this.problem = undefined;
+    this.startLetter = start.letter;
+    this.snapshot = { status: "loading" };
+    this.listeners.forEach((listener) => listener());
+    void this.load(start.from);
   }
 
-  private runIndexFor(letter: string): number {
-    const order = this.starts?.map((entry) => entry.letter) ?? [];
-    const position = order.indexOf(letter);
-    const after = this.runs.findIndex((run) => run.letter !== undefined && order.indexOf(run.letter) > position);
-    return after < 0 ? this.runs.length : after;
-  }
-
-  private offset(target: Run): number {
-    let offset = 0;
-    for (const run of this.runs) {
-      if (run === target) return offset;
-      offset += run.titles.length;
-    }
-    return offset;
-  }
-
-  // A stretch's end in view loads on: looking at it from above, the stretch goes on below; looking up at it from
-  // the stretch after it, the letter before that one fills in above, since cursors only run forward.
   private check() {
-    if (this.stopped) return;
-    const { visible, last, anchor } = this.range;
-    this.runs.forEach((run, index) => {
-      if (run.next === null || run.loading || run.problem) return;
-      const end = this.offset(run) + run.titles.length - 1;
-      if (this.seeking && index === 0) return void this.load(run, run.next);
-      if (end < visible || end > last) return;
-      const following = this.runs[index + 1];
-      const before = following && anchor > end ? this.letterBefore(following) : undefined;
-      if (before && before.letter !== run.letter) return this.startRun(before);
-      void this.load(run, run.next);
-    });
+    if (this.stopped || this.next === null || this.loading || this.problem) return;
+    const nearEnd = this.titles.length - 1 <= this.last;
+    const short = this.titles.length <= this.through;
+    if (nearEnd || short || this.seeking !== undefined) void this.load(this.next);
   }
 
-  private letterBefore(run: Run): LetterListLetter | undefined {
-    const position = this.starts?.findIndex((entry) => entry.letter === run.letter) ?? -1;
-    return position > 0 ? this.starts?.[position - 1] : undefined;
-  }
-
-  private async load(run: Run, from: string | undefined) {
-    if (from !== undefined) run.asked.add(from);
-    run.resume = from;
-    run.loading = true;
+  private async load(from: string | undefined) {
+    const generation = this.generation;
+    if (from !== undefined) this.asked.add(from);
+    this.resume = from;
+    this.loading = true;
     const answer = await page(this.kind, { ...serverOrder[this.sort], from, limit: pageSize });
-    // The first page shows with its letters, so a letter chosen at once can use the server's position for it.
+    // The first page shows with its letters, so a letter chosen at once can use the server's place for it.
     await this.startsKnown;
-    if (this.stopped) return;
-    run.loading = false;
+    if (this.stopped || generation !== this.generation) return;
+    this.loading = false;
     if (answer.kind !== "ok") {
-      run.problem = problemOf(answer);
-      if (!this.firstPageIn) this.problem = run.problem;
+      this.problem = problemOf(answer);
       return this.publish();
     }
     this.firstPageIn = true;
-    this.add(run, answer.value.titles, answer.value.next);
+    this.titles.push(...answer.value.titles);
+    const next = answer.value.next;
+    // A cursor already asked for would go round the same pages for ever.
+    this.next = next !== null && this.asked.has(next) ? null : next;
+    if (this.seeking !== undefined && this.titles.some((title) => letterOf(title) === this.seeking)) this.seeking = undefined;
+    if (this.next === null) this.seeking = undefined;
     this.publish();
     const wanted = this.wanted;
     this.wanted = undefined;
@@ -231,35 +208,10 @@ export class ListLoader {
     this.check();
   }
 
-  // Titles an earlier stretch holds already lead into this one, which then carries on where that one stopped;
-  // a title a later stretch holds ends this one, which has met it.
-  private add(run: Run, incoming: readonly DisplayTitle[], next: string | null) {
-    const place = this.runs.indexOf(run);
-    const fresh: DisplayTitle[] = [];
-    let joined = false;
-    for (const title of incoming) {
-      const holder = this.owner.get(title.id);
-      if (holder === undefined) {
-        fresh.push(title);
-        continue;
-      }
-      if (this.runs.indexOf(holder) > place) {
-        joined = true;
-        break;
-      }
-      if (fresh.length === 0) holder.next = null;
-    }
-    this.titles.splice(this.offset(run) + run.titles.length, 0, ...fresh);
-    run.titles.push(...fresh);
-    for (const title of fresh) this.owner.set(title.id, run);
-    const looped = next !== null && run.asked.has(next);
-    run.next = joined || looped ? null : next;
-    if (this.seeking && this.runs.every((each) => each.next === null)) this.seeking = false;
-  }
-
   private publish() {
     this.version += 1;
-    if (this.problem) {
+    // With nothing to show, a problem takes the grid's place; after pages already shown, it follows them.
+    if (this.problem && this.titles.length === 0) {
       this.snapshot = this.problem;
     } else {
       const letters = this.starts ? [...new Set(this.starts.map((entry) => indexLetter(entry.letter)))] : undefined;
@@ -267,9 +219,9 @@ export class ListLoader {
         status: "ready",
         titles: this.titles,
         version: this.version,
-        complete: this.runs.every((run) => run.next === null && !run.problem),
+        complete: this.next === null && this.startLetter === undefined && !this.problem,
         letters,
-        pageProblem: this.runs.find((run) => run.problem)?.problem,
+        pageProblem: this.problem,
       };
     }
     this.listeners.forEach((listener) => listener());
