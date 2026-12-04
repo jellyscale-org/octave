@@ -58,7 +58,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const layout = useBrowseLayout();
   const narrow = layout === "narrow";
   const { marker, line, stuck, tucked } = useReturningLine(narrow);
-  const [currentLetter, setCurrentLetter] = useState<string>(letters[0]);
+  // The letter the viewer chose or focused; until then, the top title's.
+  const [currentLetter, setCurrentLetter] = useState<string | undefined>(undefined);
   // The letter a switch to title order was made for, said under the count until the next change.
   const [switchedFor, setSwitchedFor] = useState<string | undefined>(undefined);
   const [earlier, setEarlier] = useState<EarlierOrder | undefined>(undefined);
@@ -115,6 +116,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   function write(next: Partial<BrowseState>) {
     setSwitchedFor(undefined);
     setEarlier(undefined);
+    // The list starts again at its top.
+    setCurrentLetter(undefined);
     navigate({ pathname: `/${kind}`, search: stateSearch({ ...state, ...next }) }, { replace: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -193,6 +196,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     }
     const from = { sort: state.sort, scroll: window.scrollY, last: lastMounted.current };
     if (!pickSort("titleAsc")) return;
+    setCurrentLetter(letter);
     setSwitchedFor(letter);
     setEarlier(from);
     pendingJump.current = { letter, focusCard };
@@ -225,7 +229,9 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   }
   const hasTitles = allTitles.length > 0;
   const finish: FinishBy | undefined = offersFinish ? { chosen: finishBy, now, onPick: pickFinish } : undefined;
-  const current = byTitle ? currentLetter : undefined;
+  const topTitle = shown.at(0);
+  const topLetter = topTitle ? letterOf(topTitle) : undefined;
+  const current = byTitle ? (currentLetter ?? topLetter) : undefined;
   const sortMenu = (className: string) => <SortMenu sort={state.sort} onPick={pickSort} className={className} />;
   const status = switchedFor ? words["letters.switchedToTitle"]({ letter: switchedFor }) : "";
 
