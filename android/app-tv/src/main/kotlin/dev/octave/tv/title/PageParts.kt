@@ -3,7 +3,10 @@ package dev.octave.tv.title
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,32 +14,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.TightText
+import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -47,6 +65,8 @@ private const val TITLE_LINES = 3
 private const val LARGE_TEXT_TITLE_CHARACTERS = 45
 
 private val CHEVRON = 44.tvDp
+private val QUIET_PADDING_X = 14.tvDp
+private val QUIET_LEAST_WIDTH = 96.tvDp
 private val SHEET_START_PADDING = 48.tvDp
 private val EDGE = 2.tvDp
 
@@ -54,13 +74,24 @@ private val EDGE = 2.tvDp
 // display weight, so the actions stay in view; it is never cut. `width` is the column's, or none for the whole width.
 @Composable
 internal fun PageTitle(title: String, width: Dp?) {
-    val long = isLongTitle(title, width)
-    val modifier = Modifier.semantics { heading() }
-    if (long) {
-        TightText(title, OctaveType.subheading.copy(fontWeight = FontWeight.Bold), modifier, OctaveColors.textDisplay)
-        return
+    TightText(title, pageTitleStyle(title, width), Modifier.semantics { heading() }, OctaveColors.textDisplay)
+}
+
+@Composable
+private fun pageTitleStyle(title: String, width: Dp?): TextStyle {
+    if (isLongTitle(title, width)) return OctaveType.subheading.copy(fontWeight = FontWeight.Bold)
+    return OctaveType.title
+}
+
+// Whether the page's title takes more than one line of its column.
+@Composable
+internal fun titleWraps(title: String, width: Dp): Boolean {
+    val style = pageTitleStyle(title, width)
+    val measurer = rememberTextMeasurer()
+    val pixels = with(LocalDensity.current) { width.roundToPx() }
+    return remember(title, pixels, style, measurer) {
+        measurer.measure(title, style, constraints = Constraints(maxWidth = pixels)).lineCount > 1
     }
-    TightText(title, OctaveType.title, modifier, OctaveColors.textDisplay)
 }
 
 @Composable
@@ -70,6 +101,55 @@ private fun isLongTitle(title: String, width: Dp?): Boolean {
     val pixels = with(LocalDensity.current) { width?.roundToPx() } ?: return false
     return remember(title, pixels, measurer) {
         measurer.measure(title, OctaveType.title, constraints = Constraints(maxWidth = pixels)).lineCount > TITLE_LINES
+    }
+}
+
+// The underlined More after words cut short, its word level with theirs. While nothing is cut it takes no room and
+// no focus, though it is always there to take focus in the same step as it shows.
+@Composable
+internal fun QuietMore(cut: () -> Boolean, requester: FocusRequester, onFocused: () -> Unit, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    OctaveText(
+        stringResource(SharedR.string.action_more),
+        OctaveType.label.copy(textDecoration = TextDecoration.Underline),
+        Modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                if (!cut()) return@layout layout(0, 0) {}
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+            .focusRequester(requester)
+            .focusProperties { canFocus = cut() }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+            .focusRing(focused, OctaveColors.focusRing)
+            .heightIn(min = scaled(Tokens.sysSizeControl))
+            // As wide as a touch target, so the ring is drawn round what a remote and a screen reader find.
+            .widthIn(min = QUIET_LEAST_WIDTH)
+            .wrapContentHeight()
+            // Inside the safe area, its word starts where the words above do.
+            .padding(end = QUIET_PADDING_X),
+    )
+}
+
+// Scrolls what has focus into view with its ring: by as little as it takes, its ring whole.
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun rememberRingInView(): BringIntoViewSpec {
+    val reach = with(LocalDensity.current) { (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp.toPx() }
+    return remember(reach) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                val above = offset - reach
+                val below = offset + size + reach - containerSize
+                if (above < 0f) return above
+                if (below > 0f) return below.coerceAtMost(above)
+                return 0f
+            }
+        }
     }
 }
 

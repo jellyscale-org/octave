@@ -5,124 +5,246 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
+import dev.octave.tv.KeyGate
 import dev.octave.tv.sample.SampleFilmPage
 
-// A film's buttons, top to bottom, as screen 04 orders them. Trailer is left out until the server has trailers.
-internal enum class FilmAction { Primary, StartOver, SubtitlesAndAudio }
+// The tiles beside the play group, left to right. Trailer is left out until the server has trailers.
+internal enum class FilmTile { StartOver, Mark, More }
 
-// Where focus is on a film's page.
+// Where focus is on a film's page, outside an open menu.
 internal sealed interface FilmSpot {
-    data class Action(val action: FilmAction) : FilmSpot
+    // The underlined More after a description cut short.
+    data object DescriptionMore : FilmSpot
 
-    // The underlined More after a note cut short.
-    data object NoteMore : FilmSpot
+    // At large text, the description as one block, where it doesn't all show.
+    data object Description : FilmSpot
 
-    // At large text, the note and facts as one block, where they don't fit.
-    data object Words : FilmSpot
+    data object Primary : FilmSpot
 
-    // The whole note, in its sheet.
-    data object Sheet : FilmSpot
+    data class Row(val kind: ChoiceKind) : FilmSpot
+
+    data class Tile(val tile: FilmTile) : FilmSpot
+
+    // The cast, the whole description and the facts, as one reading block.
+    data object About : FilmSpot
 }
 
-internal class FilmPageState(val page: SampleFilmPage) : TitlePageState {
+internal class FilmPageState(val page: SampleFilmPage, private val gate: KeyGate) : TitlePageState {
     override val title: String get() = page.film.title
 
-    val actions: List<FilmAction> = listOfNotNull(
-        FilmAction.Primary,
-        FilmAction.StartOver.takeIf { page.film.place != null && !page.film.watched },
-        FilmAction.SubtitlesAndAudio,
+    private val film get() = page.film
+
+    // A place in a film not yet watched to the end.
+    val hasPlace: Boolean get() = film.place != null && !film.watched
+
+    val menus = ChoiceMenus(
+        trackChoices(page.tracks) + listOfNotNull(
+            page.versions.takeIf { it.size > 1 }?.let { Choice(ChoiceKind.Version, it.size, 0) },
+        ),
     )
-    val actionRequesters = actions.associateWith { FocusRequester() }
-    val noteMore = FocusRequester()
-    val words = FocusRequester()
-    val sheetWords = FocusRequester()
+    val rows: List<ChoiceKind> = menus.choices.map { it.kind }
 
-    // Set as the page is laid out: whether the note is cut, and whether the words at large text need scrolling.
-    var noteCut by mutableStateOf(false)
-    val wordsScroll = ScrollState(0)
-    val sheetScroll = ScrollState(0)
+    val tiles: List<FilmTile> = listOfNotNull(
+        FilmTile.StartOver.takeIf { hasPlace },
+        FilmTile.Mark,
+        FilmTile.More,
+    )
+    val tileRequesters = tiles.associateWith { FocusRequester() }
 
-    var sheetOpen by mutableStateOf(false)
-        private set
+    val primary = FocusRequester()
+    val descriptionMore = FocusRequester()
+    val description = FocusRequester()
+    val about = FocusRequester()
 
-    var spot: FilmSpot = FilmSpot.Action(FilmAction.Primary)
-        private set
+    // Set as the page is laid out: whether the description is cut, whether it scrolls at large text, and the layout.
+    var descriptionCut by mutableStateOf(false)
+    var large = false
+    val descriptionScroll = ScrollState(0)
 
-    // The action focus returns to from the words.
-    private var lastAction = FilmAction.Primary
+    // About's own scroll, where it is taller than the screen, and the places it stops, by what holds them: its rows
+    // of people and its lines. The description's heading is where More opens it.
+    val aboutScroll = ScrollState(0)
+    val aboutStops = mutableMapOf<Any, List<Int>>()
+    var aboutDescriptionTop = 0
 
-    // The distance Up or Down scrolls the words: one line of them.
+    // The distance Up or Down scrolls the description at large text: one line of it.
     var lineHeight = 0f
 
+    // Where the tiles are on screen at large text, so the page keeps them in view.
+    var tilesBounds = Rect.Zero
+
+    var spot: FilmSpot by mutableStateOf(FilmSpot.Primary)
+        private set
+
+    // About opened from the description's More shows the whole description.
+    var aboutAtDescription by mutableStateOf(false)
+        private set
+
+    // Where focus returns to: Left from the tiles, the play group's control; Up from About or Back, the one left.
+    private var lastPlayControl: FilmSpot = FilmSpot.Primary
+    private var lastTile: FilmTile? = null
+    private var beforeAbout: FilmSpot = FilmSpot.Primary
+
     override fun focusOpening() {
-        actionRequesters.getValue(FilmAction.Primary).requestFocus()
+        primary.requestFocus()
     }
 
     fun focused(at: FilmSpot) {
+        if (at == FilmSpot.About && spot != FilmSpot.About) beforeAbout = spot
         spot = at
-        if (at is FilmSpot.Action) lastAction = at.action
+        if (at == FilmSpot.Primary || at is FilmSpot.Row) lastPlayControl = at
+        if (at is FilmSpot.Tile) lastTile = at.tile
     }
 
-    // Answers whether the press moved focus or scrolled. Every direction stays on the page.
+    // Every direction stays on the page: answers true.
     override fun press(key: Key): Boolean {
+        if (menus.open != null) {
+            menus.press(key)
+            return true
+        }
         when (val at = spot) {
-            is FilmSpot.Action -> pressOnAction(at.action, key)
-            FilmSpot.NoteMore -> if (key == Key.DirectionUp || key == Key.DirectionLeft) focusAction(lastAction)
-            FilmSpot.Words -> pressOnWords(key, wordsScroll)
-            FilmSpot.Sheet -> scrollByLine(key, sheetScroll)
+            FilmSpot.DescriptionMore -> if (key == Key.DirectionDown) primary.requestFocus()
+            FilmSpot.Description -> pressOnDescription(key)
+            FilmSpot.Primary -> pressOnPrimary(key)
+            is FilmSpot.Row -> pressOnRow(at.kind, key)
+            is FilmSpot.Tile -> pressOnTile(at.tile, key)
+            FilmSpot.About -> pressOnAbout(key)
         }
         return true
     }
 
-    private fun pressOnAction(action: FilmAction, key: Key) {
-        val index = actions.indexOf(action)
+    private fun pressOnPrimary(key: Key) {
         when (key) {
-            Key.DirectionUp -> actions.getOrNull(index - 1)?.let(::focusAction)
-            Key.DirectionDown -> actions.getOrNull(index + 1)?.let(::focusAction) ?: focusPastActions()
-            // The words take focus only where they are drawn and don't fit.
-            Key.DirectionRight -> words.requestFocus()
+            Key.DirectionUp -> focusAbovePrimary()
+            Key.DirectionDown -> rowRequester(rows.first()).requestFocus()
+            Key.DirectionRight -> if (!large) focusTiles()
         }
     }
 
-    private fun focusAction(action: FilmAction) {
-        actionRequesters.getValue(action).requestFocus()
-    }
-
-    // Down past the last action: the note's More where it is cut, or the words where they scroll.
-    private fun focusPastActions() {
-        if (words.requestFocus()) return
-        if (noteCut) noteMore.requestFocus()
-    }
-
-    private fun pressOnWords(key: Key, scroll: ScrollState) {
-        if (key == Key.DirectionLeft) return focusAction(lastAction)
-        scrollByLine(key, scroll)
-    }
-
-    private fun scrollByLine(key: Key, scroll: ScrollState) {
-        val step = when (key) {
-            Key.DirectionUp -> -lineHeight
-            Key.DirectionDown -> lineHeight
-            else -> return
+    // The description's More where it is cut; at large text the description itself, where it doesn't all show.
+    private fun focusAbovePrimary() {
+        if (large) {
+            description.requestFocus()
+            return
         }
-        scroll.dispatchRawDelta(step)
+        if (descriptionCut) descriptionMore.requestFocus()
     }
 
-    fun openSheet() {
-        sheetOpen = true
-        sheetWords.requestFocus()
+    private fun pressOnRow(kind: ChoiceKind, key: Key) {
+        val index = rows.indexOf(kind)
+        when (key) {
+            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: primary.requestFocus()
+            Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowRows()
+            Key.DirectionRight -> if (!large) focusTiles()
+        }
     }
 
-    // Back from the sheet closes it, on More; from the words, it returns to the action. Otherwise it leaves.
+    // From the last choice row: About, or at large text the tiles, which follow the group there.
+    private fun belowRows() {
+        if (large) {
+            focusTiles()
+            return
+        }
+        about.requestFocus()
+    }
+
+    private fun pressOnTile(tile: FilmTile, key: Key) {
+        val index = tiles.indexOf(tile)
+        when (key) {
+            Key.DirectionLeft -> tiles.getOrNull(index - 1)?.let(::focusTile) ?: focusSpot(lastPlayControl)
+            Key.DirectionRight -> tiles.getOrNull(index + 1)?.let(::focusTile)
+            Key.DirectionDown -> about.requestFocus()
+            // The picture above isn't focusable; at large text the group is.
+            Key.DirectionUp -> if (large) rowRequester(rows.last()).requestFocus()
+        }
+    }
+
+    private fun focusTiles() = focusTile(lastTile ?: tiles.first())
+
+    private fun focusTile(tile: FilmTile) {
+        tileRequesters.getValue(tile).requestFocus()
+    }
+
+    private fun rowRequester(kind: ChoiceKind): FocusRequester = menus.choice(kind).row
+
+    private fun focusRow(kind: ChoiceKind) {
+        rowRequester(kind).requestFocus()
+    }
+
+    private fun focusSpot(at: FilmSpot) {
+        when (at) {
+            FilmSpot.DescriptionMore -> descriptionMore.requestFocus()
+            FilmSpot.Description -> description.requestFocus()
+            FilmSpot.Primary -> primary.requestFocus()
+            is FilmSpot.Row -> rowRequester(at.kind).requestFocus()
+            is FilmSpot.Tile -> focusTile(at.tile)
+            FilmSpot.About -> about.requestFocus()
+        }
+    }
+
+    // At large text: Up and Down scroll the description a line at a time; Down from its last line returns to Resume.
+    private fun pressOnDescription(key: Key) {
+        when (key) {
+            Key.DirectionUp -> descriptionScroll.dispatchRawDelta(-lineHeight)
+            Key.DirectionDown -> if (descriptionScroll.canScrollForward) {
+                descriptionScroll.dispatchRawDelta(lineHeight)
+            } else {
+                primary.requestFocus()
+            }
+        }
+    }
+
+    // Up and Down move About by its stops; Up from its first returns to the control left.
+    private fun pressOnAbout(key: Key) {
+        val scrolled = aboutScroll.value
+        val stops = aboutStops.values.flatten().filter { it > 0 }.sorted()
+        when (key) {
+            Key.DirectionUp -> {
+                if (scrolled == 0) return leaveAbout()
+                val above = stops.lastOrNull { it < scrolled } ?: 0
+                aboutScroll.dispatchRawDelta((above - scrolled).toFloat())
+            }
+            Key.DirectionDown -> {
+                val below = stops.firstOrNull { it > scrolled } ?: aboutScroll.maxValue
+                aboutScroll.dispatchRawDelta((below.coerceAtMost(aboutScroll.maxValue) - scrolled).toFloat())
+            }
+        }
+    }
+
+    // The control left may be scrolled off the screen, where it can't hold focus. The page scrolls back to it first,
+    // About keeping focus meanwhile, and the presses after this one wait until it has focus (`finishReturn`).
+    private fun leaveAbout() {
+        aboutAtDescription = false
+        returningTo = beforeAbout
+        gate.close()
+    }
+
+    // Where focus goes once the page has scrolled back from About.
+    var returningTo: FilmSpot? by mutableStateOf(null)
+        private set
+
+    fun finishReturn() {
+        val to = returningTo ?: return
+        returningTo = null
+        focusSpot(to)
+    }
+
+    // The description's More scrolls to About, at the whole description.
+    fun openAbout() {
+        aboutAtDescription = true
+        about.requestFocus()
+    }
+
+    // Back closes an open menu; from About or the description it returns to the control left. Otherwise it leaves.
     override fun back(): Boolean {
-        if (sheetOpen) {
-            sheetOpen = false
-            noteMore.requestFocus()
-            return true
+        if (menus.close()) return true
+        when (spot) {
+            FilmSpot.About -> leaveAbout()
+            FilmSpot.Description -> primary.requestFocus()
+            else -> return false
         }
-        if (spot != FilmSpot.Words) return false
-        focusAction(lastAction)
         return true
     }
 }

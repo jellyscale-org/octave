@@ -53,6 +53,12 @@ androidComponents.onVariants { variant ->
     variant.sources.manifests.addStaticManifestFile("src/harness/AndroidManifest.xml")
 }
 
+// Sample features (README) are in debug's own source set; every other build type gets the file that holds none.
+androidComponents.onVariants { variant ->
+    if (variant.buildType == "debug") return@onVariants
+    variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSampleFeatures/kotlin")
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)

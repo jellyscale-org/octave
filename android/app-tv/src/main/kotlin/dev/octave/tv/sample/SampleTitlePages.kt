@@ -3,23 +3,36 @@ package dev.octave.tv.sample
 // What a film's or show's page shows beyond its card, to be replaced by jellyscale's answers. A title's note and
 // pictures are Home's where Home has the title, so the two never disagree.
 
-// The subtitles a film starts with: off, a track the viewer picked, or none at all in its file.
-sealed interface SampleSubtitles {
-    data object Off : SampleSubtitles
+// A person in a film's cast or crew, once, with every role. `photo` names a headshot in `sample-art`.
+data class SamplePerson(val name: String, val roles: List<String>, val photo: String? = null)
 
-    data object NoneInFile : SampleSubtitles
+// What jellyscale doesn't serve yet: Sample features, which only a debug build holds (`SampleFeatures`).
+data class SampleFilmExtras(
+    // In lower case, as the fact line runs them on: "drama", "adventure".
+    val genres: List<String>,
+    val ageRating: String?,
+    val people: List<SamplePerson>,
+)
 
-    data class Track(val name: String) : SampleSubtitles
-}
+// What a title's file offers to play, in the server's words, and what plays as the page opens.
+data class SampleTracks(
+    // The sound tracks; the first plays. None where the file has none.
+    val audio: List<String>,
+    // The subtitle tracks; none where the file has none.
+    val subtitles: List<String>,
+    // The subtitle track that starts on, or none for Off.
+    val subtitlesOn: Int? = null,
+)
 
 data class SampleFilmPage(
     val film: SampleTitle.Film,
     val note: String?,
     val art: SampleArt,
-    // The sound track it starts with, in the server's words.
-    val audio: String,
-    val subtitles: SampleSubtitles,
+    val tracks: SampleTracks,
+    // Each version's name, the one that plays first. A film with one version has none listed.
+    val versions: List<String> = emptyList(),
     val originalTitle: String? = null,
+    val extras: SampleFilmExtras? = null,
 )
 
 data class SampleEpisodeFacts(
@@ -46,6 +59,12 @@ data class SampleShowPage(
     // None while it is still running.
     val lastYear: Int?,
     val seasons: List<SampleSeason>,
+    val tracks: SampleTracks = SHOW_TRACKS,
+)
+
+private val SHOW_TRACKS = SampleTracks(
+    audio = listOf("English 5.1, original", "English stereo"),
+    subtitles = listOf("English", "English for deaf and hard of hearing"),
 )
 
 // Where an episode is: its season's place in the show's list and its own in the season's.
@@ -131,17 +150,36 @@ private val saltmarshSeasons = listOf(
 
 // Films with more than their card says. Every other film starts in English 5.1 with subtitles off.
 private val filmDetails: Map<String, (SampleTitle.Film) -> SampleFilmPage> = mapOf(
-    "Tape 7" to { film -> filmPage(film, audio = "English stereo, original", subtitles = SampleSubtitles.NoneInFile) },
+    "Nine Winters North" to { film ->
+        filmPage(
+            film,
+            tracks = SampleTracks(
+                audio = listOf("English 5.1, original", "English stereo", "English, audio description", "French 5.1"),
+                subtitles = listOf("English", "English for deaf and hard of hearing", "French"),
+            ),
+            versions = listOf("4K HDR, original", "1080p"),
+            originalTitle = "Ni vintrar nord",
+            note = NINE_WINTERS_NORTH,
+        )
+    },
+    "Tape 7" to { film ->
+        filmPage(film, tracks = SampleTracks(audio = listOf("English stereo, original"), subtitles = emptyList()))
+    },
     "Moth and Meridian" to { film ->
         filmPage(
             film,
-            audio = "Japanese 5.1, original",
-            subtitles = SampleSubtitles.Track("English"),
+            tracks = SampleTracks(
+                audio = listOf("Japanese 5.1, original", "English 5.1"),
+                subtitles = listOf("English", "French"),
+                subtitlesOn = 0,
+            ),
             originalTitle = "蛾と子午線",
             note = "Two clockmakers on opposite sides of a river agree on everything but the time.",
         )
     },
-    "潮見坂の郵便番号" to { film -> filmPage(film, audio = "Japanese 5.1, original") },
+    "潮見坂の郵便番号" to { film ->
+        filmPage(film, tracks = SampleTracks(audio = listOf("Japanese 5.1, original"), subtitles = listOf("English")))
+    },
     LONG_TITLE to { film ->
         filmPage(
             film,
@@ -155,16 +193,30 @@ private val filmDetails: Map<String, (SampleTitle.Film) -> SampleFilmPage> = map
 
 private const val LONG_TITLE = "The Unabridged and Complete Account of the Winter the Harbour Clock Ran Backwards"
 
+// Longer than Home's summary of it, so the page cuts it and offers More.
+private const val NINE_WINTERS_NORTH =
+    "A surveyor sent to map an Arctic coastline loses her team, her bearings and nearly her mind over a single " +
+        "impossible winter. Told in letters she never sends. Years later her daughter finds them in a sealed tin " +
+        "and follows the map north, one letter at a time, to the hut where the last one was written. Between the " +
+        "two winters, the coastline she drew has moved, the hut has a new owner, and the pilot who flew her out is " +
+        "the only one left who remembers the route."
+
+private val FILM_TRACKS = SampleTracks(
+    audio = listOf("English 5.1, original", "English stereo"),
+    subtitles = listOf("English", "French"),
+)
+
 private fun filmPage(
     film: SampleTitle.Film,
-    audio: String = "English 5.1, original",
-    subtitles: SampleSubtitles = SampleSubtitles.Off,
+    tracks: SampleTracks = FILM_TRACKS,
+    versions: List<String> = emptyList(),
     originalTitle: String? = null,
     note: String? = null,
 ): SampleFilmPage {
     val card = homeCard(film.title)
     val art = SampleArt(wide = card?.art?.wide, poster = film.poster)
-    return SampleFilmPage(film, note ?: card?.note, art, audio, subtitles, originalTitle)
+    val extras = SampleFeatures.film(film.title)
+    return SampleFilmPage(film, note ?: card?.note, art, tracks, versions, originalTitle, extras)
 }
 
 // A show the sample has no episodes written for: six to a season, each known by its number and running the show's
