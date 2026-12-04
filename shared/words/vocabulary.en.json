@@ -50,6 +50,8 @@
     "action.playSeasonEpisodeNumber": "Play season {season}, episode {episode}",
     "action.startOver": "Start over",
     "action.markWatched": "Mark as watched",
+    "action.markWatchedShort": "Mark watched",
+    "action.episodePage": "Episode page",
     "action.markNotWatched": "Mark as not watched",
     "action.removeFromContinue": "Remove from Continue watching",
     "action.undo": "Undo",
@@ -523,6 +525,10 @@
     "info.connectionValue": "{rate} Mbit/s",
     "quality.automatic": "Automatic",
     "quality.original": "Original, {resolution}",
+    "quality.automaticHelp": "The original when this TV and connection allow",
+    "quality.originalHelp": "As the file is",
+    "quality.step": "{height}p",
+    "quality.stepHelp": "Lighter, for a slower connection",
 
     "settings.subtitlesAndAudioHelp": "Every film and show starts with these. A choice made while watching stays with that title.",
     "settings.audio": "Audio",
@@ -551,6 +557,7 @@
     "a11y.progress": "{title}, {timeLeft}",
     "a11y.typeCard": "{title}, no picture",
     "a11y.ageRating": "Age rating {rating}",
+    "a11y.openEpisodeMenu": "Open the episode menu",
     "a11y.jumpToLetter": "Jump to {letter}",
     "a11y.countdown": "Octave tries again in {wait}"
   }
