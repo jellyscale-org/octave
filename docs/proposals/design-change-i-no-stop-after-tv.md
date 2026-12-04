@@ -1,6 +1,6 @@
 # Proposal: design change I, no Stop after on the TV's show page
 
-**Platform: Android TV.** Phones and the web keep Tonight and their own text. Status: proposed; it changes nothing until it merges. Tracked in octave#545.
+**Platform: Android TV.** Phones and the web keep Tonight and their own text. Status: approved (octave#545). Its shared text changes nothing until it merges. Tracked in octave#545.
 
 ## What is wrong or missing
 
