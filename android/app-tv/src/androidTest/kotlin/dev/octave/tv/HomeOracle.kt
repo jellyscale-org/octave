@@ -12,12 +12,22 @@ internal sealed interface Expected {
 
     data class Tab(override val name: String) : Expected
 
-    // An episode row, read as its number and title and then its facts, which hold a clock time.
-    data class Row(override val name: String, val height: Int) : Expected
+    // An episode row, read as its number and title and then its facts, which hold a clock time. It is as tall as its
+    // words, and never shorter than `leastHeight` dp.
+    data class Row(override val name: String, val leastHeight: Int) : Expected
 
     // A control drawn smaller than the touch target Android reports it as, centred in it: its drawn size in dp, its
-    // width that of what Android reports where none is given.
-    data class Control(override val name: String, val width: Int? = null, val height: Int) : Expected
+    // width that of what Android reports where none is given. A name that goes on with a clock time is matched by
+    // its start (`named`).
+    data class Control(
+        override val name: String,
+        val width: Int? = null,
+        val height: Int,
+        val named: Naming = Naming.Whole,
+    ) : Expected
+
+    // A block of words read as one, as tall as its words: the ring round what Android reports. Read by its start.
+    data class Block(override val name: String) : Expected
 
     // A time in the Finish by sheet, the row-th below Any time. Its words depend on the clock.
     data class TimeRow(val row: Int) : Expected {
@@ -28,6 +38,8 @@ internal sealed interface Expected {
         override val name = "Account"
     }
 }
+
+internal enum class Naming { Whole, Start }
 
 private class Row(val width: Int, val pictureHeight: Int, val titles: List<String>)
 
