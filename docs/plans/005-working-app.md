@@ -6,7 +6,8 @@ Platform: shared (Android TV and the web first). Date: 2026-12-04. Product plan 
 
 - We have spent too long refining designs. The priority now is a working app: Home, the Films and Shows lists, the film and show pages, playback, and playback settings.
 - Android TV and the web come first. Android phones and the Apple apps wait until a feature works on both.
-- Every new task is ranked against the list below. A task that moves no item on it is parked, unless it fixes a broken binding gate or a bug that stops a listed screen working.
+- Every new task is ranked against the list below. A task that moves no item on it is parked, unless it fixes a security hole, a breach of a safety rule, a crash, a broken binding gate, a bug that stops a listed screen working, or CI or a dependency that holds up a listed item.
+- Groundwork for a listed item (libraries, contract models, data layers) runs in parallel, as `AGENTS.md` already says.
 - Choosing how many episodes to play (Stop after, Tonight, Finish by) is parked on every client. Where it is already built it stays as it is; no new work goes into it.
 
 ## Where we are
@@ -17,14 +18,14 @@ Checked on 2026-12-04 against `main`, the open branches, both boards and jellysc
 |---|---|---|
 | Home | Built, sample data only | Built (Dark room), sample data only |
 | Films and Shows lists | Built on sample data; the data layer for the server's lists is on `main` but no screen uses it (#546) | Built on sample data; the Kotlin lists request is committed on an unpushed branch (#413) |
-| Film and show pages | Built on sample data; nothing reads `getTitle` yet (#548) | Rebuilt to the approved design on sample data, unmerged (#543) |
+| Film and show pages | Built on sample data; nothing reads `getTitle` yet (#548) | Rebuilt to the approved design on sample data, committed on `tv/dark-room-title` but not pushed; pull request #543 still shows the older pages |
 | Playback | Player built (original file and converted stream), on test films only | Player library in progress (#410); no player screen in the app |
 | Playback settings | Built: skip step, next episode on or off | None |
 | Sign-in | Built against a fake of the contract (#504) | None; a TV can sign in only by approval, which jellyscale has not built |
 
 **What jellyscale serves.** Its contract has identity, phone and web sign-in, devices, the Films and Shows lists and title details. Posters are `null`. There is no playback, no watch history and no TV approval in the contract yet.
 
-**A server we can run.** None ready-made. jellyscale's JS-307 (in progress) gives us one on our own machine with test films and ready-made people, signing in from a browser or a phone emulator, not from a TV. Posters come next (JS-365).
+**A server we can run.** None ready-made. jellyscale's JS-307 is still to do: it waits on JS-367 (numbers in names sort by value; jellyscale pull request #381, open). It will give us one on our own machine with test films and ready-made people, signing in from a browser or a phone emulator, not from a TV. Posters come next (JS-365).
 
 **The blocker.** Playback (JS-308) and TV approval (JS-311) sit behind nine engine and test-tooling tasks in jellyscale's order (`tasks/order.txt`), though JS-308 depends on none of them. We have asked for both to come forward (jellyscale#383).
 
@@ -38,8 +39,9 @@ In order. Each item lands on its own; sample data stays in development builds on
 2. **Film and show pages from the server** (#548): `getTitle` data layer, then the pages; versions, tracks and seasons as the contract gives them.
 3. **Home from the server:** Recently added from the lists sorted by date added. Continue watching waits for watch history (JS-309).
 4. **Try 1 to 3 against jellyscale's own server** once JS-307 is ready; record what was and wasn't proven.
-5. **Play from the server** once JS-308 is in the contract: the player's source comes from the Playback library and the server, with playback reports every 10 s.
-6. **Playback settings:** keep today's; add start languages when jellyscale serves them (JS-316).
+5. **Play from the server** once JS-308 is in the contract: the player's source comes from the server's playback answer, with playback reports every 10 s.
+6. **Approve a TV's code** (#398) once JS-311 is in the contract; TV item 6 needs it.
+7. **Playback settings:** keep today's; add start languages when jellyscale serves them (JS-316).
 
 ### Android libraries (web session)
 
@@ -49,12 +51,12 @@ In order. Each item lands on its own; sample data stays in development builds on
 
 ### Android TV (TV session)
 
-1. **Film and show pages** (#543, #545): review and ship the branch built to the approved design.
+1. **Film and show pages** (#543, #545): push the rebuild on `tv/dark-room-title` to #543, then review and ship it.
 2. **Home's focus bug** (#460): ship the fix on its branch; it breaks a binding gate.
 3. **Play a film in the app** (#554): a player screen on the Player library, playing the test films, with pause, seek, audio and subtitles.
 4. **Settings with playback settings** (#555): the same playback settings as the web, plus version and licences.
 5. **Home, lists and title pages from the Catalog library**, against the contract's examples, on an emulator (plan 018, stage B).
-6. **Sign in by approval and play from the server** once JS-311 and JS-308 are served (#398, #414).
+6. **Sign in by approval and play from the server** once JS-311 and JS-308 are served (#414), approved from the web (web item 6).
 
 **First:** item 1. The Home and list plates (#528) and Collections stay held.
 
@@ -70,7 +72,7 @@ In order. Each item lands on its own; sample data stays in development builds on
 
 ### Shared
 
-- **CI that fails for no reason** (#542): fix, because it holds up every merge.
+- **CI that fails for no reason** (#542): neither failure is a required check on GitHub, but we merge only on green CI, so each holds up a merge until the check is run again.
 
 ## Parked
 
