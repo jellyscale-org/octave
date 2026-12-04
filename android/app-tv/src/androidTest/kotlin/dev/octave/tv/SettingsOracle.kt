@@ -52,9 +52,7 @@ internal class SettingsOracle {
     private fun row(name: String) = Expected.Control(name, height = ROW_HEIGHT, named = Naming.Start)
 
     private fun settingExpected(): Expected {
-        if (group == PLAYBACK && setting == 0) {
-            return Expected.Block("Play the next episode by itself, ${if (autoplay) "On" else "Off"}")
-        }
+        if (group == PLAYBACK && setting == 0) return row("Autoplay next episode, ${if (autoplay) "On" else "Off"}")
         // Its name wraps to two lines in a third of the screen.
         if (group == PLAYBACK) return Expected.Block("Skip back and forward by, $step seconds")
         if (setting == 0) return row("Version, ")

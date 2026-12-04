@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-private const val AUTOPLAY = "Play the next episode by itself"
+private const val AUTOPLAY = "Autoplay next episode"
 private const val SKIP_STEP = "Skip back and forward by"
 private const val PLAYBACK = "Playback, How films and episodes play, everywhere you watch."
 
@@ -85,7 +85,7 @@ class SettingsTest {
         compose.openSettings()
 
         compose.press(KEYCODE_DPAD_CENTER)
-        assertTrue(compose.focusedName().startsWith("$AUTOPLAY, On, A countdown shows first"))
+        assertEquals("$AUTOPLAY, On", compose.focusedName())
         compose.onNode(hasText("Playback")).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(WAIT_MS) { compose.focusedName().startsWith("$AUTOPLAY, Off") }
