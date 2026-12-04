@@ -4,7 +4,7 @@
 
 ## Approved decisions
 
-**Only these choices** (octave#407, #401, #478, #525, and design changes A, B, C and D). Everything else in the supplement is **proposed**. The supplement as a whole is not approved.
+**Only these choices** (octave#407, #401, #478, #525, #545, and design changes A, B, C and D). Everything else in the supplement is **proposed**. The supplement as a whole is not approved.
 
 | Approved | Rules |
 |---|---|
@@ -24,9 +24,14 @@
 | Subtitle styles: Same as the TV (default), White with outline, White on black, Yellow on black. Sizes: Same as the TV (default), Small, Normal, Large, Very large. With a preview. Very small was dropped (about 14 px, under the 24 px floor for TV text) | The player's Size and Style lists; that there is a preview (L3) |
 | Menus and lists on the TV take the pink ring, never a rose fill | FO1, FO2 |
 | The TV's screensaver (Ambient Mode) is not leaving Octave: woken within the half hour, Octave shows the page as it was, and the 30 minutes keep counting under it. Where Octave can't tell the screensaver from the Home button, it asks who's watching | Screen 09, B7; CB1, CB1a |
-| Skip icons for 5, 10 and 30 seconds, the player showing the pair for the step in use; Tonight with Stop after, which the player shows and obeys | [Foundations](../foundations.md) §7; screen 03, B17 and B18; the player's band, K1, and T6's first sentence |
+| Skip icons for 5, 10 and 30 seconds, the player showing the pair for the step in use | [Foundations](../foundations.md) §7; the player's band, K1 |
+| A film's page as one column beside its picture: the play group (Resume or Play, then Audio, Subtitles and Version as rows showing what will play, then when it ends), Trailer, Start over and More, the note; no Before you press play | [Browsing](browse.md#a-films-page), FP1, FP2 |
+| A show's page in two columns: the show's picture, note and play group (Resume, the time left, Stop after, Audio, Subtitles) at the left; the seasons and episodes at the right, each row with its description and More; the season named in the action only when another is open | Browsing, SP1, SP3, SP4 |
+| One Stop after choice, Off or after 1, 2 or 3 episodes, each with its finish time, in place of Tonight and its switch; the player shows and obeys it | Browsing, SP2; the player's band, T6 |
+| Home's plate and a plate above the Films and Shows grid: the words in a narrow first column with the note at `lead`, about 50 characters a line; a whole 16:9 picture, 830 by 467, beside them, level with the tabs; the rows 32 px below; on Films and Shows a summary line in place of the filter line while focus is in the grid | Browsing, PL1, LP1, LP2; F2, F3 |
+| One Collections tab opening one list of every collection (Sample); no wordmark in the top bar on Home, Films and Shows | N7, N8; CO1's list, CO3 |
 
-Not approved, among the rest: how the ring sits round a row (FO3), the ring in the margin (FO6), RC3's initial-only type card, RC4's scrolling step, RC5 to RC7, the plate's type rules (PL1 to PL4), where the Options control sits and its keys (W2 to W8), where the line sits and its keys (WL1 to WL6), the line in the player's band only (WL2), the going-straight line's keys (GS1 to GS4), Tonight on one line with numbers (TN1), Tonight's keys (TN3 to TN8), the Adjust sheet's shape (MO6 to MO8), whole chips with a chevron (QF3), the two-line meta line under Finish by (QF4), the picture narrowing for Before you press play (BP5), the order of coming back (CB2), the sleep timer's list with no choice checked while Tonight's stop is set (T6), how a later stop survives Next episode (T7), the hints as a reading block at large text (W9), the chapter list, when the surround warning shows (R4), speed with sound the TV cannot decode (R5), the focus moves in Size and Style (L1), where the skip button sits and its other keys, the words on screen that are not in `shared/words/`, Skip credits, how the sleep timer behaves, and how the preview is drawn.
+Not approved, among the rest: how the ring sits round a row (FO3), the ring in the margin (FO6), RC3's initial-only type card, RC4's scrolling step, RC5 to RC7, the plate's rules above the default size (PL2, PL3), PL4, where the Options control sits and its keys (W2 to W8), where the line sits and its keys (WL1 to WL6), the line in the player's band only (WL2), the going-straight line's keys (GS1 to GS4), the Adjust sheet's shape (MO6 to MO8), whole chips with a chevron (QF3), the two-line meta line under Finish by (QF4), the order of coming back (CB2), the sleep timer's list with no choice checked while the page's stop is set (T6), how a later stop survives Next episode (T7), the hints as a reading block at large text (W9), the chapter list, when the surround warning shows (R4), speed with sound the TV cannot decode (R5), the focus moves in Size and Style (L1), where the skip button sits and its other keys, the words on screen that are not in `shared/words/`, Skip credits, how the sleep timer behaves, and how the preview is drawn. From the title pages: the film page's keys, its menus at their rows, About and its larger text (FP3 to FP10); the show page's keys and larger text (SP5 to SP11); the Films and Shows plate's Up, grid, trailer, room, Shows and large text (LP3 to LP8); the Collections list's keys and states (CO2, CO4 to CO6); the bar without the wordmark on Search and Settings, and with four tabs until collections are served (N7, N8).
 
 ## To confirm on a TV
 
@@ -37,21 +42,22 @@ Not approved, among the rest: how the ring sits round a row (FO3), the ring in t
 | Geist Serif on Home's plate | Its thin strokes at 68 px and at 36 px, light on near-black, from the sofa; neither face has been on a TV |
 | The ring on rows in a sheet | Approved; whether a 4 px ring round a row of words is found at a glance from the sofa |
 | The screensaver | Whether Octave can tell Ambient Mode from the Home button; if it can't, the fallback in CB1 applies |
+| The title pages and plates | Whether a note at `lead` reads well from the sofa; whether a menu beside its row is found as easily as a side sheet; whether five tabs beside the picture feel crowded at 115% |
 
 ## For the web session
 
 - `shared/tokens/component/components.tokens.json` gives `comp.button.*.fill-focus` the focus fill, and `contrast-pairs.json` checks a TV button and the current episode's row filled on focus. The TV rings both (FO1, FO3): remove those tokens and pairs, or record them as unused on the TV.
 - Foundations §4 and screen 03 allow a focused list row's fill in the side margin; the TV uses none.
-- Screen 03's counts with Tonight shown are one more; screen 03 needs a line.
+- Screen 03's counts change with the two-column page; design change F gives its new table.
 - Skip icons on the TV: the number inside is about 28% of the icon's height, so about 11 px at `sys.size.icon` (40 px) and 16 px at the 56 px the pictures use. Reaching the 24 px text floor needs an icon of about 88 px, or a number drawn as text beside a plain icon. Needs a TV transport size or another icon.
 - The "hidden" mark for the account button has no icon in `shared/brand/icons/`; the pictures use a stand-in, a closed eye.
+- Design changes F (title pages), G (the plates and the trailer's places) and H (the top bar and Collections) carry every shared change behind the title pages, with their exact text; they go to the web session before the owner.
 - Screen 09 puts the line "at the top of every page"; in the player the TV shows it only in the band (WL2), because nothing is drawn on the picture (screen 07).
 
 ## For the Product Owner
 
 - Back from an Options control steps to its name rather than leaving Octave (W4), against screen 09's B15 wording, which the supplement may refine.
-- Tonight's stop leaves the approved sleep timer list unchanged; none of its choices is checked while that stop is set (T6), and a stop on a later episode survives Next episode (T7).
-- Before you press play: the picture narrows when the facts need more room (BP5).
+- The show page's Stop after leaves the approved sleep timer list unchanged; none of its choices is checked while that stop is set (T6), and a stop on a later episode survives Next episode (T7).
 - Plan 018, stage C's owner check, "pause 31 minutes", now meets the screensaver at 10 minutes (and the question, if the owner rules so). Reword it.
 - Change C's TV items are in F3, F6 and the quick filter rules; its named filters and Filters in the row aren't drawn on the TV yet.
 
@@ -59,6 +65,8 @@ Not approved, among the rest: how the ring sits round a row (FO3), the ring in t
 
 | Open | Why |
 |---|---|
+| Collections from jellyscale | jellyscale's contract serves no collections yet; until it does, the tab doesn't show (N7) |
+| A collection's own page | Not designed; CO4 opens a grid like Films and Shows until it is |
 | "See all" on Home | In the TV plan's first release; the shared design has it on the web only |
 | Licences on the TV | No page is drawn |
 | Copy details for support | A TV has nowhere to paste, so what it does is undecided |
@@ -86,8 +94,8 @@ Not approved, among the rest: how the ring sits round a row (FO3), the ring in t
 
 ## Words to deliver
 
-Proposed wording, not in `shared/words/`: Speed; Normal; Sleep timer; Stop after this episode; Stops after this episode; Stops in {minutes} min; Pausing in 1 minute; Paused by your sleep timer; Your place is kept; Size; Style; the four size and three style names; the subtitle sample line, "She can see the mast."; "These subtitles come as pictures, so their look can’t change"; "This film’s sound can’t change speed on this TV" and its episode form; "Up, then Select to skip"; Version; Version: {name}; the screen reader's chapter sentence, with and without a name; a line saying a track switch didn't work, shown while the old track plays on; "Letters", the letter index's name for a screen reader; "No titles fit" on the Adjust sheet's primary; Tonight's "episodes" after its numbers. Existing keys and those design change A lists cover the rest.
+Proposed wording, not in `shared/words/`: Speed; Normal; Sleep timer; Stop after this episode; Stops after this episode; Stops in {minutes} min; Pausing in 1 minute; Paused by your sleep timer; Your place is kept; Size; Style; the four size and three style names; the subtitle sample line, "She can see the mast."; "These subtitles come as pictures, so their look can’t change"; "This film’s sound can’t change speed on this TV" and its episode form; "Up, then Select to skip"; Version; Version: {name}; the screen reader's chapter sentence, with and without a name; a line saying a track switch didn't work, shown while the old track plays on; "Letters", the letter index's name for a screen reader; "No titles fit" on the Adjust sheet's primary. The title pages' words are in design changes F, G and H. Existing keys and those design change A lists cover the rest.
 
 ## Pictures
 
-Design pictures and their source are kept out of the repository. Pictures approved for a screen are kept on its issue ([review criteria](../review-criteria.md#the-drift-check-on-a-screens-pull-request)). Drawn: Home (opening, focus moved, the moods, Adjust, with others, going straight, at 115%, 130% and 200%, and with others at all three), Films with Finish by and its sheet, a film's page (at all three, and with others), a show's Tonight (at all three), Who's watching? with Options (at all three, and its hints focused at 200%) and a person's menu, the account menu (at all three, and with the fill, the option not taken), "Still here?", the player's band, and the options for the screensaver and for words at the screen's edge. Not drawn: the version sheet, the sleep timer's end, the band opened during an intro, the picture-subtitle and cannot-change-speed states, Settings with the line, a chip line after scrolling, and the named filters on the TV.
+Design pictures and their source are kept out of the repository. Pictures approved for a screen are kept on its issue ([review criteria](../review-criteria.md#the-drift-check-on-a-screens-pull-request)). Drawn: Home (opening, focus moved, the moods, Adjust, with others, going straight, at 115%, 130% and 200%, and with others at all three), Films with Finish by and its sheet, a film's page (at all three, and with others), a show's Tonight (at all three), Who's watching? with Options (at all three, and its hints focused at 200%) and a person's menu, the account menu (at all three, and with the fill, the option not taken), "Still here?", the player's band, and the options for the screensaver and for words at the screen's edge. Drawn for the title pages, kept with the design files outside the repository: a film's page in one column (default, a choice's menu open, About, without versions or cast, at 115%, 130% and 200%), a show's page in two columns (default, Stop after open and chosen, the list focused, another season open, at 115%, 130% and 200%, and a long description at 200%), the plates on Films and on Home (default, a trailer, Finish by with a two-line title, a poster row, at 115%), five tabs on Films and Home (default and 115%) and the Collections list. Not drawn: a collection's page, the plate at 115% with a longer translation, the version sheet, the sleep timer's end, the band opened during an intro, the picture-subtitle and cannot-change-speed states, Settings with the line, a chip line after scrolling, and the named filters on the TV.

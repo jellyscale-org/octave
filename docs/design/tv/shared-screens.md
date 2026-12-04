@@ -16,7 +16,7 @@
 - **W6.** Focus opens on whoever chose last; on their Options if they last watched with others (09, B1).
 - **W7.** With more people than fit, the row scrolls to keep focus whole inside the safe area, and the Options line scrolls with it. A tile the edge cuts shows its plain plate, with no initial, name or Options.
 - **W8.** After a menu closes unchanged, focus returns to the Options or the name that opened it.
-- **W9. The hints at large text.** Down from any Options control or Add a person focuses the hints under the people as one reading block with the ring, as on a film's page (BP4). Up and Down scroll it by whole lines, with a chevron where more follow; Up from its first line, or Back, returns focus to the Options or Add a person it came from. So every hint, the warning that anyone can choose any name included, is reachable at 200%. Below large text the hints always show whole and take no focus.
+- **W9. The hints at large text.** Down from any Options control or Add a person focuses the hints under the people as one reading block with the ring, as on a film's page (FP10). Up and Down scroll it by whole lines, with a chevron where more follow; Up from its first line, or Back, returns focus to the Options or Add a person it came from. So every hint, the warning that anyone can choose any name included, is reachable at 200%. Below large text the hints always show whole and take no focus.
 
 ### Presses
 
@@ -49,7 +49,7 @@ From Home's opening focus, as screen 09 counts: watch with others 7, show the hi
 
 ## While watching with others
 
-- **WL1. Where the line sits.** At the top of every page, inside the safe area, on the ground: the "hidden" mark, then `who.withOthersLine` in secondary text, one line, wrapping at larger text. Under the top bar where there is one; above the page's first line on a film's page, a show's page and Settings' panes. The page beneath moves down by its height and never scrolls it away; on Home, pictures give way before words, as above the default text size ([browsing](browse.md#homes-plate), PL2).
+- **WL1. Where the line sits.** At the top of every page, inside the safe area, on the ground: the "hidden" mark, then `who.withOthersLine` in secondary text, one line, wrapping at larger text. Under the top bar where there is one; above the page's first line on a film's page, a show's page and Settings' panes. The page beneath moves down by its height and never scrolls it away. On Home, Films and Shows the line heads the plate's words column, under the top bar and left of the picture, and the plate takes the height its words need ([browsing](browse.md#homes-plate), PL2).
 - **WL2. In the player** the line is the band's first line while the band shows, as words, taking no focus, so the player's press limits hold. With nothing on screen the picture is left alone.
 - **WL3. The line is a control** that opens the account menu (09, Layout), focused with the ring round the whole line.
 
