@@ -19,6 +19,7 @@ fail() {
 "$tools/aapt2" dump badging "$apk" >"$scratch/badging"
 "$tools/aapt2" dump xmltree "$apk" --file AndroidManifest.xml >"$scratch/manifest"
 unzip -Z1 "$apk" >"$scratch/entries"
+unzip -p "$apk" 'classes*.dex' >"$scratch/dex"
 package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$scratch/badging")"
 
 check_debuggable() {
@@ -27,12 +28,16 @@ check_debuggable() {
   fi
 }
 
-# A new permission is added here, with the change that needs it.
+# A new permission is added here, with the change that needs it. INTERNET signs in to the viewer's own server.
 check_permissions() {
   local unexpected
   sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" "$scratch/badging" >"$scratch/permissions"
-  unexpected="$(grep -vxF -e "$package.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" "$scratch/permissions" || true)"
+  unexpected="$(grep -vxF \
+    -e "$package.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" \
+    -e "android.permission.INTERNET" \
+    "$scratch/permissions" || true)"
   [[ -z $unexpected ]] || fail "unexpected permissions: $unexpected"
+  grep -qxF "android.permission.INTERNET" "$scratch/permissions" || fail "no INTERNET permission, so it can't sign in"
 }
 
 # Besides the launcher activity, only the profile receiver, which adb and the system alone may call (DUMP).
@@ -94,7 +99,6 @@ check_debug_tooling() {
     fail "no R8 mapping, so this is not a shrunk release build"
     return
   fi
-  unzip -p "$apk" 'classes*.dex' >"$scratch/dex"
   map_id="$(sed -n 's/^# pg_map_id: //p' "$mapping")"
   apk_ids="$(grep -ao '"pg-map-id":"[0-9a-f]*"' "$scratch/dex" | sort -u || true)"
   [[ $apk_ids == "\"pg-map-id\":\"$map_id\"" ]] || fail "the R8 mapping is not from this APK's build"
@@ -102,36 +106,47 @@ check_debug_tooling() {
   [[ -z $found ]] || fail "debug tooling is in the APK: $found"
 }
 
-# The contract's example answers are a stand-in server for debug builds only.
-check_sample_server() {
-  if grep -qxF 'assets/contract.json' "$scratch/entries"; then
-    fail "the contract's example answers are packaged"
+# The sample (its titles, pictures, Sample features and test film) and the contract's example answers are for debug
+# builds only. Their words are their own, so finding one finds the sample, whatever R8 named or merged.
+check_samples() {
+  local found
+  found="$(grep -E '^assets/(contract\.json|sample-art/|test-films/)' "$scratch/entries" | head -3 || true)"
+  [[ -z $found ]] || fail "sample files are packaged: $found"
+  if [[ -f $mapping ]]; then
+    found="$(grep -m 3 -E '^dev\.octave\.tv\.(library\.(SampleLibrary|ContractExamples)|sample\.(SampleHomeData|SampleGridData|SampleTitlePages)) ->' "$mapping" || true)"
+    [[ -z $found ]] || fail "the sample is in the APK: $found"
   fi
-  if [[ -f $mapping ]] && grep -q '^dev\.octave\.tv\.library\.ContractExamples ->' "$mapping"; then
-    fail "the stand-in server of example answers is in the APK"
+  if grep -aqE 'Nine Winters North|Saltmarsh Radio|Ingrid Hale' "$scratch/dex"; then
+    fail "the sample's titles or Sample features are in the APK"
   fi
 }
 
-# The stand-in sign-in, the sign-in to a development server and playing from it are for debug builds only, and no other build signs in yet: a release opens without sign-in.
-# Its codes are its own, so finding one finds the stand-in, whatever R8 named or merged. The sign-in's words ship
-# only with its screens.
+# Release signs in by approval to the viewer's own server. The stand-in sign-in, the debug build's sign-in to a
+# development server and its ways to open are for debug builds only. The stand-in's codes are its own, so finding one
+# finds it, whatever R8 named or merged.
 check_sign_in() {
-  if [[ -f $mapping ]] && grep -q '^dev\.octave\.tv\.signin\.FakeTvSignIn ->' "$mapping"; then
-    fail "the stand-in sign-in is in the APK"
+  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.tv\.signin\.(FakeTvSignIn|ThisComputerOnly) ->' "$mapping"; then
+    fail "the stand-in sign-in or the sign-in to a development server is in the APK"
   fi
-  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(tv\.signin\.ThisComputerOnly|session\.ApprovalSignIn) ->' "$mapping"; then
-    fail "the debug build's sign-in to a server is in the APK"
-  fi
-  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(playback\.PlaybackSession|tv\.player\.SignedInPlayback) ->' "$mapping"; then
-    fail "playing from a server is in the APK, though a release can't sign in yet"
-  fi
-  unzip -p "$apk" 'classes*.dex' >"$scratch/sign-in.dex"
-  if grep -aqF 'BDFG-HJKL' "$scratch/sign-in.dex"; then
+  if grep -aqF 'BDFG-HJKL' "$scratch/dex"; then
     fail "the stand-in sign-in's codes are in the APK"
   fi
+  if grep -aqE 'dev\.octave\.tv\.(signin|library)' "$scratch/dex"; then
+    fail "the debug build's ways to open are in the APK"
+  fi
+  if [[ -f $mapping ]] && ! grep -qE '^dev\.octave\.session\.ApprovalSignIn ->' "$mapping"; then
+    fail "the sign-in by approval is not in the APK"
+  fi
   "$tools/aapt2" dump resources "$apk" >"$scratch/resources"
-  if grep -qE 'string/sign_in_(busy_title|code_spoken)\b' "$scratch/resources"; then
-    fail "the sign-in screens are in the APK, though a release can't sign in yet"
+  if ! grep -qE 'string/sign_in_(busy_title|code_spoken)\b' "$scratch/resources"; then
+    fail "the sign-in screens are not in the APK"
+  fi
+}
+
+# Playing from a server is for debug builds only: in a release, Play on a server's title does nothing yet.
+check_server_playback() {
+  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(playback\.PlaybackSession|tv\.player\.SignedInPlayback) ->' "$mapping"; then
+    fail "playing from a server is in the APK, though a release doesn't play from a server yet"
   fi
 }
 
@@ -141,8 +156,9 @@ check_exported
 check_profile
 check_native_libraries
 check_debug_tooling
-check_sample_server
+check_samples
 check_sign_in
+check_server_playback
 
 ((failed == 0)) || exit 1
 echo "Release APK checks passed."

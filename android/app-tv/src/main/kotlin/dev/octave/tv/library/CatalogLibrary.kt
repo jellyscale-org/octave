@@ -40,6 +40,10 @@ private const val MINUTE_MS = 60_000
 internal class CatalogLibrary(private val catalog: Catalog, override val plays: Plays = Plays.Nothing) : Library {
     override val atHand = false
 
+    // shortcut: jellyscale names no account yet, so the account button shows the account icon; an initial follows once
+    // the server gives a name.
+    override val accountInitial: String? = null
+
     // Recently added: the newest films, then the newest shows. Continue watching waits for watch history.
     // shortcut: the lists don't say when each title was added, so films and shows can't share one order, and the row
     // says no order; merge them once the server gives one.

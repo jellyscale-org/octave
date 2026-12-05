@@ -1,0 +1,38 @@
+package dev.octave.tv.signin
+
+import android.content.Context
+import android.os.Build
+import dev.octave.catalog.Catalog
+import dev.octave.session.ApprovalSignIn
+import dev.octave.session.SignIns
+import dev.octave.session.TvSignIn
+import dev.octave.tv.Opening
+import dev.octave.tv.library.CatalogLibrary
+import dev.octave.tv.library.Plays
+import dev.octave.tv.library.SignedInCall
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+private val opening = Mutex()
+private var held: SignIns? = null
+
+// The sign-ins this TV holds, kept in the Session library's protected store, so a sign-in outlasts a restart. Opened
+// once for the app's life: the disk and the Keystore are read off the main thread.
+internal suspend fun heldSignIns(context: Context): SignIns = opening.withLock {
+    held ?: SignIns.open(context.applicationContext).also { held = it }
+}
+
+// Sign-in by approval to the viewer's own server, then that server's titles, every request through Session's one
+// signed-in client. `guard` narrows the servers a build may sign in to, and `plays` says what Play plays. Home opens at
+// once on a sign-in already held.
+// shortcut: Play does nothing outside debug; a release plays from the server once that is turned on there.
+internal suspend fun serverOpening(
+    context: Context,
+    guard: (TvSignIn) -> TvSignIn = { it },
+    plays: (SignIns) -> Plays = { Plays.Nothing },
+): Opening {
+    val signIns = heldSignIns(context)
+    val library = CatalogLibrary(Catalog(SignedInCall(signIns)), plays(signIns))
+    val signIn = guard(ApprovalSignIn(Build.MODEL, signIns))
+    return Opening(library, signIn, signedIn = signIns.signedIn.value.isNotEmpty())
+}

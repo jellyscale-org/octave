@@ -37,7 +37,7 @@ internal sealed interface Plays {
     // The debug build's test film, for every sample title; nothing in a build without it.
     data object TestFilm : Plays
 
-    // Nothing: the contract's example answers have no film to send.
+    // Nothing: the contract's example answers have no film to send, and no build but debug plays from a server yet.
     data object Nothing : Plays
 
     // The title's own film, from the server the TV is signed in to, so a viewer never sees the test film in place of
@@ -52,6 +52,9 @@ internal interface Library {
     val atHand: Boolean
 
     val plays: Plays
+
+    // The initial on the account button; none where the account has no name, as a server's has none yet.
+    val accountInitial: String?
 
     fun home(): Loaded<List<SampleRow>>
 

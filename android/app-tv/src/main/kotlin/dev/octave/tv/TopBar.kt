@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
-import dev.octave.tv.sample.SampleHomeData
+import dev.octave.tv.grid.Icon
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
@@ -83,11 +83,13 @@ private val TAB_PADDING_X = 14.tvDp
 private val TAB_PADDING_Y = 10.tvDp
 private val TAB_HEIGHT = 56.tvDp
 
-// `current` is the tab shown, none in Settings. `onDown` answers whether focus may leave downwards.
+// `current` is the tab shown, none in Settings. `onDown` answers whether focus may leave downwards. `accountInitial`
+// is the account's initial, or none for an account the server doesn't name.
 @Composable
 fun TopBar(
     state: TopBarState,
     current: Tab?,
+    accountInitial: String?,
     onSelect: (Tab) -> Unit,
     onAccount: () -> Unit,
     onDown: () -> Boolean,
@@ -122,7 +124,7 @@ fun TopBar(
             )
         }
         Spacer(Modifier.weight(1f))
-        AccountButton(avatar, Modifier.focusRequester(state.account), onAccount)
+        AccountButton(avatar, accountInitial, Modifier.focusRequester(state.account), onAccount)
     }
 }
 
@@ -164,7 +166,7 @@ private fun TopBarTab(label: String, current: Boolean, modifier: Modifier, onCli
 // shortcut: Select opens Settings, the account menu's one entry the TV can offer yet; the menu (profile-menu.md) comes
 // with Who's watching?, which needs signing in.
 @Composable
-private fun AccountButton(avatar: Dp, modifier: Modifier, onClick: () -> Unit) {
+private fun AccountButton(avatar: Dp, initial: String?, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val target = max(avatar, Tokens.sysSizeTargetMin.tvDp)
     val label = stringResource(SharedR.string.nav_account)
@@ -185,7 +187,18 @@ private fun AccountButton(avatar: Dp, modifier: Modifier, onClick: () -> Unit) {
                 .background(OctaveColors.surfaceControl, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            OctaveText(SampleHomeData.ACCOUNT_INITIAL, OctaveType.cardTitle)
+            AccountMark(initial)
         }
     }
+}
+
+// The account's initial; an account with no name shows the account icon, as Octave Web does.
+@Composable
+private fun AccountMark(initial: String?) {
+    if (initial == null) {
+        val size = (if (isLargeText()) Tokens.sysLargeTextIcon else Tokens.sysSizeIcon).tvDp
+        Icon(SharedR.drawable.ic_account, size, OctaveColors.textPrimary)
+        return
+    }
+    OctaveText(initial, OctaveType.cardTitle)
 }

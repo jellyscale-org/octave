@@ -139,3 +139,12 @@ internal class NoSignInHeldApp : Application(), SignInOwner, LibraryOwner {
 
     override val library = libraryOf(SignedInCall(SignIns()))
 }
+
+// Octave opens holding a sign-in, as after a restart in a build that keeps it, with the server's titles.
+internal class HeldSignInApp : Application(), SignInOwner, LibraryOwner {
+    override val signIn = ScriptedSignIn(keepsSignIn = true)
+
+    override val startsSignedIn = true
+
+    override val library = libraryOf(examples)
+}
