@@ -98,7 +98,7 @@ internal fun Artwork(
     ) {
         if (picture == null) return@Box
         val size = with(LocalDensity.current) { Modifier.size(drawn.width.toDp(), drawn.height.toDp()) }
-        Image(picture, contentDescription = null, modifier = size, contentScale = ContentScale.FillBounds)
+        Image(picture, contentDescription = null, modifier = size, contentScale = ContentScale.Fit)
     }
 }
 

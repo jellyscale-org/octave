@@ -11,63 +11,92 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import kotlin.math.roundToInt
 
 // More than every picture Home draws at once, at the sizes it draws them.
 private const val CACHE_BYTES = 16 * 1024 * 1024
 private const val BYTES_PER_PIXEL = 4
 
-// How many pictures are fetched and decoded at once, so their bytes in memory stay bounded.
+// How many pictures are fetched and decoded at once, so their bytes in memory stay bounded. A picture no longer
+// wanted, its slot gone from the screen, gives its place up at once.
 private const val AT_ONCE = 3
 
-// A server too busy to send a picture is asked again after 1 second, then each time after twice as long, up to 16.
-private const val FIRST_BUSY_WAIT_MS = 1_000L
-private const val LONGEST_BUSY_WAIT_MS = 16_000L
-
-// A picture far out of its slot's shape still decodes far larger than it is drawn: it is not drawn at all.
-private const val MOST_PIXELS_PER_DRAWN_PIXEL = 16L
+// A server that says to try again is asked again after 1 second, then each time after twice as long, up to 16.
+private const val FIRST_RETRY_WAIT_MS = 1_000L
+private const val LONGEST_RETRY_WAIT_MS = 16_000L
 
 // One try at drawing a picture.
 private sealed interface Attempt {
     class Drawn(val picture: ImageBitmap) : Attempt
 
-    data object Busy : Attempt
+    data object Later : Attempt
 
     data object Missing : Attempt
 }
 
-// Pictures, each decoded at the size it is drawn and never larger, off the main thread, and kept while there is room.
+// Pictures, each decoded at the size it is drawn and never larger, its shape kept, off the main thread, and kept
+// while there is room.
 object Pictures {
     private val cache = object : LruCache<DrawnPicture, ImageBitmap>(CACHE_BYTES) {
         override fun sizeOf(key: DrawnPicture, value: ImageBitmap) = value.width * value.height * BYTES_PER_PIXEL
     }
 
-    // Where pictures are fetched and decoded: off the main thread. Tests decode where they ask, to draw each frame
-    // alike.
-    internal var decodeContext: CoroutineContext = Dispatchers.IO.limitedParallelism(AT_ONCE)
+    private val places = Semaphore(AT_ONCE)
+
+    // Each picture being loaded, and how many want it: a second slot drawing the same picture waits for the first.
+    private class Wanted {
+        val turn = Mutex()
+        var wanting = 0
+    }
+
+    private val wanted = HashMap<DrawnPicture, Wanted>()
+
+    // Where pictures are decoded: off the main thread. Tests decode where they ask, to draw each frame alike.
+    internal var decodeContext: CoroutineContext = Dispatchers.IO
 
     fun cached(picture: DrawnPicture): ImageBitmap? = cache.get(picture)
 
-    // Too busy is asked again for as long as the picture is wanted, never shown as no picture.
+    // Asked again for as long as the picture is wanted while the source says to try later, never shown as no
+    // picture. Cancelling the caller stops the fetch.
     suspend fun load(source: PictureSource, picture: DrawnPicture): ImageBitmap? {
         cached(picture)?.let { return it }
-        var wait = FIRST_BUSY_WAIT_MS
-        while (true) {
-            when (val attempt = withContext(decodeContext) { attempt(source, picture) }) {
-                is Attempt.Drawn -> return attempt.picture.also { cache.put(picture, it) }
-                Attempt.Missing -> return null
-                Attempt.Busy -> delay(wait)
-            }
-            wait = (wait * 2).coerceAtMost(LONGEST_BUSY_WAIT_MS)
+        return oneAtATime(picture) { cached(picture) ?: fetchAndDecode(source, picture) }
+    }
+
+    private suspend fun <T> oneAtATime(picture: DrawnPicture, load: suspend () -> T): T {
+        val entry = synchronized(wanted) { wanted.getOrPut(picture, ::Wanted).also { it.wanting++ } }
+        try {
+            return entry.turn.withLock { load() }
+        } finally {
+            synchronized(wanted) { if (--entry.wanting == 0) wanted.remove(picture) }
         }
     }
 
-    private fun attempt(source: PictureSource, picture: DrawnPicture): Attempt =
-        when (val fetched = source.fetch(picture.name)) {
-            is Fetched.Bytes -> decode(fetched.bytes, picture)?.let(Attempt::Drawn) ?: Attempt.Missing
-            Fetched.Busy -> Attempt.Busy
-            Fetched.Missing -> Attempt.Missing
+    private suspend fun fetchAndDecode(source: PictureSource, picture: DrawnPicture): ImageBitmap? {
+        var wait = FIRST_RETRY_WAIT_MS
+        while (true) {
+            when (val attempt = places.withPermit { attempt(source, picture) }) {
+                is Attempt.Drawn -> return attempt.picture.also { cache.put(picture, it) }
+                Attempt.Missing -> return null
+                Attempt.Later -> delay(wait)
+            }
+            wait = (wait * 2).coerceAtMost(LONGEST_RETRY_WAIT_MS)
+        }
+    }
+
+    private suspend fun attempt(source: PictureSource, picture: DrawnPicture): Attempt =
+        withContext(decodeContext) {
+            when (val fetched = source.fetch(picture.name)) {
+                is Fetched.Bytes -> decode(fetched.bytes, picture)?.let(Attempt::Drawn) ?: Attempt.Missing
+                Fetched.Later -> Attempt.Later
+                Fetched.Missing -> Attempt.Missing
+            }
         }
 
     // Anything that isn't a picture of a sensible size draws nothing, leaving the slot's placeholder tone.
@@ -76,27 +105,34 @@ object Pictures {
         val stored = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, stored)
         if (stored.outWidth <= 0 || stored.outHeight <= 0) return null
-        val sample = sampleSize(stored, picture)
-        val decodedPixels = (stored.outWidth / sample).toLong() * (stored.outHeight / sample)
-        if (decodedPixels > picture.width.toLong() * picture.height * MOST_PIXELS_PER_DRAWN_PIXEL) return null
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val (width, height) = fitted(stored.outWidth, stored.outHeight, picture)
+        // Halved to no more than twice the fitted size each way, whatever the picture's shape, before it is decoded.
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(stored, width, height) }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-            ?.let { toSize(it, picture) }
+            ?.let { toSize(it, width, height) }
             ?.asImageBitmap()
     }
 
+    // The largest the picture is inside its slot, its shape kept: a picture of another shape is never stretched.
+    private fun fitted(storedWidth: Int, storedHeight: Int, picture: DrawnPicture): Pair<Int, Int> {
+        val scale = minOf(picture.width.toFloat() / storedWidth, picture.height.toFloat() / storedHeight)
+        val width = (storedWidth * scale).roundToInt().coerceIn(1, picture.width)
+        val height = (storedHeight * scale).roundToInt().coerceIn(1, picture.height)
+        return width to height
+    }
+
     // The largest halving that still leaves the picture at least as large as it is drawn.
-    private fun sampleSize(stored: BitmapFactory.Options, picture: DrawnPicture): Int {
+    private fun sampleSize(stored: BitmapFactory.Options, width: Int, height: Int): Int {
         var size = 1
-        while (stored.outWidth / (size * 2) >= picture.width && stored.outHeight / (size * 2) >= picture.height) {
+        while (stored.outWidth / (size * 2) >= width && stored.outHeight / (size * 2) >= height) {
             size *= 2
         }
         return size
     }
 
-    private fun toSize(decoded: Bitmap, picture: DrawnPicture): Bitmap {
-        if (decoded.width == picture.width && decoded.height == picture.height) return decoded
-        val scaled = Bitmap.createScaledBitmap(decoded, picture.width, picture.height, true)
+    private fun toSize(decoded: Bitmap, width: Int, height: Int): Bitmap {
+        if (decoded.width == width && decoded.height == height) return decoded
+        val scaled = Bitmap.createScaledBitmap(decoded, width, height, true)
         decoded.recycle()
         return scaled
     }

@@ -11,21 +11,22 @@ data class DrawnPicture(val name: String, val width: Int, val height: Int)
 sealed interface Fetched {
     class Bytes(val bytes: ByteArray) : Fetched
 
-    // The server is too busy just now: the same request may succeed shortly.
-    data object Busy : Fetched
+    // The server can't send it just now, and says to try again: the same request may succeed shortly.
+    data object Later : Fetched
 
     // No picture to draw: none by that name, or none could be read. The slot keeps its placeholder tone.
     data object Missing : Fetched
 }
 
-// Where the pictures a library's titles name come from. A fetch blocks, so it belongs off the main thread.
+// Where the pictures a library's titles name come from. Cancelling the caller stops the fetch.
 fun interface PictureSource {
-    fun fetch(name: String): Fetched
+    suspend fun fetch(name: String): Fetched
 }
 
 // The sample's invented pictures, by their names in the app's `sample-art` assets.
 class AssetPictures(private val assets: AssetManager) : PictureSource {
-    override fun fetch(name: String): Fetched = try {
+    // Read where the caller decodes: a sample picture is small and at hand.
+    override suspend fun fetch(name: String): Fetched = try {
         Fetched.Bytes(assets.open("sample-art/$name").use { it.readBytes() })
     } catch (missing: IOException) {
         Fetched.Missing

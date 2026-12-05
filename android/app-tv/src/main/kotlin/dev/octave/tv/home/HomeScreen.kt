@@ -80,7 +80,7 @@ private fun ShrinkPicturesToFit(list: LazyListState, row: RowState, isFocusedRow
 }
 
 @Composable
-internal fun HomeScreen(home: HomeState, onOpen: (id: String, name: String) -> Unit) {
+internal fun HomeScreen(home: HomeState, onOpen: (id: String, name: String) -> Unit, onRetry: () -> Unit = {}) {
     val large = isLargeText()
     val reducedMotion = isReducedMotion()
 
@@ -101,7 +101,7 @@ internal fun HomeScreen(home: HomeState, onOpen: (id: String, name: String) -> U
         }
         val rowsTop = if (large) 0.dp else Tokens.sysSpaceL.tvDp
         BoxWithConstraints(Modifier.weight(1f).padding(top = rowsTop)) {
-            HomeRows(home, large, listHeight = maxHeight, onOpen)
+            HomeRows(home, large, listHeight = maxHeight, onOpen, onRetry)
         }
     }
 }
@@ -109,7 +109,13 @@ internal fun HomeScreen(home: HomeState, onOpen: (id: String, name: String) -> U
 // The column scrolls a whole row at a time, to the focused one.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp, onOpen: (id: String, name: String) -> Unit) {
+private fun HomeRows(
+    home: HomeState,
+    large: Boolean,
+    listHeight: Dp,
+    onOpen: (id: String, name: String) -> Unit,
+    onRetry: () -> Unit,
+) {
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
         LazyColumn(
             state = home.list,
@@ -124,6 +130,11 @@ private fun HomeRows(home: HomeState, large: Boolean, listHeight: Dp, onOpen: (i
                 // Down from the top bar goes to the first row even before the scroll back to it is drawn.
                 if (rowIndex == 0) {
                     KeepComposed()
+                }
+                val problem = rowState.row.problem
+                if (problem != null) {
+                    FailedRow(rowState, problem, onFocus = { home.showRow(rowIndex) }, onRetry, size)
+                    return@itemsIndexed
                 }
                 if (!large) {
                     ShrinkPicturesToFit(home.list, rowState) { home.topRow == rowIndex }

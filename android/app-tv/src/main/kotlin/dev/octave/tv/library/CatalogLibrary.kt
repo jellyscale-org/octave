@@ -25,6 +25,7 @@ import dev.octave.tv.sample.SampleEpisodeFacts
 import dev.octave.tv.sample.SampleFilmPage
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.sample.SampleProgress
+import dev.octave.tv.sample.RowProblem
 import dev.octave.tv.sample.SampleRow
 import dev.octave.tv.sample.SampleSeason
 import dev.octave.tv.sample.SampleShowPage
@@ -69,17 +70,17 @@ internal class CatalogLibrary(
         }
         val films = catalog.filmPage(newest).loaded { page -> page.films.map(::filmCard) }
         val shows = catalog.showPage(newest).loaded { page -> page.shows.map(::showCard) }
-        listOf(continuing, films, shows).firstNotNullOfOrNull { it as? Loaded.Problem }?.let { return it }
-        val recent = films.readyValue().orEmpty() + shows.readyValue().orEmpty()
-        val rows = listOfNotNull(
-            continuing.readyValue()?.takeIf { it.isNotEmpty() }?.let {
+        listOf(films, shows).firstNotNullOfOrNull { it as? Loaded.Problem }?.let { return it }
+        val recent = films.readyValue().orEmpty().plus(shows.readyValue().orEmpty()).takeIf { it.isNotEmpty() }?.let {
+            SampleRow(SharedR.string.heading_recently_added, wide = false, cards = it)
+        }
+        val continueRow = when (continuing) {
+            is Loaded.Problem -> failedRow(continuing, others = recent) ?: return continuing
+            else -> continuing.readyValue()?.takeIf { it.isNotEmpty() }?.let {
                 SampleRow(SharedR.string.heading_continue_watching, wide = true, cards = it)
-            },
-            recent.takeIf { it.isNotEmpty() }?.let {
-                SampleRow(SharedR.string.heading_recently_added, wide = false, cards = it)
-            },
-        )
-        return Loaded.Ready(rows)
+            }
+        }
+        return Loaded.Ready(listOfNotNull(continueRow, recent))
     }
 
     // shortcut: every page of the list is asked for before it shows; load pages as the grid scrolls once a library
@@ -98,6 +99,15 @@ internal class CatalogLibrary(
     }
 
     override fun pictures(assets: AssetManager): PictureSource = posters
+}
+
+// Continue watching that failed holds its row's place with the reason, the other rows working (screen 05, A row
+// fails). Not where the server says to sign in, which ends what Home shows, or where no other row has cards: then
+// Home fails as a whole.
+private fun failedRow(problem: Loaded.Problem, others: SampleRow?): SampleRow? {
+    if (problem.action == Action.SIGN_IN || others == null) return null
+    val failed = RowProblem(problem.reason, problem.action)
+    return SampleRow(SharedR.string.heading_continue_watching, wide = true, cards = emptyList(), problem = failed)
 }
 
 private inline fun <T, R> CatalogResult<T>.loaded(transform: (T) -> R): Loaded<R> = when (this) {

@@ -1,29 +1,37 @@
 package dev.octave.tv
 
+import android.graphics.Bitmap
 import dev.octave.session.ApprovalSignIn
 import dev.octave.session.ParsedAddress
 import dev.octave.session.ServerAddress
 import dev.octave.session.SignIns
 import dev.octave.session.SignInState
 import dev.octave.tv.library.ServerPictures
+import dev.octave.tv.pictures.DrawnPicture
 import dev.octave.tv.pictures.Fetched
+import dev.octave.tv.pictures.Pictures
+import java.io.ByteArrayOutputStream
 import java.net.InetAddress
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.After
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -32,15 +40,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val POSTER = "/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/q8bVb0d2mJx4Lk1nT7pZcA3sR9yE6uWf0hG2jK5oN1M"
 private const val OTHER_POSTER = "/api/stream/v1/pictures/0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11/Vn3Kp8sQ1xD7cF0bH4mJ2wL9tR6yA5eG1uZ3iO8kN0E"
-private val PICTURE = byteArrayOf(1, 2, 3, 4, 5)
 private const val WAIT_SECONDS = 10L
+private const val STALL_SECONDS = 60L
+private const val WANTED_FOR_MS = 300L
+private const val STOPS_WITHIN_MS = 5_000L
+
+// OkHttp sends at most five requests to one server at once.
+private const val MORE_THAN_ONE_SERVER_TAKES = 6
 
 // Posters from the server the TV is signed in to: the TV signs in by approval to a server on this computer, which
 // then answers its posters as each test needs.
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
 class ServerPicturesTest {
     private val server = MockWebServer()
@@ -55,36 +70,91 @@ class ServerPicturesTest {
     }
 
     @After
-    fun stop() = server.close()
+    fun stop() {
+        jellyscale.release.countDown()
+        server.close()
+    }
 
     @Test
     fun aPosterLoadsFromTheSignedInServerWithoutTheCredential() {
         signIn()
 
-        val fetched = pictures.fetch(POSTER)
+        val fetched = fetch(POSTER)
 
-        assertArrayEquals(PICTURE, (fetched as Fetched.Bytes).bytes)
+        assertTrue((fetched as Fetched.Bytes).bytes.isNotEmpty())
         val asked = jellyscale.posters.single()
         assertEquals(POSTER, asked.path)
         assertNull(asked.authorization)
     }
 
+    // Too busy, unavailable and failed all say to try again; any other refusal, or an answer that isn't one, is no
+    // picture.
     @Test
-    fun tooBusyIsToldApartFromNoPicture() {
+    fun whatTheServerSaysToTryAgainIsToldApartFromNoPicture() {
         signIn()
-        jellyscale.answer = { json(429, """{"action":"retry","reason":"too-busy","service":"jellyscale"}""") }
-        assertEquals(Fetched.Busy, pictures.fetch(POSTER))
+        val later = listOf(429 to "too-busy", 503 to "unavailable", 500 to "failed")
+        later.forEach { (status, reason) ->
+            jellyscale.answer = { _ -> json(status, """{"action":"retry","reason":"$reason","service":"jellyscale"}""") }
+            assertEquals(reason, Fetched.Later, fetch(POSTER))
+        }
 
-        jellyscale.answer = { json(404, """{"action":"reload","reason":"picture-not-found","service":"jellyscale"}""") }
-        assertEquals(Fetched.Missing, pictures.fetch(POSTER))
+        jellyscale.answer = { _ -> json(404, """{"action":"reload","reason":"picture-not-found","service":"jellyscale"}""") }
+        assertEquals(Fetched.Missing, fetch(POSTER))
+        jellyscale.answer = { _ -> json(503, "Service Unavailable") }
+        assertEquals(Fetched.Missing, fetch(POSTER))
+    }
+
+    // The server takes the request and sends nothing: a poster no longer wanted stops at once, its request with it,
+    // not when the answer's wait runs out. More stalled than one server is sent at once, and the next still loads.
+    @Test
+    fun aStalledPosterStopsAtOnceWhenNoLongerWanted() {
+        signIn()
+        val stall = stalled()
+        jellyscale.answer = { if (it == OTHER_POSTER) picture() else stall(it) }
+
+        repeat(MORE_THAN_ONE_SERVER_TAKES) {
+            val started = System.nanoTime()
+            val fetched = runBlocking { withTimeoutOrNull(WANTED_FOR_MS) { pictures.fetch(POSTER) } }
+
+            assertNull(fetched)
+            val tookMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+            assertTrue("took $tookMs ms", tookMs < STOPS_WITHIN_MS)
+        }
+        val next = runBlocking { withTimeoutOrNull(STOPS_WITHIN_MS) { pictures.fetch(OTHER_POSTER) } }
+        assertTrue("$next", next is Fetched.Bytes)
+    }
+
+    // Three stalled posters hold every place for fetching; once their cards are gone, the next poster loads.
+    @Test
+    fun postersNoLongerWantedGiveUpTheirPlaces() {
+        signIn()
+        val stall = stalled()
+        jellyscale.answer = { if (it == OTHER_POSTER) picture() else stall(it) }
+
+        runBlocking {
+            val gone = List(3) { index ->
+                launch(Dispatchers.IO) { Pictures.load(pictures, DrawnPicture(POSTER, 200, 300 + index)) }
+            }
+            assertTrue(jellyscale.stalledAsked.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            gone.forEach { it.cancelAndJoin() }
+
+            val loaded = withTimeoutOrNull(STOPS_WITHIN_MS) { Pictures.load(pictures, DrawnPicture(OTHER_POSTER, 200, 300)) }
+            assertEquals(200, loaded?.width)
+        }
+    }
+
+    private fun stalled(): (String) -> MockResponse = {
+        jellyscale.stalledAsked.countDown()
+        jellyscale.release.await(STALL_SECONDS, TimeUnit.SECONDS)
+        picture()
     }
 
     @Test
     fun aRedirectIsNeverFollowed() {
         signIn()
-        jellyscale.answer = { MockResponse.Builder().code(302).addHeader("Location", OTHER_POSTER).build() }
+        jellyscale.answer = { _ -> MockResponse.Builder().code(302).addHeader("Location", OTHER_POSTER).build() }
 
-        assertEquals(Fetched.Missing, pictures.fetch(POSTER))
+        assertEquals(Fetched.Missing, fetch(POSTER))
         assertEquals(listOf(POSTER), jellyscale.posters.map { it.path })
     }
 
@@ -100,13 +170,13 @@ class ServerPicturesTest {
             "$POSTER?download=1",
         )
 
-        notPosters.forEach { assertEquals(it, Fetched.Missing, pictures.fetch(it)) }
+        notPosters.forEach { assertEquals(it, Fetched.Missing, fetch(it)) }
         assertTrue(jellyscale.posters.isEmpty())
     }
 
     @Test
     fun withNoSignInHeldNothingIsSent() {
-        assertEquals(Fetched.Missing, pictures.fetch(POSTER))
+        assertEquals(Fetched.Missing, fetch(POSTER))
         assertTrue(jellyscale.posters.isEmpty())
     }
 
@@ -114,10 +184,12 @@ class ServerPicturesTest {
     fun aPictureTooLargeToHoldIsNotKept() {
         signIn()
         val tooLarge = Buffer().write(ByteArray(12 * 1024 * 1024 + 1))
-        jellyscale.answer = { MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg").body(tooLarge).build() }
+        jellyscale.answer = { _ -> MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg").body(tooLarge).build() }
 
-        assertEquals(Fetched.Missing, pictures.fetch(POSTER))
+        assertEquals(Fetched.Missing, fetch(POSTER))
     }
+
+    private fun fetch(name: String): Fetched = runBlocking { pictures.fetch(name) }
 
     // Signs the TV in by approval; the server approves the first time it is asked.
     private fun signIn() {
@@ -137,16 +209,18 @@ private class PosterAsked(val path: String, val authorization: String?)
 private class PosterServer : Dispatcher() {
     val posters = CopyOnWriteArrayList<PosterAsked>()
 
-    @Volatile var answer: () -> MockResponse = {
-        MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg").body(Buffer().write(PICTURE)).build()
-    }
+    @Volatile var answer: (String) -> MockResponse = { picture() }
+
+    // Counted down as the server takes each of three stalled requests, and released as the test ends.
+    val stalledAsked = CountDownLatch(3)
+    val release = CountDownLatch(1)
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath
         if (path == "/api/v1/tv-sign-ins") return json(201, started())
         if (path == "/api/v1/tv-sign-ins/finish") return json(201, APPROVED)
         posters.add(PosterAsked(path, request.headers["Authorization"]))
-        return answer()
+        return answer(path)
     }
 
     private fun started(): String {
@@ -159,6 +233,13 @@ private class PosterServer : Dispatcher() {
 private const val APPROVED = """{"credential":"credential-1","device":{"app":"android-tv","current":true,""" +
     """"id":"5eb97db7-0e14-4f7e-a883-38f7173f875f","lastUsedAt":"2026-12-04T18:04:11Z","name":"Test TV",""" +
     """"signedInAt":"2026-12-04T18:04:11Z"}}"""
+
+// A real picture, which decodes.
+private fun picture(): MockResponse {
+    val bitmap = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888)
+    val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(png)).build()
+}
 
 private fun json(status: Int, body: String): MockResponse =
     MockResponse.Builder().code(status).addHeader("Content-Type", "application/json").body(body).build()
