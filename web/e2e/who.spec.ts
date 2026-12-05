@@ -92,13 +92,14 @@ test("putting the tab away pauses the film and clears the screen; the same perso
   const away = await putTabAway(page);
   expect(away).toMatchObject({ videos: 0, paused: true, heading: "Who’s watching?", address: "#/who" });
   expect(away.text).not.toContain("The Long Quiet");
+  const awayTime = away.time ?? 0;
+  expect(awayTime).toBeGreaterThan(0.5);
 
   await choose(page, "Robin");
   await expect(page).toHaveURL(`${appAddress}#/watch/the-long-quiet`);
-  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState >= 1)).toBe(true);
-  const back = await video.evaluate((element: HTMLVideoElement) => ({ paused: element.paused, time: element.currentTime }));
-  expect(back.paused).toBe(true);
-  expect(Math.abs(back.time - (away.time ?? 0))).toBeLessThan(1);
+  // The player moves to the place once the first picture is in.
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeCloseTo(awayTime, 0);
+  expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
 });
 
 test("hiding history reaches every tab; showing it again changes only its own", async ({ context }) => {
