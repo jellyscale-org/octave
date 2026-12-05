@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,10 +45,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +85,11 @@ private const val STEP_MARK_SP = 22
 
 // The code's size, 104 canvas pixels, which larger text does not change: it must still fit on one line.
 private const val CODE_DP = 52
+
+// A code set smaller to fit keeps a little room, as text measured at one size and drawn at another may round wider;
+// it is never set below half size.
+private const val FIT_MARGIN = 0.97f
+private const val SMALLEST_CODE = 0.5f
 
 // What the code screen says, worked out once for both layouts.
 internal class CodeWords(
@@ -297,25 +306,40 @@ internal fun Code(words: CodeWords) {
             withStyle(SpanStyle(color = colors.textSecondary)) { append(character) }
         }
     }
-    BasicText(
-        shown,
-        Modifier.clearAndSetSemantics {
-            contentDescription = spoken
-            liveRegion = LiveRegionMode.Polite
-        },
-        style = OctaveType.label.copy(
-            color = colors.textPrimary,
-            fontSize = size,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.04.em,
-            lineHeight = 1.em,
-            fontFeatureSettings = "ss09, tnum",
-        ),
-        // A code longer than the panel is cut with an ellipsis, never wrapped or laid out past it.
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
+    val laidOut = remember { arrayOfNulls<TextLayoutResult>(1) }
+    val style = OctaveType.label.copy(
+        color = colors.textPrimary,
+        fontSize = size,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.04.em,
+        lineHeight = 1.em,
+        fontFeatureSettings = "ss09, tnum",
     )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        // The whole code always shows: one too wide for its room is set smaller, down to half size. Only a code
+        // longer than any the server makes is cut, with an ellipsis, never wrapped or laid out past its room.
+        val fitted = remember(shown, style, constraints.maxWidth) {
+            val natural = measurer.measure(shown, style, maxLines = 1, softWrap = false).size.width
+            val room = constraints.maxWidth.toFloat()
+            if (natural <= room) return@remember style
+            style.copy(fontSize = style.fontSize * (room / natural * FIT_MARGIN).coerceAtLeast(SMALLEST_CODE))
+        }
+        BasicText(
+            shown,
+            Modifier.clearAndSetSemantics {
+                contentDescription = spoken
+                liveRegion = LiveRegionMode.Polite
+                // How the code was laid out, so whether it was cut can be read.
+                getTextLayoutResult { results -> laidOut[0]?.let(results::add) != null }
+            },
+            onTextLayout = { laidOut[0] = it },
+            style = fitted,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable

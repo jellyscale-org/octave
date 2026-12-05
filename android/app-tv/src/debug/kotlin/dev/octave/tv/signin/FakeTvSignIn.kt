@@ -80,6 +80,7 @@ internal class FakeTvSignIn : TvSignIn {
         const val BUSY_WAIT_MILLIS = 58_000L
         const val CODE_LIFETIME_MILLIS = 600_000L
         const val PLAIN_PAGE = "http://watch.example.com/tv"
-        val CODES = listOf("BDFG-HJKL", "MPRT-VWXZ", "CDGH-KLNP", "QRST-VWXY")
+        // The first is as wide as a code can be, so the screen is seen fitting it.
+        val CODES = listOf("MWMW-WMWM", "BDFG-HJKL", "MPRT-VWXZ", "CDGH-KLNP", "QRST-VWXY")
     }
 }
