@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { posterOutcome } from "../data/posters.ts";
+import { currentPoster, posterOutcome, retryWait, type PosterOutcome } from "../data/posters.ts";
 
 // What a picture's slot shows: the picture, the plain tone while it waits to be asked for again, or no picture.
 export type PictureSource =
@@ -7,25 +7,31 @@ export type PictureSource =
   | { status: "waiting" }
   | { status: "none" };
 
-interface Loading {
+export interface Loading {
   given: string | undefined;
   address: string | undefined;
+  // Every try counts, a new link included; after the last the slot keeps its plain tone.
   attempt: number;
   // Asking the server why the picture didn't load, then resting before trying it again.
   phase: "loading" | "asking" | "resting";
 }
 
-// Each try waits twice as long as the last, up to half a minute; after the last the slot keeps its plain tone.
-const firstWait = 1_000;
-const longestWait = 30_000;
-const tries = 8;
+export const tries = 8;
 
 function start(given: string | undefined): Loading {
-  return { given, address: given, attempt: 0, phase: "loading" };
+  return { given, address: currentPoster(given), attempt: 0, phase: "loading" };
 }
 
-function waitBefore(attempt: number): number {
-  return Math.min(firstWait * 2 ** attempt, longestWait);
+// What the slot does with the server's answer about the link it tried.
+export function afterOutcome(before: Loading, tried: string, outcome: PosterOutcome): Loading {
+  // The slot has moved on to another link since.
+  if (before.address !== tried) return before;
+  if (outcome.kind === "none") return { ...before, address: undefined, phase: "loading" };
+  if (outcome.kind === "retry") return { ...before, phase: "resting" };
+  const attempt = before.attempt + 1;
+  // A first new link is tried at once; a server that keeps giving new ones is waited for like any retry.
+  const phase = before.attempt === 0 ? "loading" : "resting";
+  return { ...before, address: outcome.address, attempt, phase: attempt >= tries ? "resting" : phase };
 }
 
 // A picture that fails to load asks the server why: too busy is tried again later, and a link gone stale is
@@ -41,22 +47,14 @@ export function usePictureSource(titleId: string, given: string | undefined): { 
     if (phase !== "resting" || attempt >= tries) return undefined;
     const timer = window.setTimeout(() => {
       setLoading((before) => ({ ...before, attempt: before.attempt + 1, phase: "loading" }));
-    }, waitBefore(attempt));
+    }, retryWait(attempt));
     return () => window.clearTimeout(timer);
   }, [phase, attempt]);
 
   const onError = () => {
     if (address === undefined) return;
     setLoading((before) => ({ ...before, phase: "asking" }));
-    void posterOutcome(titleId, address).then((outcome) => {
-      setLoading((before) => {
-        // The slot has moved on to another link since.
-        if (before.address !== address) return before;
-        if (outcome.kind === "moved") return { ...before, address: outcome.address, phase: "loading" };
-        if (outcome.kind === "none") return { ...before, address: undefined, phase: "loading" };
-        return { ...before, phase: "resting" };
-      });
-    });
+    void posterOutcome(titleId, address).then((outcome) => setLoading((before) => afterOutcome(before, address, outcome)));
   };
 
   if (address === undefined) return { source: { status: "none" }, onError };

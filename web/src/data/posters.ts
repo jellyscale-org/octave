@@ -14,6 +14,45 @@ export function posterArt(poster: string | null): TitleArt | undefined {
   return address === undefined ? undefined : { poster: address };
 }
 
+// How long to wait before trying a picture again: twice as long each time, up to half a minute, each wait spread
+// at random over its upper half so that a grid of cards turned away together doesn't come back together.
+export function retryWait(attempt: number, random: () => number = Math.random): number {
+  const longest = Math.min(1_000 * 2 ** attempt, 30_000);
+  return Math.round(longest / 2 + (random() * longest) / 2);
+}
+
+// What was learned about links that didn't load, so a card drawn again starts from it: a stale link's
+// replacement, or null for a link with no picture behind it.
+const learned = new Map<string, string | null>();
+
+// The link to show for one the server gave, after any replacements learned since.
+export function currentPoster(address: string | undefined): string | undefined {
+  let current = address;
+  // Bounded, in case the server's links ever lead round in a circle.
+  for (let step = 0; step < 8 && current !== undefined && learned.has(current); step += 1) {
+    current = learned.get(current) ?? undefined;
+  }
+  return current;
+}
+
+// At most a few cards ask the server why at once; the rest wait their turn.
+const askingAtOnce = 4;
+let asking = 0;
+const waiting: Array<() => void> = [];
+
+async function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  if (asking < askingAtOnce) asking += 1;
+  else await new Promise<void>((resolve) => waiting.push(resolve));
+  try {
+    return await task();
+  } finally {
+    // The turn passes straight to the next in line, so no newcomer slips in ahead of it.
+    const next = waiting.shift();
+    if (next) next();
+    else asking -= 1;
+  }
+}
+
 // An old link answers picture-not-found: the title's details give the current one.
 async function reloadedPoster(titleId: string, stale: string): Promise<PosterOutcome> {
   const title = await getTitle(titleId);
@@ -25,7 +64,7 @@ async function reloadedPoster(titleId: string, stale: string): Promise<PosterOut
   return { kind: "moved", address: fresh };
 }
 
-export async function posterOutcome(titleId: string, address: string): Promise<PosterOutcome> {
+async function askWhy(titleId: string, address: string): Promise<PosterOutcome> {
   const answer = await askPoster(address);
   // The server answers now, or the connection dropped: the picture may load next time.
   if (answer.kind === "ok" || answer.kind === "no-answer") return { kind: "retry" };
@@ -34,4 +73,20 @@ export async function posterOutcome(titleId: string, address: string): Promise<P
   // too-busy, unavailable and failed are retried, never taken as no poster.
   if (answer.refusal.action === "retry") return { kind: "retry" };
   return { kind: "none" };
+}
+
+// Cards showing the same link share one question.
+const asked = new Map<string, Promise<PosterOutcome>>();
+
+export function posterOutcome(titleId: string, address: string): Promise<PosterOutcome> {
+  const pending = asked.get(address);
+  if (pending) return pending;
+  const question = inTurn(() => askWhy(titleId, address)).then((outcome) => {
+    asked.delete(address);
+    if (outcome.kind === "moved") learned.set(address, outcome.address);
+    if (outcome.kind === "none") learned.set(address, null);
+    return outcome;
+  });
+  asked.set(address, question);
+  return question;
 }
