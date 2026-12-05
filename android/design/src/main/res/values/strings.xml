@@ -66,6 +66,7 @@
   <string name="action_continue">Continue</string>
   <string name="action_cancel">Cancel</string>
   <string name="action_change_server">Use another server</string>
+  <string name="action_change_address">Change the address</string>
   <string name="action_choose_episode">Choose an episode</string>
   <string name="action_show_all_tracks">Show all tracks</string>
   <string name="action_show_fewer_tracks">Show my languages only</string>
@@ -113,6 +114,7 @@
   <string name="action_show_shortcuts">Show the list</string>
   <string name="state_loading">Loading…</string>
   <string name="state_connecting">Connecting to {address}…</string>
+  <string name="state_connecting_short">Connecting…</string>
   <string name="state_signing_in">Signing in…</string>
   <string name="state_opening">Opening {title}…</string>
   <string name="state_buffering">Buffering…</string>
@@ -272,10 +274,10 @@
   <string name="sign_in_not_octave_server">{address} answered, but it isn’t a server Octave can use.</string>
   <string name="sign_in_not_octave_server_hint">Check the address with whoever runs it.</string>
   <string name="sign_in_address_invalid">That doesn’t look like an address. Try something like media.example.com.</string>
-  <string name="sign_in_step_scan">On your phone, scan this code with the camera, or open Octave and choose Approve a TV.</string>
+  <string name="sign_in_step_scan">On your phone, scan this code with the camera.</string>
   <string name="sign_in_step_check">Check that your phone shows the same code.</string>
   <string name="sign_in_step_approve">Choose Approve on the phone, then prove it’s you if asked.</string>
-  <string name="sign_in_no_camera">No camera? Any phone or computer with a web browser can do it: open {address}, choose Approve a TV and type the code.</string>
+  <string name="sign_in_no_camera">No camera? On any phone or computer, open {approveAt} and type the code.</string>
   <string name="sign_in_code_lifetime">The code works for a few minutes. When it runs out, a new one appears by itself.</string>
   <string name="sign_in_read_steps_hint_tv">Left reads all the steps.</string>
   <string name="sign_in_cant_approve_title">{serverName} can’t sign in TVs yet</string>
@@ -285,6 +287,17 @@
   <string name="sign_in_approved_body">As {accountName}. Opening Home…</string>
   <string name="sign_in_declined_title">This TV wasn’t approved</string>
   <string name="sign_in_declined_body">Someone chose Decline on their phone, so nothing was signed in.</string>
+  <string name="sign_in_busy_title">Octave can’t sign in right now</string>
+  <string name="sign_in_busy_body">The server is busy. Octave tries again by itself in {wait}.</string>
+  <string name="sign_in_account_off_title_tv">That account can’t sign in right now</string>
+  <string name="sign_in_account_off_body_tv">Ask whoever runs the server, or get a new code and approve it with another account.</string>
+  <string name="sign_in_update_title">Octave can’t sign in to this server</string>
+  <string name="sign_in_update_body">Updating Octave may fix it.</string>
+  <string name="sign_in_approved_body_unnamed">Opening Home…</string>
+  <string name="sign_in_restart_title">Approve this TV again</string>
+  <string name="sign_in_restart_body">For now, Octave on this TV forgets its sign-in when it closes. Your place in every film and show is kept.</string>
+  <string name="sign_in_retry_in">Trying again in {wait}.</string>
+  <string name="sign_in_approve_at_refused">This server’s approval page doesn’t use a secure connection, so Octave won’t show it. Ask whoever runs the server to fix it.</string>
   <string name="account_signed_in_to">Signed in to {serverName} as {accountName}</string>
   <string name="account_signed_in_unnamed">Signed in as {accountName}</string>
   <string name="account_sign_out_title">Sign out of {serverName}?</string>
@@ -568,6 +581,7 @@
   <string name="a11y_open_episode_menu">Open the episode menu</string>
   <string name="a11y_jump_to_letter">Jump to {letter}</string>
   <string name="a11y_countdown">Octave tries again in {wait}</string>
+  <string name="a11y_sign_in_qr">QR code: opens {approveAt} with the code {code}</string>
   <string name="reason_action_ask_operator_sentence">{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}</string>
   <string name="reason_action_check_address_sentence">{serverNamed, select, yes {Check the address with whoever runs {serverName}.} other {Check the address with whoever runs the server.}}</string>
   <string name="reason_action_update_app_sentence">Updating Octave may fix it.</string>
