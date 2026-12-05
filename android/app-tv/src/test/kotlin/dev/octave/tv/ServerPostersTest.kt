@@ -193,7 +193,7 @@ internal class HangingPosterApp : Application(), LibraryOwner {
         }
     }
 
-    override val library = CatalogLibrary(Catalog(serverWithPoster(QUIET_COAST, HANGING_HARBOUR)), posters)
+    override val library = CatalogLibrary(Catalog(serverWithPoster(QUIET_COAST, HANGING_HARBOUR)), posters = posters)
 }
 
 // A poster that never comes holds back neither the plate, which shows the focused title after a moment's patience
