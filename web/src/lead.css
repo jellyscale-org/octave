@@ -5,10 +5,11 @@
 .lead {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: 1fr repeat(5, auto) 1fr;
+  grid-template-rows: 1fr repeat(6, auto) 1fr;
   grid-template-areas:
     ". picture"
     "title picture"
+    "facts picture"
     "what picture"
     "place picture"
     "note picture"
@@ -19,24 +20,41 @@
   margin-block-end: var(--sys-space-xl);
 }
 
+/* Geist Serif at hero, or at title where hero won't fit; smaller than that, the display weight. */
 .lead__title {
   grid-area: title;
   color: var(--sys-color-text-display);
-  font-family: var(--sys-type-title-font-family);
-  /* A long title is set smaller rather than split: never wider than its column allows for one long word. */
-  font-size: min(var(--lead-title-size, var(--sys-type-title-font-size)), var(--lead-title-cap, 7cqi));
-  font-weight: var(--sys-type-title-font-weight);
-  line-height: var(--sys-type-title-line-height);
-  letter-spacing: var(--sys-type-title-letter-spacing);
+  font-family: var(--sys-type-hero-font-family);
+  font-size: var(--sys-type-hero-font-size);
+  font-weight: var(--sys-type-hero-font-weight);
+  line-height: var(--sys-type-hero-line-height);
+  letter-spacing: var(--sys-type-hero-letter-spacing);
   overflow-wrap: break-word;
   /* A word too long for its line is hyphenated, never split anywhere. */
   hyphens: auto;
   text-wrap: balance;
 }
 
+.lead__title--long {
+  font-family: var(--sys-type-subheading-font-family);
+  font-size: var(--sys-type-subheading-font-size);
+  font-weight: var(--sys-type-subheading-font-weight);
+  line-height: var(--sys-type-subheading-line-height);
+  letter-spacing: var(--sys-type-subheading-letter-spacing);
+}
+
+.lead__facts {
+  grid-area: facts;
+  margin-block-start: var(--sys-space-s);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-lead-font-family);
+  font-size: var(--sys-type-lead-font-size);
+  line-height: var(--sys-type-lead-line-height);
+}
+
 .lead__what {
   grid-area: what;
-  margin-block-start: var(--sys-space-s);
+  margin-block-start: var(--sys-space-xs);
   font-family: var(--sys-type-lead-font-family);
   font-size: var(--sys-type-lead-font-size);
   line-height: var(--sys-type-lead-line-height);
@@ -96,22 +114,17 @@
   .lead {
     column-gap: var(--sys-space-2xl);
   }
-
-  .lead__title {
-    --lead-title-size: var(--sys-type-display-font-size);
-    line-height: var(--sys-type-display-line-height);
-    letter-spacing: var(--sys-type-display-letter-spacing);
-  }
 }
 
 /* Narrower or shorter, the note moves under the picture, so Resume stays near the top. */
 @media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)), (max-height: @breakpoint(ref.breakpoint.height.short)) {
   .lead {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr repeat(4, auto) 1fr auto;
+    grid-template-rows: 1fr repeat(5, auto) 1fr auto;
     grid-template-areas:
       ". picture"
       "title picture"
+      "facts picture"
       "what picture"
       "place picture"
       "actions picture"
@@ -122,12 +135,7 @@
 }
 
 @media (max-height: @breakpoint(ref.breakpoint.height.short)) {
-  .lead__title {
-    --lead-title-size: var(--sys-type-heading-font-size);
-    line-height: var(--sys-type-heading-line-height);
-  }
-
-  .lead__what,
+  .lead__facts,
   .lead__place {
     margin-block-start: var(--sys-space-s);
   }
@@ -137,18 +145,47 @@
   }
 }
 
+/* Measured in text widths, so larger text steps the title down: hero, then title, then the display weight. */
+@container page (max-width: @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
+  .lead__title:not(.lead__title--long) {
+    font-family: var(--sys-type-title-font-family);
+    font-size: var(--sys-type-title-font-size);
+    line-height: var(--sys-type-title-line-height);
+    letter-spacing: var(--sys-type-title-letter-spacing);
+  }
+}
+
+/* A very narrow column, in text widths, has no room for the serif: the display weight. */
+@container page (max-width: 20rem) {
+  .lead__title:not(.lead__title--long) {
+    font-family: var(--sys-type-subheading-font-family);
+    font-size: var(--sys-type-subheading-font-size);
+    font-weight: var(--sys-type-subheading-font-weight);
+    line-height: var(--sys-type-subheading-line-height);
+    letter-spacing: var(--sys-type-subheading-letter-spacing);
+  }
+}
+
+/* Nor has a short window. */
+@media (max-height: @breakpoint(ref.breakpoint.height.short)) {
+  .lead__title:not(.lead__title--long) {
+    font-family: var(--sys-type-subheading-font-family);
+    font-size: var(--sys-type-subheading-font-size);
+    font-weight: var(--sys-type-subheading-font-weight);
+    line-height: var(--sys-type-subheading-line-height);
+    letter-spacing: var(--sys-type-subheading-letter-spacing);
+  }
+}
+
 /* Below 600 px the picture goes above the words, capped in height so Resume stays on the first screen. */
 @media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
-  .lead__title {
-    --lead-title-cap: 17cqi;
-  }
-
   .lead {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas:
       "picture"
       "title"
+      "facts"
       "what"
       "place"
       "actions"
@@ -157,8 +194,8 @@
 
   .lead__picture {
     justify-self: start;
-    /* The picture gives way first: at larger text it leaves the words, Resume and the header about 22rem. */
-    max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(30vh * 16 / 9), calc((100svh - 22rem) * 16 / 9)));
+    /* The picture gives way first: at larger text it leaves the words, Resume and the header about 24rem. */
+    max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(30vh * 16 / 9), calc((100svh - 24rem) * 16 / 9)));
     margin-block-end: var(--sys-space-m);
   }
 

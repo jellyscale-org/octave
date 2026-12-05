@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import type { Episode, Season, ShowDetails } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
-import { episodeKey, nextEpisode, placeKey, timeLeft } from "../data/display.ts";
+import { dotted, episodeKey, factLine, nextEpisode, placeKey, timeLeft } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { displayed } from "../data/serverLists.ts";
 import { sampleEpisodes } from "../data/sampleDetails.ts";
@@ -31,7 +31,7 @@ import { PlaceLine } from "../components/PlaceLine.tsx";
 import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
 import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
-import { CardChoice, dotted, TitleCard } from "../components/TitleCard.tsx";
+import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
@@ -72,12 +72,6 @@ function episodeToPlay(seasons: readonly Season[], sample: DisplayTitle | undefi
   return season && episode ? { season, episode } : undefined;
 }
 
-// Seasons and the year, each only where known.
-function factLine(seasonCount: number, year: number | null): string {
-  const detail = words["format.seasonCount"]({ count: seasonCount });
-  return year === null ? detail : words["format.titleMeta"]({ year, detail });
-}
-
 export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
@@ -90,6 +84,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const [chosenSubtitles, setChosenSubtitles] = useState<string>();
 
   const seasons = orderedSeasons(details.seasons);
+  const facts = factLine({ kind: "show", genre: sample?.genre, year: details.year, extent: words["format.seasonCount"]({ count: seasons.length }) });
   const own = sample ? sampleEpisodes(sample) : noSampleEpisodes;
   const toPlay = episodeToPlay(seasons, sample);
   const season = seasonAt(seasons, seasonId ?? (toPlay ? seasonSlug(toPlay.season) : undefined));
@@ -204,7 +199,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
           name={details.name}
           headingRef={heading}
           picture={sample?.art?.wide}
-          facts={dotted([words["title.kindShow"](), sample?.genre, details.year === null ? undefined : String(details.year), words["format.seasonCount"]({ count: seasons.length })])}
+          facts={facts}
           description={sample?.note}
           note={place && toPlay ? dotted([episodeTitle(toPlay.episode), timeLeft(place)]) : undefined}
           people={sample?.people}
@@ -267,7 +262,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
           <Picture title={sample ?? displayed(details, "show")} shape="wide" priority initialOnly />
         </div>
         <TitleName name={details.name} headingRef={heading} />
-        <p className="title-page__meta">{factLine(seasons.length, details.year)}</p>
+        <p className="title-page__meta">{facts}</p>
         {sample?.note && <p className="title-page__note">{sample.note}</p>}
         <PlayGroup
           action={action()}

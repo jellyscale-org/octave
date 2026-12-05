@@ -26,13 +26,14 @@
   text-align: center;
 }
 
+/* A page heading, in the display weight: Geist Serif is only for a title's name. */
 .who__title {
   color: var(--sys-color-text-display);
-  font-family: var(--sys-type-display-font-family);
-  font-size: var(--sys-type-display-font-size);
-  font-weight: var(--sys-type-display-font-weight);
-  line-height: var(--sys-type-display-line-height);
-  letter-spacing: var(--sys-type-display-letter-spacing);
+  font-family: var(--sys-type-heading-font-family);
+  font-size: var(--sys-type-heading-font-size);
+  font-weight: var(--sys-type-heading-font-weight);
+  line-height: var(--sys-type-heading-line-height);
+  letter-spacing: var(--sys-type-heading-letter-spacing);
 }
 
 .who__title:focus-visible {
@@ -83,9 +84,9 @@
   border-radius: var(--ref-radius-small);
   background: var(--sys-color-surface-placeholder);
   color: var(--sys-color-text-display);
-  font-family: var(--sys-type-display-font-family);
+  font-family: var(--sys-type-heading-font-family);
   font-size: var(--sys-type-display-font-size);
-  font-weight: var(--sys-type-display-font-weight);
+  font-weight: var(--sys-type-heading-font-weight);
   line-height: 1;
 }
 

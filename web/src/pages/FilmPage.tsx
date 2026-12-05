@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { FilmDetails } from "../contract/models.ts";
 import type { DisplayTitle } from "../data/display.ts";
-import { durationWord, timeLeft } from "../data/display.ts";
+import { durationWord, factLine, timeLeft } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { displayed } from "../data/serverLists.ts";
 import { lengthMinutes, namedTracks, notReadyVersions, readyVersions, versionNames, versionProblem } from "../data/titleDetails.ts";
@@ -16,7 +16,7 @@ import { PlaceLine } from "../components/PlaceLine.tsx";
 import { CastRow } from "../components/CastRow.tsx";
 import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
-import { CardChoice, dotted, TitleCard } from "../components/TitleCard.tsx";
+import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
@@ -28,13 +28,6 @@ interface FilmPageProps {
   sample?: DisplayTitle;
   // A wide window draws the card; a narrow one, the one-column layout.
   wide: boolean;
-}
-
-// Year and running time, each only where known.
-function factLine(year: number | null, minutes: number | undefined): string {
-  return [year === null ? undefined : String(year), minutes === undefined ? undefined : durationWord(minutes)]
-    .filter((fact) => fact !== undefined)
-    .join(", ");
 }
 
 export function FilmPage({ details, sample, wide }: FilmPageProps) {
@@ -54,7 +47,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
   const minutes = lengthMinutes(version);
   const audio = namedTracks(version, "audio");
   const subtitles = namedTracks(version, "subtitle");
-  const facts = factLine(details.year, minutes);
+  const facts = factLine({ kind: "film", genre: sample?.genre, year: details.year, extent: minutes === undefined ? undefined : durationWord(minutes) });
   const label = untrusted(details.label);
 
   // Only a sample build marks and keeps a place: the server remembers none yet.
@@ -121,7 +114,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
           headingRef={heading}
           picture={sample?.art?.wide}
           label={label}
-          facts={dotted([words["title.kindFilm"](), sample?.genre, details.year === null ? undefined : String(details.year), minutes === undefined ? undefined : durationWord(minutes)])}
+          facts={facts}
           description={sample?.note}
           note={place ? timeLeft(place) : undefined}
           people={sample?.people}

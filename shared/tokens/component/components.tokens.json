@@ -3,15 +3,12 @@
     "button": {
       "$type": "color",
       "primary": {
-        "$description": "Tinted, never filled: rose words and a rose border on a dark rose tint, so the picture stays the brightest thing on screen.",
+        "$description": "Filled in the primary text colour, its words in the dark on-primary colour; never rose, which means here and now.",
         "fill-rest": {
-          "$value": "{sys.color.accent.tint}"
+          "$value": "{sys.color.text.primary}"
         },
         "text-rest": {
-          "$value": "{sys.color.text.accent}"
-        },
-        "border-rest": {
-          "$value": "{sys.color.accent.mark}"
+          "$value": "{sys.color.text.on-primary}"
         },
         "fill-focus": {
           "$value": "{sys.color.focus.fill}"

@@ -247,8 +247,8 @@
   padding-inline: var(--sys-space-l);
   border: var(--ref-space-0);
   border-radius: var(--ref-radius-full);
-  background: var(--sys-color-text-primary);
-  color: var(--sys-color-ground);
+  background: var(--comp-button-primary-fill-rest);
+  color: var(--comp-button-primary-text-rest);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
