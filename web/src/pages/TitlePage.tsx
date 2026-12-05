@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { refusalWords } from "../components/ListStates.tsx";
+import { useWideTitle } from "../components/useWideTitle.ts";
 import type { TitleDetails } from "../data/catalog.ts";
 import { findTitle } from "../data/home.ts";
 import { seasonSlug } from "../data/titleDetails.ts";
@@ -26,6 +27,7 @@ export function TitlePage() {
   const viewer = useViewer();
   const [attempt, setAttempt] = useState(0);
   const state = useTitle(titleId, viewer.historyOf, attempt);
+  const { wide, probe } = useWideTitle();
 
   if (state.status === "loading") return <p className="visually-hidden" role="status">{words["state.loading"]()}</p>;
   if (state.status !== "ok") return <TitleProblem state={state} onRetry={() => setAttempt((count) => count + 1)} />;
@@ -37,9 +39,15 @@ export function TitlePage() {
   if (details.id !== titleId) return <Navigate to={seasonId ? `/title/${details.id}/season/${seasonId}` : `/title/${details.id}`} replace />;
 
   const sample = findTitle(details.id, viewer.historyOf);
-  if (details.kind === "film") return <FilmPage key={details.id} details={details} sample={sample} />;
-  if (details.kind !== "show") return null;
-  return <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} />;
+  if (details.kind !== "film" && details.kind !== "show") return null;
+  return (
+    <>
+      <span className="title-layout-probe" ref={probe} aria-hidden="true" />
+      {details.kind === "film"
+        ? <FilmPage key={details.id} details={details} sample={sample} wide={wide} />
+        : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} wide={wide} />}
+    </>
+  );
 }
 
 interface TitleProblemProps {

@@ -1,0 +1,660 @@
+/*
+ * A film's or show's page in a wide window: one card under the header, the picture behind the title, facts,
+ * description and actions, over a scrim; then the cast or the season. The narrow layout is in title.css.
+ */
+
+/* Drawn only above the breakpoint, by the narrow layout's own container query; the page draws its card while it is. */
+.title-layout-probe {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}
+
+@container page (max-width: @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
+  .title-layout-probe {
+    display: none;
+  }
+}
+
+.main > .title-page--card {
+  /* The larger of the page inset and 6.25% of the window's width. */
+  --card-inset: max(var(--sys-space-inset-x), 6.25cqi);
+  display: block;
+  margin-block-start: calc(-1 * var(--sys-space-l));
+  margin-inline: var(--ref-space-0);
+}
+
+/* ---------- The card ---------- */
+
+.title-card {
+  /* Tall enough that the row beneath peeks above the fold, never under 540 px; it grows to hold its words. */
+  --card-height: max(540px, calc(100vh - var(--sys-size-nav-height) - var(--sys-space-2xl) - var(--sys-space-l)));
+  --card-pad: var(--sys-space-xl);
+  --scrim: var(--sys-color-ground);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sys-space-xl);
+  min-block-size: var(--card-height);
+  margin-inline: var(--card-inset);
+  padding: var(--card-pad) var(--card-pad) var(--sys-space-2xl);
+  overflow: hidden;
+  border-radius: var(--ref-space-0) var(--ref-space-0) var(--ref-radius-large) var(--ref-radius-large);
+  /* Height the card gains past its picture is scrim. */
+  background: var(--scrim);
+}
+
+/* The picture is placed once, at the card's first height, and never moves or rescales as the card grows. */
+.title-card__art {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: var(--ref-space-0);
+  inset-inline: var(--ref-space-0);
+  block-size: var(--card-height);
+  background: var(--sys-color-surface-raised);
+}
+
+.title-card__picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  /* Kept to its upper third. */
+  object-position: center 35%;
+}
+
+/* Dark along the foot and up the left, under every word and control. */
+.title-card__art::after {
+  content: "";
+  position: absolute;
+  inset: var(--ref-space-0);
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--scrim) 94%, transparent) 0%,
+      color-mix(in srgb, var(--scrim) 86%, transparent) calc(var(--sys-space-2xl) + 7rem),
+      color-mix(in srgb, var(--scrim) 30%, transparent) 48%,
+      transparent 64%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--scrim) 72%, transparent) 0%,
+      color-mix(in srgb, var(--scrim) 40%, transparent) 30%,
+      transparent 52%
+    );
+}
+
+/* No picture: the same card and height, a plain dark gradient; every word where it always is. */
+.title-card--plain .title-card__art {
+  background: radial-gradient(120% 90% at 78% 10%, #2a2725 0%, #1d1c1b 45%, var(--sys-color-surface-raised) 100%);
+}
+
+.title-card--plain .title-card__art::after {
+  background: linear-gradient(to top, color-mix(in srgb, var(--scrim) 70%, transparent) 0%, transparent 50%);
+}
+
+/* The title, facts, description, actions and note, at the foot on the left. */
+.title-card__body {
+  position: relative;
+  inline-size: min(100%, 930px);
+  min-inline-size: 0;
+}
+
+/*
+ * The title, facts and description sit on a soft scrim of their own, so they keep 4.5:1 over any picture, however
+ * short the window; it fades out past their edges.
+ */
+.title-card__intro {
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.title-card__intro::before {
+  --feather: calc(var(--sys-space-2xl) * 2);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  /* Down into the foot's scrim, so it ends where the card is already as dark. */
+  inset: calc(-1 * var(--feather)) calc(-1 * var(--feather)) calc(-1 * (var(--sys-size-control) + var(--sys-space-2xl))) calc(-1 * var(--card-pad));
+  background: color-mix(in srgb, var(--scrim) 84%, transparent);
+  mask:
+    linear-gradient(to right, #000 calc(100% - var(--feather)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--sys-space-2xl)), transparent);
+  mask-composite: intersect;
+}
+
+.title-card__name {
+  max-inline-size: 14ch;
+  margin-block-end: var(--sys-space-m);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-hero-font-family);
+  font-size: var(--sys-type-hero-font-size);
+  font-weight: var(--sys-type-hero-font-weight);
+  line-height: var(--sys-type-hero-line-height);
+  letter-spacing: var(--sys-type-hero-letter-spacing);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+.title-card__label {
+  margin-block-end: var(--sys-space-xs);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: 0.9375rem;
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+.title-card__facts {
+  margin-block-end: var(--sys-space-s);
+  font-family: var(--sys-type-label-font-family);
+  font-size: 0.9375rem;
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+/* No description: the fact line sits on the action row. */
+.title-card__intro:not(:has(.card-description)) .title-card__facts {
+  margin-block-end: var(--sys-space-l);
+}
+
+.card-description {
+  position: relative;
+  max-inline-size: 440px;
+  margin-block-end: var(--sys-space-l);
+  color: var(--sys-color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.card-description__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.card-description[data-open] .card-description__text {
+  display: block;
+  overflow: visible;
+}
+
+/* A small More at the end of the second line; open, Less follows the whole description. */
+.card-description__toggle {
+  position: absolute;
+  inset-inline-end: var(--ref-space-0);
+  inset-block-end: var(--ref-space-0);
+  display: inline-flex;
+  min-block-size: var(--sys-size-target-min);
+  align-items: flex-end;
+  padding: var(--ref-space-0) var(--ref-space-0) var(--ref-space-0) var(--sys-space-l);
+  border: var(--ref-space-0);
+  /* About the tone of the scrim beneath it. */
+  background: linear-gradient(to right, transparent, rgb(22 21 20) 40%);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.card-description[data-open] .card-description__toggle {
+  position: static;
+  padding: var(--ref-space-0);
+  background: none;
+}
+
+/* ---------- The action row ---------- */
+
+.title-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-s);
+}
+
+.title-card__actions .title-page__not-ready {
+  display: flex;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  margin: var(--ref-space-0) var(--sys-space-m) var(--ref-space-0) var(--ref-space-0);
+}
+
+/* Resume: the one primary button, filled in the text colour. */
+.card-play {
+  display: inline-flex;
+  min-inline-size: 196px;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  justify-content: center;
+  gap: var(--sys-space-s);
+  padding-inline: var(--sys-space-l);
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-text-primary);
+  color: var(--sys-color-ground);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-label-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  cursor: pointer;
+}
+
+.card-play:hover {
+  background: var(--sys-color-text-display);
+}
+
+/* Audio, Subtitles and Version: quiet buttons naming what will play. */
+.card-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-xs);
+  margin-inline-start: var(--sys-space-s);
+}
+
+.card-choice {
+  display: inline-flex;
+  min-block-size: var(--sys-size-control);
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-full);
+  background: transparent;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.card-choice:hover {
+  background: color-mix(in srgb, var(--sys-color-surface-control) 86%, transparent);
+}
+
+.card-choice--fixed {
+  cursor: default;
+}
+
+.card-choice--fixed:hover {
+  background: transparent;
+}
+
+.card-choice__label {
+  color: var(--sys-color-text-secondary);
+}
+
+.card-choice .icon {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.card-choice[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+/*
+ * Mark as watched and More: an icon at rest, icon and words on hover or keyboard focus. Each always takes its open
+ * width, so nothing beside it moves; a clip shows only the circle until it opens, and limits hover to the circle.
+ * Mark as watched opens leftward, More rightward, each into its own space.
+ */
+.round {
+  --circle: var(--sys-size-control);
+  --ring-room: calc(-1 * (var(--sys-focus-ring-width) + var(--sys-focus-ring-offset)));
+  --rest: inset(0 calc(100% - var(--circle)) 0 0 round calc(var(--circle) / 2));
+  --rest-ring: inset(var(--ring-room) calc(100% - var(--circle) + var(--ring-room)) var(--ring-room) var(--ring-room) round calc(var(--circle) / 2 - var(--ring-room)));
+  --open: inset(var(--ring-room) round calc(var(--circle) / 2 - var(--ring-room)));
+  position: relative;
+  display: inline-flex;
+  block-size: var(--circle);
+  flex: none;
+  align-items: center;
+  gap: var(--sys-space-s);
+  /* Centres the icon in the circle at the end the button keeps at rest. */
+  padding-inline: calc((var(--circle) - var(--sys-size-icon)) / 2) var(--sys-space-m);
+  border: var(--ref-space-0);
+  border-radius: var(--ref-radius-full);
+  background: color-mix(in srgb, var(--sys-color-surface-control) 86%, transparent);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: var(--rest);
+}
+
+.round--left {
+  --rest: inset(0 0 0 calc(100% - var(--circle)) round calc(var(--circle) / 2));
+  --rest-ring: inset(var(--ring-room) var(--ring-room) var(--ring-room) calc(100% - var(--circle) + var(--ring-room)) round calc(var(--circle) / 2 - var(--ring-room)));
+  padding-inline: var(--sys-space-m) calc((var(--circle) - var(--sys-size-icon)) / 2);
+}
+
+/* Hidden only from sight at rest; the words stay the button's accessible name. */
+.round__words {
+  opacity: 0;
+}
+
+.round:hover,
+.round:focus-visible {
+  clip-path: var(--open);
+}
+
+.round:hover .round__words,
+.round:focus-visible .round__words {
+  opacity: 1;
+}
+
+/* Escape closes the words until the next hover or focus; a focused circle keeps its whole ring. */
+.round[data-hushed] {
+  clip-path: var(--rest);
+}
+
+.round[data-hushed]:focus-visible {
+  outline: none;
+  clip-path: var(--rest-ring);
+}
+
+.round[data-hushed] .round__words {
+  opacity: 0;
+}
+
+.round[data-hushed]:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--ring-room);
+  inset-inline-start: var(--ring-room);
+  inline-size: calc(var(--circle) - 2 * var(--ring-room));
+  border: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  border-radius: var(--ref-radius-full);
+}
+
+.round--left[data-hushed]:focus-visible::after {
+  inset-inline: auto var(--ring-room);
+}
+
+@media (pointer: coarse) {
+  .round {
+    --circle: calc(var(--sys-size-target-min) * 2);
+  }
+}
+
+/* Where nothing hovers, the words always show. */
+@media (any-hover: none) {
+  .round,
+  .round[data-hushed] {
+    clip-path: none;
+  }
+
+  .round .round__words,
+  .round[data-hushed] .round__words {
+    opacity: 1;
+  }
+}
+
+.title-card__note {
+  margin-block-start: var(--sys-space-s);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The credits, at the foot on the right. */
+.title-card__credits {
+  position: relative;
+  flex: 0 1 320px;
+  min-inline-size: 0;
+  margin-block-end: calc(var(--sys-space-l) + 2px);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+.title-card__credits span {
+  color: var(--sys-color-text-secondary);
+}
+
+@container page (width <= 1500px) {
+  .title-card__credits {
+    flex-basis: 220px;
+  }
+}
+
+/* ---------- Below the card: the cast, or the season ---------- */
+
+.title-section {
+  margin-inline: var(--card-inset);
+  padding: calc(var(--sys-space-xl) + var(--sys-space-xs)) var(--sys-space-xl) var(--ref-space-0);
+}
+
+.title-section__heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: var(--sys-space-m);
+  padding: var(--ref-space-0);
+  border: var(--ref-space-0);
+  background: none;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: 1.3125rem;
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-heading-line-height);
+}
+
+.season-heading {
+  min-block-size: var(--sys-size-target-min);
+  cursor: pointer;
+}
+
+.season-heading .icon {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--sys-color-text-secondary);
+}
+
+.season-heading[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.cast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-l) var(--sys-space-xl);
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.cast__person {
+  inline-size: 128px;
+  overflow-wrap: break-word;
+  text-align: center;
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+/* A photo, or the initials on the control tone. */
+.cast__face {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  margin-block-end: var(--sys-space-s);
+  overflow: hidden;
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-surface-control);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: 1.6875rem;
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+.cast__photo {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.cast__name {
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+.cast__role {
+  color: var(--sys-color-text-secondary);
+}
+
+/* A season's episodes, five across. */
+.episode-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sys-space-l);
+  margin: var(--ref-space-0);
+  padding: var(--ref-space-0);
+  list-style: none;
+}
+
+.episode-card {
+  position: relative;
+  min-inline-size: 0;
+  border-radius: var(--ref-radius-large);
+}
+
+.episode-card__picture {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ref-radius-large);
+}
+
+.episode-card__still {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--sys-color-surface-placeholder);
+}
+
+.episode-card__still img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.episode-card__place {
+  position: absolute;
+  inset-inline: var(--ref-space-0);
+  inset-block-end: var(--ref-space-0);
+  inline-size: 100%;
+}
+
+.episode-card__meta {
+  margin-block: var(--sys-space-s) 2px;
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.episode-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sys-space-xs);
+}
+
+.episode-card__name {
+  min-inline-size: 0;
+  margin: var(--ref-space-0);
+  font-family: var(--sys-type-label-font-family);
+  font-size: var(--sys-type-body-font-size);
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* The name holds the link, which covers the whole card; More sits above it. */
+.episode-card__play {
+  color: inherit;
+  text-decoration: none;
+}
+
+.episode-card__play::after {
+  content: "";
+  position: absolute;
+  inset: var(--ref-space-0);
+  border-radius: var(--ref-radius-large);
+}
+
+.episode-card__play:focus-visible {
+  outline: none;
+}
+
+.episode-card:has(.episode-card__play:focus-visible) {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+.episode-card:hover .episode-card__play {
+  text-decoration: underline;
+  text-decoration-thickness: var(--ref-border-rule);
+  text-underline-offset: var(--ref-space-2);
+}
+
+/* A 24 px icon in a 48 px target; its space is kept, so showing it moves nothing. */
+.episode-card__more {
+  position: relative;
+  z-index: 1;
+  inline-size: calc(var(--sys-size-target-min) * 2);
+  block-size: calc(var(--sys-size-target-min) * 2);
+  margin-block: -12px;
+  margin-inline-end: -12px;
+  border-color: transparent;
+  border-radius: var(--ref-radius-full);
+  opacity: 0;
+}
+
+.episode-card__more .icon {
+  inline-size: var(--sys-size-target-min);
+  block-size: var(--sys-size-target-min);
+}
+
+.episode-card:hover .episode-card__more,
+.episode-card:focus-within .episode-card__more,
+.episode-card__more[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (any-hover: none) {
+  .episode-card__more {
+    opacity: 1;
+  }
+}
+
+.episode-card__about {
+  margin-block-start: var(--sys-space-xs);
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
+/* Reduced motion: round buttons open and close at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .card-choice,
+  .card-play {
+    transition: background-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
+  }
+
+  .round {
+    transition: clip-path var(--sys-motion-duration-enter) var(--sys-motion-easing-standard);
+  }
+
+  .round__words {
+    transition: opacity var(--sys-motion-duration-enter) var(--sys-motion-easing-standard);
+  }
+}

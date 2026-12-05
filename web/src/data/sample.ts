@@ -140,22 +140,68 @@ const winterLight = film("winter-light", "Winter Light", 2019, 101, 5, undefined
 winterLight.watched = true;
 winterLight.art = { wide: nineWintersWide };
 
+const saltmarsh: DisplayTitle = {
+  ...pictured(show("saltmarsh-radio", "Saltmarsh Radio", 2024, 52, 0,
+    "A late-night voice on a coastal station keeps a town company through a long storm.",
+    { durationMinutes: 52, leftMinutes: 38, season: 2, episode: 4 }, saltmarshSeasons), { wide: saltmarshWide }),
+  genre: "Drama",
+  audioTracks: ["English 5.1", "English stereo"],
+  subtitleTracks: ["English", "French"],
+  people: [
+    { name: "Della Moreau", role: "Ida", seed: 0, credit: "star" },
+    { name: "Kit Abernathy", role: "Rory", seed: 3, credit: "star" },
+    { name: "Samuel Ostrowski", role: "The skipper", seed: 5, credit: "star" },
+  ],
+};
+
+const glasshouse: DisplayTitle = {
+  ...pictured(film("glasshouse", "Glasshouse", 2022, 103, 2,
+    "A botanist inherits a greenhouse and the secrets its previous owner grew in it, and spends one wet autumn learning what the plants were kept alive for.",
+    { durationMinutes: 103, leftMinutes: 51 }), { wide: glasshouseWide }),
+  genre: "Drama",
+  uhd: true,
+  audioTracks: ["English 5.1", "English stereo"],
+  subtitleTracks: ["English", "French"],
+  people: [
+    { name: "Ines Halvorsen", role: "Edith", seed: 0, credit: "star" },
+    { name: "Tomas Adeyemi", role: "Callum", seed: 1, credit: "star" },
+    { name: "Ruth Calloway", role: "Mrs Pell", seed: 2, credit: "star" },
+    { name: "Jonah Okafor", role: "The surveyor", seed: 3 },
+    { name: "Signe Vahl", role: "Anna", seed: 4 },
+    { name: "Mara Lindqvist", role: "Director", seed: 5, credit: "director" },
+  ],
+};
+
+// A poster but no wide picture: its page's card has none behind the words.
+const paperLanterns: DisplayTitle = {
+  ...pictured(film("paper-lanterns", "Paper Lanterns", 2025, 107, 5,
+    "A lantern maker’s three grown children come home for the festival she has run for forty years, and find she has quietly sold the workshop. Over one long weekend of paper, glue and old arguments they try to light every lantern she ever made, while the river town decides whether the festival goes on without her."),
+  { poster: paperLanternsPoster }),
+  audio: "English 5.1",
+  subtitles: "English",
+  audioTracks: ["English 5.1", "French 5.1"],
+  subtitleTracks: ["English", "French"],
+  people: [
+    { name: "Hanne Mørk", role: "Lise", seed: 0, credit: "star" },
+    { name: "Felix Arden", role: "Jon", seed: 1, credit: "star" },
+    { name: "Priya Sandoval", role: "Meera", seed: 2, credit: "star" },
+    { name: "Gideon Webb", role: "Aksel", seed: 3 },
+    { name: "Odile Marchetti", role: "Director", seed: 4, credit: "director" },
+  ],
+};
+
 export const sampleRows: readonly HomeRow[] = [
   {
     id: "continue-watching",
     heading: "heading.continueWatching",
     layout: "wide",
     titles: [
-      pictured(show("saltmarsh-radio", "Saltmarsh Radio", 2024, 52, 0,
-        "A late-night voice on a coastal station keeps a town company through a long storm.",
-        { durationMinutes: 52, leftMinutes: 38, season: 2, episode: 4 }, saltmarshSeasons), { wide: saltmarshWide }),
+      saltmarsh,
       longQuiet,
       pictured(show("signal-fires", "Signal Fires", 2025, 44, 4,
         "A family of lighthouse keepers trades messages across three generations.",
         { durationMinutes: 44, leftMinutes: 12, season: 1, episode: 2 }, signalFiresSeasons), { wide: signalFiresWide, poster: signalFiresPoster }),
-      pictured(film("glasshouse", "Glasshouse", 2022, 103, 2,
-        "A botanist inherits a greenhouse and the secrets its previous owner grew in it.",
-        { durationMinutes: 103, leftMinutes: 51 }), { wide: glasshouseWide }),
+      glasshouse,
       pictured(film("copper-sky", "Copper Sky", 2021, 112, 4, undefined, { durationMinutes: 112, leftMinutes: 70 }), { wide: copperSkyWide }),
       // No picture at all: type cards.
       film("the-glass-sea", "The Glass Sea", 2020, 126, 2, undefined, { durationMinutes: 126, leftMinutes: 33 }),
@@ -170,9 +216,7 @@ export const sampleRows: readonly HomeRow[] = [
     layout: "poster",
     titles: [
       film("northbound", "Northbound", 2026, 98, 3),
-      pictured(film("paper-lanterns", "Paper Lanterns", 2025, 107, 5,
-        "A lantern maker’s three grown children come home for the festival she has run for forty years, and find she has quietly sold the workshop. Over one long weekend of paper, glue and old arguments they try to light every lantern she ever made, while the river town decides whether the festival goes on without her."),
-      { poster: paperLanternsPoster }),
+      paperLanterns,
       show("a-field-in-winter", "A Field in Winter", 2024, 48, 2, undefined, undefined, fieldInWinterSeasons),
       pictured(film("harbour-lights", "Harbour Lights", 2026, 121, 0), { poster: harbourLightsPoster }),
       pictured(show("the-cartographer", "The Cartographer’s Daughter", 2023, 51, 4, undefined, undefined, cartographerSeasons), { poster: cartographerPoster }),

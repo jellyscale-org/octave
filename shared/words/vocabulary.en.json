@@ -33,7 +33,8 @@
       "tracks.channelCount",
       "details.versionsInFilm",
       "action.resumeSpecialsEpisodeNumber",
-      "action.playSpecialsEpisodeNumber"
+      "action.playSpecialsEpisodeNumber",
+      "format.factPair"
     ]
   },
   "messages": {
@@ -89,6 +90,7 @@
     "action.skipIntro": "Skip intro",
     "action.skipCredits": "Skip credits",
     "action.more": "More",
+    "action.moreForEpisode": "More for {episode}",
     "action.moreText": "More",
     "action.lessText": "Less",
     "action.tryAgain": "Try again",
@@ -223,6 +225,7 @@
     "format.position": "{elapsed} of {total}",
     "format.endsAt": "{length}, ends at {time}",
     "format.titleMeta": "{year}, {detail}",
+    "format.factPair": "{first} · {rest}",
     "format.episodeList": "{count, plural, one {{first}} =2 {{first} and {last}} other {{first}, {middle} and {last}}}",
 
     "sort.titleAscending": "Title, A to Z",
@@ -543,6 +546,8 @@
     "tracks.undetermined": "Undetermined language",
     "tracks.numbered": "{name} ({number})",
     "title.notReady": "Not ready to play yet.",
+    "title.kindFilm": "Film",
+    "title.kindShow": "Show",
     "heading.version": "Version",
     "details.versionsInFilm": "Versions of this film",
     "version.another": "Another version: {state}",
@@ -607,6 +612,8 @@
     "settings.everyShortcut": "Every shortcut",
     "settings.licences": "Licences",
     "settings.credits": "Credits",
+    "credits.starring": "Starring",
+    "credits.director": "Director",
     "credits.tmdbNotice": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
     "person.role": "{name}, {role}",
     "a11y.personNoPhoto": "{name}, no photo",

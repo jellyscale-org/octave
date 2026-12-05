@@ -1,0 +1,114 @@
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import type { Person } from "../data/display.ts";
+import { words } from "../words.ts";
+import { ChoiceMenu } from "./ChoiceMenu.tsx";
+import { Icon } from "./Icons.tsx";
+import type { ChoiceRowProps } from "./PlayGroup.tsx";
+
+const nameList = new Intl.ListFormat("en", { type: "unit", style: "short" });
+const mostStars = 3;
+
+// Facts as the card says them, each only where known: "Film · Drama · 2022 · 1 h 43 min".
+export function dotted(facts: readonly (string | undefined)[]): string {
+  const known = facts.filter((fact): fact is string => Boolean(fact));
+  return known.slice(1).reduce((line, fact) => words["format.factPair"]({ first: line, rest: fact }), known[0] ?? "");
+}
+
+// A quiet choice on the card: what it chooses in secondary text, the value in use, a chevron. With nothing else to
+// choose it is only words.
+export function CardChoice({ label, value, choices, onPick }: ChoiceRowProps) {
+  const name = <span className="card-choice__label">{label}</span>;
+  if (choices.length < 2) return <span className="card-choice card-choice--fixed">{name} {value}</span>;
+  return (
+    <ChoiceMenu
+      name={label}
+      className="card-choice"
+      closesOnTab
+      button={<>{name}{" "}<span>{value}</span><Icon name="down" /></>}
+      choices={choices}
+      onPick={onPick}
+    />
+  );
+}
+
+// Two lines, then More at the end of the second; More opens the rest in place and becomes Less.
+function CardDescription({ text }: { text: string }) {
+  const note = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = note.current;
+    if (!element || open) return;
+    const check = () => setCut(element.scrollHeight > element.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [open, text]);
+
+  return (
+    <div className="card-description" data-open={open || undefined}>
+      <p className="card-description__text" id="card-description" ref={note}>{text}</p>
+      {(cut || open) && (
+        <button
+          className="card-description__toggle"
+          type="button"
+          aria-expanded={open}
+          aria-controls="card-description"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? words["action.lessText"]() : words["action.moreText"]()}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// "Starring" and the first three names, then "Director".
+function Credits({ people }: { people: readonly Person[] }) {
+  const stars = people.filter((person) => person.credit === "star").slice(0, mostStars).map((person) => person.name);
+  const directors = people.filter((person) => person.credit === "director").map((person) => person.name);
+  if (stars.length === 0 && directors.length === 0) return null;
+  return (
+    <div className="title-card__credits">
+      {stars.length > 0 && <p><span>{words["credits.starring"]()}</span> {nameList.format(stars)}</p>}
+      {directors.length > 0 && <p><span>{words["credits.director"]()}</span> {nameList.format(directors)}</p>}
+    </div>
+  );
+}
+
+interface TitleCardProps {
+  name: string;
+  headingRef: Ref<HTMLHeadingElement>;
+  // The title's 16:9 picture; without one, a plain dark gradient.
+  picture?: string;
+  label?: string;
+  facts: string;
+  description?: string;
+  actions: ReactNode;
+  note?: string;
+  people?: readonly Person[];
+}
+
+// A film's or show's page in a wide window: one card, the picture behind the title, facts, description and actions.
+export function TitleCard({ name, headingRef, picture, label, facts, description, actions, note, people }: TitleCardProps) {
+  return (
+    <div className={picture ? "title-card" : "title-card title-card--plain"}>
+      <div className="title-card__art" aria-hidden="true">
+        {picture && <img className="title-card__picture" src={picture} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
+      </div>
+      <div className="title-card__body">
+        <div className="title-card__intro">
+          <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
+          {label && <p className="title-card__label">{label}</p>}
+          {facts && <p className="title-card__facts">{facts}</p>}
+          {description && <CardDescription text={description} />}
+        </div>
+        <div className="title-card__actions">{actions}</div>
+        {note && <p className="title-card__note">{note}</p>}
+      </div>
+      {people && <Credits people={people} />}
+    </div>
+  );
+}

@@ -25,6 +25,35 @@ interface SeasonsProps {
   onChoose: (season: Season) => void;
 }
 
+interface SeasonMenuProps {
+  seasons: readonly Season[];
+  selected: Season;
+  onChoose: (season: Season) => void;
+  className: string;
+}
+
+// A button naming the open season, with a menu of every season and its episodes.
+export function SeasonMenu({ seasons, selected, onChoose, className }: SeasonMenuProps) {
+  return (
+    <ChoiceMenu
+      name={words["heading.seasons"]()}
+      buttonName={`${seasonLabel(selected)}, ${words["format.seasonCount"]({ count: seasons.length })}`}
+      className={className}
+      button={<><span>{seasonLabel(selected)}</span><Icon name="down" /></>}
+      choices={seasons.map((season) => ({
+        id: season.id,
+        label: seasonLabel(season),
+        detail: words["format.episodeCount"]({ count: season.episodes.length }),
+        selected: season === selected,
+      }))}
+      onPick={(id) => {
+        const season = seasons.find((item) => item.id === id);
+        if (season) onChoose(season);
+      }}
+    />
+  );
+}
+
 // Up to five seasons are tabs; more open a menu at the selected one; a single season needs neither.
 export function Seasons({ seasons, selected, panelId, onChoose }: SeasonsProps) {
   if (seasons.length < 2) return null;
@@ -32,22 +61,7 @@ export function Seasons({ seasons, selected, panelId, onChoose }: SeasonsProps) 
   if (seasons.length > mostTabs) {
     return (
       <div className="seasons seasons--many">
-        <ChoiceMenu
-          name={words["heading.seasons"]()}
-          buttonName={`${seasonLabel(selected)}, ${words["format.seasonCount"]({ count: seasons.length })}`}
-          className="button button--secondary"
-          button={<><span>{seasonLabel(selected)}</span><Icon name="down" /></>}
-          choices={seasons.map((season) => ({
-            id: season.id,
-            label: seasonLabel(season),
-            detail: words["format.episodeCount"]({ count: season.episodes.length }),
-            selected: season === selected,
-          }))}
-          onPick={(id) => {
-            const season = seasons.find((item) => item.id === id);
-            if (season) onChoose(season);
-          }}
-        />
+        <SeasonMenu seasons={seasons} selected={selected} onChoose={onChoose} className="button button--secondary" />
       </div>
     );
   }

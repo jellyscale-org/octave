@@ -30,7 +30,7 @@ export function useDisplayShowsHdr(): boolean {
   return shows;
 }
 
-interface ChoiceRowProps {
+export interface ChoiceRowProps {
   label: string;
   value: string;
   choices: readonly Choice[];
@@ -74,10 +74,12 @@ interface TrackRowsProps {
   chosenSubtitles: string | undefined;
   onAudio: (id: string) => void;
   onSubtitles: (id: string) => void;
+  // How each choice is drawn: a row in the play group, or a quiet button on a title's card.
+  Row?: (props: ChoiceRowProps) => ReactNode;
 }
 
 // Audio and Subtitles, as the version that will play has them.
-export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAudio, onSubtitles }: TrackRowsProps) {
+export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAudio, onSubtitles, Row = ChoiceRow }: TrackRowsProps) {
   const playingAudio = chosenTrack(audio, chosenAudio);
   const subtitle = chosenSubtitle(subtitles, chosenSubtitles);
   const off = words["tracks.off"]();
@@ -85,7 +87,7 @@ export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAu
   return (
     <>
       {playingAudio && (
-        <ChoiceRow
+        <Row
           label={words["heading.audio"]()}
           value={playingAudio.name}
           choices={audio.map((named) => ({ id: named.track.id, label: named.name, selected: named === playingAudio }))}
@@ -93,7 +95,7 @@ export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAu
         />
       )}
       {audio.length > 0 && (
-        <ChoiceRow
+        <Row
           label={words["heading.subtitles"]()}
           value={subtitles.length === 0 ? words["details.noSubtitlesInFile"]() : subtitleName}
           choices={subtitles.length === 0 ? [] : [

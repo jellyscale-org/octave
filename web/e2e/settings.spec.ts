@@ -230,7 +230,8 @@ test("the search shortcut stays out of an open menu", async ({ page }) => {
 
 test("the search shortcut stays out of an open dialog", async ({ page }) => {
   await page.goto(`${appAddress}#/title/the-long-quiet`);
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  // The card's round More answers only on its circle until it opens.
+  await page.getByRole("button", { name: "More", exact: true }).click({ position: { x: 20, y: 20 } });
   await page.getByRole("menuitem", { name: "Clear your place" }).click();
   const dialog = page.getByRole("dialog", { name: /Clear your place in The Long Quiet/ });
   await expect(dialog).toBeVisible();

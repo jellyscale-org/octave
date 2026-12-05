@@ -38,10 +38,18 @@ function sampleVersion(id: string, minutes: number, title: DisplayTitle): Versio
   };
 }
 
+// The 4K HDR version first, as a server lists its best.
+function sampleVersions(title: DisplayTitle): Version[] {
+  const hd = sampleVersion(title.id, title.minutes, title);
+  if (!title.uhd) return [hd];
+  const uhd: Version = { ...hd, id: `${title.id}/version-4k`, picture: { codec: "hevc", width: 3840, height: 2160, hdr: "hdr10" } };
+  return [uhd, hd];
+}
+
 function sampleFilm(title: DisplayTitle): FilmDetails & { kind: "film" } {
   return {
     kind: "film", id: title.id, name: title.name, label: null, poster: null, ready: true, year: title.year,
-    versions: [sampleVersion(title.id, title.minutes, title)],
+    versions: sampleVersions(title),
   };
 }
 

@@ -17,6 +17,8 @@ export interface Person {
   role: string;
   hasPhoto?: boolean;
   seed: number;
+  // How a title page's credits name them: among those starring, or as its director.
+  credit?: "star" | "director";
 }
 
 export interface Episode {
@@ -57,6 +59,9 @@ export interface DisplayTitle {
   minutes: number;
   seed: number;
   note?: string;
+  genre?: string;
+  // A 4K HDR version besides the 1080p one.
+  uhd?: boolean;
   place?: Place;
   originalTitle?: string;
   audio?: string;
