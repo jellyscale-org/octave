@@ -1,5 +1,7 @@
 package dev.octave.tv
 
+import dev.octave.session.ServerCheck
+import dev.octave.session.SignInState
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -13,8 +15,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import dev.octave.tv.signin.HostLookup
-import dev.octave.tv.signin.ServerCheck
-import dev.octave.tv.signin.SignInState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

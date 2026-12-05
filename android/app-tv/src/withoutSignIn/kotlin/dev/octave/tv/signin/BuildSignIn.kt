@@ -1,5 +1,6 @@
 package dev.octave.tv.signin
 
+import dev.octave.session.TvSignIn
 import android.content.Intent
 
 // Every build but debug opens without sign-in: a TV can't sign in to a real server until the Session library's sign-in

@@ -1,5 +1,8 @@
 package dev.octave.tv
 
+import dev.octave.session.TvSignIn
+import dev.octave.session.ServerCheck
+import dev.octave.session.SignInState
 import android.app.Application
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -8,9 +11,6 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.performTextReplacement
 import dev.octave.session.ServerAddress
 import dev.octave.tv.signin.HostLookup
-import dev.octave.tv.signin.ServerCheck
-import dev.octave.tv.signin.SignInState
-import dev.octave.tv.signin.TvSignIn
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.atomic.AtomicInteger
