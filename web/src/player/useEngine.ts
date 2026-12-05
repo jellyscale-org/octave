@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { noTracks, startEngine, type Engine, type EngineFacts, type PlayerSource, type PlayerStart, type Tracks } from "./engine.ts";
+import { filmTime } from "./filmClock.ts";
 import { guardNavigation, mediaScope } from "./linkGuard.ts";
 
 export interface EngineHandle {
@@ -78,7 +79,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
   }, [video, source, attempt]);
 
   const retry = useCallback(() => {
-    retried.current = { source, start: { at: video?.currentTime ?? 0, paused: false } };
+    retried.current = { source, start: { at: video ? filmTime(video) : 0, paused: false } };
     setTracks(noTracks);
     setAttempt((count) => count + 1);
   }, [video, source]);

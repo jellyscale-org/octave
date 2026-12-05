@@ -6,7 +6,7 @@ export interface SubtitleLink {
   readonly language: string;
 }
 
-// Where the player starts, in seconds, and whether it waits there paused.
+// Where the player starts, in seconds from the film's start, and whether it waits there paused.
 export interface PlayerStart {
   readonly at: number;
   readonly paused: boolean;
@@ -20,6 +20,8 @@ export interface PlayerSource {
   readonly subtitles: readonly SubtitleLink[];
   // From the beginning, playing, unless it says otherwise.
   readonly start?: PlayerStart;
+  // The film's length as the server knows it; without it, as the browser reports it.
+  readonly lengthMs?: number;
 }
 
 export interface PlayerTrack {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { filmTime, seekFilm } from "./filmClock.ts";
 
 const volumeStep = 0.1;
 
@@ -26,8 +27,8 @@ function play(video: HTMLVideoElement) {
   video.play().catch(() => undefined);
 }
 
-// skipSeconds is the viewer's stored skip step.
-export function useControls(video: HTMLVideoElement | null, container: HTMLElement | null, skipSeconds: number): Controls {
+// skipSeconds is the viewer's stored skip step; length is the film's, in seconds, 0 while unknown.
+export function useControls(video: HTMLVideoElement | null, container: HTMLElement | null, skipSeconds: number, length: number): Controls {
   const [fullScreen, setFullScreen] = useState(false);
   const [pictureInPicture, setPictureInPicture] = useState(false);
 
@@ -62,11 +63,12 @@ export function useControls(video: HTMLVideoElement | null, container: HTMLEleme
     },
     skip: (direction) => {
       if (!video) return;
-      const end = Number.isFinite(video.duration) ? video.duration : video.currentTime;
-      video.currentTime = Math.min(end, Math.max(0, video.currentTime + direction * skipSeconds));
+      const now = filmTime(video);
+      const end = length > 0 ? length : now;
+      seekFilm(video, Math.min(end, Math.max(0, now + direction * skipSeconds)));
     },
     seek: (time) => {
-      if (video) video.currentTime = time;
+      if (video) seekFilm(video, time);
     },
     setVolume: (volume) => {
       if (!video) return;
@@ -90,5 +92,5 @@ export function useControls(video: HTMLVideoElement | null, container: HTMLEleme
       if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => undefined);
       else video.requestPictureInPicture().catch(() => undefined);
     },
-  }), [video, container, fullScreen, pictureInPicture, skipSeconds]);
+  }), [video, container, fullScreen, pictureInPicture, skipSeconds, length]);
 }
