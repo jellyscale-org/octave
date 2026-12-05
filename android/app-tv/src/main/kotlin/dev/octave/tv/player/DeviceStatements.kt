@@ -194,8 +194,14 @@ private object PlatformCodecs : CodecLimits {
     override fun video(decoder: String, format: String): VideoLimits? {
         val info = decoders.firstOrNull { it.name == decoder } ?: return null
         val capabilities = capabilitiesOf(info, format) ?: return null
-        val rate = capabilities.videoCapabilities?.supportedFrameRates?.upper ?: return null
-        return VideoLimits(capabilities.profileLevels.map { it.level }, rate.toDouble())
+        val sizes = capabilities.videoCapabilities ?: return null
+        // The statement names the largest picture, so the rate is the one at that size. A decoder that can't take
+        // its widest and tallest together gives its fastest rate at any size.
+        val atLargest = runCatching {
+            sizes.getSupportedFrameRatesFor(sizes.supportedWidths.upper, sizes.supportedHeights.upper).upper
+        }.getOrNull()
+        val rate = atLargest ?: sizes.supportedFrameRates.upper.toDouble()
+        return VideoLimits(capabilities.profileLevels.map { it.level }, rate)
     }
 
     override fun channels(format: String): Int? = decoders

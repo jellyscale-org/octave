@@ -69,7 +69,8 @@ internal class ServerFeed(
         viewing.tick(PlayerPoint(player.positionMs(), paused = controls.paused))
     }
 
-    fun changed() = viewing.changed(PlayerPoint(positionMs(), paused = controls.paused))
+    // The viewer paused, played or moved: `paused` is what they asked for, which the player's state may not show yet.
+    fun changed(paused: Boolean) = viewing.changed(PlayerPoint(positionMs(), paused))
 
     // Put away, the player is let go, so the film is paused where it was.
     fun putAway() = viewing.changed(PlayerPoint(positionMs(), paused = true))
@@ -80,7 +81,11 @@ internal class ServerFeed(
         inFrontBefore = true
     }
 
-    fun playerFailed() = viewing.playerFailed(PlayerPoint(positionMs(), paused = true))
+    // The player for the link shown now stopped with an error.
+    fun playerFailed() {
+        val failed = link ?: return
+        viewing.playerFailed(PlayerPoint(positionMs(), paused = true), failed.url)
+    }
 
     override fun tryAgain() {
         drop()

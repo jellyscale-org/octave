@@ -1,5 +1,7 @@
 package dev.octave.tv
 
+import android.os.Handler
+import android.os.Looper
 import android.view.SurfaceView
 import android.view.ViewGroup
 import dev.octave.player.AudioTrack
@@ -19,7 +21,8 @@ private val AUDIO = listOf(audio("1", "en", selected = true), audio("2", "fr"))
 private val SUBTITLES = listOf(subtitles("3", "en"), subtitles("4", "fr"), subtitles("5", "en", forced = true))
 
 // A player that plays at once and moves only when told to, standing for the Player library behind its interface.
-internal class FakePlayer : VideoPlayer {
+// `settlesLater` has play and pause reach its state on the main thread's next turn, as the Player library's do.
+internal class FakePlayer(private val settlesLater: Boolean = false) : VideoPlayer {
     override var state = PlayerState()
         private set
 
@@ -84,9 +87,14 @@ internal class FakePlayer : VideoPlayer {
         )
     }
 
-    override fun play() = publish(state.copy(playWhenReady = true))
+    override fun play() = settle { publish(state.copy(playWhenReady = true)) }
 
-    override fun pause() = publish(state.copy(playWhenReady = false))
+    override fun pause() = settle { publish(state.copy(playWhenReady = false)) }
+
+    private fun settle(change: () -> Unit) {
+        if (!settlesLater) return change()
+        Handler(Looper.getMainLooper()).post(change)
+    }
 
     override fun seekTo(positionMs: Long) {
         position = positionMs

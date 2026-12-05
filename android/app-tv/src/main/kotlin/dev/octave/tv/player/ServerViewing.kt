@@ -62,6 +62,10 @@ internal class ServerViewing(source: PlaySource.Server, startMs: Long?, device: 
     // Only the newest change waits to be sent.
     private val changeWaiting = AtomicReference<PlayerPoint?>(null)
 
+    // The link of the playback the session holds now, as the reporting thread last heard it.
+    @Volatile
+    private var playingLink: String? = null
+
     fun start() {
         if (session == null) return heard(PlaybackState.Refused(NOT_SIGNED_IN, Action.SIGN_IN))
         send { it.start() }
@@ -82,7 +86,12 @@ internal class ServerViewing(source: PlaySource.Server, startMs: Long?, device: 
 
     fun retry(paused: Boolean) = send { it.retry(paused) }
 
-    fun playerFailed(point: PlayerPoint) = send { it.playerFailed(point) }
+    // A failure of a link the session has since replaced belongs to a playback already ended: the library would judge
+    // the new one by it. Every call runs on the reporting thread, so the link can't change between this check and the
+    // call. shortcut: the Playback library's playerFailed names no playback; let it take one once the library can.
+    fun playerFailed(point: PlayerPoint, link: String) = send { open ->
+        if (link == playingLink) open.playerFailed(point)
+    }
 
     fun stop(positionMs: Long?) {
         stopped = true
@@ -95,6 +104,7 @@ internal class ServerViewing(source: PlaySource.Server, startMs: Long?, device: 
     }
 
     private fun heard(state: PlaybackState) {
+        if (state is PlaybackState.Playing) playingLink = state.playback.link.url
         if (!stopped) heardStates.trySend(state)
     }
 }

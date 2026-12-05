@@ -19,6 +19,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.first
@@ -52,6 +53,9 @@ internal class PlaybackJellyscale : Dispatcher() {
     @Volatile var play: ((Sent) -> MockResponse)? = null
     @Volatile var report: ((Sent) -> MockResponse)? = null
 
+    // While set, Play waits for it before answering.
+    @Volatile var playWaitsFor: CountDownLatch? = null
+
     private val examples by lazy { ContractExamples(File("../../shared/contract/contract.json").readText()) }
     private val credentials = AtomicInteger()
     private val playbacks = AtomicInteger()
@@ -70,7 +74,10 @@ internal class PlaybackJellyscale : Dispatcher() {
         requests.add(asked)
         return when {
             asked.method == "GET" -> catalog(path, queryOf(request))
-            asked.path == PLAYBACKS -> play?.invoke(asked) ?: answer(201, playback(asked))
+            asked.path == PLAYBACKS -> {
+                playWaitsFor?.await(10, TimeUnit.SECONDS)
+                play?.invoke(asked) ?: answer(201, playback(asked))
+            }
             asked.path.endsWith("/reports") -> report?.invoke(asked) ?: empty(204)
             asked.method == "DELETE" -> empty(204)
             asked.path == "/api/v1/sign-out" -> answer(401, NOT_SIGNED_IN_REFUSAL)
