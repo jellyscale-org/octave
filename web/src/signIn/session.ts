@@ -11,6 +11,7 @@ import {
   clearOwnMark,
   forgetSignIn,
   forgetTvCode,
+  forgetTvOutcome,
   isRoute,
   keepSignIn,
   leaveNotice,
@@ -112,11 +113,13 @@ function replaceWholePage(notice: Notice) {
   window.location.reload();
 }
 
-// The key, both times and the device's answer go; nothing else of the person is stored. A TV's code waiting to be
-// approved stays when a sign-in only ran out, so signing in again comes back to it; signing out drops it.
+// The key, both times and the device's answer go; nothing else of the person is stored. A TV's code that waited
+// while the sign-in ran out, never shown to anyone in this page, stays so signing in again comes back to it;
+// how an approval ended always goes. (A code shown before a reload is dropped when read: see pageKey.)
 function end(notice: Notice) {
   forgetSignIn();
-  if (notice === "signed-out") forgetTvCode();
+  if (notice === "signed-out" || held) forgetTvCode();
+  else forgetTvOutcome();
   forgetGoingStraight();
   if (held) {
     replaceWholePage(notice);

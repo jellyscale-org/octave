@@ -1,7 +1,7 @@
 import { decodeTvApproval } from "../contract/answers.ts";
 import { arrival, type Arrival } from "./arrival.ts";
 import { callServer, leaveForSignIn } from "./client.ts";
-import { beginProof, forgetTvCode, forgetTvOutcome, keepTvCode, keepTvOutcome, readTvCode, readTvOutcome } from "./pageKey.ts";
+import { beginProof, forgetTvCode, forgetTvOutcome, keepTvCode, keepTvOutcome, markTvCodeShown, readTvCode, readTvOutcome } from "./pageKey.ts";
 import { returnAddress } from "./returnAddress.ts";
 
 // Approving a TV from this browser: look its code up, then prove who the person is at the sign-in page for that
@@ -50,6 +50,7 @@ const sampleDevice = { app: "android-tv", name: "Living room TV" };
 
 export async function findApproval(code: string): Promise<Found> {
   if (useSample) return { kind: "found", device: { code, ...sampleDevice } };
+  markTvCodeShown();
   const answer = await callServer("findTvApproval", { code });
   if (answer.kind === "no-answer" || answer.kind === "foreign") return { kind: "no-answer" };
   if (answer.kind === "refused") {
