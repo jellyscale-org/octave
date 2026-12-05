@@ -22,17 +22,28 @@ test("skip links focus a release library", async ({ page }) => {
   }
 });
 
-test("a release build's Home has nothing invented: only the server's rows, with no lead and only the server's posters", async ({ page }) => {
+test("a release build's Home has nothing invented: only the server's lead and rows, and only the server's posters", async ({ page }) => {
   await page.goto(fakeServerAddress);
   await screenReady(page, "Home");
   await expect(page.getByRole("region", { name: "Shows" })).toBeVisible();
-  await expect(page.getByRole("region")).toHaveCount(2);
-  await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
-  await expect(page.getByText("Nothing to continue yet")).toHaveCount(0);
-  // The one picture is The Harbour's poster, from the server.
-  await expect(page.locator("img")).toHaveCount(1);
-  await expect(page.locator("img")).toHaveAttribute("src", /\/api\/stream\/v1\/pictures\//);
+  // The lead and Continue watching are the fake server's own list; nothing else is drawn.
+  const regions = page.getByRole("region");
+  await expect(regions).toHaveCount(4);
+  const names = await regions.evaluateAll((elements) => elements.map((element) => document.getElementById(element.getAttribute("aria-labelledby") ?? "")?.textContent));
+  expect(names).toEqual(["The Harbour", "Continue watching", "Films", "Shows"]);
+  await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Resume The Harbour" })).toBeVisible();
+  await expect(page.getByText(/Saltmarsh Radio|Robin|Sample/)).toHaveCount(0);
+  // Every picture is a poster the server gave.
+  const pictures = page.locator("img");
+  await expect(pictures).not.toHaveCount(0);
+  const sources = await pictures.evaluateAll((elements) => elements.map((element) => element.getAttribute("src")));
+  const server = new URL(fakeServerAddress).origin;
+  const fromServer = (source: string | null) => {
+    const address = new URL(source ?? "", fakeServerAddress);
+    return address.origin === server && address.pathname.startsWith("/api/stream/v1/pictures/");
+  };
+  expect(sources.filter((source) => !fromServer(source))).toEqual([]);
 });
 
 test("a release build shows no invented titles", async ({ page }) => {
