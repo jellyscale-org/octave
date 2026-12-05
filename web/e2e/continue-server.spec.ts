@@ -58,6 +58,19 @@ test("Home leads with the newest title to continue, and its row holds the rest w
   await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
 });
 
+test("a lead whose place is at its end is heard as shown, never as an empty time", async ({ page }) => {
+  await page.route(isContinue, async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.json() as { entries: { positionMs: number; lengthMs: number | null }[] };
+    const [first] = body.entries;
+    if (first?.lengthMs) first.positionMs = first.lengthMs;
+    await route.fulfill({ response: answer, json: body });
+  });
+  await openHome(page);
+  await expect(lead(page).getByText(/^0 min left, ends at /)).toBeVisible();
+  await expect(lead(page).getByRole("button", { name: /^Resume The Harbour, 0 min left, ends at \d/ })).toBeVisible();
+});
+
 test("Continue watching is asked for page by page through the signed-in client", async ({ page }) => {
   const sent = recordRequests(page);
   await page.context().addCookies([{ name: "fake-continue-page", value: "2", url: fakeServerAddress }]);
