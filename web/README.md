@@ -39,12 +39,18 @@ To serve it on jellyscale's host name, as jellyscale's operating notes allow unt
 - Pass everything under `/api` to jellyscale unchanged: its path, query and headers, including `Cookie`, `Origin`, `Referer`, `Sec-Fetch-Site`, `Jellyscale-Page-Key`, `Range` and `If-Range`, and its replies' `Set-Cookie`. Don't cache `/api`, don't add `Access-Control-*` headers, and don't put Octave Web's headers on `/api` replies. The proxy may end HTTPS and rewrite `Host`.
 - Serve nothing else on that host name.
 
-`release/Dockerfile` is a pinned nginx that does this on port 8080, passing `/api` to `JELLYSCALE_ADDRESS` (such as `http://jellyscale:8420`). Put HTTPS in front of it, such as a Kubernetes ingress:
+`release/Dockerfile` is a pinned nginx that serves `site/` this way on port 8080, as any non-root user, with a read-only root filesystem and no setting; `/api` answers 404. Put HTTPS and the `/api` routing in front of it, such as a Kubernetes ingress that sends `/api` to jellyscale. The image's timestamps come from the tag's commit, so rebuilding a tag gives the same image digest.
 
 ```sh
 cp octave-web-TAG.tar.gz web/release/
 docker build --build-arg ARCHIVE=octave-web-TAG.tar.gz -t octave-web web/release
-docker run -p 8080:8080 -e JELLYSCALE_ADDRESS=http://jellyscale:8420 octave-web
+docker run -p 8080:8080 --read-only --user 10001 octave-web
+```
+
+Without such a proxy, set `JELLYSCALE_ADDRESS` (a scheme, host and optional port, such as `http://jellyscale:8420`) and the image passes `/api` to it itself. That writes one file to `/tmp`, so with a read-only root also mount one there:
+
+```sh
+docker run -p 8080:8080 --read-only --tmpfs /tmp -e JELLYSCALE_ADDRESS=http://jellyscale:8420 octave-web
 ```
 
 ## Security rules
