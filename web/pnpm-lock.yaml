@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  playwright-core@1.65.1: b4aab9436c0d613579eabb62344c656e7b4e8cf0e2d448ad618a99fcf9859d21
+
 importers:
 
   .:
@@ -203,7 +206,7 @@ importers:
     devDependencies:
       '@axe-core/playwright':
         specifier: 4.14.1
-        version: 4.14.1(playwright-core@1.65.1)
+        version: 4.14.1(playwright-core@1.65.1(patch_hash=b4aab9436c0d613579eabb62344c656e7b4e8cf0e2d448ad618a99fcf9859d21))
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0)
@@ -1068,10 +1071,10 @@ packages:
 
 snapshots:
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.65.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.1(patch_hash=b4aab9436c0d613579eabb62344c656e7b4e8cf0e2d448ad618a99fcf9859d21))':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.65.1
+      playwright-core: 1.65.1(patch_hash=b4aab9436c0d613579eabb62344c656e7b4e8cf0e2d448ad618a99fcf9859d21)
 
   '@cacheable/memory@2.2.0':
     dependencies:
@@ -1625,11 +1628,11 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.65.1(patch_hash=b4aab9436c0d613579eabb62344c656e7b4e8cf0e2d448ad618a99fcf9859d21): {}
 
   playwright@1.65.1:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.65.1(patch_hash=b4aab9436c0d613579eabb62344c656e7b4e8cf0e2d448ad618a99fcf9859d21)
 
   postcss@8.5.34:
     dependencies:
