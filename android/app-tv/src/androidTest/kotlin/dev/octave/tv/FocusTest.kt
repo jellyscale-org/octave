@@ -92,7 +92,9 @@ class FocusTest {
         val random = Random(seed)
         val tour = ArrayDeque(tour())
         val history = ArrayDeque<String>()
-        var taps = walkSignIn(seed)
+        // The sign-in's taps are on top of the 500.
+        val signInTaps = walkSignIn(seed)
+        var taps = 0
 
         openOctave()
         check(oracle, MOVE_QUIET_MILLIS) { "seed $seed, at start" }
@@ -111,7 +113,7 @@ class FocusTest {
             oracle.settle()
             if (step is Step.Tap) taps++
         }
-        Log.i("FocusTest", "seed $seed: $taps checked single taps, no wrong, lost or clipped focus")
+        Log.i("FocusTest", "seed $seed: $signInTaps + $taps checked single taps, no wrong, lost or clipped focus")
     }
 
     private fun openOctave(extras: Map<String, String> = emptyMap()) {

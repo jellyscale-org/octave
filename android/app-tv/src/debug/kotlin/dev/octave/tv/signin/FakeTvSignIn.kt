@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.flow
 // A stand-in for the Session library's sign-in by approval, in the debug build only, until that library exists. It
 // sends nothing anywhere. What it does depends on the address's first label, so each screen can be reached by hand:
 // slow (a long check), unreachable, web (not jellyscale), old (can't approve TVs), outdated (version not served), busy (58 s, then a
-// code), update (invalid-request), off (a code, then account-off while waiting), plain (an approval page on public
+// code), update (invalid-request), off (a code, account-off while waiting, then still asking: approved later), plain (an approval page on public
 // plain http), approve (a code, approved after 20 s). Any other address gets a code that is never approved.
 internal class FakeTvSignIn : TvSignIn {
     override val keepsSignIn = false
@@ -39,9 +39,12 @@ internal class FakeTvSignIn : TvSignIn {
         }
         emit(nextCode(address, behaviour))
         when (behaviour) {
+            // Account-off reports the approving account; the same code still waits for another.
             "off" -> {
                 delay(REFUSE_MILLIS)
                 emit(SignInState.Refused("account-off", "sign-in"))
+                delay(APPROVE_MILLIS)
+                emit(SignInState.SignedIn)
                 return@flow
             }
             "approve" -> {

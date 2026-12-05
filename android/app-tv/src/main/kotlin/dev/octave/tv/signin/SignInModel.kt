@@ -9,13 +9,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.octave.session.ParsedAddress
 import dev.octave.session.ServerAddress
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-
-// Octave tries a server that doesn't answer again this often (screen 01, B4).
-internal const val RETRY_SECONDS = 15
 
 // A busy server's wait shorter than this shows no screen, until it happens this many times in a row.
 private const val SHORT_BUSY_MILLIS = 5_000L
@@ -28,46 +28,8 @@ private const val ACCOUNT_OFF = "account-off"
 private const val INVALID_REQUEST = "invalid-request"
 private const val VERSION_NOT_SERVED = "version-not-served"
 
-internal class Server(val address: ServerAddress) {
-    val shown = shownAddress(address)
-}
-
-internal sealed interface AddressProblem {
-    data object Invalid : AddressProblem
-
-    data object PlainHttpRefused : AddressProblem
-
-    class NotOctave(val shown: String) : AddressProblem
-}
-
-// A line above the steps that keeps the code in place.
-internal enum class CodeNote { Restarted, AccountOff, UpdateApp, CantApprove }
-
-internal sealed interface Step {
-    data object Opening : Step
-
-    class Address(val problem: AddressProblem? = null) : Step
-
-    class Connecting(val server: Server) : Step
-
-    class PlainWarning(val server: Server) : Step
-
-    class CantReach(val server: Server) : Step {
-        // Zero while Octave is asking.
-        var secondsLeft by mutableIntStateOf(RETRY_SECONDS)
-    }
-
-    class CantApprove(val server: Server) : Step
-
-    class Busy(val server: Server, val retryAtMillis: Long) : Step
-
-    class Refused(val server: Server, val reason: String, val action: String) : Step
-
-    // Never saved: the code and its link live only here, while the screen shows.
-    class Code(val server: Server, val waiting: SignInState.Waiting, val note: CodeNote?) : Step
-
-    data object SignedIn : Step
-}
+// Not a server reason: what the screen says when the sign-in itself failed, with the general words.
+private const val OCTAVE_FAILED = "octave.unknown-reason"
 
 // The TV's sign-in, one step at a time (screen 01 and the TV sign-in frames). `holdPresses` is called as one screen
 // replaces another, so presses wait for its focus; `signedIn` once Home may open.
@@ -104,10 +66,12 @@ internal class SignInModel(
                 return@launch
             }
             typed.setTextAndPlaceCursorAtEnd(server.shown)
+            show(Step.Connecting(server))
+            // The viewer accepted plain http before; where the name leads now is judged again.
+            if (server.isPlain && !isStillAtHome(server, warned = true)) return@launch
             isFirstScreen = true
             lastingNote = CodeNote.Restarted.takeUnless { signIn.keepsSignIn }
-            show(Step.Connecting(server))
-            follow(server)
+            guarded(server) { follow(server) }
         }
     }
 
@@ -117,7 +81,7 @@ internal class SignInModel(
         when (val parsed = ServerAddress.parse(withScheme(typed.text.toString()))) {
             ParsedAddress.Invalid -> show(Step.Address(AddressProblem.Invalid))
             ParsedAddress.PublicPlainHttp -> show(Step.Address(AddressProblem.PlainHttpRefused))
-            is ParsedAddress.NeedsWarning -> show(Step.PlainWarning(Server(parsed.address)))
+            is ParsedAddress.NeedsWarning -> judgePlain(Server(parsed.address))
             is ParsedAddress.Ready -> connect(Server(parsed.address))
         }
     }
@@ -129,7 +93,7 @@ internal class SignInModel(
 
     fun tryAgain() {
         when (val shown = step) {
-            is Step.CantReach -> askAgain(shown)
+            is Step.CantReach -> restart(shown.server) { askQuietly(shown) }
             is Step.CantApprove -> connect(shown.server)
             is Step.Refused -> connect(shown.server)
             else -> Unit
@@ -139,8 +103,8 @@ internal class SignInModel(
     // A new code at once, in place: the old one shows, without a refusal's note, until it comes.
     fun newCode() {
         val shown = step as? Step.Code ?: return
-        show(Step.Code(shown.server, shown.waiting, lastingNote))
-        restart { follow(shown.server) }
+        show(Step.Code(shown.server, shown.waiting, shown.approval, lastingNote))
+        restart(shown.server) { follow(shown.server) }
     }
 
     // The address step, the address kept (screen 01, B20).
@@ -167,26 +131,44 @@ internal class SignInModel(
         ParsedAddress.PublicPlainHttp, ParsedAddress.Invalid -> null
     }
 
-    private fun connect(server: Server) {
+    // Plain http is judged by where the name leads before anything is sent (screen 01, B5): the warning only when
+    // every address is at home.
+    private fun judgePlain(server: Server) {
         show(Step.Connecting(server))
-        restart { check(server) }
+        restart(server) {
+            if (isStillAtHome(server, warned = false)) show(Step.PlainWarning(server))
+        }
     }
 
-    private suspend fun check(server: Server) {
-        when (signIn.check(server.address)) {
+    // Answers whether every address the name resolves to is at home; otherwise says why and answers false.
+    private suspend fun isStillAtHome(server: Server, warned: Boolean): Boolean {
+        when (reachOf(server.address)) {
+            Reach.Home -> return true
+            Reach.NotHome -> show(Step.Address(AddressProblem.PlainHttpRefused))
+            Reach.Unresolved -> cantReach(server, warned)
+        }
+        return false
+    }
+
+    private fun connect(server: Server) {
+        show(Step.Connecting(server))
+        restart(server) { answer(server, signIn.check(server.address), warned = true) }
+    }
+
+    private suspend fun answer(server: Server, check: ServerCheck, warned: Boolean) {
+        when (check) {
             ServerCheck.Ready -> follow(server)
-            ServerCheck.NoAnswer -> {
-                val shown = Step.CantReach(server)
-                show(shown)
-                waitToAskAgain(shown)
-            }
+            ServerCheck.NoAnswer -> cantReach(server, warned)
             ServerCheck.NotJellyscale -> show(Step.Address(AddressProblem.NotOctave(server.shown)))
             ServerCheck.VersionNotServed, ServerCheck.CantApproveTvs -> show(Step.CantApprove(server))
         }
     }
 
-    // Can't reach stays on screen while Octave asks again, so focus stays where the viewer left it.
-    private fun askAgain(shown: Step.CantReach) = restart { askQuietly(shown) }
+    private suspend fun cantReach(server: Server, warned: Boolean) {
+        val shown = Step.CantReach(server, warned)
+        show(shown)
+        waitToAskAgain(shown)
+    }
 
     private suspend fun waitToAskAgain(shown: Step.CantReach) {
         for (left in RETRY_SECONDS downTo 1) {
@@ -196,36 +178,54 @@ internal class SignInModel(
         askQuietly(shown)
     }
 
+    // Can't reach stays on screen while Octave asks again, so focus stays where the viewer left it. A plain address
+    // not yet warned of is judged first, and then warned of.
     private suspend fun askQuietly(shown: Step.CantReach) {
         shown.secondsLeft = 0
-        when (signIn.check(shown.server.address)) {
+        val server = shown.server
+        if (server.isPlain && !shown.warned) {
+            when (reachOf(server.address)) {
+                Reach.Home -> show(Step.PlainWarning(server))
+                Reach.NotHome -> show(Step.Address(AddressProblem.PlainHttpRefused))
+                Reach.Unresolved -> waitToAskAgain(shown)
+            }
+            return
+        }
+        when (val check = signIn.check(server.address)) {
             ServerCheck.NoAnswer -> waitToAskAgain(shown)
-            else -> check(shown.server)
+            else -> answer(server, check, warned = true)
         }
     }
 
+    // Follows one sign-in until it signs in or a refusal ends it.
     private suspend fun follow(server: Server) {
         var shortBusies = 0
-        signIn.signIn(server.address).collect { state ->
+        signIn.signIn(server.address).takeWhile { state ->
             when (state) {
                 is SignInState.Waiting -> {
                     shortBusies = 0
                     showCode(server, state)
+                    true
                 }
                 is SignInState.Busy -> {
                     if (isShort(state)) shortBusies++
                     busy(server, state, shortBusies)
+                    true
                 }
                 is SignInState.Refused -> refused(server, state)
-                SignInState.SignedIn -> finish(server)
+                SignInState.SignedIn -> {
+                    finish(server)
+                    false
+                }
             }
-        }
+        }.collect()
     }
 
     // A new code replaces the old in place, its note kept until the viewer asks for another.
-    private fun showCode(server: Server, waiting: SignInState.Waiting) {
+    private suspend fun showCode(server: Server, waiting: SignInState.Waiting) {
+        val approval = approvalFor(waiting)
         val note = (step as? Step.Code)?.note ?: lastingNote
-        show(Step.Code(server, waiting, note))
+        show(Step.Code(server, waiting, approval, note))
     }
 
     private fun isShort(busy: SignInState.Busy) = busy.retryAtMillis - now() < SHORT_BUSY_MILLIS
@@ -237,18 +237,21 @@ internal class SignInModel(
         show(Step.Busy(server, busy.retryAtMillis))
     }
 
-    private fun refused(server: Server, refusal: SignInState.Refused) {
+    // Answers whether the sign-in goes on: while a code shows, a refusal with a note keeps it and the library keeps
+    // asking (TvSignIn); any other refusal ends it.
+    private fun refused(server: Server, refusal: SignInState.Refused): Boolean {
         val shown = step
         val note = noteFor(refusal.reason)
         if (shown is Step.Code && note != null) {
-            show(Step.Code(server, shown.waiting, note))
-            return
+            show(Step.Code(server, shown.waiting, shown.approval, note))
+            return true
         }
         if (refusal.reason == VERSION_NOT_SERVED) {
             show(Step.CantApprove(server))
-            return
+            return false
         }
         show(Step.Refused(server, refusal.reason, refusal.action))
+        return false
     }
 
     private fun noteFor(reason: String): CodeNote? = when (reason) {
@@ -265,9 +268,20 @@ internal class SignInModel(
         signedIn()
     }
 
-    private fun restart(next: suspend () -> Unit) {
+    private fun restart(server: Server, next: suspend () -> Unit) {
         work?.cancel()
-        work = scope.launch { next() }
+        work = scope.launch { guarded(server, next) }
+    }
+
+    // Whatever the sign-in throws becomes the general words, never a crash.
+    private suspend fun guarded(server: Server, next: suspend () -> Unit) {
+        try {
+            next()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            show(Step.Refused(server, OCTAVE_FAILED, "retry"))
+        }
     }
 
     // A new screen takes its opening focus, and presses wait for it. A new code or note, or a busy server's new wait,

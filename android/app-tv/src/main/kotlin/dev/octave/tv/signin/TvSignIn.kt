@@ -14,7 +14,10 @@ internal interface TvSignIn {
 
     // One sign-in by approval at the address, from its first code until it ends. The library replaces a code that runs
     // out with a new one, waits out a busy server's retry time and asks again, and goes on asking while the code waits
-    // and the server fails for a moment. It ends with SignedIn or a refusal. Cancelling the collection abandons it.
+    // and the server fails for a moment. Once a code is waiting, a refusal is reported and asking goes on with the same
+    // code: someone else may still approve it. The screens keep the code for account-off, invalid-request and
+    // version-not-served, and stop following for any other. Before a code, a refusal ends it, as SignedIn does.
+    // Cancelling the collection abandons it.
     fun signIn(address: ServerAddress): Flow<SignInState>
 }
 
@@ -31,7 +34,8 @@ internal sealed interface SignInState {
     // The server is too busy; the library asks again at `retryAtMillis`.
     data class Busy(val retryAtMillis: Long) : SignInState
 
-    // The contract's reason and action, as the server sent them, known to Octave or not.
+    // The contract's reason and action, as the server sent them, known to Octave or not; empty where the answer
+    // wasn't jellyscale's.
     data class Refused(val reason: String, val action: String) : SignInState
 
     data object SignedIn : SignInState

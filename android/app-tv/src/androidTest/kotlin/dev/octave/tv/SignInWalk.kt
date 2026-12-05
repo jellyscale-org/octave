@@ -65,7 +65,7 @@ internal fun signInWalk(): List<WalkStep> = buildList {
     addAll(continueWith("media.example.com", newCode))
     add(tap(KEYCODE_BACK, field))
     // Plain http at home: the warning, Cancel focused; Back is Cancel.
-    addAll(continueWith("http://media.home.arpa", button("Cancel")))
+    addAll(continueWith("http://192.168.1.20", button("Cancel")))
     add(tap(KEYCODE_DPAD_DOWN, button("Continue anyway")))
     add(tap(KEYCODE_DPAD_DOWN, button("Continue anyway")))
     add(tap(KEYCODE_DPAD_UP, button("Cancel")))

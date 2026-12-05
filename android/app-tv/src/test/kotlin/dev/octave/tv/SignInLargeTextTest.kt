@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
+import dev.octave.tv.signin.SignInState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,6 +84,19 @@ class SignInLargeTextTest {
         compose.press(KEYCODE_BACK)
         assertEquals(NEW_CODE, compose.focusedName())
         assertFalse(compose.activity.isFinishing)
+    }
+
+    // A note goes first, where the block starts, so it is never below the fold, and is read first.
+    @Test
+    fun aNoteComesFirst() {
+        showCode()
+        server.send(SignInState.Refused("account-off", "sign-in"))
+        compose.waitForIdle()
+
+        compose.press(KEYCODE_DPAD_LEFT)
+
+        assertTrue(compose.focusedName().startsWith("That account can’t sign in right now"))
+        assertEquals(0f, stepsScrolled())
     }
 
     // Down in the steps brings up the lines below the block's foot, and Up takes them back.
