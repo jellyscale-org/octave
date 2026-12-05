@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.octave.tv.player.Players
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,10 +35,13 @@ class FilmPageSheetsTest {
 
     private val players = mutableListOf<FakePlayer>()
     private val madeBefore = Players.make
+    private val linkedBefore = Players.linkContext
 
     @Before
     fun open() {
         Players.make = { FakePlayer().also { players += it } }
+        // The film's link is read in step with the screen, so the player opens once the press is handled.
+        Players.linkContext = Dispatchers.Main
         compose.openWithRemote(compose.activityRule.scenario)
         compose.setTheEvening()
     }
@@ -45,6 +49,7 @@ class FilmPageSheetsTest {
     @After
     fun restore() {
         Players.make = madeBefore
+        Players.linkContext = linkedBefore
         restoreTheClock()
     }
 
@@ -96,7 +101,6 @@ class FilmPageSheetsTest {
         assertEquals(resume, compose.onNode(hasText("Resume")).fetchSemanticsNode().boundsInRoot)
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
         assertEquals("Nine Winters North", compose.focusedName())
         assertEquals(0L, players.last().position)
     }
@@ -197,7 +201,6 @@ class FilmPageSheetsTest {
 
     private companion object {
         const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
-        const val WAIT_MS = 5_000L
         const val LINGER = 4_500L
         const val SETTLE = 1_000L
         const val MOST_LINES = 30

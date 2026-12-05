@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import kotlin.coroutines.CoroutineContext
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // How the player screen makes its player. Tests hand in their own.
@@ -51,6 +52,9 @@ internal object Players {
     // shortcut: a client of its own, enough for the test film's file link, as the app asks for no INTERNET
     // permission; hand in Session's one client once the player plays from the server.
     var make: (Context) -> VideoPlayer = { VideoPlayer(it, OkHttpClient()) }
+
+    // Where the film's link is read: off the main thread. Tests read it in step with the screen.
+    var linkContext: CoroutineContext = Dispatchers.IO
 }
 
 private const val BAND_HIDES_MS = 5_000L
@@ -75,8 +79,9 @@ internal fun PlayerScreen(request: PlayRequest, controls: PlayerControls, onLeav
     val subtitles = remember { FrameLayout(context) }
     // A try again after a failure loads the film afresh.
     var attempt by remember { mutableStateOf(0) }
-    val link by produceState<Result<String>?>(null, request) {
-        value = withContext(Dispatchers.IO) { runCatching { request.film.link(context) } }
+    // Read again on a try again, as the film may not have been readable the first time. The same link changes nothing.
+    val link by produceState<Result<String>?>(null, request, attempt) {
+        value = withContext(Players.linkContext) { runCatching { request.film.link(context) } }
     }
     val leave by rememberUpdatedState(onLeave)
 

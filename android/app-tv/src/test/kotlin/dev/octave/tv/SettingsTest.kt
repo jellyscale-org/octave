@@ -47,6 +47,7 @@ class SettingsTest {
     private val players = mutableListOf<FakePlayer>()
     private val madeBefore = Players.make
     private val storedBefore = PlaybackSettings.storeContext
+    private val linkedBefore = Players.linkContext
 
     // Choices are kept in step with the screen, so each is kept once its press is handled, whatever the machine. Set
     // here, before the rule opens Octave and its settings.
@@ -57,6 +58,8 @@ class SettingsTest {
     @Before
     fun open() {
         Players.make = { FakePlayer().also { players += it } }
+        // The film's link is read in step with the screen, so the player opens once the press is handled.
+        Players.linkContext = Dispatchers.Main
         compose.openWithRemote(compose.activityRule.scenario)
         compose.setTheEvening()
     }
@@ -65,6 +68,7 @@ class SettingsTest {
     fun restore() {
         Players.make = madeBefore
         PlaybackSettings.storeContext = storedBefore
+        Players.linkContext = linkedBefore
         restoreTheClock()
     }
 
@@ -169,8 +173,6 @@ class SettingsTest {
         // Films, Nine Winters North, Resume.
         compose.openNineWintersNorth()
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
-        compose.waitForIdle()
         val start = players.last().position
         compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals(start + 5_000, players.last().position)
@@ -297,4 +299,3 @@ internal fun AndroidComposeTestRule<*, MainActivity>.openSettings() {
     press(KEYCODE_DPAD_CENTER)
 }
 
-private const val WAIT_MS = 5_000L
