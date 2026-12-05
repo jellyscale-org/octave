@@ -71,6 +71,8 @@ export function findTitle(id: string | undefined, historyOf: string | null): Dis
 }
 
 export function onContinue(id: string, historyOf: string | null): boolean {
+  // Checked here, not only in showsHistory, so the bundler drops the sample rows from a release build.
+  if (!useSample) return false;
   if (!showsHistory(historyOf)) return false;
   return sampleRows[0]?.titles.some((title) => title.id === id) ?? false;
 }
