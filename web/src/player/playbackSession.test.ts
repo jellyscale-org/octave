@@ -243,6 +243,37 @@ test("leaving sends the last report first and ends the playback only once it ans
   assert.deepEqual(ended, [{ id: "p1", keepalive: true }]);
 }));
 
+test("as the page goes, the last report and then the end are sent at once, both to outlive it", withTimers(async () => {
+  const { server, reports, calls, ended } = fakeServer({ holdReport: () => new Promise(() => undefined) });
+  const video = new FakeVideo();
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(video);
+  session.open();
+  await settle();
+  video.currentTime = 7;
+  session.close(true);
+
+  assert.deepEqual(calls, ["report", "end"]);
+  assert.deepEqual(reports.map((sent) => [sent.report, sent.keepalive]), [[{ positionMs: 7_000, paused: true }, true]]);
+  assert.deepEqual(ended, [{ id: "p1", keepalive: true }]);
+}));
+
+test("as the page goes with a report in flight, the last place is still sent before the end", withTimers(async () => {
+  const { server, reports, calls } = fakeServer({ holdReport: (count) => (count === 0 ? new Promise(() => undefined) : undefined) });
+  const video = new FakeVideo();
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(video);
+  session.open();
+  await settle();
+  video.currentTime = 10;
+  await passSeconds(10);
+  video.currentTime = 13;
+  session.close(true);
+
+  assert.deepEqual(calls, ["report", "report", "end"]);
+  assert.deepEqual(reports[1]?.report, { positionMs: 13_000, paused: true });
+}));
+
 test("a last report that never answers still ends the playback", withTimers(async () => {
   const { server, calls } = fakeServer({ holdReport: () => new Promise(() => undefined) });
   const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);

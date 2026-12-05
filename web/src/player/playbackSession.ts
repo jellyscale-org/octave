@@ -34,7 +34,8 @@ export type SessionVideo = Pick<HTMLVideoElement, "currentTime" | "paused" | "re
 
 export interface Session {
   open(): void;
-  close(): void;
+  // pageLeaving: the page itself is going, so nothing after this call may run.
+  close(pageLeaving?: boolean): void;
   attach(video: SessionVideo | null): () => void;
   retry(paused: boolean): void;
   videoFailed(code: number | undefined): Promise<void>;
@@ -282,8 +283,8 @@ export function createSession(
     void reportNow();
   }
 
-  // The last report goes before the end, so the server keeps the place it says. Both are sent to outlive the page;
-  // a report that doesn't answer in time still lets the playback end.
+  // Leaving the player: the last report goes before the end, so the server keeps the place it says. A report that
+  // doesn't answer in time still lets the playback end.
   async function leave(playback: Playback, last: PlaybackReport, pending: Promise<ReportResult> | undefined) {
     if (pending && !(await settlesWithin(pending, leaveWaitMs))) return server.end(playback.id, true);
     await settlesWithin(server.report(playback.id, last, true), leaveWaitMs);
@@ -292,15 +293,19 @@ export function createSession(
 
   return {
     open: () => void begin(undefined, false),
-    // Leaving may be the page going away: where the viewer was is read now, and the last report goes at once
-    // unless one is already in flight.
-    close: () => {
+    // Where the viewer was is read now, while the player is still there.
+    close: (pageLeaving = false) => {
       generation += 1;
       const playback = current;
       const last = reportBody(true);
       const pending = inFlight;
       stopReports();
-      if (playback) void leave(playback, last, pending);
+      if (!playback) return;
+      if (!pageLeaving) return void leave(playback, last, pending);
+      // Nothing can wait for an answer as the page goes: the last report and then the end are sent at once, both to
+      // outlive it. A report in flight doesn't hold the last place back, as the server still counts a late report.
+      void server.report(playback.id, last, true);
+      void server.end(playback.id, true);
     },
     attach: (element) => {
       video = element;

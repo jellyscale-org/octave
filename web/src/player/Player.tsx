@@ -69,7 +69,8 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
 
   const shown = useVideoState(video);
   // A browser's own duration can be wrong for a file whose clock starts after 0: the server's length is taken first.
-  const state = source.lengthMs === undefined ? shown : { ...shown, duration: source.lengthMs / 1000 };
+  const fromPlay = source.lengthMs !== undefined && source.lengthMs > 0;
+  const state = fromPlay ? { ...shown, duration: (source.lengthMs ?? 0) / 1000 } : shown;
   const controls = useControls(video, container, skipStep, state.duration);
   const engine = useEngine(video, source, takeError);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);

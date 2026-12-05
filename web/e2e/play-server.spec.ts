@@ -250,6 +250,15 @@ test("a film whose own clock starts at 2 s runs for Play's length, and its timel
   await expect.poll(() => colourShown(page)).toBe("red");
 });
 
+test("a film Play gives no length runs for as long as the browser says", async ({ page }) => {
+  await cookie(page, "fake-length", "0");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  const length = await video(page).evaluate((element: HTMLVideoElement) => element.duration);
+  expect(length).toBeGreaterThan(29);
+  await expect(page.getByRole("slider", { name: words["player.timeline"]() })).toHaveAttribute("max", String(length));
+});
+
 test("a film the browser fails on is named in cannotPlay, and the refusal that follows says why with Back", async ({ page }) => {
   await cookie(page, "fake-film", "broken");
   const bodies = playBodies(page);

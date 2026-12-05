@@ -442,8 +442,8 @@ function getTitle(request: IncomingMessage, response: ServerResponse, id: string
 // Play, as the contract describes it: the fake has one film, VP9 and Opus in MP4, which any title that plays sends
 // as it is to a device that states it plays them. Tests steer it per browser with cookies: `fake-play` refuses with
 // that reason (or with an action no app knows), `fake-film=broken` sends bytes no player decodes,
-// `fake-film=late` sends a film whose own clock starts at 2 s, and `fake-report-every` and `fake-silence` set the
-// answer's times.
+// `fake-film=late` sends a film whose own clock starts at 2 s, `fake-length=0` says a length of 0, and
+// `fake-report-every` and `fake-silence` set the answer's times.
 type FilmFile = "film" | "broken" | "late";
 
 interface FakePlayback {
@@ -557,7 +557,7 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
     delivery: "file",
     link: `/api/stream/v1/playbacks/${secret}/${filmName(playback.file)}`,
     mimeType: playback.file === "late" ? "video/webm" : "video/mp4",
-    lengthMs: filmLengthMs,
+    lengthMs: cookies(request).get("fake-length") === "0" ? 0 : filmLengthMs,
     fileStartMs,
     startMs,
     how: { as: "as-it-is", picture: { sent: "as-it-is", codec: "vp9", width: 320, height: 180, hdr: "sdr", shown: "sdr" }, sound: { sent: "as-it-is" }, container: { sent: "as-it-is" }, why: [] },
