@@ -20,6 +20,8 @@ private const val quickRestartLimit = 2
 // A playback is steady once the server takes a report this long after it started.
 private const val steadyMs = 30_000L
 
+private const val invalidRequest = "invalid-request"
+
 /**
  * One viewing from Play to stop: Play, reports while it plays and while paused, Play again from the viewer's place
  * after the server ends it, and its end when the viewer leaves. The media link reaches only [onState]'s
@@ -102,7 +104,7 @@ class PlaybackSession(
             val playback = current ?: return
             note(playback, point)
             val answer = send(playback, paused = true)
-            if (answer is ReportAnswer.Refused && answer.action != Action.RETRY) return refused(answer, point.paused)
+            interrupting(answer)?.let { return refused(it, point.paused) }
             current = null
             calls.delete(endPath(playback.id))
             show(PlaybackState.Failed)
@@ -158,11 +160,9 @@ class PlaybackSession(
     }
 
     private fun report(playback: Playback, paused: Boolean) {
-        when (val answer = send(playback, paused)) {
-            ReportAnswer.Live -> if (clock.nowMs() - startedAtMs >= steadyMs) quickRestarts = 0
-            is ReportAnswer.Refused -> refused(answer, paused)
-            ReportAnswer.Failed -> Unit
-        }
+        val answer = send(playback, paused)
+        interrupting(answer)?.let { return refused(it, paused) }
+        if (answer == ReportAnswer.Live && clock.nowMs() - startedAtMs >= steadyMs) quickRestarts = 0
     }
 
     private fun send(playback: Playback, paused: Boolean): ReportAnswer {
@@ -173,8 +173,6 @@ class PlaybackSession(
     }
 
     private fun refused(refusal: ReportAnswer.Refused, paused: Boolean) {
-        // The same report may be taken later: the next one is sent when due.
-        if (refusal.action == Action.RETRY) return
         if (refusal.action == Action.PLAY_AGAIN && quickRestarts < quickRestartLimit) {
             quickRestarts += 1
             return restart(paused)
@@ -204,6 +202,14 @@ class PlaybackSession(
         outOfDate = state is PlaybackState.Refused && state.action == Action.RELOAD
         onState(state)
     }
+}
+
+// The refusal that stops the film, if the answer is one. A report the server couldn't read changes nothing the viewer
+// sees, and one it may take later is sent again when due.
+private fun interrupting(answer: ReportAnswer): ReportAnswer.Refused? {
+    if (answer !is ReportAnswer.Refused) return null
+    if (answer.action == Action.RETRY || answer.reason == invalidRequest) return null
+    return answer
 }
 
 private fun reportEvery(paused: Boolean, playback: Playback): Long {

@@ -180,6 +180,20 @@ class PlaybackSessionTest {
     }
 
     @Test
+    fun aReportRefusedAsAnInvalidRequestKeepsTheFilmPlayingAndReportsGoOn() {
+        server.reportAnswer = { FakeServer.refusal(reportsContract, "post", "400") }
+        val session = session()
+        session.start()
+        passSeconds(session, 30) { PlayerPoint(1_000, paused = false) }
+        session.changed(PlayerPoint(2_000, paused = true))
+
+        assertEquals(listOf(10_000L, 20_000L, 30_000L, 30_000L), server.reportCalls.map { it.atMs })
+        assertEquals(1, states.size)
+        assertEquals(1, server.startRequests.size)
+        assertTrue(server.ended.isEmpty())
+    }
+
+    @Test
     fun everyRefusalOfPlayIsShownWithItsReasonAndActionAndLeavesNothingToEnd() {
         val refusals = Published.statuses(playbacksContract, "post").filter { it != "201" }.flatMap { status ->
             Published.examples(playbacksContract, "post", status).keys.map { name -> status to name }
