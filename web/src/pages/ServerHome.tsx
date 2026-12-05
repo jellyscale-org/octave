@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Lead } from "../components/Lead.tsx";
 import { canRetry, ListProblem, refusalWords } from "../components/ListStates.tsx";
 import { StraightLine } from "../components/StraightLine.tsx";
 import { TitleRow } from "../components/TitleRow.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { stateSearch, type BrowseKind } from "../data/browse.ts";
+import { useContinueWatching, type ContinueShelf } from "../data/continueWatching.ts";
 import type { PlainWordKey } from "../data/display.ts";
 import { useNewest, type NewestShelf } from "../data/serverHome.ts";
 import type { ListProblem as Problem } from "../data/serverLists.ts";
+import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 
 const patience = 500;
@@ -20,7 +23,7 @@ interface Row {
   onRetry: () => void;
 }
 
-function isProblem(shelf: NewestShelf): shelf is Problem {
+function isProblem(shelf: NewestShelf | ContinueShelf): shelf is Problem {
   return shelf.status === "refused" || shelf.status === "failed";
 }
 
@@ -99,6 +102,60 @@ function NewestRow({ kind, shelf, heading, onRetry }: Row) {
   );
 }
 
+interface ContinueProps {
+  shelf: ContinueShelf;
+  // Try again was pressed, so focus follows the answer.
+  retried: boolean;
+  onRetry: () => void;
+}
+
+// Continue watching's first title as the lead, or the line saying there is nothing to continue.
+function ContinueLead({ shelf, retried }: Omit<ContinueProps, "onRetry">) {
+  const lead = shelf.status === "ready" ? shelf.titles[0] : undefined;
+
+  // After Try again, focus goes to the lead's Resume, or to Home's heading when there is nothing to continue.
+  useEffect(() => {
+    if (!retried || shelf.status !== "ready") return;
+    const resume = document.querySelector<HTMLElement>("[data-focus-key='lead/resume']");
+    (resume ?? document.querySelector<HTMLElement>(".home h1"))?.focus();
+  }, [retried, shelf.status]);
+
+  if (shelf.status !== "ready") return null;
+  if (lead) return <Lead title={lead} />;
+  return (
+    <div className="home__empty">
+      <h2 className="home__empty-title">{words["empty.continueTitle"]()}</h2>
+      <p className="home__empty-body">{words["empty.continueBody"]()}</p>
+    </div>
+  );
+}
+
+// The titles after the lead's, as the first row; or the row's error and Try again in its place.
+function ContinueRow({ shelf, retried, onRetry }: ContinueProps) {
+  const id = "continue-watching";
+  const heading = "heading.continueWatching";
+
+  // Try again goes as the row asks again, so focus waits on the row's heading.
+  useEffect(() => {
+    if (retried && shelf.status === "loading") document.getElementById(`row-${id}`)?.focus();
+  }, [retried, shelf.status]);
+
+  if (shelf.status === "loading" && !retried) return null;
+  if (shelf.status === "loading") return <RowWithHeading id={id} heading={heading}><RowPlaceholder /></RowWithHeading>;
+  if (isProblem(shelf)) {
+    return (
+      <RowWithHeading id={id} heading={heading}>
+        <div className="home__problem">
+          <ListProblem problem={shelf} kind="continue" onRetry={onRetry} placement="end" />
+        </div>
+      </RowWithHeading>
+    );
+  }
+  const titles = shelf.titles.slice(1);
+  if (titles.length === 0) return null;
+  return <TitleRow row={{ id, heading, layout: "wide", titles }} note={words["home.moreCount"]({ count: titles.length })} />;
+}
+
 // Every row failed: the reason's words as a screen, with Try again, which takes focus.
 function HomeProblem({ problems, onRetry }: { problems: readonly Problem[]; onRetry: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -134,29 +191,46 @@ function EmptyLibrary() {
   );
 }
 
-function Rows({ rows }: { rows: readonly Row[] }) {
+function Rows({ rows, continueRow }: { rows: readonly Row[]; continueRow: ContinueProps }) {
   const shelves = rows.map((row) => row.shelf);
   const problems = shelves.filter(isProblem);
-  if (problems.length === rows.length) {
-    return <HomeProblem problems={problems} onRetry={() => rows.forEach((row) => row.onRetry())} />;
+  if (problems.length === rows.length && isProblem(continueRow.shelf)) {
+    const retryAll = () => [continueRow, ...rows].forEach((row) => row.onRetry());
+    return <HomeProblem problems={[continueRow.shelf, ...problems]} onRetry={retryAll} />;
   }
+  // The rows wait for the first answer about the lead, which would otherwise push them down as it arrives.
+  const leadPending = continueRow.shelf.status === "loading" && !continueRow.retried;
   const empty = shelves.every((shelf) => shelf.status === "ready" && shelf.titles.length === 0);
-  if (empty) return <EmptyLibrary />;
-  const loading = shelves.every((shelf) => shelf.status === "loading");
+  const loading = leadPending || shelves.every((shelf) => shelf.status === "loading");
+  const shown = leadPending ? rows.map((row) => ({ ...row, shelf: { status: "loading" as const } })) : rows;
   return (
-    <div className="home__rows">
-      {loading && <p className="visually-hidden" role="status">{words["state.loading"]()}</p>}
-      {rows.map((row) => <NewestRow key={row.kind} {...row} />)}
-    </div>
+    <>
+      <ContinueLead shelf={continueRow.shelf} retried={continueRow.retried} />
+      {!leadPending && empty && <EmptyLibrary />}
+      {(leadPending || !empty) && (
+        <div className="home__rows">
+          {loading && <p className="visually-hidden" role="status">{words["state.loading"]()}</p>}
+          <ContinueRow {...continueRow} />
+          {shown.map((row) => <NewestRow key={row.kind} {...row} />)}
+        </div>
+      )}
+    </>
   );
 }
 
-// Home for a signed-in server: only what the server can answer, never a sample. With no watch history yet,
-// there is no lead and no Continue watching.
+// Home for a signed-in server: only what the server can answer, never a sample. Continue watching shows only
+// while this person's history may.
 export function ServerHome() {
   const heading = useFocusOnNavigate();
+  const viewer = useViewer();
+  const [continueAttempt, setContinueAttempt] = useState(0);
   const [filmAttempt, setFilmAttempt] = useState(0);
   const [showAttempt, setShowAttempt] = useState(0);
+  const continueRow: ContinueProps = {
+    shelf: useContinueWatching(viewer.historyOf, continueAttempt),
+    retried: continueAttempt > 0,
+    onRetry: () => setContinueAttempt((count) => count + 1),
+  };
   const rows: Row[] = [
     { kind: "films", shelf: useNewest("films", filmAttempt), heading: "heading.films", onRetry: () => setFilmAttempt((count) => count + 1) },
     { kind: "shows", shelf: useNewest("shows", showAttempt), heading: "heading.shows", onRetry: () => setShowAttempt((count) => count + 1) },
@@ -166,7 +240,7 @@ export function ServerHome() {
     <div className="home">
       <h1 className="visually-hidden" tabIndex={-1} ref={heading}>{words["heading.home"]()}</h1>
       <StraightLine onClose={() => heading.current?.focus({ preventScroll: true })} />
-      <Rows rows={rows} />
+      <Rows rows={rows} continueRow={continueRow} />
     </div>
   );
 }

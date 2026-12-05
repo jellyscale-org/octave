@@ -20,6 +20,7 @@ const operations = {
   listShows: { method: "GET", path: "/api/v1/shows" },
   listFilmLetters: { method: "GET", path: "/api/v1/films/letters" },
   listShowLetters: { method: "GET", path: "/api/v1/shows/letters" },
+  listContinueWatching: { method: "GET", path: "/api/v1/continue-watching" },
   getTitle: { method: "GET", path: "/api/v1/titles/{titleId}" },
   startPlayback: { method: "POST", path: "/api/v1/playbacks" },
   reportPlayback: { method: "POST", path: "/api/v1/playbacks/{playbackId}/reports" },

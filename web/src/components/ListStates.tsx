@@ -38,9 +38,18 @@ export function refusalWords(reason: string, action: string): ProblemWords {
   }
 }
 
-function problemWords(problem: Problem, kind: BrowseKind): ProblemWords {
+const loadErrors = {
+  films: words["error.loadFilms"],
+  shows: words["error.loadShows"],
+  continue: words["error.loadContinue"],
+};
+
+// What the list holds: a kind of title, or Home's Continue watching.
+export type ListKind = BrowseKind | "continue";
+
+function problemWords(problem: Problem, kind: ListKind): ProblemWords {
   if (problem.status === "failed") {
-    const title = words[kind === "films" ? "error.loadFilms" : "error.loadShows"]();
+    const title = loadErrors[kind]();
     return { title, body: words["reason.server.failed.body"]({ ...unnamed, repeated: "no" }) };
   }
   return refusalWords(problem.reason, problem.action);
@@ -52,7 +61,7 @@ export function canRetry(problem: Problem): boolean {
 
 interface ListProblemProps {
   problem: Problem;
-  kind: BrowseKind;
+  kind: ListKind;
   onRetry: () => void;
   // In place of the grid, or after the pages already shown, which stay.
   placement?: "grid" | "end";

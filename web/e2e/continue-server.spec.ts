@@ -1,0 +1,151 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { emptyBrowser, fakeServerAddress } from "./servers.ts";
+import { preferencesKey, recordRequests, seedSignIn } from "./signIn.ts";
+
+// A release build signed in to the local fake of jellyscale, whose Continue watching holds, newest first: The
+// Harbour at season 1, episode 2; The Quiet Coast; Atlas's next episode, not started; a special of The Harbour,
+// whose length isn't known; and 12 Rooms.
+test.use({ storageState: emptyBrowser });
+
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const continuePath = "/api/v1/continue-watching";
+
+function isContinue(address: URL) {
+  return address.pathname === continuePath;
+}
+
+function isPlay(request: Request) {
+  return request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/playbacks";
+}
+
+async function openHome(page: Page) {
+  await seedSignIn(page, page.request);
+  await page.goto(fakeServerAddress);
+}
+
+function continueRow(page: Page) {
+  return page.getByRole("region", { name: "Continue watching" });
+}
+
+function lead(page: Page) {
+  return page.getByRole("region", { name: "The Harbour" });
+}
+
+test("Home leads with the newest title to continue, and its row holds the rest with their progress", async ({ page }) => {
+  await openHome(page);
+
+  await expect(lead(page).getByRole("heading", { level: 2, name: "The Harbour" })).toBeVisible();
+  await expect(lead(page).getByText("Season 1, episode 2: \u2068Low Tide\u2069")).toBeVisible();
+  await expect(lead(page).getByText(/^22 min left, ends at /)).toBeVisible();
+  await expect(lead(page).getByRole("button", { name: "Resume The Harbour" })).toBeVisible();
+  await expect(lead(page).getByRole("link", { name: "Details" })).toHaveAttribute("href", "#/title/0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11");
+
+  const row = continueRow(page);
+  await expect(row.getByText("4 more")).toBeVisible();
+  const plays = row.locator(".wide-card__picture");
+  await expect(plays).toHaveCount(4);
+  await expect(plays.nth(0)).toHaveAccessibleName("Resume The Quiet Coast 1961, 1 h 2 min left");
+  // A next episode not started plays; a part-way one with no known length resumes, and neither draws progress.
+  await expect(plays.nth(1)).toHaveAccessibleName("Play Atlas S2 E1, no picture");
+  await expect(plays.nth(2)).toHaveAccessibleName("Resume The Harbour \u2068Christmas at the Harbour\u2069");
+  await expect(plays.nth(3)).toHaveAccessibleName("Resume 12 Rooms 2004, 46 min left, no picture");
+  await expect(row.getByRole("progressbar")).toHaveCount(2);
+  await expect(row.getByRole("progressbar", { name: "The Quiet Coast, 1 h 2 min left" })).toBeVisible();
+
+  // The lead's title is not repeated, and the other rows follow.
+  await expect(row.getByRole("link", { name: "Low Tide" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
+});
+
+test("Continue watching is asked for page by page through the signed-in client", async ({ page }) => {
+  const sent = recordRequests(page);
+  await page.context().addCookies([{ name: "fake-continue-page", value: "2", url: fakeServerAddress }]);
+  await openHome(page);
+
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+  const asked = sent.filter((request) => isContinue(new URL(request.url)));
+  expect(asked).toHaveLength(3);
+  expect(asked.every((request) => request.pageKey)).toBe(true);
+  expect(new URL(asked[0]?.url ?? "").searchParams.get("from")).toBeNull();
+  expect(new URL(asked[1]?.url ?? "").searchParams.get("from")).not.toBeNull();
+});
+
+test("Resume and a card's picture play from the server's place, and a card's title opens its page", async ({ page }) => {
+  await openHome(page);
+
+  const resume = page.waitForRequest(isPlay);
+  await lead(page).getByRole("button", { name: "Resume The Harbour" }).click();
+  await expect(page).toHaveURL(`${fakeServerAddress}#/watch/harbour-1-2`);
+  const resumed = (await resume).postDataJSON() as { titleId: string; startMs?: number };
+  expect(resumed.titleId).toBe("harbour-1-2");
+  expect(resumed.startMs).toBeUndefined();
+
+  await page.goBack();
+  const play = page.waitForRequest(isPlay);
+  await continueRow(page).getByRole("link", { name: /^Resume The Quiet Coast/ }).click();
+  await expect(page).toHaveURL(`${fakeServerAddress}#/watch/5eb97db7-0e14-4f7e-a883-38f7173f875f`);
+  expect(((await play).postDataJSON() as { startMs?: number }).startMs).toBeUndefined();
+
+  await page.goBack();
+  await continueRow(page).getByRole("link", { name: "Atlas", exact: true }).click();
+  await expect(page).toHaveURL(`${fakeServerAddress}#/title/show-atlas`);
+});
+
+test("with the keyboard, Resume takes Tab, Enter to skip, Tab and Enter", async ({ page }) => {
+  await openHome(page);
+  const resume = lead(page).getByRole("button", { name: "Resume The Harbour" });
+  await expect(resume).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(resume).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${fakeServerAddress}#/watch/harbour-1-2`);
+});
+
+test("with nothing to continue, Home says so and the other rows show", async ({ page }) => {
+  await page.route(isContinue, (route) => route.fulfill({ json: { entries: [], next: null } }));
+  await openHome(page);
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
+  await expect(continueRow(page)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
+});
+
+test("Continue watching that fails holds its error and Try again, and the other rows work", async ({ page }) => {
+  let fail = true;
+  await page.route(isContinue, (route) => (fail ? route.fulfill({ status: 500, body: "not a contract answer" }) : route.continue()));
+  await openHome(page);
+
+  const row = continueRow(page);
+  await expect(row.getByRole("alert")).toContainText("Couldn’t load Continue watching.");
+  await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
+
+  fail = false;
+  await row.getByRole("button", { name: "Try again" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(lead(page).getByRole("button", { name: "Resume The Harbour" })).toBeFocused();
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+});
+
+test("while watching with others, Continue watching is never asked for", async ({ page }) => {
+  const sent = recordRequests(page);
+  await seedSignIn(page, page.request);
+  await page.evaluate((name) => localStorage.setItem(name, JSON.stringify({ goStraight: "web", withOthers: true })), preferencesKey);
+  await page.goto(fakeServerAddress);
+
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
+  expect(sent.filter((request) => isContinue(new URL(request.url)))).toEqual([]);
+});
+
+test("Home with Continue watching has no serious accessibility finding", async ({ page }) => {
+  await openHome(page);
+  // A role query before axe crashes Firefox on any Home, so this waits on the cards themselves.
+  await expect(page.locator(".wide-card")).toHaveCount(4);
+  await expect(page.locator(".poster-card")).toHaveCount(24);
+  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+});

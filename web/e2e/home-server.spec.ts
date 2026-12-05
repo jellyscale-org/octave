@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
@@ -6,13 +5,11 @@ import { recordRequests, seedSignIn } from "./signIn.ts";
 // A release build signed in to the local fake of jellyscale: 354 films and 4 shows, each list in the order added.
 test.use({ storageState: emptyBrowser });
 
-const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
 function refusal(reason: string, action: string, status: number) {
   return (route: Route) => route.fulfill({ status, json: { service: "jellyscale", reason, action } });
 }
 
-function isList(kind: "films" | "shows") {
+function isList(kind: "films" | "shows" | "continue-watching") {
   return (address: URL) => address.pathname === `/api/v1/${kind}`;
 }
 
@@ -25,7 +22,7 @@ function row(page: Page, name: string) {
   return page.getByRole("region", { name });
 }
 
-test("Home shows the server's newest films and shows, and nothing it can't answer", async ({ page }) => {
+test("Home shows the server's newest films and shows", async ({ page }) => {
   const sent = recordRequests(page);
   await openHome(page);
 
@@ -41,21 +38,9 @@ test("Home shows the server's newest films and shows, and nothing it can't answe
   await expect(films.getByText(/titles$/)).toHaveCount(0);
   await expect(shows.getByText("4 titles")).toBeVisible();
 
-  await expect(page.getByRole("region", { name: "Continue watching" })).toHaveCount(0);
-  await expect(page.getByText("Nothing to continue yet")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
-
   const asked = sent.map((request) => new URL(request.url)).filter((address) => /^\/api\/v1\/(films|shows)$/.test(address.pathname));
   expect(asked).toHaveLength(2);
   expect(asked.every((address) => address.searchParams.get("sort") === "added" && address.searchParams.get("order") === "desc")).toBe(true);
-});
-
-test("Home from the server has no serious accessibility finding", async ({ page }) => {
-  await openHome(page);
-  // A role query before axe crashes Firefox on any Home, so this waits on the cards themselves.
-  await expect(page.locator(".poster-card")).toHaveCount(24);
-  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
-  expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
 });
 
 test("a card opens its title's page, and See all opens the list newest first", async ({ page }) => {
@@ -105,7 +90,7 @@ test("Try again on a row that fails again keeps focus on that row's heading", as
 
 test("when every row fails, Home gives the reason's words with Try again, which takes focus", async ({ page }) => {
   let refuse = true;
-  for (const kind of ["films", "shows"] as const) {
+  for (const kind of ["films", "shows", "continue-watching"] as const) {
     await page.route(isList(kind), (route) => (refuse ? refusal("failed", "retry", 500)(route) : route.continue()));
   }
   await openHome(page);
@@ -117,18 +102,20 @@ test("when every row fails, Home gives the reason's words with Try again, which 
 
   refuse = false;
   await retry.click();
+  await expect(row(page, "Continue watching")).toBeVisible();
   await expect(row(page, "Films")).toBeVisible();
   await expect(row(page, "Shows")).toBeVisible();
 });
 
 test("a refusal with nothing to try again shows its words and no Try again", async ({ page }) => {
-  for (const kind of ["films", "shows"] as const) await page.route(isList(kind), refusal("invalid-request", "update-app", 400));
+  for (const kind of ["films", "shows", "continue-watching"] as const) await page.route(isList(kind), refusal("invalid-request", "update-app", 400));
   await openHome(page);
   await expect(page.getByRole("alert")).toBeFocused();
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
 test("an empty library says so, and a kind with nothing in it has no row", async ({ page }) => {
+  await page.route(isList("continue-watching"), (route) => route.fulfill({ json: { entries: [], next: null } }));
   await page.route(isList("films"), (route) => route.fulfill({ json: { films: [], next: null } }));
   await openHome(page);
   await expect(row(page, "Shows")).toBeVisible();
@@ -137,6 +124,7 @@ test("an empty library says so, and a kind with nothing in it has no row", async
   await page.route(isList("shows"), (route) => route.fulfill({ json: { shows: [], next: null } }));
   await page.reload();
   await expect(page.getByRole("heading", { name: "No films or shows here yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
   await expect(page.getByRole("region")).toHaveCount(0);
 });
 
