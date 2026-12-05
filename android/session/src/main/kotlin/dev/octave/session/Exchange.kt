@@ -46,7 +46,8 @@ internal suspend fun OkHttpClient.exchange(request: Request): Reply? = suspendCa
     call.enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) = waiting.resume(null)
 
-        override fun onResponse(call: Call, response: Response) = waiting.resume(readWhole(response))
+        // Whatever reading throws, the caller is answered.
+        override fun onResponse(call: Call, response: Response) = waiting.resume(runCatching { readWhole(response) }.getOrNull())
     })
 }
 
@@ -63,10 +64,16 @@ internal fun refusalIn(reply: Reply): Refusal? {
     return runCatching { decodeRefusal(reply.body) }.getOrNull()
 }
 
+// A body larger than this is no answer: nothing the app reads comes near it, and an endless one would fill memory.
+private const val LARGEST_BODY_BYTES = 4L * 1024 * 1024
+
 private fun readWhole(response: Response): Reply? = response.use {
     if (it.code !in HTTP_STATUSES) return null
     try {
-        Reply(it.code, it.body.string(), it.headers)
+        val source = it.body.source()
+        // True only when more than the largest body has arrived.
+        if (source.request(LARGEST_BODY_BYTES + 1)) return null
+        Reply(it.code, source.buffer.readUtf8(), it.headers)
     } catch (_: IOException) {
         null
     }
