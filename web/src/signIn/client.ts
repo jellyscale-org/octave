@@ -21,6 +21,9 @@ const operations = {
   listFilmLetters: { method: "GET", path: "/api/v1/films/letters" },
   listShowLetters: { method: "GET", path: "/api/v1/shows/letters" },
   getTitle: { method: "GET", path: "/api/v1/titles/{titleId}" },
+  startPlayback: { method: "POST", path: "/api/v1/playbacks" },
+  reportPlayback: { method: "POST", path: "/api/v1/playbacks/{playbackId}/reports" },
+  endPlayback: { method: "DELETE", path: "/api/v1/playbacks/{playbackId}" },
 } as const;
 
 export type Operation = keyof typeof operations;
@@ -37,6 +40,10 @@ export interface CallOptions {
   query?: Record<string, string>;
   // The id of the title asked for, as it is: it is escaped here.
   titleId?: string;
+  // The id of the playback reported or ended, as it is: it is escaped here.
+  playbackId?: string;
+  // Lets the request finish after the page is left.
+  keepalive?: boolean;
 }
 
 const endedListeners = new Set<(key: string) => void>();
@@ -64,10 +71,15 @@ function pathSegment(id: string | undefined): string | null {
   }
 }
 
-function operationPath(path: string, titleId: string | undefined): string | null {
-  if (!path.includes("{titleId}")) return path;
-  const segment = pathSegment(titleId);
-  return segment === null ? null : path.replace("{titleId}", segment);
+function fill(path: string, name: string, id: string | undefined): string | null {
+  if (!path.includes(`{${name}}`)) return path;
+  const segment = pathSegment(id);
+  return segment === null ? null : path.replace(`{${name}}`, segment);
+}
+
+function operationPath(path: string, options: CallOptions): string | null {
+  const withTitle = fill(path, "titleId", options.titleId);
+  return withTitle === null ? null : fill(withTitle, "playbackId", options.playbackId);
 }
 
 async function readBody(response: Response): Promise<unknown> {
@@ -88,7 +100,7 @@ function refusalOf(body: unknown): Refusal | null {
 
 async function send(operation: Operation, options: CallOptions, key: string | null): Promise<Answer> {
   const { method, path } = operations[operation];
-  const filled = operationPath(path, options.titleId);
+  const filled = operationPath(path, options);
   const address = filled === null ? null : ownAddress(filled);
   if (!address) return { kind: "no-answer" };
   for (const [name, value] of Object.entries(options.query ?? {})) address.searchParams.set(name, value);
@@ -108,6 +120,7 @@ async function send(operation: Operation, options: CallOptions, key: string | nu
       // The server checks where a request came from; this sends only the origin, and only here.
       referrerPolicy: "strict-origin",
       signal: AbortSignal.timeout(answerWait),
+      keepalive: options.keepalive ?? false,
     });
   } catch {
     return { kind: "no-answer" };

@@ -87,7 +87,7 @@ function listQuery(request: CatalogRequest): Record<string, string> {
 }
 
 // An answer the contract does not describe is not a crash: it is a failure to show anything.
-function decoded<T>(answer: Answer, decode: (body: unknown) => T): CatalogResult<T> {
+export function decoded<T>(answer: Answer, decode: (body: unknown) => T): CatalogResult<T> {
   if (answer.kind === "ok") {
     try {
       return { kind: "ok", value: decode(answer.body) };

@@ -3,11 +3,13 @@ import { useParams, useSearchParams } from "react-router";
 import { episodeName, placeEpisode, type DisplayTitle, type Episode, type Season } from "../data/display.ts";
 import { sampleSource } from "../data/films.ts";
 import { findTitle } from "../data/home.ts";
+import { listsFromServer } from "../data/serverLists.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { takePlayerStart } from "../data/who.ts";
 import { words } from "../words.ts";
 import { CantPlay } from "./CantPlay.tsx";
 import { Player } from "./Player.tsx";
+import { ServerPlayer } from "./ServerPlayer.tsx";
 import "./player.css";
 import "./timeline.css";
 import "./panels.css";
@@ -34,16 +36,25 @@ function episodeLine(title: DisplayTitle, search: URLSearchParams): string | und
   return words["format.episodeLong"]({ season: season.number, episode: episode.number, title: episode.name });
 }
 
-// The address holds only the title: never the media link.
+// The address holds only the title and the version chosen: never the media link.
 export default function PlayerPage() {
-  const { titleId } = useParams();
+  const { titleId = "" } = useParams();
   const [search] = useSearchParams();
+  const [startAt] = useState(takePlayerStart);
+  if (listsFromServer) return <ServerPlayer titleId={titleId} versionId={search.get("version") ?? undefined} resumeAt={startAt} />;
+  return <SamplePlayer titleId={titleId} search={search} startAt={startAt} />;
+}
+
+function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: URLSearchParams; startAt: number | undefined }) {
   const title = findTitle(titleId, useViewer().historyOf);
   const kind = title?.kind ?? "other";
   // By kind alone: hiding the history in place changes the title's facts, never the film playing.
-  const source = useMemo(() => (kind === "other" ? undefined : sampleSource(kind)), [kind]);
-  // Where this person's film paused when the question came back; otherwise it starts from the beginning.
-  const [startAt] = useState(takePlayerStart);
+  // Where this person's film paused when the question came back, waiting there; otherwise from the beginning.
+  const source = useMemo(() => {
+    const sample = kind === "other" ? undefined : sampleSource(kind);
+    if (!sample || startAt === undefined) return sample;
+    return { ...sample, start: { at: startAt, paused: true } };
+  }, [kind, startAt]);
   const back = title?.kind === "show"
     ? { to: `/title/${title.id}`, word: words["action.backToShow"]() }
     : { to: title ? `/title/${title.id}` : "/", word: words["action.backToDetails"]() };
@@ -56,5 +67,5 @@ export default function PlayerPage() {
     );
   }
   // A new title gets a new <video>: an element that held one engine is not reused by the next.
-  return <Player key={title.id} title={title.name} episode={episodeLine(title, search)} kind={kind} back={back} source={source} startAt={startAt} />;
+  return <Player key={title.id} title={title.name} episode={episodeLine(title, search)} kind={kind} back={back} source={source} />;
 }

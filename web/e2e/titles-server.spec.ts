@@ -31,8 +31,8 @@ test("a film's card in Films opens its page from the server, with only what the 
   await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
   await expect(page.getByText("\u2068Director’s cut\u2069", { exact: true })).toBeVisible();
   await expect(page.getByText("2004, 1 h 52 min", { exact: true })).toBeVisible();
-  // Nothing plays from a server yet, and it serves no picture, note or people.
-  await expect(page.getByRole("button", { name: /Play|Resume/ })).toHaveCount(0);
+  // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people.
+  await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
   await expect(page.locator(".picture")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
   await expect(page.getByText(/^1 h 52 min, ends at /)).toBeVisible();
@@ -185,7 +185,7 @@ test("a title that is gone says so, and a problem says why with Try again, which
 test("a film's page works from the keyboard alone, and its choices close on Tab unchanged", async ({ page }) => {
   await openSignedIn(page, titleAddress("film-rooms"));
   await page.getByRole("heading", { level: 1, name: "12 Rooms" }).focus();
-  for (const name of ["Audio English 5.1", "Subtitles Off", "Version 4K"]) {
+  for (const name of ["12 Rooms, Play", "Audio English 5.1", "Subtitles Off", "Version 4K"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name })).toBeFocused();
   }

@@ -6,12 +6,20 @@ export interface SubtitleLink {
   readonly language: string;
 }
 
+// Where the player starts, in seconds, and whether it waits there paused.
+export interface PlayerStart {
+  readonly at: number;
+  readonly paused: boolean;
+}
+
 // What to play. Every link is secret: never logged, stored, shown or put in an address.
 export interface PlayerSource {
   readonly link: string;
   readonly kind: "file" | "stream";
   readonly asItIs: boolean;
   readonly subtitles: readonly SubtitleLink[];
+  // From the beginning, playing, unless it says otherwise.
+  readonly start?: PlayerStart;
 }
 
 export interface PlayerTrack {
@@ -33,7 +41,8 @@ export interface EngineFacts {
 
 export interface EngineListener {
   tracks(tracks: Tracks): void;
-  failed(): void;
+  // The media element's error code where it gave one; never its message, which can carry the link.
+  failed(code?: number): void;
 }
 
 export interface Engine {

@@ -1,0 +1,178 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { words } from "../src/words.ts";
+import { emptyBrowser, fakeServerAddress } from "./servers.ts";
+import { seedSignIn } from "./signIn.ts";
+import { watchPolicy } from "./violations.ts";
+
+// A release build signed in to the local fake of jellyscale, which plays the contract's example film as it is to a
+// browser that says it plays VP9 and Opus in MP4.
+test.use({ storageState: emptyBrowser });
+
+const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
+const quietCoastVersion = "7d2a4f10-5c3e-4b9a-8f61-0e2d3c4b5a69";
+const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
+
+interface PlayBody {
+  titleId: string;
+  versionId?: string;
+  startMs?: number;
+  device: { delivery: string[]; file: { choosesAudio: boolean; containers: string[] }; cannotPlay?: { versionId: string; trackId: null }[] };
+}
+
+const video = (page: Page) => page.locator("video");
+const currentTime = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => element.currentTime);
+
+function path(request: Request): string {
+  return new URL(request.url()).pathname;
+}
+
+function isPlay(request: Request): boolean {
+  return request.method() === "POST" && path(request) === "/api/v1/playbacks";
+}
+
+function isReport(request: Request, paused: boolean): boolean {
+  if (request.method() !== "POST" || !/^\/api\/v1\/playbacks\/[^/]+\/reports$/.test(path(request))) return false;
+  return (request.postDataJSON() as { paused?: boolean }).paused === paused;
+}
+
+function playBodies(page: Page): PlayBody[] {
+  const bodies: PlayBody[] = [];
+  page.on("request", (request) => {
+    if (isPlay(request)) bodies.push(request.postDataJSON() as PlayBody);
+  });
+  return bodies;
+}
+
+async function cookie(page: Page, name: string, value: string) {
+  await page.context().addCookies([{ name, value, url: fakeServerAddress }]);
+}
+
+async function openSignedIn(page: Page, address: string) {
+  const seed = await seedSignIn(page, page.request);
+  await page.goto(address);
+  return seed;
+}
+
+// Where the browser will not start a film with sound, the player waits on Play.
+async function startPlaying(page: Page) {
+  const play = page.getByRole("button", { name: words["action.play"](), exact: true });
+  const pause = page.getByRole("button", { name: words["action.pause"](), exact: true });
+  await expect(play.or(pause)).toBeVisible();
+  await expect.poll(() => video(page).evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThan(0);
+  if (await video(page).evaluate((element: HTMLVideoElement) => element.paused)) await play.click();
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(0.5);
+}
+
+test("a server film plays as it is from its page, reports while playing and paused, and ends when the viewer leaves", async ({ page }) => {
+  const violations = await watchPolicy(page);
+  const media: Request[] = [];
+  page.on("request", (request) => {
+    if (path(request).startsWith("/api/stream/")) media.push(request);
+  });
+  // Short times, so reports come every 2 s playing and paused.
+  await cookie(page, "fake-report-every", "2000");
+  await cookie(page, "fake-silence", "6000");
+  await openSignedIn(page, `${fakeServerAddress}#/title/${quietCoast}`);
+
+  const asked = page.waitForRequest(isPlay);
+  await page.getByRole("button", { name: "The Quiet Coast, Play", exact: true }).click();
+  const body = (await asked).postDataJSON() as PlayBody;
+  expect(body.titleId).toBe(quietCoast);
+  expect(body.versionId).toBeUndefined();
+  expect(body.startMs).toBeUndefined();
+  expect(body.device.delivery).toEqual(["file"]);
+  expect(body.device.file.choosesAudio).toBe(false);
+  expect(body.device.file.containers).toContain("mp4");
+
+  await startPlaying(page);
+  await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
+  await page.waitForRequest((request) => isReport(request, false));
+
+  const pausedReport = page.waitForRequest((request) => isReport(request, true));
+  await video(page).hover();
+  await page.getByRole("button", { name: words["action.pause"](), exact: true }).click();
+  await pausedReport;
+  // Still paused, it reports again before the server's silence ends it.
+  await page.waitForRequest((request) => isReport(request, true), { timeout: 5_000 });
+
+  // The link never reaches the address bar, and carries nothing of the account.
+  expect(page.url()).not.toContain("/api/stream/");
+  expect(media.length).toBeGreaterThan(0);
+  for (const request of media) expect(request.headers()["jellyscale-page-key"]).toBeUndefined();
+
+  const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await ended;
+  await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
+  expect(await violations()).toEqual([]);
+});
+
+test("a version chosen on the page is the one asked for", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/title/film-rooms`);
+  await page.getByRole("button", { name: "Version 4K" }).click();
+  await page.getByRole("menuitemradio", { name: "1080p" }).click();
+  const asked = page.waitForRequest(isPlay);
+  await page.getByRole("button", { name: "12 Rooms, Play", exact: true }).click();
+  expect(((await asked).postDataJSON() as PlayBody).versionId).toBe("rooms-1080");
+  await startPlaying(page);
+});
+
+test("after the server ends a playback, the film plays again from where the viewer was without a word", async ({ page }) => {
+  // Reports every second, so the end is found at once.
+  await cookie(page, "fake-report-every", "1000");
+  const bodies = playBodies(page);
+  const seed = await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(2);
+
+  const again = page.waitForRequest(isPlay);
+  await page.request.post(`${fakeServerAddress}fake/end-playbacks?session=${seed.session}`);
+  const body = (await again).postDataJSON() as PlayBody;
+  expect(body.startMs).toBeGreaterThanOrEqual(2000);
+  expect(body.versionId).toBe(quietCoastVersion);
+  expect(bodies).toHaveLength(2);
+
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect.poll(() => currentTime(page)).toBeGreaterThan((body.startMs ?? 0) / 1000);
+});
+
+test("a film the browser fails on is named in cannotPlay, and the refusal that follows says why with Back", async ({ page }) => {
+  await cookie(page, "fake-film", "broken");
+  const bodies = playBodies(page);
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
+  await expect(alert).toContainText(words["reason.server.nothing-to-play.body"]({ kind: "other" }));
+  await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeFocused();
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toHaveCount(0);
+  expect(bodies).toHaveLength(2);
+  expect(bodies[0]?.device.cannotPlay).toEqual([]);
+  expect(bodies[1]?.device.cannotPlay).toEqual([{ versionId: quietCoastVersion, trackId: null }]);
+});
+
+test("a refused Play says its reason with its action, and an unknown reason or action gets the general words", async ({ page }) => {
+  await cookie(page, "fake-play", "not-ready");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeVisible();
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
+  await expect(video(page)).toHaveCount(0);
+
+  await cookie(page, "fake-play", "unknown-action");
+  await page.getByRole("button", { name: words["action.tryAgain"]() }).click();
+  await expect(alert).toContainText(words["reason.octave.unknown-reason.title"]({ serverNamed: "other", serverName: "" }));
+  // An action the app doesn't know is taken as retry.
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
+});
+
+test("a show's Play plays its episode, named on the band under the show", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
+  const asked = page.waitForRequest(isPlay);
+  await page.locator("[data-focus-key='title/primary']").click();
+  const body = (await asked).postDataJSON() as PlayBody;
+  expect(body.titleId).not.toBe(harbour);
+  await startPlaying(page);
+  await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
+  await expect(page.getByRole("link", { name: words["action.backToShow"]() })).toBeVisible();
+});

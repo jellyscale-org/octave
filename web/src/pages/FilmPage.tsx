@@ -52,7 +52,7 @@ export function FilmPage({ details, sample }: FilmPageProps) {
   const facts = factLine(details.year, minutes);
   const label = untrusted(details.label);
 
-  // Only a sample build plays, marks and keeps a place.
+  // Only a sample build marks and keeps a place: the server remembers none yet.
   const watched = sample ? viewer.isWatched(sample.id, sample.watched) : false;
   const place = sample && viewer.hasPlace(sample.id, Boolean(sample.place)) ? sample.place : undefined;
   const canMark = Boolean(sample) && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !place);
@@ -64,8 +64,10 @@ export function FilmPage({ details, sample }: FilmPageProps) {
     return <p className="play-group__ends">{words["format.endsAt"]({ length: durationWord(minutes), time: endsAt(now, minutes) })}</p>;
   }
 
-  const action = sample && (
-    <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={() => navigate(`/watch/${sample.id}`)}>
+  // A sample plays its own film. A server's plays the version chosen here, or the one the server chooses for this device.
+  const watch = sample ? `/watch/${sample.id}` : `/watch/${details.id}${chosenVersion ? `?${new URLSearchParams({ version: chosenVersion })}` : ""}`;
+  const action = (
+    <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={() => navigate(watch)}>
       <Icon name="play" />
       <span><span className="visually-hidden">{details.name}, </span>{play}</span>
     </button>

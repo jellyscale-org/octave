@@ -1,0 +1,103 @@
+import { useState } from "react";
+import type { EpisodeDetails, FilmDetails } from "../contract/models.ts";
+import { episodeNumbers, episodeTitle } from "../data/titleDetails.ts";
+import { useTitle } from "../data/titles.ts";
+import { untrusted } from "../data/untrusted.ts";
+import { useViewer } from "../data/viewer.tsx";
+import { words } from "../words.ts";
+import { CantPlay } from "./CantPlay.tsx";
+import { Player } from "./Player.tsx";
+import { usePlayback } from "./usePlayback.ts";
+
+type Playable = (FilmDetails & { kind: "film" }) | (EpisodeDetails & { kind: "episode" });
+
+// "Season 2, episode 4: Night Shift"; a special or an unnumbered episode by its own name.
+function episodeLine(episode: EpisodeDetails): string {
+  const numbers = episodeNumbers(episode);
+  const name = untrusted(episode.name);
+  if (episode.seasonSpecials || numbers === undefined) return episodeTitle(episode);
+  if (!name) return words["format.seasonEpisode"]({ season: episode.seasonNumber, episode: numbers });
+  return words["format.episodeLong"]({ season: episode.seasonNumber, episode: numbers, title: name });
+}
+
+function backFrom(details: Playable): { to: string; word: string } {
+  if (details.kind === "episode") return { to: `/title/${details.showId}`, word: words["action.backToShow"]() };
+  return { to: `/title/${details.id}`, word: words["action.backToDetails"]() };
+}
+
+// What the player says while Play is asked: the dark ground, never a blank page.
+function Starting() {
+  return (
+    <div className="player">
+      <p className="visually-hidden" role="status">{words["state.loading"]()}</p>
+    </div>
+  );
+}
+
+// Retrying helps only where the action says the same request may work again.
+function canRetry(action: string): boolean {
+  return action === "retry" || action === "reload" || action === "play-again";
+}
+
+function Playback({ details, versionId, resumeAt }: { details: Playable; versionId?: string; resumeAt?: number }) {
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const playback = usePlayback({ titleId: details.id, versionId, resumeAt }, video);
+  const { state } = playback;
+  const back = backFrom(details);
+  const kind = details.kind;
+
+  if (state.status === "starting") return <Starting />;
+  if (state.status === "refused") {
+    return (
+      <div className="player">
+        <CantPlay kind={kind} back={back} refusal={state} onRetry={canRetry(state.action) ? playback.retry : undefined} />
+      </div>
+    );
+  }
+  if (state.status === "failed") {
+    return (
+      <div className="player">
+        <CantPlay kind={kind} back={back} onRetry={playback.retry} />
+      </div>
+    );
+  }
+  const title = details.kind === "episode" ? untrusted(details.showName) ?? "" : untrusted(details.name) ?? "";
+  return (
+    <Player
+      title={title}
+      episode={details.kind === "episode" ? episodeLine(details) : undefined}
+      kind={kind}
+      back={back}
+      source={state.source}
+      onVideo={setVideo}
+      takeError={playback.takeError}
+      onRetry={playback.retry}
+    />
+  );
+}
+
+// A film or an episode from the signed-in server. Anything else has nothing to play by itself.
+export function ServerPlayer({ titleId, versionId, resumeAt }: { titleId: string; versionId?: string; resumeAt?: number }) {
+  const viewer = useViewer();
+  const [attempt, setAttempt] = useState(0);
+  const title = useTitle(titleId, viewer.historyOf, attempt);
+
+  if (title.status === "loading") return <Starting />;
+  if (title.status === "ok" && (title.details.kind === "film" || title.details.kind === "episode")) {
+    return <Playback key={`${title.details.id} ${versionId ?? ""}`} details={title.details} versionId={versionId} resumeAt={resumeAt} />;
+  }
+  const back = { to: `/title/${titleId}`, word: words["action.backToDetails"]() };
+  if (title.status === "ok") {
+    return (
+      <div className="player">
+        <CantPlay kind={title.details.kind} back={back} />
+      </div>
+    );
+  }
+  const refusal = title.status === "refused" ? title : { reason: "failed", action: "retry" };
+  return (
+    <div className="player">
+      <CantPlay kind="other" back={back} refusal={refusal} onRetry={canRetry(refusal.action) ? () => setAttempt((count) => count + 1) : undefined} />
+    </div>
+  );
+}
