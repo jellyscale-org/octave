@@ -20,6 +20,7 @@ private const val showsPath = "/api/v1/shows"
 private const val filmLettersPath = "/api/v1/films/letters"
 private const val showLettersPath = "/api/v1/shows/letters"
 private const val titlesPath = "/api/v1/titles"
+private const val continueWatchingPath = "/api/v1/continue-watching"
 
 /** How a list is ordered. */
 enum class CatalogSort(val wire: String) {
@@ -89,6 +90,12 @@ class Catalog(private val server: ServerCall) {
     /** One page of shows. */
     fun showPage(request: CatalogRequest = CatalogRequest()): CatalogResult<ShowList> =
         decoded(server.get(showsPath, listQuery(request)), ::decodeShowList)
+
+    /** One page of what the viewer can carry on with, newest first; [from] is the page before's cursor. */
+    fun continueWatchingPage(from: String? = null, limit: Int? = null): CatalogResult<ContinuePage> {
+        val query = listQuery(CatalogRequest(from = from, limit = limit))
+        return decoded(server.get(continueWatchingPath, query), ::decodeContinuePage)
+    }
 
     /** Every film, page by page: the server's cursor goes back as from until the list ends. */
     fun allFilms(request: CatalogRequest = CatalogRequest()): CatalogResult<List<Film>> {
