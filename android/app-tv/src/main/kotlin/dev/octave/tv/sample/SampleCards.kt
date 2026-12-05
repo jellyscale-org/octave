@@ -1,6 +1,7 @@
 package dev.octave.tv.sample
 
 import androidx.annotation.StringRes
+import dev.octave.contract.Action
 
 // What Home's cards and rows hold, whether a server's titles or the debug build's invented sample.
 data class SampleEpisode(val season: Int, val number: Int, val title: String? = null)
@@ -28,6 +29,9 @@ data class SampleCard(
     val id: String = title,
 )
 
+// Why the server couldn't give a row, and what the viewer may do about it.
+data class RowProblem(val reason: String, val action: Action)
+
 data class SampleRow(
     @StringRes val heading: Int,
     // Wide cards for Continue watching; posters elsewhere.
@@ -35,4 +39,6 @@ data class SampleRow(
     val cards: List<SampleCard>,
     // Its order or reason, where it has one.
     @StringRes val order: Int? = null,
+    // Set where the server couldn't give the row: it then has no cards.
+    val problem: RowProblem? = null,
 )

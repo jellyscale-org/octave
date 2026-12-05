@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import dev.octave.tv.keepOnScreen
+import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleRow
 
 // One row's place, kept above the LazyColumn: a lazy list forgets the items it is not showing.
@@ -20,8 +21,16 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     // One for each card, so that the place can be asked for before the card just reached is drawn.
     val cards = List(row.cards.size) { FocusRequester() }
 
-    // False if the card is not there to take focus.
-    fun focusPlace(): Boolean = cards[place].requestFocus(FocusDirection.Enter)
+    // A row the server couldn't give has one button in its place.
+    val button = FocusRequester()
+
+    val failed: Boolean get() = row.problem != null
+
+    // False if the card, or a failed row's button, is not there to take focus.
+    fun focusPlace(): Boolean {
+        if (failed) return button.requestFocus()
+        return cards[place].requestFocus(FocusDirection.Enter)
+    }
 
     // How many steps the row's pictures have shrunk since its captions would pass the safe area: pictures give way
     // before words.
@@ -38,8 +47,9 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     }
 }
 
-// A new one is Home as it opens. It has at least one row.
-internal class HomeState(val rows: List<RowState>, topRow: Int = 0) {
+// A new one is Home as it opens. It has at least one row with cards, and `topRow` is one unless the viewer had moved
+// to a failed row before Android rebuilt the screen.
+internal class HomeState(val rows: List<RowState>, topRow: Int = firstWithCards(rows)) {
     // The row that sits under the plate.
     var topRow by mutableIntStateOf(topRow)
     val list = LazyListState(topRow)
@@ -48,7 +58,8 @@ internal class HomeState(val rows: List<RowState>, topRow: Int = 0) {
     var rowMoves by mutableIntStateOf(0)
         private set
 
-    var focused by mutableStateOf(rows[topRow].row.cards[rows[topRow].place])
+    // The card the plate shows. A failed row has none, so the plate keeps what it showed.
+    var focused by mutableStateOf(openingCard(rows, topRow))
 
     // A row above is wholly out of view, so the list jumps to it as focus moves: scrolling there over several
     // frames would leave nothing on screen with focus. The row below already peeks, and is scrolled to smoothly.
@@ -64,7 +75,7 @@ internal class HomeState(val rows: List<RowState>, topRow: Int = 0) {
     // in the same step, so that nothing the viewer has done since is undone.
     fun focusTopRow() {
         val row = rows[topRow]
-        if (row.focusPlace()) return
+        if (row.focusPlace() || row.failed) return
         row.scroll.jumpToRest(row.place)
         row.focusPlace()
     }
@@ -75,6 +86,7 @@ internal class HomeState(val rows: List<RowState>, topRow: Int = 0) {
     }
 
     companion object {
+        // Home opens on Continue watching's first card; where that row failed, on the next row's.
         fun of(rows: List<SampleRow>) = HomeState(rows.map { RowState(it) })
 
         // The row under the plate, then each row's place and scroll, for these rows.
@@ -93,4 +105,11 @@ internal class HomeState(val rows: List<RowState>, topRow: Int = 0) {
             },
         )
     }
+}
+
+private fun firstWithCards(rows: List<RowState>): Int = rows.indexOfFirst { !it.failed }
+
+private fun openingCard(rows: List<RowState>, topRow: Int): SampleCard {
+    val row = rows[topRow].takeIf { !it.failed } ?: rows[firstWithCards(rows)]
+    return row.row.cards[row.place]
 }

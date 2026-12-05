@@ -38,7 +38,7 @@ class PicturesTest {
     @Test
     fun tooBusyIsAskedAgainUntilThePictureIsSent() = runBlocking {
         val asked = AtomicInteger()
-        val source = PictureSource { if (asked.incrementAndGet() <= 2) Fetched.Busy else Fetched.Bytes(png(200, 300)) }
+        val source = PictureSource { if (asked.incrementAndGet() <= 2) Fetched.Later else Fetched.Bytes(png(200, 300)) }
 
         val drawn = Pictures.load(source, DrawnPicture("busy", 200, 300))
 
@@ -46,12 +46,17 @@ class PicturesTest {
         assertEquals(200, drawn?.width)
     }
 
-    // Decoded whole, a picture this far from its slot's shape would take far more memory than it is drawn at.
+    // A picture of another shape is drawn whole inside its slot, never stretched to it.
     @Test
-    fun aPictureFarFromItsSlotsShapeIsNotDrawn() = runBlocking {
-        val source = PictureSource { Fetched.Bytes(png(100, 20_000)) }
+    fun aPictureOfAnotherShapeKeepsItsShape() = runBlocking {
+        val square = PictureSource { Fetched.Bytes(png(600, 600)) }
+        val tall = PictureSource { Fetched.Bytes(png(100, 20_000)) }
 
-        assertNull(Pictures.load(source, DrawnPicture("tall", 100, 150)))
+        val drawnSquare = Pictures.load(square, DrawnPicture("square", 200, 300))
+        val drawnTall = Pictures.load(tall, DrawnPicture("tall", 100, 150))
+
+        assertEquals(200 to 200, drawnSquare?.let { it.width to it.height })
+        assertEquals(1 to 150, drawnTall?.let { it.width to it.height })
     }
 
     @Test

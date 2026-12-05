@@ -368,7 +368,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
                 ListState(tab, list, messageButton, onRetry = { retry(tab) }, onEmpty = { topBar.focus(tab) })
                 return@Column
             }
-            Screen(tab, home, shownGrid, ::openPage)
+            Screen(tab, home, shownGrid, ::openPage, lists::loadHome)
         }
         // Nothing drawn for one grid is carried over to the other.
         if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }
@@ -377,9 +377,15 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
 }
 
 @Composable
-private fun Screen(tab: Tab, home: HomeState?, grid: GridState?, onOpen: (id: String, name: String) -> Unit) {
+private fun Screen(
+    tab: Tab,
+    home: HomeState?,
+    grid: GridState?,
+    onOpen: (id: String, name: String) -> Unit,
+    onRetryHome: () -> Unit,
+) {
     if (tab == Tab.Home && home != null) {
-        HomeScreen(home, onOpen)
+        HomeScreen(home, onOpen, onRetryHome)
         return
     }
     if (grid == null) {

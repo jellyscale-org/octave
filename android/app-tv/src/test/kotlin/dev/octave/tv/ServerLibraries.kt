@@ -153,3 +153,14 @@ internal class HeldSignInApp : Application(), SignInOwner, LibraryOwner {
 
     override val library = libraryOf(examples)
 }
+
+private const val CONTINUE_WATCHING = "/api/v1/continue-watching"
+
+// Continue watching is unavailable until the test lets it answer; the lists answer as the examples give them.
+internal class ContinueWatchingFailsApp : Application(), LibraryOwner {
+    @Volatile var answering = false
+
+    override val library: Library = CatalogLibrary(Catalog { path, query ->
+        if (path != CONTINUE_WATCHING || answering) examples.get(path, query) else ServerAnswer.Answer(503, UNAVAILABLE)
+    })
+}
