@@ -43,7 +43,7 @@ test("a film's card says its facts, description, place and credits, with its peo
   await openCard(page, film);
   await expect(page.getByText("Film · Drama · 2022 · 1 h 43 min", { exact: true })).toBeVisible();
   // The place is on Resume, in its words and its name, and nowhere else on the card.
-  await expect(page.getByRole("button", { name: /^Glasshouse, Resume, 51 min left, ends at \d/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Glasshouse, Resume, 51 minutes left, ends at \d/ })).toBeVisible();
   await expect(page.getByText("51 min left", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Starring Ines Halvorsen, Tomas Adeyemi, Ruth Calloway", { exact: true })).toBeVisible();
   await expect(page.getByText("Director Mara Lindqvist", { exact: true })).toBeVisible();
@@ -56,6 +56,13 @@ test("a film's card says its facts, description, place and credits, with its peo
 
 test.describe("at a known time", () => {
   test.use({ locale: "en-GB", timezoneId: "UTC" });
+
+  test("Resume shows its time left short, and a screen reader hears it in words", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-01T22:00:00Z") });
+    await openCard(page, `${appAddress}#/title/copper-sky`);
+    await expect(page.getByText("1 h 10 min left, ends at 23:10", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copper Sky, Resume, 1 hour, 10 minutes left, ends at 23:10", exact: true })).toBeVisible();
+  });
 
   test("a film with no place offers Play, saying when it would end", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-12-01T22:00:00Z") });
@@ -71,7 +78,7 @@ test("a film's card works from the keyboard alone, in screen order", async ({ pa
   await page.getByRole("heading", { level: 1, name: "Glasshouse" }).focus();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const order = [
-    button("More").first(), page.getByRole("button", { name: /^Glasshouse, Resume, 51 min left/ }), button("Audio English 5.1"), button("Subtitles Off"), button("Version 4K"),
+    button("More").first(), page.getByRole("button", { name: /^Glasshouse, Resume, 51 minutes left/ }), button("Audio English 5.1"), button("Subtitles Off"), button("Version 4K"),
     button("Mark as watched"), button("More").last(),
   ];
   for (const control of order) {
@@ -200,7 +207,7 @@ test("a show's card names its next episode, and its season opens from the headin
   await openCard(page, show);
   await expect(page.getByText("Show · Drama · 2024 · 3 seasons", { exact: true })).toBeVisible();
   await expect(page.locator(".title-card__note")).toHaveText("\u2068Storm Signal\u2069");
-  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Resume episode 4, 38 min left, ends at \d/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Resume episode 4, 38 minutes left, ends at \d/ })).toBeVisible();
   await expect(page.getByText(/^Starring Della Moreau/)).toBeVisible();
 
   const season = page.getByRole("button", { name: "Season 2, 3 seasons" });
@@ -241,7 +248,7 @@ test("a show's episodes are cards that play, each with its own More, in order fr
 test("a show's page works from the keyboard alone: action, choices, mark and More, then the season and its episodes", async ({ page }) => {
   await openCard(page, show);
   await page.getByRole("heading", { level: 1 }).focus();
-  for (const name of [/^Saltmarsh Radio, Resume episode 4, 38 min left/, "Audio English 5.1", "Subtitles Off", "Mark as watched", "More", "Season 2, 3 seasons"]) {
+  for (const name of [/^Saltmarsh Radio, Resume episode 4, 38 minutes left/, "Audio English 5.1", "Subtitles Off", "Mark as watched", "More", "Season 2, 3 seasons"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name, exact: typeof name === "string" })).toBeFocused();
   }

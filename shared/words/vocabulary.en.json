@@ -638,6 +638,7 @@
     "a11y.personNoPhoto": "{name}, no photo",
 
     "a11y.progress": "{title}, {timeLeft}",
+    "a11y.timeLeft": "{time} left",
     "a11y.typeCard": "{title}, no picture",
     "a11y.ageRating": "Age rating {rating}",
     "a11y.openEpisodeMenu": "Open the episode menu",

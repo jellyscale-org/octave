@@ -579,6 +579,7 @@
   <string name="person_role">{name}, {role}</string>
   <string name="a11y_person_no_photo">{name}, no photo</string>
   <string name="a11y_progress">{title}, {timeLeft}</string>
+  <string name="a11y_time_left">{time} left</string>
   <string name="a11y_type_card">{title}, no picture</string>
   <string name="a11y_age_rating">Age rating {rating}</string>
   <string name="a11y_open_episode_menu">Open the episode menu</string>

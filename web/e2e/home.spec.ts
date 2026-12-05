@@ -60,12 +60,12 @@ test.describe("at a known time", () => {
     const lead = page.getByRole("region", { name: "Saltmarsh Radio" });
     await expect(lead.getByText("Season 2, episode 4: Storm Signal")).toBeVisible();
     await expect(lead.getByText("38 min left, ends at 23:08")).toBeVisible();
-    await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio, 38 min left, ends at 23:08", exact: true })).toBeVisible();
+    await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio, 38 minutes left, ends at 23:08", exact: true })).toBeVisible();
     // The place is on Resume alone, not on a line beside it.
     await expect(lead.getByRole("progressbar")).toHaveCount(0);
 
     await page.clock.runFor(60_000);
-    await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio, 38 min left, ends at 23:09", exact: true })).toBeVisible();
+    await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio, 38 minutes left, ends at 23:09", exact: true })).toBeVisible();
   });
 });
 

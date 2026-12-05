@@ -597,6 +597,7 @@ export const words = {
   "person.role": ({ name, role }: { name: string | number; role: string | number }) => `${name}, ${role}`,
   "a11y.personNoPhoto": ({ name }: { name: string | number }) => `${name}, no photo`,
   "a11y.progress": ({ timeLeft, title }: { timeLeft: string | number; title: string | number }) => `${title}, ${timeLeft}`,
+  "a11y.timeLeft": ({ time }: { time: string | number }) => `${time} left`,
   "a11y.typeCard": ({ title }: { title: string | number }) => `${title}, no picture`,
   "a11y.ageRating": ({ rating }: { rating: string | number }) => `Age rating ${rating}`,
   "a11y.openEpisodeMenu": () => `Open the episode menu`,

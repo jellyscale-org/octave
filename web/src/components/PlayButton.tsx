@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Place } from "../data/display.ts";
 import { timeLeft } from "../data/display.ts";
 import { words } from "../words.ts";
+import { spoken } from "../player/time.ts";
 import { Icon } from "./Icons.tsx";
 import { endsAt } from "./useClock.ts";
 
@@ -13,18 +14,30 @@ interface PlayButtonProps {
   title: string;
   titleFirst: boolean;
   // The second line: the place's time left and when it ends, or with no place when it would end. Absent when unknown.
-  detail?: string;
+  detail?: PlayDetail;
   // The viewer's place, drawn as the ring round the disc. Without one there is no ring.
   place?: Place;
   focusKey: string;
   onClick: () => void;
 }
 
-// The second line: with a place, its time left and when it ends; without one, when it would end, where the length is known.
-export function playDetail(now: number, place: Place | undefined, minutes: number | undefined): string | undefined {
-  if (place) return words["format.endsAt"]({ length: timeLeft(place), time: endsAt(now, place.leftMinutes) });
+// The second line as shown ("1 h 12 min left, ends at 22:52") and as heard, its time left in words
+// ("1 hour, 12 minutes left, ends at 22:52").
+interface PlayDetail {
+  shown: string;
+  heard: string;
+}
+
+// With a place, its time left and when it ends; without one, when it would end, where the length is known.
+export function playDetail(now: number, place: Place | undefined, minutes: number | undefined): PlayDetail | undefined {
+  if (place) {
+    const time = endsAt(now, place.leftMinutes);
+    const left = words["a11y.timeLeft"]({ time: spoken(place.leftMinutes * 60) });
+    return { shown: words["format.endsAt"]({ length: timeLeft(place), time }), heard: words["format.endsAt"]({ length: left, time }) };
+  }
   if (!minutes) return undefined;
-  return words["player.endsAt"]({ time: endsAt(now, minutes) });
+  const ends = words["player.endsAt"]({ time: endsAt(now, minutes) });
+  return { shown: ends, heard: ends };
 }
 
 function playedShare(place: Place): string {
@@ -58,7 +71,13 @@ export function PlayButton({ action, title, titleFirst, detail, place, focusKey,
             <span className="visually-hidden"> {title}{detail && ","}</span>
           </span>
         )}
-        {detail && <span className="play-button__detail">{detail}</span>}
+        {detail && detail.heard === detail.shown && <span className="play-button__detail">{detail.shown}</span>}
+        {detail && detail.heard !== detail.shown && (
+          <span className="play-button__detail">
+            <span aria-hidden="true">{detail.shown}</span>
+            <span className="visually-hidden">{detail.heard}</span>
+          </span>
+        )}
       </span>
     </button>
   );
