@@ -12,6 +12,8 @@ android {
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
+        // The Android Keystore exists only on a device: connectedDebugAndroidTest runs those tests there.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     testOptions { targetSdk = libs.versions.targetSdk.get().toInt() }
@@ -35,4 +37,10 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // The test libraries ask for an older version than the one the build already verifies and uses at run time.
+    androidTestImplementation(libs.androidx.annotation)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

@@ -42,7 +42,7 @@ internal class SignInStore(
      * a Keystore that fails. Nothing kept is deleted then, so a passing Keystore failure costs no sign-in.
      */
     fun load(): List<SignIn> = synchronized(lock) {
-        if (!file.exists()) {
+        if (isSigningOut()) {
             finishSignOut()
             return emptyList()
         }
@@ -70,33 +70,42 @@ internal class SignInStore(
     }
 
     /**
-     * Signs everyone out. Every key is deleted even when the file cannot be removed, so what is left cannot be
-     * read. Throws when it could not finish; calling it again, or [load], finishes the work.
+     * Signs everyone out. The keys go first, so a file left by a failure or a power cut cannot be read; the file is
+     * removed even when the Keystore fails. Throws when it could not finish; calling it again, or [load], finishes
+     * the work.
      */
     fun clear(): Unit = synchronized(lock) {
-        val removing = try {
-            removeFiles()
+        // The marker stays until the files are gone, so a sign-out cut short is finished by the next load.
+        val keysLeft = try {
+            keys.create(MARKER)
+            deleteKeysBut(MARKER)
             null
-        } catch (error: IOException) {
+        } catch (error: Exception) {
             error
         }
-        keys.create(MARKER)
-        deleteKeysBut(MARKER)
+        removeFiles()
+        if (keysLeft != null) throw keysLeft
         keys.delete(MARKER)
-        if (removing != null) throw removing
     }
 
-    // A sign-out cut short after its file went may have left keys: finish it. A failure waits for the next load.
+    // A sign-out was started and not finished, or its file went without its keys.
+    private fun isSigningOut(): Boolean = try {
+        val names = keys.names()
+        MARKER in names || (!file.exists() && names.isNotEmpty())
+    } catch (_: Exception) {
+        false
+    }
+
+    // A failure waits for the next load.
     private fun finishSignOut() {
         try {
-            if (keys.names().isNotEmpty()) clear()
+            clear()
         } catch (_: Exception) {
             Unit
         }
     }
 
     private fun removeFiles() {
-        // The file goes first, so that being cut short never leaves a sign-in that can be read.
         removeFile(file)
         removeFile(unfinished)
         sync(directory)
