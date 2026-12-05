@@ -126,7 +126,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Design
 
-- Design a new or changed screen before its spec.
+- Design a new or changed screen, at every window size it changes, and have it approved before its spec.
 - Before changing an approved design on anyone's feedback, have a separate agent research platform guidance, usability research and comparable apps.
 - Give the researcher the question without a suggested answer.
 - Require evidence for and against, with sources, their strength and what only testing can answer.
@@ -192,6 +192,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 ## Pull requests
 
+- Keep each pull request to one small slice; don't stack one on another that hasn't merged.
 - Never review your own change; have each change reviewed in a fresh context with the `change-review` skill before it ships.
 - Fix critical, high and medium review findings in the same pull request.
 - Make a modest fix yourself or with the `implementer`, prove it with a test or check, and don't repeat the review or earlier steps.
