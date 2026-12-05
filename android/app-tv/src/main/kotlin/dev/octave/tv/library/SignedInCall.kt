@@ -2,11 +2,11 @@ package dev.octave.tv.library
 
 import dev.octave.catalog.ServerAnswer
 import dev.octave.catalog.ServerCall
+import dev.octave.contract.Action
 import dev.octave.contract.decodeRefusal
+import dev.octave.contract.nextAction
 import dev.octave.session.ServerReply
 import dev.octave.session.SignIns
-
-private const val NOT_SIGNED_IN = "not-signed-in"
 
 // What the server says once a sign-in has ended, given here when this TV holds none.
 private const val NOT_SIGNED_IN_ANSWER = """{"action":"sign-in","reason":"not-signed-in","service":"jellyscale"}"""
@@ -21,13 +21,16 @@ internal class SignedInCall(private val signIns: SignIns) : ServerCall {
             ?: return ServerAnswer.Answer(UNAUTHORIZED, NOT_SIGNED_IN_ANSWER)
         val reply = server.get(path, query)
         if (reply !is ServerReply.Answer) return ServerAnswer.NoAnswer
-        // The server has ended this sign-in: forget it, so nothing more is sent with it.
-        if (isNotSignedIn(reply)) server.signOut()
+        // The server says this TV must sign in again, so the screen asks for it: forget this sign-in, and only this
+        // one, so nothing more is sent with it.
+        if (asksToSignIn(reply)) server.signOut()
         return ServerAnswer.Answer(reply.status, reply.body)
     }
 }
 
-private fun isNotSignedIn(reply: ServerReply.Answer): Boolean {
-    if (reply.status != UNAUTHORIZED) return false
-    return runCatching { decodeRefusal(reply.body).reason == NOT_SIGNED_IN }.getOrDefault(false)
+// As the Catalog library reads an answer: any status but 200 may carry a refusal, and its action is what the screen
+// follows.
+private fun asksToSignIn(reply: ServerReply.Answer): Boolean {
+    if (reply.status == 200) return false
+    return runCatching { decodeRefusal(reply.body).nextAction() == Action.SIGN_IN }.getOrDefault(false)
 }
