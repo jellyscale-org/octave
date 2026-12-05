@@ -12,6 +12,15 @@ if [ -z "${JELLYSCALE_ADDRESS:-}" ]; then
 fi
 
 # Only a scheme, a host and an optional port: anything else could change nginx's configuration.
+# grep checks each line apart, so an address of more than one line is refused before it.
+newline='
+'
+case "$JELLYSCALE_ADDRESS" in
+  *"$newline"*)
+    echo "JELLYSCALE_ADDRESS must be one line" >&2
+    exit 1
+    ;;
+esac
 if ! printf '%s' "$JELLYSCALE_ADDRESS" | grep -Eqx 'https?://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]+)?'; then
   echo "JELLYSCALE_ADDRESS must be http:// or https://, a host and an optional port, such as http://jellyscale:8420" >&2
   exit 1
