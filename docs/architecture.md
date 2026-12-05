@@ -13,7 +13,8 @@
 
 ## Ownership
 
-- The web session edits `shared/`, `web/`, every shared component and library on any platform (including every library module under `android/`, and those the TV app uses), shared build files, root files and the design language.
+- The web session edits `shared/`, `web/`, every shared component and library on any platform (including every library module under `android/`, and those the TV app uses, except those the next line gives the TV session), shared build files, root files and the design language.
+- Until `android/app-mobile/` exists, the TV session edits `android/session/`, `android/catalog/` and `android/playback/`.
 - The TV session edits `android/app-tv/`, the phone session `android/app-mobile/`, the Apple session its app targets; each asks the web session for shared changes.
 - Each platform session also edits its own workflow, plans, decisions and design supplement, and its own entry in `dependabot.yml`.
 - Ask for a shared change through a plan or the issue board.
