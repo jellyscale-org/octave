@@ -20,7 +20,8 @@ const supportedKeywords = {
   array: ["type", "items", "example", "description"],
   string: ["type", "const", "example", "pattern", "format", "description"],
   boolean: ["type", "example", "description"],
-  integer: ["type", "example", "description"],
+  integer: ["type", "example", "minimum", "description"],
+  number: ["type", "example", "description"],
 };
 
 // The contract marks a field that may be null as ["string", "null"], ["integer", "null"] or
@@ -150,6 +151,7 @@ function typeScriptType(schema, name, lines, document) {
     emitTypeScriptObject(name, schema, lines, document);
     return name;
   }
+  if (type === "number") return "number";
   if (type === "integer") return isNullable(schema) ? "number | null" : "number";
   return isNullable(schema) ? "string | null" : "string";
 }
@@ -169,13 +171,23 @@ function renderKotlin(document) {
   return lines.join("\n");
 }
 
+// Kotlin's hard keywords: a field of that name is written in backticks, which keeps its wire name.
+const kotlinKeywords = new Set(
+  ("as break class continue do else false for fun if in interface is null object package return super this throw " +
+    "true try typealias typeof val var when while").split(" "),
+);
+
+function kotlinName(key) {
+  return kotlinKeywords.has(key) ? `\`${key}\`` : key;
+}
+
 function emitKotlinObject(name, schema, lines, document) {
   assertSupported(schema, name, document);
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties ?? {}).map(([key, property]) => {
     const type = kotlinType(property, nestedName(name, key), lines, document);
     const optional = required.has(key) ? "" : type.endsWith("?") ? " = null" : "? = null";
-    return `    val ${key}: ${type}${optional},`;
+    return `    val ${kotlinName(key)}: ${type}${optional},`;
   });
   lines.push("@Serializable", `data class ${name}(`, ...fields, ")", "");
 }
@@ -198,6 +210,7 @@ function kotlinType(schema, name, lines, document) {
     emitKotlinObject(name, schema, lines, document);
     return name;
   }
+  if (type === "number") return "Double";
   if (type === "integer") return isNullable(schema) ? "Int?" : "Int";
   return isNullable(schema) ? "String?" : "String";
 }

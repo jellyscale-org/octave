@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
+import { decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodePlayback, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
 import { renderContractModels } from "./emit-contract.mjs";
 import { readJson } from "./token-source.mjs";
 
@@ -113,10 +113,20 @@ test("every published example answer decodes", () => {
       assert.equal(details.versions.length, example.versions.length);
       assert.equal(details.versions[0].picture?.codec, example.versions[0].picture.codec);
       assert.equal(details.versions[0].tracks?.[0].codec, example.versions[0].tracks[0].codec);
+    } else if (schema === "#/components/schemas/Playback") {
+      assert.deepEqual(decodePlayback(example), example);
     } else {
       assert.equal(example.openapi, "3.1.0");
     }
   }
+});
+
+test("a playback keeps the version the server chose instead, in any capitals", () => {
+  const { example } = contract.paths["/api/{version}/playbacks"].post.responses["201"].content["application/json"];
+  const { chosen, ...rest } = example;
+  assert.deepEqual(decodePlayback({ ...rest, CHOSEN: chosen }).chosen, chosen);
+  assert.equal(decodePlayback({ ...rest, chosen: null }).chosen, null);
+  assert.throws(() => decodePlayback(rest), /not an object/);
 });
 
 test("a boolean answer keeps its wire type", () => {
@@ -232,6 +242,35 @@ test("references, nullable strings, maps and formats keep their wire types in bo
   assert.match(kotlin, /val counts: Map<String, List<String>>\? = null,/);
 });
 
+test("numbers and bounded integers keep their wire types in both models", () => {
+  const document = {
+    components: {
+      schemas: {
+        Measured: {
+          type: "object",
+          required: ["rate", "position"],
+          properties: { rate: { type: "number" }, position: { type: "integer", minimum: 0 } },
+        },
+      },
+    },
+    "x-actions": {},
+  };
+  const outputs = renderContractModels(document);
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.match(typescript, /rate: number;/);
+  assert.match(typescript, /position: number;/);
+  assert.match(kotlin, /val rate: Double,/);
+  assert.match(kotlin, /val position: Int,/);
+});
+
+test("a field named like a Kotlin keyword keeps its name", () => {
+  const schema = { type: "object", required: ["as"], properties: { as: { type: "string" } } };
+  const outputs = renderContractModels({ components: { schemas: { How: schema } }, "x-actions": {} });
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.match(kotlin, /val `as`: String,/);
+});
+
 test("integers and nullable integers keep their wire types in both models", () => {
   const document = {
     components: {
@@ -306,7 +345,7 @@ test("a name that means different things in different models has no constant", (
 
 test("a schema the models cannot express stops generation", () => {
   const unsupported = [
-    { type: "number" },
+    { type: "null" },
     { type: ["string", "integer"] },
     { $ref: "other.json#/owner" },
     { type: "string", enum: ["one"] },
