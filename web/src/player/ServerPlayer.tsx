@@ -43,15 +43,9 @@ function canRetry(action: string): boolean {
   return action === "retry" || action === "reload" || action === "play-again";
 }
 
-interface Asked {
-  versionId?: string;
-  resumeAt?: number;
-  fromStart?: boolean;
-}
-
-function Playback({ details, versionId, resumeAt, fromStart }: Asked & { details: Playable }) {
+function Playback({ details, versionId, resumeAt }: { details: Playable; versionId?: string; resumeAt?: number }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-  const playback = usePlayback({ titleId: details.id, versionId, resumeAt, fromStart }, video);
+  const playback = usePlayback({ titleId: details.id, versionId, resumeAt }, video);
   const { state } = playback;
   const back = backFrom(details);
   const kind = details.kind;
@@ -87,14 +81,14 @@ function Playback({ details, versionId, resumeAt, fromStart }: Asked & { details
 }
 
 // A film or an episode from the signed-in server. Anything else has nothing to play by itself.
-export function ServerPlayer({ titleId, versionId, resumeAt, fromStart }: Asked & { titleId: string }) {
+export function ServerPlayer({ titleId, versionId, resumeAt }: { titleId: string; versionId?: string; resumeAt?: number }) {
   const viewer = useViewer();
   const [attempt, setAttempt] = useState(0);
   const title = useTitle(titleId, viewer.historyOf, attempt);
 
   if (title.status === "loading") return <Starting />;
   if (title.status === "ok" && (title.details.kind === "film" || title.details.kind === "episode")) {
-    return <Playback key={`${title.details.id} ${versionId ?? ""}`} details={title.details} versionId={versionId} resumeAt={resumeAt} fromStart={fromStart} />;
+    return <Playback key={`${title.details.id} ${versionId ?? ""}`} details={title.details} versionId={versionId} resumeAt={resumeAt} />;
   }
   const back = { to: `/title/${titleId}`, word: words["action.backToDetails"]() };
   if (title.status === "ok") {

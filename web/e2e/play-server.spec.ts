@@ -303,21 +303,35 @@ test("a show's Play plays its episode, named on the band under the show", async 
 test.describe("choosing an episode in a narrow window", () => {
   test.use({ viewport: { width: 1000, height: 800 } });
 
-  test("a row plays its own episode from the beginning, and Back returns to it", async ({ page }) => {
+  test("a row plays its own episode, from the start the first time and from the viewer's place once part-watched, and Back returns to it", async ({ page }) => {
     await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
     const lowTide = page.getByRole("link", { name: /Low Tide/ });
-    const asked = page.waitForRequest(isPlay);
+    const firstPlay = page.waitForResponse((response) => isPlay(response.request()));
     await lowTide.click();
-    const body = (await asked).postDataJSON() as PlayBody;
-    expect(body.titleId).toBe("harbour-1-2");
-    // The list shows no place, so the episode starts at its beginning, not where the server last left it.
-    expect(body.startMs).toBe(0);
+    const first = await firstPlay;
+    expect((first.request().postDataJSON() as PlayBody).titleId).toBe("harbour-1-2");
+    // No start is asked, so the server picks: an episode never watched starts at its beginning.
+    expect((first.request().postDataJSON() as PlayBody).startMs).toBeUndefined();
+    expect(((await first.json()) as { startMs: number }).startMs).toBe(0);
     await expect(page.getByText("Season 1, episode 2: ⁨Low Tide⁩")).toBeVisible();
-    // Asked once: a reload then starts at the viewer's place.
-    await expect(page).toHaveURL(/#\/watch\/harbour-1-2$/);
 
+    await startPlaying(page);
+    const pausedReport = page.waitForRequest((request) => isReport(request, true));
+    await video(page).hover();
+    await page.getByRole("button", { name: words["action.pause"](), exact: true }).click();
+    const place = ((await pausedReport).postDataJSON() as { positionMs: number }).positionMs;
+    expect(place).toBeGreaterThan(0);
+    const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
     await page.goBack();
+    await ended;
     await expect(lowTide).toBeFocused();
+
+    // Chosen again, it carries on from the viewer's place, never over from the start.
+    const againPlay = page.waitForResponse((response) => isPlay(response.request()));
+    await lowTide.click();
+    const again = await againPlay;
+    expect((again.request().postDataJSON() as PlayBody).startMs).toBeUndefined();
+    expect(((await again.json()) as { startMs: number }).startMs).toBeGreaterThanOrEqual(place);
   });
 
   test("an episode not ready is no link, and the keyboard passes over it to play the next", async ({ page }) => {
@@ -332,7 +346,7 @@ test.describe("choosing an episode in a narrow window", () => {
     await page.keyboard.press("Enter");
     const body = (await asked).postDataJSON() as PlayBody;
     expect(body.titleId).toBe("harbour-pilot");
-    expect(body.startMs).toBe(0);
+    expect(body.startMs).toBeUndefined();
   });
 
   test("an episode of another season goes back to that season", async ({ page }) => {
@@ -349,10 +363,10 @@ test.describe("choosing an episode in a narrow window", () => {
 test.describe("choosing an episode in a wide window", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("a card plays its own episode from the beginning, and a middle click opens it as a link", async ({ page, context }) => {
+  test("a card plays its own episode, and a middle click opens it as a link", async ({ page, context }) => {
     await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
     const longNight = page.getByRole("link", { name: /The Long Night/ });
-    await expect(longNight).toHaveAttribute("href", /#\/watch\/harbour-1-4\?start=beginning$/);
+    await expect(longNight).toHaveAttribute("href", /#\/watch\/harbour-1-4$/);
     const opened = context.waitForEvent("page");
     await longNight.click({ button: "middle" });
     await (await opened).close();
@@ -362,7 +376,7 @@ test.describe("choosing an episode in a wide window", () => {
     await longNight.click();
     const body = (await asked).postDataJSON() as PlayBody;
     expect(body.titleId).toBe("harbour-1-4");
-    expect(body.startMs).toBe(0);
+    expect(body.startMs).toBeUndefined();
     await page.goBack();
     await expect(longNight).toBeFocused();
   });

@@ -211,9 +211,10 @@ export function seasonLabel(season: Pick<Season, "name" | "number" | "specials">
   return words["format.season"]({ season: season.number });
 }
 
-// Where choosing a server's episode in its show's list goes: the episode, from its beginning, as the list shows no place.
+// Where choosing a server's episode in its show's list goes. With no start asked, the server resumes the viewer's
+// place in it, else starts at its beginning: the list can't tell which episode is the viewer's current one.
 export function episodeWatchAddress(episode: Pick<Episode, "id">): string {
-  return `/watch/${episode.id}?start=beginning`;
+  return `/watch/${episode.id}`;
 }
 
 // A season's part of the page's address: its number, or "specials".

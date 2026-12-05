@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { episodeName, placeEpisode, type DisplayTitle, type Episode, type Season } from "../data/display.ts";
 import { sampleSource } from "../data/films.ts";
@@ -39,19 +39,10 @@ function episodeLine(title: DisplayTitle, search: URLSearchParams): string | und
 // The address holds only the title and the version chosen: never the media link.
 export default function PlayerPage() {
   const { titleId = "" } = useParams();
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   const { pathname, search: query } = useLocation();
   const [startAt] = useState(() => takePlayerStart(`${pathname}${query}`));
-  const [fromStart] = useState(() => search.get("start") === "beginning");
-  // Asked once: a reload, or Who's watching? coming back, starts at the viewer's place, never over again.
-  useEffect(() => {
-    if (!listsFromServer || !search.has("start")) return;
-    setSearch((current) => {
-      current.delete("start");
-      return current;
-    }, { replace: true });
-  }, [search, setSearch]);
-  if (listsFromServer) return <ServerPlayer titleId={titleId} versionId={search.get("version") ?? undefined} resumeAt={startAt} fromStart={fromStart} />;
+  if (listsFromServer) return <ServerPlayer titleId={titleId} versionId={search.get("version") ?? undefined} resumeAt={startAt} />;
   return <SamplePlayer titleId={titleId} search={search} startAt={startAt} />;
 }
 

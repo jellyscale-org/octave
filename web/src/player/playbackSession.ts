@@ -28,8 +28,6 @@ export interface PlaybackTarget {
   versionId?: string;
   // Seconds into the film where this person was when Who's watching? came back: it waits there, paused.
   resumeAt?: number;
-  // From the beginning, not from the viewer's place: an episode chosen from its show's list.
-  fromStart?: boolean;
 }
 
 export type SessionVideo = Pick<HTMLVideoElement, "currentTime" | "paused" | "readyState" | "addEventListener" | "removeEventListener">;
@@ -294,8 +292,7 @@ export function createSession(
   }
 
   return {
-    // Without startMs the server starts at the viewer's place; a person back at a paused player waits there instead.
-    open: () => void begin(target.fromStart && target.resumeAt === undefined ? 0 : undefined, false),
+    open: () => void begin(undefined, false),
     // Where the viewer was is read now, while the player is still there.
     close: (pageLeaving = false) => {
       generation += 1;
