@@ -6,6 +6,9 @@ import { watchPolicy } from "./violations.ts";
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+// The narrow layout, at the breakpoint; a wide window's card is in titles-card.spec.ts.
+test.use({ viewport: { width: 1000, height: 800 } });
+
 function titleAddress(id: string, season?: number) {
   return `${appAddress}#/title/${id}${season ? `/season/${season}` : ""}`;
 }
@@ -56,26 +59,6 @@ test("a film's play group says what will play and when it ends, and its tracks c
   await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
-});
-
-test("a long description stops at four lines in a wide window, and More opens it in place as Less", async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
-  await page.goto(titleAddress("paper-lanterns"));
-  const description = page.getByText(/^A lantern maker’s three grown children/);
-  const more = page.getByRole("button", { name: "More", exact: true }).first();
-  await expect(more).toHaveAttribute("aria-expanded", "false");
-  const short = (await description.boundingBox())?.height ?? 0;
-  await more.click();
-  const less = page.getByRole("button", { name: "Less" });
-  await expect(less).toHaveAttribute("aria-expanded", "true");
-  await expect(less).toBeFocused();
-  expect((await description.boundingBox())?.height ?? 0).toBeGreaterThan(short);
-  await less.click();
-  await expect(page.getByRole("button", { name: "More", exact: true }).first()).toHaveAttribute("aria-expanded", "false");
-
-  // A description that fits needs no More: the only More is the tile that opens the title's menu.
-  await page.goto(titleAddress("the-long-quiet"));
-  await expect(page.getByRole("button", { name: "More", exact: true })).toHaveAttribute("aria-haspopup", "menu");
 });
 
 test("a film's other actions are tiles: Start over only with a place, the mark that applies, and More", async ({ page }) => {
@@ -303,13 +286,17 @@ test("an episode row plays that episode, names the viewer's place, and arrows mo
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=5$/);
 });
 
-test("a show's page works from the keyboard alone: action, seasons, More, then the episodes, with no Tonight", async ({ page }) => {
+test("a show's page works from the keyboard alone: action, choices, seasons, More, then the episodes, with no Tonight", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio"));
   await page.getByRole("heading", { level: 1 }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeFocused();
   await expect(page.getByRole("group", { name: "Tonight" })).toHaveCount(0);
   await expect(page.getByText("Stop after")).toHaveCount(0);
+  for (const name of ["Audio English 5.1", "Subtitles Off"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name })).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(page.getByRole("tab", { name: "Season 1" })).toBeFocused();
   await page.keyboard.press("ArrowRight");

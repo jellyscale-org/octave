@@ -2,18 +2,20 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { FilmDetails } from "../contract/models.ts";
 import type { DisplayTitle } from "../data/display.ts";
-import { durationWord } from "../data/display.ts";
+import { durationWord, timeLeft } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { lengthMinutes, namedTracks, notReadyVersions, readyVersions, versionNames, versionProblem } from "../data/titleDetails.ts";
 import { untrusted } from "../data/untrusted.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Description } from "../components/Description.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { People } from "../components/People.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
+import { CastRow } from "../components/CastRow.tsx";
 import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
+import { RoundButton } from "../components/RoundButton.tsx";
+import { CardChoice, dotted, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
@@ -23,6 +25,8 @@ interface FilmPageProps {
   details: FilmDetails;
   // A sample build's own extras: its pictures, note, people and the viewer's place. A server gives none of them yet.
   sample?: DisplayTitle;
+  // A wide window draws the card; a narrow one, the one-column layout.
+  wide: boolean;
 }
 
 // Year and running time, each only where known.
@@ -32,7 +36,7 @@ function factLine(year: number | null, minutes: number | undefined): string {
     .join(", ");
 }
 
-export function FilmPage({ details, sample }: FilmPageProps) {
+export function FilmPage({ details, sample, wide }: FilmPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
   const viewer = useViewer();
@@ -67,7 +71,7 @@ export function FilmPage({ details, sample }: FilmPageProps) {
   // A sample plays its own film. A server's plays the version chosen here, or the one the server chooses for this device.
   const watch = sample ? `/watch/${sample.id}` : `/watch/${details.id}${chosenVersion ? `?${new URLSearchParams({ version: chosenVersion })}` : ""}`;
   const action = (
-    <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={() => navigate(watch)}>
+    <button className={wide ? "card-play" : "button button--primary"} type="button" data-focus-key="title/primary" onClick={() => navigate(watch)}>
       <Icon name="play" />
       <span><span className="visually-hidden">{details.name}, </span>{play}</span>
     </button>
@@ -76,6 +80,74 @@ export function FilmPage({ details, sample }: FilmPageProps) {
   const audioNames = audio.map((named) => named.name);
   const subtitleNames = subtitles.map((named) => named.name);
   const notReady = notReadyVersions(details.versions);
+  const Row = wide ? CardChoice : ChoiceRow;
+  const choices = (
+    <>
+      <TrackRows
+        audio={audio}
+        subtitles={subtitles}
+        chosenAudio={chosenTrack(audio, chosenAudio)?.track.id}
+        chosenSubtitles={chosenSubtitle(subtitles, chosenSubtitles)}
+        onAudio={setChosenAudio}
+        onSubtitles={setChosenSubtitles}
+        Row={Row}
+      />
+      {ready.length > 1 && (
+        <Row
+          label={words["heading.version"]()}
+          value={versionName}
+          choices={ready.map((item, index) => ({ id: item.id, label: names[index] ?? "", selected: item === version }))}
+          onPick={setChosenVersion}
+        />
+      )}
+    </>
+  );
+  const notReadyNote = <p className="title-page__not-ready" role="status">{words["title.notReady"]()}</p>;
+  const menu = sample && {
+    title: sample,
+    key: sample.id,
+    watched,
+    onContinue: onContinue(sample.id, viewer.historyOf),
+    hasPlace: Boolean(sample.place),
+    showDetails: false,
+  };
+
+  if (wide) {
+    return (
+      <article className="title-page title-page--card">
+        <TitleCard
+          name={details.name}
+          headingRef={heading}
+          picture={sample?.art?.wide}
+          label={label}
+          facts={dotted([words["title.kindFilm"](), sample?.genre, details.year === null ? undefined : String(details.year), minutes === undefined ? undefined : durationWord(minutes)])}
+          description={sample?.note}
+          note={place ? timeLeft(place) : undefined}
+          people={sample?.people}
+          actions={(
+            <>
+              {ready.length === 0 ? notReadyNote : <>{action}<div className="card-choices">{choices}</div></>}
+              {sample && canMark && (
+                <RoundButton
+                  icon={watched ? "mark-not-watched" : "check"}
+                  label={watched ? words["action.markNotWatched"]() : words["action.markWatched"]()}
+                  opens="left"
+                  data-focus-key="title/mark"
+                  onClick={() => viewer.mark(sample.id, !watched)}
+                />
+              )}
+              {menu && (
+                <TitleMenu target={menu}>
+                  <RoundButton icon="more" label={words["action.more"]()} opens="right" data-focus-key="title/more" data-menu-open />
+                </TitleMenu>
+              )}
+            </>
+          )}
+        />
+        {sample?.people && <CastRow people={sample.people} />}
+      </article>
+    );
+  }
 
   return (
     <article className="title-page title-page--film">
@@ -88,29 +160,8 @@ export function FilmPage({ details, sample }: FilmPageProps) {
         <TitleName name={details.name} headingRef={heading} />
         {label && <p className="title-page__label">{label}</p>}
         {facts && <p className="title-page__meta">{facts}</p>}
-        {sample?.note && <Description text={sample.note} />}
-        {ready.length === 0 ? (
-          <p className="title-page__not-ready" role="status">{words["title.notReady"]()}</p>
-        ) : (
-          <PlayGroup action={action} time={time()}>
-            <TrackRows
-              audio={audio}
-              subtitles={subtitles}
-              chosenAudio={chosenTrack(audio, chosenAudio)?.track.id}
-              chosenSubtitles={chosenSubtitle(subtitles, chosenSubtitles)}
-              onAudio={setChosenAudio}
-              onSubtitles={setChosenSubtitles}
-            />
-            {ready.length > 1 && (
-              <ChoiceRow
-                label={words["heading.version"]()}
-                value={versionName}
-                choices={ready.map((item, index) => ({ id: item.id, label: names[index] ?? "", selected: item === version }))}
-                onPick={setChosenVersion}
-              />
-            )}
-          </PlayGroup>
-        )}
+        {sample?.note && <p className="title-page__note">{sample.note}</p>}
+        {ready.length === 0 ? notReadyNote : <PlayGroup action={action} time={time()}>{choices}</PlayGroup>}
       </div>
       {sample && (
         <div className="tiles">
@@ -121,26 +172,19 @@ export function FilmPage({ details, sample }: FilmPageProps) {
             </button>
           )}
           {canMark && (
-            <button className="tile" type="button" onClick={() => viewer.mark(sample.id, !watched)}>
+            <button className="tile" type="button" data-focus-key="title/mark" onClick={() => viewer.mark(sample.id, !watched)}>
               <Icon name={watched ? "mark-not-watched" : "check"} />
               <span>{watched ? words["action.markNotWatched"]() : words["action.markWatched"]()}</span>
             </button>
           )}
-          <TitleMenu
-            target={{
-              title: sample,
-              key: sample.id,
-              watched,
-              onContinue: onContinue(sample.id, viewer.historyOf),
-              hasPlace: Boolean(sample.place),
-              showDetails: false,
-            }}
-          >
-            <button className="tile" type="button" data-menu-open>
-              <Icon name="more" />
-              <span>{words["action.more"]()}</span>
-            </button>
-          </TitleMenu>
+          {menu && (
+            <TitleMenu target={menu}>
+              <button className="tile" type="button" data-focus-key="title/more" data-menu-open>
+                <Icon name="more" />
+                <span>{words["action.more"]()}</span>
+              </button>
+            </TitleMenu>
+          )}
         </div>
       )}
       <section className="title-page__about" aria-labelledby="about-film">

@@ -6,7 +6,8 @@ import { recordRequests, seedSignIn } from "./signIn.ts";
 // A release build signed in to the local fake of jellyscale, which answers getTitle with the contract's examples
 // and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
 // numbers or none, and episodes not ready. Nothing of a real server's title plays, shows a picture or a note yet.
-test.use({ storageState: emptyBrowser });
+// The narrow layout, at the breakpoint; the card in a wide window is tested at the end.
+test.use({ storageState: emptyBrowser, viewport: { width: 1000, height: 800 } });
 
 const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
@@ -232,3 +233,57 @@ for (const id of ["film-rooms", harbour]) {
     expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
   });
 }
+
+test.describe("in a wide window", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a film's card shows only what the server reports: no picture, description or credits, and nothing below", async ({ page }) => {
+    await openSignedIn(page, titleAddress("film-rooms"));
+    await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+    await expect(page.locator(".title-card img")).toHaveCount(0);
+    await expect(page.getByText("⁨Director’s cut⁩", { exact: true })).toBeVisible();
+    await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Starring|^Director /)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "About this film" })).toHaveCount(0);
+    // The server remembers no place yet: Play, and no note, mark or menu.
+    await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Mark as|^More$/ })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Version 4K" }).click();
+    await page.getByRole("menuitemradio", { name: "1080p" }).click();
+    await expect(page.getByRole("button", { name: "Version 1080p" })).toBeFocused();
+    await expect(page.getByText("Film · 2004 · 1 h 50 min", { exact: true })).toBeVisible();
+  });
+
+  test("a film with no ready version says so in place of Play and the choices", async ({ page }) => {
+    await openSignedIn(page, titleAddress("film-emile"));
+    await expect(page.getByText("Not ready to play yet.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Play$|^Audio|^Subtitles/ })).toHaveCount(0);
+    await expect(page.getByText("Film", { exact: true })).toBeVisible();
+  });
+
+  test("a show's card lists its episodes as the server does, not playable yet, under a season menu", async ({ page }) => {
+    await openSignedIn(page, titleAddress(harbour));
+    await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
+    await expect(page.locator(".episode-card__name")).toHaveText([
+      "Episode 1", "⁨Low Tide⁩", "⁨The Long Night⁩", "Episodes 6 and 7", "⁨Unfinished⁩", "⁨Pilot⁩", "Unnumbered episode",
+    ]);
+    await expect(page.locator(".episode-card__meta").first()).toHaveText("Episode 1 · 41 min");
+    await expect(page.locator(".episode-card").getByRole("link")).toHaveCount(0);
+    const season = page.getByRole("button", { name: "Season 1, 3 seasons" });
+    await season.click();
+    await page.getByRole("menuitemradio", { name: /^Specials/ }).click();
+    await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/specials$`));
+    await expect(page.getByRole("button", { name: "Specials, 3 seasons" })).toBeFocused();
+  });
+
+  for (const id of ["film-rooms", harbour]) {
+    test(`${id} card has no serious accessibility finding`, async ({ page }) => {
+      await openSignedIn(page, titleAddress(id));
+      await expect(page.locator(".title-card")).toBeVisible();
+      const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+      expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+    });
+  }
+});

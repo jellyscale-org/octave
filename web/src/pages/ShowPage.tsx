@@ -2,12 +2,13 @@ import { useLayoutEffect, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import type { Episode, Season, ShowDetails } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
-import { episodeKey, nextEpisode, placeKey } from "../data/display.ts";
+import { episodeKey, nextEpisode, placeKey, timeLeft } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { sampleEpisodes } from "../data/sampleDetails.ts";
 import {
   episodeAction,
   episodeNotReady,
+  episodeTitle,
   lengthMinutes,
   namedTracks,
   orderedEpisodes,
@@ -21,16 +22,18 @@ import {
 import { useEpisodeDetails } from "../data/titles.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
+import { EpisodeCard } from "../components/EpisodeCard.tsx";
 import { EpisodeRow } from "../components/EpisodeRow.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows } from "../components/PlayGroup.tsx";
-import { Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
+import { RoundButton } from "../components/RoundButton.tsx";
+import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
+import { CardChoice, dotted, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
-import { useFitsWindow } from "../components/useFitsWindow.ts";
 import { TitleName } from "../components/TitleName.tsx";
 
 interface ShowPageProps {
@@ -38,6 +41,8 @@ interface ShowPageProps {
   // A sample build's own extras: its pictures, note, and the viewer's places in it. A server gives none of them yet.
   sample?: DisplayTitle;
   seasonId?: string;
+  // A wide window draws the card; a narrow one, the one-column layout.
+  wide: boolean;
 }
 
 interface Located {
@@ -46,8 +51,6 @@ interface Located {
 }
 
 const panelId = "season-episodes";
-// Room kept above and below the show's words when they stay in view.
-const sideSpare = 48;
 const noSampleEpisodes: ReadonlyMap<string, EpisodeAt> = new Map();
 
 function locate(seasons: readonly Season[], id: string | undefined): Located | undefined {
@@ -74,14 +77,13 @@ function factLine(seasonCount: number, year: number | null): string {
   return year === null ? detail : words["format.titleMeta"]({ year, detail });
 }
 
-export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
+export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
   const viewer = useViewer();
   const now = useMinuteClock();
-  const side = useFitsWindow<HTMLDivElement>(sideSpare);
   const [activeEpisode, setActiveEpisode] = useState(0);
   const [chosenAudio, setChosenAudio] = useState<string>();
   const [chosenSubtitles, setChosenSubtitles] = useState<string>();
@@ -106,6 +108,9 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
   const place = playKey && playAt && viewer.hasPlace(playKey, Boolean(playAt.episode.place)) ? playAt.episode.place : undefined;
   const showOnContinue = sample ? viewer.isOnContinue(sample.id, onContinue(sample.id, viewer.historyOf)) : false;
   const showMore = Boolean(sample) && serverCan.placeActions && (showOnContinue || serverCan.markWholeShow);
+  // The card's check marks the episode its action plays, as the show's card on Home does.
+  const playWatched = playKey && playAt ? viewer.isWatched(playKey, playAt.episode.watched) : false;
+  const canMark = Boolean(playKey) && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !place);
 
   // Focus moves to the chosen season once its episodes are drawn, never before: the address changes first, and a
   // key pressed in between would land in the season being replaced. The first change of address mounts the page afresh.
@@ -148,7 +153,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     if (sample && !playAt) return undefined;
     const otherSeason = season === toPlay.season ? undefined : toPlay.season;
     return (
-      <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>
+      <button className={wide ? "card-play" : "button button--primary"} type="button" data-focus-key="title/primary" onClick={playNext}>
         <Icon name="play" />
         <span>
           <span className="visually-hidden">{details.name}, </span>
@@ -158,9 +163,101 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     );
   }
 
+  const menu = sample && showMore && (
+    <TitleMenu
+      target={{
+        title: sample,
+        key: placeKey(sample),
+        hasPlace: Boolean(sample.place),
+        watched: viewer.isWatched(sample.id, sample.watched),
+        onContinue: showOnContinue,
+        showDetails: false,
+      }}
+    >
+      {wide ? (
+        <RoundButton icon="more" label={words["action.more"]()} opens="right" data-focus-key="title/more" data-menu-open />
+      ) : (
+        <button className="icon-button title-page__more" type="button" data-focus-key="title/more" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
+          <Icon name="more" />
+        </button>
+      )}
+    </TitleMenu>
+  );
+  const episodesHeading = (
+    <h2 className="visually-hidden" id="episodes-heading">
+      {season ? `${words["heading.episodes"]()}, ${seasonLabel(season)}` : words["heading.episodes"]()}
+    </h2>
+  );
+  const noEpisodes = (
+    <div className="episodes__empty" role="status">
+      <p className="episodes__empty-title">{words["empty.seasonTitle"]()}</p>
+      <p>{words["empty.seasonBody"]()}</p>
+    </div>
+  );
+
+  if (wide) {
+    const primary = action();
+    return (
+      <article className="title-page title-page--card">
+        <TitleCard
+          name={details.name}
+          headingRef={heading}
+          picture={sample?.art?.wide}
+          facts={dotted([words["title.kindShow"](), sample?.genre, details.year === null ? undefined : String(details.year), words["format.seasonCount"]({ count: seasons.length })])}
+          description={sample?.note}
+          note={place && toPlay ? dotted([episodeTitle(toPlay.episode), timeLeft(place)]) : undefined}
+          people={sample?.people}
+          actions={(
+            <>
+              {primary}
+              {primary && audio.length > 0 && toPlay?.episode.ready && (
+                <div className="card-choices">
+                  <TrackRows
+                    audio={audio}
+                    subtitles={subtitles}
+                    chosenAudio={chosenTrack(audio, chosenAudio)?.track.id}
+                    chosenSubtitles={chosenSubtitle(subtitles, chosenSubtitles)}
+                    onAudio={setChosenAudio}
+                    onSubtitles={setChosenSubtitles}
+                    Row={CardChoice}
+                  />
+                </div>
+              )}
+              {playKey && canMark && (
+                <RoundButton
+                  icon={playWatched ? "mark-not-watched" : "check"}
+                  label={playWatched ? words["action.markNotWatched"]() : words["action.markWatched"]()}
+                  opens="left"
+                  data-focus-key="title/mark"
+                  onClick={() => viewer.mark(playKey, !playWatched)}
+                />
+              )}
+              {menu}
+            </>
+          )}
+        />
+        <section className="title-section" aria-labelledby="episodes-heading">
+          {episodesHeading}
+          {season && seasons.length > 1 && (
+            <SeasonMenu seasons={seasons} selected={season} onChoose={chooseSeason} className="title-section__heading season-heading" />
+          )}
+          {season && seasons.length < 2 && <p className="title-section__heading" aria-hidden="true">{seasonLabel(season)}</p>}
+          {episodeCount === 0 ? noEpisodes : (
+            <ol className="episode-cards">
+              {episodes.map((episode) => {
+                const at = own.get(episode.id);
+                return <EpisodeCard key={episode.id} episode={episode} minutes={minutesOf(episode.id)} sample={sample && at ? { title: sample, at } : undefined} />;
+              })}
+            </ol>
+          )}
+        </section>
+      </article>
+    );
+  }
+
   return (
     <article className="title-page title-page--show">
-      <div className="title-page__side" ref={side.ref} data-stays={side.fits || undefined}>
+      <div className="title-page__side">
         {sample && (
           <div className="title-page__picture">
             <Picture title={sample} shape="wide" priority initialOnly />
@@ -187,27 +284,10 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
       </div>
 
       <section className="title-page__episodes" aria-labelledby="episodes-heading">
-        <h2 className="visually-hidden" id="episodes-heading">
-          {season ? `${words["heading.episodes"]()}, ${seasonLabel(season)}` : words["heading.episodes"]()}
-        </h2>
+        {episodesHeading}
         <div className="seasons-line">
           {season && <Seasons seasons={seasons} selected={season} panelId={panelId} onChoose={chooseSeason} />}
-          {sample && showMore && (
-            <TitleMenu
-              target={{
-                title: sample,
-                key: placeKey(sample),
-                hasPlace: Boolean(sample.place),
-                watched: viewer.isWatched(sample.id, sample.watched),
-                onContinue: showOnContinue,
-                showDetails: false,
-              }}
-            >
-              <button className="icon-button title-page__more" type="button" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
-                <Icon name="more" />
-              </button>
-            </TitleMenu>
-          )}
+          {menu}
         </div>
         <div
           className="episodes"
@@ -216,12 +296,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
           aria-labelledby={tabs && season ? seasonTabId(seasons, season) : undefined}
         >
           <p className="episodes__count">{words["format.episodeCount"]({ count: episodeCount })}</p>
-          {episodeCount === 0 ? (
-            <div className="episodes__empty" role="status">
-              <p className="episodes__empty-title">{words["empty.seasonTitle"]()}</p>
-              <p>{words["empty.seasonBody"]()}</p>
-            </div>
-          ) : (
+          {episodeCount === 0 ? noEpisodes : (
             <ol className={episodes.some(spansNumbers) ? "episodes__list episodes__list--spans" : "episodes__list"}>
               {episodes.map((episode, index) => {
                 const at = own.get(episode.id);

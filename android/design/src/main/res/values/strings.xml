@@ -53,6 +53,7 @@
   <string name="action_skip_intro">Skip intro</string>
   <string name="action_skip_credits">Skip credits</string>
   <string name="action_more">More</string>
+  <string name="action_more_for_episode">More for {episode}</string>
   <string name="action_more_text">More</string>
   <string name="action_less_text">Less</string>
   <string name="action_try_again">Try again</string>
@@ -184,6 +185,7 @@
   <string name="format_position">{elapsed} of {total}</string>
   <string name="format_ends_at">{length}, ends at {time}</string>
   <string name="format_title_meta">{year}, {detail}</string>
+  <string name="format_fact_pair">{first} · {rest}</string>
   <string name="format_episode_list">{count, plural, one {{first}} =2 {{first} and {last}} other {{first}, {middle} and {last}}}</string>
   <string name="sort_title_ascending">Title, A to Z</string>
   <string name="sort_title_descending">Title, Z to A</string>
@@ -491,6 +493,8 @@
   <string name="tracks_undetermined">Undetermined language</string>
   <string name="tracks_numbered">{name} ({number})</string>
   <string name="title_not_ready">Not ready to play yet.</string>
+  <string name="title_kind_film">Film</string>
+  <string name="title_kind_show">Show</string>
   <string name="heading_version">Version</string>
   <string name="details_versions_in_film">Versions of this film</string>
   <string name="version_another">Another version: {state}</string>
@@ -553,6 +557,8 @@
   <string name="settings_every_shortcut">Every shortcut</string>
   <string name="settings_licences">Licences</string>
   <string name="settings_credits">Credits</string>
+  <string name="credits_starring">Starring</string>
+  <string name="credits_director">Director</string>
   <string name="credits_tmdb_notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
   <string name="person_role">{name}, {role}</string>
   <string name="a11y_person_no_photo">{name}, no photo</string>

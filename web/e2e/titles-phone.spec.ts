@@ -97,6 +97,8 @@ for (const width of [1024, 1280, 1439]) {
       await page.goto(address);
       await screenReady(page);
       await doubleText(page);
+      // Twice the text takes the one-column layout, as a window this many rem wide would.
+      await expect(page.locator(".title-card")).toHaveCount(0);
       expect(await findProblems(page)).toEqual([]);
       const covered = await page.evaluate(() => Array.from(document.querySelectorAll(".episode__row")).filter((row) => {
         const more = row.querySelector(".episode__more")?.getBoundingClientRect();
