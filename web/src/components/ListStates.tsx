@@ -46,7 +46,7 @@ function problemWords(problem: Problem, kind: BrowseKind): ProblemWords {
   return refusalWords(problem.reason, problem.action);
 }
 
-function canRetry(problem: Problem): boolean {
+export function canRetry(problem: Problem): boolean {
   return problem.status === "failed" || problem.action === "retry" || problem.action === "reload";
 }
 

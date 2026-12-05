@@ -100,6 +100,7 @@ export function durationWord(minutes: number): string {
 }
 
 export function titleMeta(title: DisplayTitle, hasPlace = true): string {
+  if (title.listOnly) return posterMeta(title);
   const place = hasPlace ? title.place : undefined;
   if (place?.season !== undefined && place.episode !== undefined) {
     return words["format.episodeShort"]({ season: place.season, episode: place.episode });
@@ -110,6 +111,7 @@ export function titleMeta(title: DisplayTitle, hasPlace = true): string {
 
 export function cardName(title: DisplayTitle, hasPlace = true): string {
   const meta = titleMeta(title, hasPlace);
+  if (!meta) return title.name;
   if (!title.place || !hasPlace) return `${title.name} ${meta}`;
   return `${title.name} ${meta}, ${timeLeft(title.place)}`;
 }

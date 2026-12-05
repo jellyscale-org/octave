@@ -22,12 +22,14 @@ test("skip links focus a release library", async ({ page }) => {
   }
 });
 
-test("a release build's Home has nothing invented: no lead, rows or pictures", async ({ page }) => {
+test("a release build's Home has nothing invented: only the server's rows, with no lead or pictures", async ({ page }) => {
   await page.goto(fakeServerAddress);
   await screenReady(page, "Home");
-  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Shows" })).toBeVisible();
+  await expect(page.getByRole("region")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
-  await expect(page.getByRole("region")).toHaveCount(0);
+  await expect(page.getByText("Nothing to continue yet")).toHaveCount(0);
   await expect(page.locator("img")).toHaveCount(0);
 });
 

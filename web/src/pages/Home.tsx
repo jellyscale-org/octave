@@ -4,7 +4,9 @@ import { useFocusOnNavigate } from "../components/focus.ts";
 import { stateSearch } from "../data/browse.ts";
 import type { HomeRow } from "../data/display.ts";
 import { homeRows } from "../data/home.ts";
+import { listsFromServer } from "../data/serverLists.ts";
 import { useViewer } from "../data/viewer.tsx";
+import { ServerHome } from "./ServerHome.tsx";
 import { StraightLine } from "../components/StraightLine.tsx";
 import { words } from "../words.ts";
 
@@ -23,7 +25,13 @@ function Rows({ rows }: { rows: readonly HomeRow[] }) {
   });
 }
 
+// A release build asks the server; a sample build keeps its invented Home.
 export function Home() {
+  if (listsFromServer) return <ServerHome />;
+  return <SampleHome />;
+}
+
+function SampleHome() {
   const heading = useFocusOnNavigate();
   const viewer = useViewer();
   const rows = homeRows(viewer.historyOf).map((row) => {
