@@ -103,6 +103,7 @@
     "action.continue": "Continue",
     "action.cancel": "Cancel",
     "action.changeServer": "Use another server",
+    "action.changeAddress": "Change the address",
     "action.chooseEpisode": "Choose an episode",
     "action.showAllTracks": "Show all tracks",
     "action.showFewerTracks": "Show my languages only",
@@ -151,6 +152,7 @@
 
     "state.loading": "Loading…",
     "state.connecting": "Connecting to {address}…",
+    "state.connectingShort": "Connecting…",
     "state.signingIn": "Signing in…",
     "state.opening": "Opening {title}…",
     "state.buffering": "Buffering…",
@@ -317,10 +319,10 @@
     "signIn.notOctaveServer": "{address} answered, but it isn’t a server Octave can use.",
     "signIn.notOctaveServerHint": "Check the address with whoever runs it.",
     "signIn.addressInvalid": "That doesn’t look like an address. Try something like media.example.com.",
-    "signIn.stepScan": "On your phone, scan this code with the camera, or open Octave and choose Approve a TV.",
+    "signIn.stepScan": "On your phone, scan this code with the camera.",
     "signIn.stepCheck": "Check that your phone shows the same code.",
     "signIn.stepApprove": "Choose Approve on the phone, then prove it’s you if asked.",
-    "signIn.noCamera": "No camera? Any phone or computer with a web browser can do it: open {address}, choose Approve a TV and type the code.",
+    "signIn.noCamera": "No camera? On any phone or computer, open {approveAt} and type the code.",
     "signIn.codeLifetime": "The code works for a few minutes. When it runs out, a new one appears by itself.",
     "signIn.readStepsHintTv": "Left reads all the steps.",
     "signIn.cantApproveTitle": "{serverName} can’t sign in TVs yet",
@@ -330,6 +332,17 @@
     "signIn.approvedBody": "As {accountName}. Opening Home…",
     "signIn.declinedTitle": "This TV wasn’t approved",
     "signIn.declinedBody": "Someone chose Decline on their phone, so nothing was signed in.",
+    "signIn.busyTitle": "Octave can’t sign in right now",
+    "signIn.busyBody": "The server is busy. Octave tries again by itself in {wait}.",
+    "signIn.accountOffTitleTv": "That account can’t sign in right now",
+    "signIn.accountOffBodyTv": "Ask whoever runs the server, or get a new code and approve it with another account.",
+    "signIn.updateTitle": "Octave can’t sign in to this server",
+    "signIn.updateBody": "Updating Octave may fix it.",
+    "signIn.approvedBodyUnnamed": "Opening Home…",
+    "signIn.restartTitle": "Approve this TV again",
+    "signIn.restartBody": "For now, Octave on this TV forgets its sign-in when it closes. Your place in every film and show is kept.",
+    "signIn.retryIn": "Trying again in {wait}.",
+    "signIn.approveAtRefused": "This server’s approval page doesn’t use a secure connection, so Octave won’t show it. Ask whoever runs the server to fix it.",
 
     "account.signedInTo": "Signed in to {serverName} as {accountName}",
     "account.signedInUnnamed": "Signed in as {accountName}",
@@ -623,6 +636,7 @@
     "a11y.ageRating": "Age rating {rating}",
     "a11y.openEpisodeMenu": "Open the episode menu",
     "a11y.jumpToLetter": "Jump to {letter}",
-    "a11y.countdown": "Octave tries again in {wait}"
+    "a11y.countdown": "Octave tries again in {wait}",
+    "a11y.signInQr": "QR code: opens {approveAt} with the code {code}"
   }
 }
