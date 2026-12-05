@@ -32,8 +32,11 @@ interface PlayDetail {
 export function playDetail(now: number, place: Place | undefined, minutes: number | undefined): PlayDetail | undefined {
   if (place) {
     const time = endsAt(now, place.leftMinutes);
-    const left = words["a11y.timeLeft"]({ time: spoken(place.leftMinutes * 60) });
-    return { shown: words["format.endsAt"]({ length: timeLeft(place), time }), heard: words["format.endsAt"]({ length: left, time }) };
+    const shown = words["format.endsAt"]({ length: timeLeft(place), time });
+    // At or past the end nothing is left to say in words, so it is heard as shown.
+    const inWords = spoken(place.leftMinutes * 60);
+    if (!inWords) return { shown, heard: shown };
+    return { shown, heard: words["format.endsAt"]({ length: words["a11y.timeLeft"]({ time: inWords }), time }) };
   }
   if (!minutes) return undefined;
   const ends = words["player.endsAt"]({ time: endsAt(now, minutes) });
