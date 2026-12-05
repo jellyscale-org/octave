@@ -2,12 +2,17 @@ package dev.octave.tv
 
 import android.app.Application
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.performTextReplacement
 import dev.octave.session.ServerAddress
+import dev.octave.tv.signin.HostLookup
 import dev.octave.tv.signin.ServerCheck
 import dev.octave.tv.signin.SignInState
 import dev.octave.tv.signin.TvSignIn
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -67,3 +72,23 @@ internal fun AndroidComposeTestRule<*, MainActivity>.typeAddress(address: String
 }
 
 private const val WAIT_MILLIS = 5_000L
+
+// Names resolve to these addresses, written as literals so nothing is looked up.
+internal fun namesResolveTo(vararg addresses: String) {
+    HostLookup.lookup = { addresses.map { InetAddress.getByName(it) } }
+}
+
+internal fun namesDontResolve() {
+    HostLookup.lookup = { host -> throw UnknownHostException(host) }
+}
+
+internal val systemLookup = HostLookup.lookup
+
+// Some judgements happen off the main thread, which waiting for idle doesn't cover.
+internal fun AndroidComposeTestRule<*, MainActivity>.waitForFocusedName(name: String) {
+    waitUntil(WAIT_MILLIS) { onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() && focusedName() == name }
+}
+
+internal fun AndroidComposeTestRule<*, MainActivity>.waitForText(text: String) {
+    waitUntil(WAIT_MILLIS) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+}

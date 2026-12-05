@@ -13,10 +13,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.octave.session.ParsedAddress
 import dev.octave.session.ServerAddress
+import dev.octave.tv.signin.HostLookup
 import dev.octave.tv.signin.RememberedServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,10 +43,17 @@ class SignInCodeTest {
 
     private val server get() = ApplicationProvider.getApplicationContext<SignInApp>().signIn
 
-    // An https page, or plain http on this device or the home network, gets the QR code and the no-camera line.
+    @After
+    fun restore() {
+        HostLookup.lookup = systemLookup
+    }
+
+    // An https page, or plain http whose name leads only to the home network, gets the QR code and the no-camera line.
     @Test
     fun aPlainPageAtHomeIsLinked() {
+        namesResolveTo("192.168.1.30")
         openAndShowCode("http://watch.home.arpa/tv")
+        compose.waitForText("No camera? On any phone or computer, open http://watch.home.arpa/tv and type the code.")
 
         compose.onNode(hasContentDescription("QR code: opens http://watch.home.arpa/tv with the code B D F G H J K L"))
             .assertIsDisplayed()
@@ -65,6 +74,17 @@ class SignInCodeTest {
             assertEquals(0, compose.onAllNodes(hasText(NO_CAMERA_START, substring = true)).fetchSemanticsNodes().size)
             assertEquals("New code", compose.focusedName())
         }
+    }
+
+    // A home name that leads anywhere else is judged as the server's address is: not shown, not linked.
+    @Test
+    fun aPlainPageWhoseNameLeadsAwayIsNotLinked() {
+        namesResolveTo("192.168.1.30", "203.0.113.7")
+        openAndShowCode("http://watch.home.arpa/tv")
+        compose.waitForText(PAGE_REFUSED)
+
+        assertEquals(0, compose.onAllNodes(hasContentDescription("QR code", substring = true)).fetchSemanticsNodes().size)
+        compose.onNode(hasContentDescription("Code B D F G H J K L")).assertIsDisplayed()
     }
 
     // Neither the code nor its link is ever saved with the screen's state, or written to the log.

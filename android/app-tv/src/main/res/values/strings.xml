@@ -67,6 +67,8 @@
     <string name="sign_in_no_camera_page">No camera? On any phone or computer, open {page} and type the code.</string>
     <!-- In place of the steps when the server's approval page is neither https nor on this device or the home network. -->
     <string name="sign_in_approval_page_refused">Octave won’t show this server’s approval page: plain http works only on this device or your home network. Ask whoever runs the server to fix it.</string>
+    <!-- In place of the steps when the approval page's link is too long for a QR code a camera can read. -->
+    <string name="sign_in_approval_page_unusable">Octave can’t show where to approve this TV: the server’s approval page is too long to scan. Ask whoever runs the server to fix it.</string>
     <string name="sign_in_account_off_title">That account can’t sign in right now</string>
     <string name="sign_in_account_off_body">Ask whoever runs the server, or get a new code and approve it with another account.</string>
     <string name="sign_in_restarted_title">Approve this TV again</string>

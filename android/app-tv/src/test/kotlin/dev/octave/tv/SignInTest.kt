@@ -12,11 +12,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
+import dev.octave.tv.signin.HostLookup
 import dev.octave.tv.signin.ServerCheck
 import dev.octave.tv.signin.SignInState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +31,11 @@ private const val FIELD = "Server address"
 private const val CODE_SPOKEN = "Code B D F G H J K L"
 private const val NEW_CODE = "New code"
 private const val OTHER_SERVER = "Use another server"
+private const val UNUSABLE =
+    "Octave can’t show where to approve this TV: the server’s approval page is too long to scan. Ask whoever runs " +
+        "the server to fix it."
+private const val PLAIN_REFUSED =
+    "Plain http works only on this device or your home network. Ask whoever runs the server for its https address."
 
 // Signing the TV in with the remote, written from screen 01 and the approved TV sign-in frames, with their keys,
 // focus and Back, and the rules the sign-in design's review added.
@@ -43,8 +50,14 @@ class SignInTest {
 
     @Before
     fun open() {
+        namesResolveTo("192.168.1.20")
         compose.openWithRemote(compose.activityRule.scenario)
         compose.waitForTheAddress()
+    }
+
+    @After
+    fun restore() {
+        HostLookup.lookup = systemLookup
     }
 
     @Test
@@ -143,6 +156,7 @@ class SignInTest {
     @Test
     fun plainHttpAtHomeWarnsWithCancelFocused() {
         continueTo("http://media.home.arpa")
+        compose.waitForFocusedName("Cancel")
 
         compose.onNode(hasText("This server doesn’t use a secure connection")).assertIsDisplayed()
         compose.onNode(hasText("http://media.home.arpa")).assertIsDisplayed()
@@ -153,6 +167,7 @@ class SignInTest {
 
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitForFocusedName("Cancel")
         compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Continue anyway", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
@@ -163,13 +178,34 @@ class SignInTest {
     fun plainHttpElsewhereIsRefusedUnderTheField() {
         continueTo("http://media.example.com")
 
-        compose.onNode(
-            hasText(
-                "Plain http works only on this device or your home network. Ask whoever runs the server for its https " +
-                    "address.",
-            ),
-        ).assertIsDisplayed()
+        compose.onNode(hasText(PLAIN_REFUSED)).assertIsDisplayed()
         assertEquals(FIELD, compose.focusedName())
+        assertEquals(0, server.checks.get())
+    }
+
+    // Judged by where the name leads (screen 01, B5): every address must be at home, before anything is sent.
+    @Test
+    fun aHomeNameThatLeadsAnywhereElseIsRefused() {
+        listOf(arrayOf("203.0.113.5"), arrayOf("192.168.1.20", "203.0.113.5")).forEach { addresses ->
+            namesResolveTo(*addresses)
+            continueTo("http://media.home.arpa")
+            compose.waitForText(PLAIN_REFUSED)
+
+            assertEquals(FIELD, compose.focusedName())
+            assertEquals(0, server.checks.get())
+        }
+    }
+
+    @Test
+    fun aHomeNameThatDoesntResolveCantBeReachedUntilItDoes() {
+        namesDontResolve()
+        continueTo("http://media.home.arpa")
+        compose.waitForFocusedName("Try again")
+        compose.onNode(hasText("Can’t reach http://media.home.arpa.")).assertIsDisplayed()
+
+        namesResolveTo("192.168.1.20")
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitForFocusedName("Cancel")
         assertEquals(0, server.checks.get())
     }
 
@@ -286,6 +322,37 @@ class SignInTest {
         }
     }
 
+    // A refusal while waiting reports, and asking goes on: someone else can still approve the same code.
+    @Test
+    fun aRefusalWhileWaitingThenApprovalOpensHome() {
+        showCode()
+
+        server.send(SignInState.Refused("account-off", "sign-in"))
+        compose.waitForIdle()
+        compose.onNode(hasText("That account can’t sign in right now")).assertIsDisplayed()
+        server.send(SignInState.SignedIn)
+
+        compose.waitForText("Continue watching")
+    }
+
+    // A link or code far too long for a QR code never crashes the screen: the code shows, with why nothing can be
+    // scanned.
+    @Test
+    fun anOverLongPageOrCodeStillShowsTheCode() {
+        continueTo("media.example.com")
+        val longPage = "https://watch.example.com/" + "tv/".repeat(800)
+        listOf(waiting(page = longPage), waiting(code = "BDFG-".repeat(600))).forEach { state ->
+            server.send(state)
+            compose.waitForIdle()
+
+            compose.onNode(hasText(UNUSABLE)).assertIsDisplayed()
+            assertEquals(0, compose.onAllNodes(hasContentDescription("QR code", substring = true)).fetchSemanticsNodes().size)
+            assertEquals(0, compose.onAllNodes(hasText("No camera?", substring = true)).fetchSemanticsNodes().size)
+            assertEquals(NEW_CODE, compose.focusedName())
+        }
+        compose.onNode(hasContentDescription("Code B D F G", substring = true)).assertIsDisplayed()
+    }
+
     @Test
     fun invalidRequestBeforeACodeSaysUpdatingMayFixIt() {
         continueTo("media.example.com")
@@ -307,6 +374,25 @@ class SignInTest {
         server.send(SignInState.Refused("something-new", "something-else"))
         compose.waitForIdle()
 
+        compose.onNode(hasText("The server couldn’t do that.")).assertIsDisplayed()
+        assertEquals("Try again", compose.focusedName())
+    }
+
+    // An answer that wasn't jellyscale's has no reason: the general words, before a code and while one waits.
+    @Test
+    fun anEmptyReasonShowsTheGeneralWords() {
+        continueTo("media.example.com")
+        server.send(SignInState.Refused("", ""))
+        compose.waitForIdle()
+        compose.onNode(hasText("The server couldn’t do that.")).assertIsDisplayed()
+        assertEquals("Try again", compose.focusedName())
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        server.send(waiting())
+        compose.waitForIdle()
+        assertEquals(NEW_CODE, compose.focusedName())
+        server.send(SignInState.Refused("", ""))
+        compose.waitForIdle()
         compose.onNode(hasText("The server couldn’t do that.")).assertIsDisplayed()
         assertEquals("Try again", compose.focusedName())
     }

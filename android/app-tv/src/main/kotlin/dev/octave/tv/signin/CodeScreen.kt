@@ -1,5 +1,6 @@
 package dev.octave.tv.signin
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -49,11 +50,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.BasicText
+import com.google.zxing.common.BitMatrix
 import dev.octave.tv.R
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.sharedWords
@@ -84,17 +87,24 @@ internal class CodeWords(
     val code: String,
     val letters: String,
     val page: String?,
-    val link: String?,
+    val modules: BitMatrix?,
+    // Why there is no page to open, where there is none.
+    @StringRes val noPage: Int,
 )
 
-private fun codeWords(waiting: SignInState.Waiting): CodeWords {
-    val page = approvalPage(waiting.approveAt)
-    val letters = waiting.code.filter { it.isLetterOrDigit() }.toList().joinToString(" ")
+private fun codeWords(step: Step.Code): CodeWords {
+    val code = step.waiting.code
+    val linked = step.approval as? Approval.Linked
+    val noPage = when (step.approval) {
+        Approval.Unusable -> R.string.sign_in_approval_page_unusable
+        else -> R.string.sign_in_approval_page_refused
+    }
     return CodeWords(
-        code = waiting.code,
-        letters = letters,
-        page = page?.let(::shownAddress),
-        link = page?.let { approvalLink(it, waiting.code) },
+        code = code,
+        letters = code.filter { it.isLetterOrDigit() }.toList().joinToString(" "),
+        page = linked?.page,
+        modules = linked?.modules,
+        noPage = noPage,
     )
 }
 
@@ -102,7 +112,7 @@ private fun codeWords(waiting: SignInState.Waiting): CodeWords {
 // A new code replaces the old in place, read once, and focus stays.
 @Composable
 internal fun CodeStep(model: SignInModel, step: Step.Code, focus: CodeFocus) {
-    val words = remember(step.waiting) { codeWords(step.waiting) }
+    val words = remember(step) { codeWords(step) }
     if (isLargeText()) {
         LargeCodeStep(model, step, words, focus)
         return
@@ -150,15 +160,17 @@ internal fun CodeButtons(model: SignInModel, focus: CodeFocus, modifier: Modifie
     )
 }
 
-// The heading, the address, a note when there is one, then the steps, or why there are none.
+// The heading, the address, a note when there is one, then the steps, or why there are none. From 130% the note comes
+// first, where the block starts, so nothing hides it below the fold.
 @Composable
-internal fun Instructions(step: Step.Code, words: CodeWords) {
+internal fun Instructions(step: Step.Code, words: CodeWords, noteFirst: Boolean = false) {
+    if (noteFirst) step.note?.let { CodeNoteBox(it, Modifier.padding(bottom = 32.tvDp)) }
     Question(sharedWords(SharedR.string.sign_in_heading_unnamed))
     AddressLine(step.server.shown)
-    step.note?.let { CodeNoteBox(it) }
+    if (!noteFirst) step.note?.let { CodeNoteBox(it, Modifier.padding(top = 32.tvDp)) }
     val page = words.page
     if (page == null) {
-        Refusal(sharedWords(R.string.sign_in_approval_page_refused), Modifier.padding(top = Tokens.sysSpaceL.tvDp))
+        Refusal(sharedWords(words.noPage), Modifier.padding(top = Tokens.sysSpaceL.tvDp))
         return
     }
     Steps(
@@ -173,11 +185,13 @@ internal fun Instructions(step: Step.Code, words: CodeWords) {
 
 @Composable
 internal fun instructionsSpoken(step: Step.Code, words: CodeWords): String {
-    val parts = mutableListOf(sharedWords(SharedR.string.sign_in_heading_unnamed), step.server.shown)
+    val parts = mutableListOf<String>()
     step.note?.let { note -> parts += noteWords(note).toList() }
+    parts += sharedWords(SharedR.string.sign_in_heading_unnamed)
+    parts += step.server.shown
     val page = words.page
     if (page == null) {
-        parts += sharedWords(R.string.sign_in_approval_page_refused)
+        parts += sharedWords(words.noPage)
         return parts.joinToString(". ")
     }
     parts += sharedWords(R.string.sign_in_step_scan_camera)
@@ -215,13 +229,12 @@ private fun Steps(steps: List<String>) {
 
 // A note above the steps, in the accent's tint with its mark at the start, read as it appears.
 @Composable
-private fun CodeNoteBox(note: CodeNote) {
+private fun CodeNoteBox(note: CodeNote, modifier: Modifier) {
     val (title, body) = noteWords(note)
     val mode = if (note == CodeNote.Restarted) LiveRegionMode.Polite else LiveRegionMode.Assertive
     val colors = OctaveColors
     Column(
-        Modifier
-            .padding(top = 32.tvDp)
+        modifier
             .background(colors.accentFill.copy(alpha = 0.1f), cornerShape(OctaveCorners.small))
             .drawBehind { drawRect(colors.accentMark, size = Size(NOTE_MARK.toPx(), size.height)) }
             .padding(start = NOTE_MARK + 22.tvDp, end = 22.tvDp, top = 18.tvDp, bottom = 18.tvDp)
@@ -257,7 +270,7 @@ private fun Panel(words: CodeWords) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Code(words)
-        words.link?.let { QrCode(it, qrSpoken(words), QR_SIZE, Modifier.padding(top = 44.tvDp)) }
+        words.modules?.let { QrCode(it, qrSpoken(words), QR_SIZE, Modifier.padding(top = 44.tvDp)) }
         OctaveText(
             sharedWords(SharedR.string.sign_in_code_lifetime),
             OctaveType.meta.copy(textAlign = TextAlign.Center, lineHeight = 1.45.em),
@@ -298,8 +311,10 @@ internal fun Code(words: CodeWords) {
             lineHeight = 1.em,
             fontFeatureSettings = "ss09, tnum",
         ),
+        // A code longer than the panel is cut with an ellipsis, never wrapped or laid out past it.
         maxLines = 1,
         softWrap = false,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

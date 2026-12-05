@@ -80,7 +80,7 @@ internal fun LargeCodeStep(model: SignInModel, step: Step.Code, words: CodeWords
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Code(words)
-            words.link?.let { QrCode(it, qrSpoken(words), QR_SIZE_LARGE, Modifier.padding(top = 28.tvDp)) }
+            words.modules?.let { QrCode(it, qrSpoken(words), QR_SIZE_LARGE, Modifier.padding(top = 28.tvDp)) }
             Column(
                 Modifier
                     .padding(top = 32.tvDp)
@@ -147,7 +147,7 @@ private fun StepsBlock(step: Step.Code, words: CodeWords, focus: CodeFocus) {
                 // Innermost, so the block keeps its focus and scroll, and is read once, as a whole.
                 .clearAndSetSemantics { contentDescription = spoken },
         ) {
-            Instructions(step, words)
+            Instructions(step, words, noteFirst = true)
             OctaveText(
                 sharedWords(SharedR.string.sign_in_code_lifetime),
                 OctaveType.meta,

@@ -34,14 +34,6 @@ internal class RememberedServer(private val store: DataStore<Preferences>) {
         }
     }
 
-    suspend fun forget() {
-        try {
-            store.edit { it.remove(ADDRESS) }
-        } catch (_: IOException) {
-            return
-        }
-    }
-
     companion object {
         // One store per file: DataStore refuses two open on the same file.
         private val stores = mutableMapOf<String, RememberedServer>()
