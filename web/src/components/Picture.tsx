@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
+import { titleHue } from "../data/ambientHue.ts";
 import { cardLetter, type DisplayTitle } from "../data/display.ts";
 import { words } from "../words.ts";
+import { notePosterColour } from "./pictureColour.ts";
 import { usePictureSource } from "./usePictureSource.ts";
 
 interface PictureProps {
@@ -14,13 +16,6 @@ interface PictureProps {
 
 // The sizes pictures are drawn at; a picture of another size is shown whole inside them, so nothing shifts as it loads.
 const storedSize = { wide: { width: 1280, height: 720 }, poster: { width: 600, height: 900 } };
-
-// The same title always gets the same hue, so a row of type cards never looks broken.
-function titleHue(name: string): number {
-  let hash = 0;
-  for (const character of name) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 360;
-  return hash;
-}
 
 // Whether the slot shows a picture rather than a type card.
 // shortcut: a server's link that turns out to have no picture still names the card as pictured; track it per title if viewers meet it.
@@ -71,6 +66,10 @@ export function Picture({ title, shape, priority = false, initialOnly = false }:
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         onError={onError}
+        onLoad={(event) => {
+          // shortcut: only posters give a colour, as jellyscale serves no wide pictures; decode a wide one for a title without a poster once it does.
+          if (drawn === "poster") notePosterColour(source.address, event.currentTarget);
+        }}
       />
     </span>
   );
