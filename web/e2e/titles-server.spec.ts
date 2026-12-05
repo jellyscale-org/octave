@@ -5,7 +5,7 @@ import { recordRequests, seedSignIn } from "./signIn.ts";
 
 // A release build signed in to the local fake of jellyscale, which answers getTitle with the contract's examples
 // and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
-// numbers or none, and episodes not ready. Nothing of a real server's title plays, shows a picture or a note yet.
+// numbers or none, and episodes not ready. The Quiet Coast and The Harbour have posters; no title has a wide picture or a note yet.
 // The narrow layout, at the breakpoint; the card in a wide window is tested at the end.
 test.use({ storageState: emptyBrowser, viewport: { width: 1000, height: 800 } });
 
@@ -32,9 +32,10 @@ test("a film's card in Films opens its page from the server, with only what the 
   await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
   await expect(page.getByText("\u2068Director’s cut\u2069", { exact: true })).toBeVisible();
   await expect(page.getByText("2004, 1 h 52 min", { exact: true })).toBeVisible();
-  // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people.
+  // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people,
+  // so the picture's place holds the title's initial.
   await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
-  await expect(page.locator(".picture")).toHaveCount(0);
+  await expect(page.locator(".title-page__picture .type-card")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
   await expect(page.getByText(/^1 h 52 min, ends at /)).toBeVisible();
 });
@@ -90,7 +91,7 @@ test("a film with no ready version says it isn't ready to play, with no year it 
 test("a show lists its episodes as the server does, asking once for each running time", async ({ page }) => {
   const sent = recordRequests(page);
   await openSignedIn(page, `${fakeServerAddress}#/shows`);
-  await page.getByRole("link", { name: "The Harbour, 2012, no picture", exact: true }).click();
+  await page.getByRole("link", { name: "The Harbour, 2012", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeFocused();
   await expect(page.getByText("2012, 3 seasons", { exact: true })).toBeVisible();
   // Specials come last, and a season's own name stands for it.

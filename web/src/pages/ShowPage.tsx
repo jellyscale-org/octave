@@ -4,6 +4,7 @@ import type { Episode, Season, ShowDetails } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
 import { episodeKey, nextEpisode, placeKey, timeLeft } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
+import { displayed } from "../data/serverLists.ts";
 import { sampleEpisodes } from "../data/sampleDetails.ts";
 import {
   episodeAction,
@@ -262,11 +263,9 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   return (
     <article className="title-page title-page--show">
       <div className="title-page__side">
-        {sample && (
-          <div className="title-page__picture">
-            <Picture title={sample} shape="wide" priority initialOnly />
-          </div>
-        )}
+        <div className="title-page__picture">
+          <Picture title={sample ?? displayed(details, "show")} shape="wide" priority initialOnly />
+        </div>
         <TitleName name={details.name} headingRef={heading} />
         <p className="title-page__meta">{factLine(seasons.length, details.year)}</p>
         {sample?.note && <p className="title-page__note">{sample.note}</p>}
