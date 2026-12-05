@@ -74,6 +74,13 @@ class SignedInServerTest {
     }
 
     @Test
+    fun anAnswerTooLargeToBeJellyscalesIsNoAnswer() {
+        server.enqueue(json(200, "{}".padEnd(4 * 1024 * 1024 + 1, ' ')))
+
+        assertEquals(ServerReply.NoAnswer, signedIn().get("/api/v1/films"))
+    }
+
+    @Test
     fun meSaysWhoThisDeviceIsSignedInAs() {
         server.dispatcher = fake
 

@@ -34,6 +34,9 @@ private const val CHECK_ADDRESS = "check-address"
 // The server may hold finishTvSignIn for 20 seconds before it answers; the contract asks the TV to wait 35.
 private const val ASKING_TIMEOUT_SECONDS = 40L
 
+// The most one request may take, its answer read whole: past the 40 s wait, so a slow but real answer still arrives.
+private const val ASKING_CALL_LIMIT_MILLIS = 60_000L
+
 private const val SECOND_MILLIS = 1_000L
 
 // A code lives 10 minutes. A server that says less than this is still asked again no sooner.
@@ -77,9 +80,10 @@ class ApprovalSignIn internal constructor(
     private val signIns: SignIns,
     private val resolver: Dns,
     private val now: () -> Long,
+    private val callLimitMillis: Long,
 ) : TvSignIn {
     /** [deviceName] is what the TV says it is, such as its model; the server shows it to whoever approves. */
-    constructor(deviceName: String, signIns: SignIns) : this(deviceName, signIns, Dns.SYSTEM, System::currentTimeMillis)
+    constructor(deviceName: String, signIns: SignIns) : this(deviceName, signIns, Dns.SYSTEM, System::currentTimeMillis, ASKING_CALL_LIMIT_MILLIS)
 
     override val keepsSignIn = false
 
@@ -174,7 +178,10 @@ class ApprovalSignIn internal constructor(
     private fun nameToSend(): String? = deviceName.trim().ifEmpty { null }
 
     private fun askingClient(address: ServerAddress): OkHttpClient =
-        serverClient(address, resolver).newBuilder().readTimeout(ASKING_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+        serverClient(address, resolver).newBuilder()
+            .readTimeout(ASKING_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(callLimitMillis, TimeUnit.MILLISECONDS)
+            .build()
 }
 
 private fun checkOfIdentity(body: String): ServerCheck {

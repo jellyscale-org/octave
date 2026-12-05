@@ -15,6 +15,9 @@ import java.util.concurrent.TimeUnit
 // The contract asks an app to wait at least 15 seconds for an answer.
 private const val ANSWER_TIMEOUT_SECONDS = 20L
 
+// The most one request may take, its answer read whole.
+private const val CALL_LIMIT_SECONDS = 60L
+
 private const val ME_PATH = "/api/v1/me"
 private const val SIGN_OUT_PATH = "/api/v1/sign-out"
 private const val NOT_SIGNED_IN = "not-signed-in"
@@ -73,6 +76,7 @@ class SignedInServer internal constructor(
     // The base client refuses any other origin before this adds the credential.
     private val http = serverClient(server, resolver).newBuilder()
         .readTimeout(ANSWER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_LIMIT_SECONDS, TimeUnit.SECONDS)
         .addInterceptor(Interceptor { chain -> chain.proceed(withCredential(chain.request())) })
         .build()
 

@@ -38,7 +38,7 @@ class ApprovalSignInTest {
     private var serverClockAhead = 0L
     private val fake = FakeJellyscale { localNow() + serverClockAhead }
     private val signIns = SignIns()
-    private val signIn = ApprovalSignIn(DEVICE_NAME, signIns, Dns.SYSTEM, ::localNow)
+    private val signIn = ApprovalSignIn(DEVICE_NAME, signIns, Dns.SYSTEM, ::localNow, callLimitMillis = 60_000)
 
     private fun localNow() = startedAt + scheduler.currentTime
 
@@ -77,6 +77,22 @@ class ApprovalSignInTest {
 
         server.close()
         assertEquals(ServerCheck.NoAnswer, signIn.check(address()))
+    }
+
+    @Test
+    fun anAnswerTooLargeToBeJellyscalesIsNoAnswer() = runTest(StandardTestDispatcher(scheduler)) {
+        fake.identity = json(200, paddedIdentity(LARGEST_BODY_BYTES + 1))
+
+        assertEquals(ServerCheck.NoAnswer, signIn.check(address()))
+    }
+
+    @Test
+    fun anAnswerThatNeverEndsIsNoAnswer() = runTest(StandardTestDispatcher(scheduler)) {
+        // Each part comes well inside the wait for the next, so only a limit on the whole request ends it.
+        fake.identity = json(200, paddedIdentity(100_000)).newBuilder().throttleBody(100, 100, TimeUnit.MILLISECONDS).build()
+        val limited = ApprovalSignIn(DEVICE_NAME, signIns, Dns.SYSTEM, ::localNow, callLimitMillis = 2_000)
+
+        assertEquals(ServerCheck.NoAnswer, limited.check(address()))
     }
 
     @Test
@@ -192,6 +208,12 @@ class ApprovalSignInTest {
         assertEquals(1, fake.finishes.size)
     }
 
+    // A jellyscale identity that would be Ready, padded to [bytes].
+    private fun paddedIdentity(bytes: Long): String {
+        val identity = FakeJellyscale.identityServing(ContractExamples.operationIds())
+        return identity.padEnd(bytes.toInt(), ' ')
+    }
+
     private fun busy(seconds: Int): MockResponse =
         ContractExamples.refusal("too-busy").newBuilder().setHeader("Retry-After", seconds).build()
 
@@ -202,5 +224,6 @@ class ApprovalSignInTest {
 
     private companion object {
         const val DEVICE_NAME = "Living room TV"
+        const val LARGEST_BODY_BYTES = 4L * 1024 * 1024
     }
 }
