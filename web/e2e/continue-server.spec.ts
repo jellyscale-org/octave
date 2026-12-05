@@ -38,7 +38,7 @@ test("Home leads with the newest title to continue, and its row holds the rest w
   await expect(lead(page).getByRole("heading", { level: 2, name: "The Harbour" })).toBeVisible();
   await expect(lead(page).getByText("Season 1, episode 2: \u2068Low Tide\u2069")).toBeVisible();
   await expect(lead(page).getByText(/^22 min left, ends at /)).toBeVisible();
-  await expect(lead(page).getByRole("button", { name: /^Resume The Harbour, 22 min left, ends at \d/ })).toBeVisible();
+  await expect(lead(page).getByRole("button", { name: /^Resume The Harbour, 22 minutes left, ends at \d/ })).toBeVisible();
   await expect(lead(page).getByRole("link", { name: "Details" })).toHaveAttribute("href", "#/title/0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11");
 
   const row = continueRow(page);
