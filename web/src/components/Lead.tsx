@@ -4,12 +4,11 @@ import { durationWord, factLine, placeEpisode, placeKey, placeWatched, resumes, 
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Icon } from "./Icons.tsx";
 import { Picture } from "./Picture.tsx";
-import { PlaceLine } from "./PlaceLine.tsx";
+import { playDetail, PlayButton } from "./PlayButton.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { isLongTitle } from "./TitleName.tsx";
-import { endsAt, useMinuteClock } from "./useClock.ts";
+import { useMinuteClock } from "./useClock.ts";
 
 // The lead's fact line. A title known only from the server's list has no running time or seasons yet.
 function leadFacts(title: DisplayTitle): string {
@@ -26,6 +25,12 @@ function leadEpisode(title: DisplayTitle, hasPlace: boolean): string | undefined
   const { episode } = current;
   if (!episode.name) return words["format.seasonEpisode"]({ season, episode: episode.number });
   return words["format.episodeLong"]({ season, episode: episode.number, title: episode.name });
+}
+
+// A film's length, for when it would end. A show's lead without a place has no one episode to time.
+function leadMinutes(title: DisplayTitle): number | undefined {
+  if (title.kind !== "film" || title.listOnly) return undefined;
+  return title.minutes;
 }
 
 // Continue watching's first title, large. It never follows focus or the pointer.
@@ -51,13 +56,17 @@ export function Lead({ title }: { title: DisplayTitle }) {
       <h2 className={isLongTitle(title.name) ? "lead__title lead__title--long" : "lead__title"} id="lead-title">{title.name}</h2>
       <p className="lead__facts">{leadFacts(title)}</p>
       {episode && <p className="lead__what">{episode}</p>}
-      {place && <div className="lead__place"><PlaceLine title={title} place={place} endsAt={endsAt(now, place.leftMinutes)} /></div>}
       {note && <p className="lead__note">{note}</p>}
       <div className="lead__actions">
-        <button className="button button--primary" type="button" aria-label={`${play} ${title.name}`} data-focus-key="lead/resume" onClick={() => navigate(watchPath(title))}>
-          <Icon name="play" />
-          {play}
-        </button>
+        <PlayButton
+          action={play}
+          title={title.name}
+          titleFirst={false}
+          detail={playDetail(now, place, leadMinutes(title))}
+          place={place}
+          focusKey="lead/resume"
+          onClick={() => navigate(watchPath(title))}
+        />
         <Link className="button button--secondary" to={`/title/${title.id}`} data-focus-key="lead/details">{words["action.details"]()}</Link>
       </div>
       <div className="lead__picture">

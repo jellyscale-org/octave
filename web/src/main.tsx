@@ -10,6 +10,7 @@ import "./app.css";
 import "./cards.css";
 import "./picture.css";
 import "./home.css";
+import "./playButton.css";
 import "./lead.css";
 import "./shelf.css";
 import "./browse.css";

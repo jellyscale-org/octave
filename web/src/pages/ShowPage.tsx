@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import type { Episode, Season, ShowDetails } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
-import { dotted, episodeKey, factLine, nextEpisode, placeKey, timeLeft } from "../data/display.ts";
+import { dotted, episodeKey, factLine, nextEpisode, placeKey } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { displayed } from "../data/serverLists.ts";
 import { sampleEpisodes } from "../data/sampleDetails.ts";
@@ -28,6 +28,7 @@ import { EpisodeRow } from "../components/EpisodeRow.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
+import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
 import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
@@ -153,12 +154,26 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
     if (!toPlay.episode.ready) return <p className="title-page__not-ready" role="status">{episodeNotReady(toPlay.episode)}</p>;
     if (sample && !playAt) return undefined;
     const otherSeason = season === toPlay.season ? undefined : toPlay.season;
+    const playWords = episodeAction(toPlay.episode, Boolean(place), otherSeason);
+    if (wide) {
+      return (
+        <PlayButton
+          action={playWords}
+          title={details.name}
+          titleFirst
+          detail={playDetail(now, place, minutesOf(toPlay.episode.id))}
+          place={place}
+          focusKey="title/primary"
+          onClick={playNext}
+        />
+      );
+    }
     return (
-      <button className={wide ? "card-play" : "button button--primary"} type="button" data-focus-key="title/primary" onClick={playNext}>
+      <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>
         <Icon name="play" />
         <span>
           <span className="visually-hidden">{details.name}, </span>
-          {episodeAction(toPlay.episode, Boolean(place), otherSeason)}
+          {playWords}
         </span>
       </button>
     );
@@ -206,7 +221,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
           picture={sample?.art?.wide}
           facts={facts}
           description={sample?.note}
-          note={place && toPlay ? dotted([episodeTitle(toPlay.episode), timeLeft(place)]) : undefined}
+          note={place && toPlay ? dotted([episodeTitle(toPlay.episode)]) : undefined}
           people={sample?.people}
           actions={(
             <>

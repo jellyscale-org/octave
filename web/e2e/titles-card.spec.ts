@@ -8,6 +8,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const film = `${appAddress}#/title/glasshouse`;
 const show = `${appAddress}#/title/saltmarsh-radio`;
+// A film whose action row fits on one line, so its round buttons rest as circles.
+const oneLineFilm = `${appAddress}#/title/the-long-quiet`;
 
 // Whether a round button's words can be seen: shown, and not clipped away to the circle.
 function wordsShown(button: Locator): Promise<boolean> {
@@ -40,7 +42,9 @@ async function openCard(page: Page, address: string) {
 test("a film's card says its facts, description, place and credits, with its people below and no tiles", async ({ page }) => {
   await openCard(page, film);
   await expect(page.getByText("Film · Drama · 2022 · 1 h 43 min", { exact: true })).toBeVisible();
-  await expect(page.getByText("51 min left", { exact: true })).toBeVisible();
+  // The place is on Resume, in its words and its name, and nowhere else on the card.
+  await expect(page.getByRole("button", { name: /^Glasshouse, Resume, 51 min left, ends at \d/ })).toBeVisible();
+  await expect(page.getByText("51 min left", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Starring Ines Halvorsen, Tomas Adeyemi, Ruth Calloway", { exact: true })).toBeVisible();
   await expect(page.getByText("Director Mara Lindqvist", { exact: true })).toBeVisible();
   const cast = page.getByRole("region", { name: "Cast and crew" });
@@ -50,12 +54,24 @@ test("a film's card says its facts, description, place and credits, with its peo
   await expect(page.locator(".tile")).toHaveCount(0);
 });
 
+test.describe("at a known time", () => {
+  test.use({ locale: "en-GB", timezoneId: "UTC" });
+
+  test("a film with no place offers Play, saying when it would end", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-01T22:00:00Z") });
+    await openCard(page, `${appAddress}#/title/northbound`);
+    await expect(page.getByRole("button", { name: "Northbound, Play, Ends at 23:38", exact: true })).toBeVisible();
+    await expect(page.getByText("Ends at 23:38", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Resume/ })).toHaveCount(0);
+  });
+});
+
 test("a film's card works from the keyboard alone, in screen order", async ({ page }) => {
   await openCard(page, film);
   await page.getByRole("heading", { level: 1, name: "Glasshouse" }).focus();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const order = [
-    button("More").first(), button("Glasshouse, Resume"), button("Audio English 5.1"), button("Subtitles Off"), button("Version 4K"),
+    button("More").first(), page.getByRole("button", { name: /^Glasshouse, Resume, 51 min left/ }), button("Audio English 5.1"), button("Subtitles Off"), button("Version 4K"),
     button("Mark as watched"), button("More").last(),
   ];
   for (const control of order) {
@@ -94,7 +110,7 @@ test("More opens the whole description in place as Less, keeping focus, and the 
 });
 
 test("a round button shows its words on hover and keyboard focus, and Escape hides them until the next", async ({ page }) => {
-  await openCard(page, film);
+  await openCard(page, oneLineFilm);
   const mark = page.getByRole("button", { name: "Mark as watched" });
   expect(await wordsShown(mark)).toBe(false);
 
@@ -107,7 +123,7 @@ test("a round button shows its words on hover and keyboard focus, and Escape hid
   expect(await wordsShown(mark)).toBe(true);
   await page.mouse.move(0, 0);
 
-  await page.getByRole("button", { name: "Version 4K" }).focus();
+  await page.getByRole("button", { name: /^Subtitles / }).focus();
   await page.keyboard.press("Tab");
   await expect(mark).toBeFocused();
   expect(await wordsShown(mark)).toBe(true);
@@ -125,7 +141,7 @@ test("a round button shows its words on hover and keyboard focus, and Escape hid
 });
 
 test("at rest only the circle answers the pointer, so the space a round button keeps presses nothing", async ({ page }) => {
-  await openCard(page, film);
+  await openCard(page, oneLineFilm);
   const mark = page.getByRole("button", { name: "Mark as watched" });
   const box = await mark.boundingBox();
   if (!box) throw new Error("no button to press");
@@ -183,8 +199,8 @@ test("a title with no picture keeps the same card, with no description it has no
 test("a show's card names its next episode, and its season opens from the heading as a menu", async ({ page }) => {
   await openCard(page, show);
   await expect(page.getByText("Show · Drama · 2024 · 3 seasons", { exact: true })).toBeVisible();
-  await expect(page.getByText("\u2068Storm Signal\u2069 · 38 min left", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Saltmarsh Radio, Resume episode 4" })).toBeVisible();
+  await expect(page.locator(".title-card__note")).toHaveText("\u2068Storm Signal\u2069");
+  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Resume episode 4, 38 min left, ends at \d/ })).toBeVisible();
   await expect(page.getByText(/^Starring Della Moreau/)).toBeVisible();
 
   const season = page.getByRole("button", { name: "Season 2, 3 seasons" });
@@ -225,9 +241,9 @@ test("a show's episodes are cards that play, each with its own More, in order fr
 test("a show's page works from the keyboard alone: action, choices, mark and More, then the season and its episodes", async ({ page }) => {
   await openCard(page, show);
   await page.getByRole("heading", { level: 1 }).focus();
-  for (const name of ["Saltmarsh Radio, Resume episode 4", "Audio English 5.1", "Subtitles Off", "Mark as watched", "More", "Season 2, 3 seasons"]) {
+  for (const name of [/^Saltmarsh Radio, Resume episode 4, 38 min left/, "Audio English 5.1", "Subtitles Off", "Mark as watched", "More", "Season 2, 3 seasons"]) {
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name, exact: typeof name === "string" })).toBeFocused();
   }
   // The show's mark is for the episode its action plays.
   await page.keyboard.press("Shift+Tab");
