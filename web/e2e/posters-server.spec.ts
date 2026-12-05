@@ -47,6 +47,21 @@ test("a poster link gone stale is replaced by the title's current one", async ({
   await expectDrawn(card.locator("img"), quietCoastPoster);
 });
 
+test("a card drawn again after a stale link goes straight to the current one", async ({ page }) => {
+  const sent = recordRequests(page);
+  await open(page, "#/films?sort=oldest");
+  const card = page.getByRole("link", { name: "The Quiet Coast, 1961", exact: true });
+  await expectDrawn(card.locator("img"), quietCoastPoster);
+  const before = sent.length;
+
+  await page.getByRole("link", { name: "Shows", exact: true }).click();
+  await page.goBack();
+  await expectDrawn(card.locator("img"), quietCoastPoster);
+  const after = sent.slice(before).map((request) => new URL(request.url).pathname);
+  expect(after.filter((path) => path === `/api/v1/titles/${quietCoast}`)).toEqual([]);
+  expect(after.filter((path) => path.startsWith(`/api/stream/v1/pictures/${quietCoast}/`) && path !== quietCoastPoster)).toEqual([]);
+});
+
 test("a server too busy to send a poster is asked again, and the slot never says there is no picture", async ({ page }) => {
   let busy = 2;
   await page.route((address) => address.pathname.startsWith("/api/stream/v1/pictures/film-1/"), (route) => {
