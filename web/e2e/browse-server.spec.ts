@@ -189,7 +189,7 @@ test("Shows come from the server too, each card giving its year", async ({ page 
   await expect(page.getByText(/^4 shows$/)).toBeVisible();
   const grid = page.getByRole("grid", { name: "Shows" });
   await expect(grid.locator("[data-index='0']")).toHaveAccessibleName("Atlas, 2019, no picture");
-  await expect(grid.locator("[data-index='1']")).toHaveAccessibleName("The Harbour, 2012, no picture");
+  await expect(grid.locator("[data-index='1']")).toHaveAccessibleName("The Harbour, 2012");
   await expect(page.getByRole("link", { name: "Under the Ice, no picture", exact: true })).toBeVisible();
 });
 

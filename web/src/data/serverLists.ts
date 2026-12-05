@@ -3,6 +3,7 @@ import type { Action, Film, LetterListLetter, Show } from "../contract/models.ts
 import { filmLetters, filmPage, showLetters, showPage, type CatalogOrder, type CatalogRequest, type CatalogResult } from "./catalog.ts";
 import { letterOf, type BrowseKind, type SortId } from "./browse.ts";
 import type { DisplayTitle } from "./display.ts";
+import { posterArt } from "./posters.ts";
 
 // Vite replaces this at build time: sample builds keep their invented library, every other build asks the server.
 export const listsFromServer = !(import.meta.env.DEV || import.meta.env.VITE_SAMPLE_DATA === "true");
@@ -34,9 +35,9 @@ const serverOrder: Record<SortId, Required<Pick<CatalogRequest, "sort" | "order"
 
 const pageSize = 100;
 
-// The list tells only a name, a year and whether a picture exists; everything else waits for the title's own page.
-function displayed(entry: Film | Show, kind: DisplayTitle["kind"]): DisplayTitle {
-  return { id: entry.id, name: entry.name, kind, year: entry.year ?? 0, minutes: 0, seed: 0, listOnly: true };
+// The list tells only a name, a year and its poster; everything else waits for the title's own page.
+export function displayed(entry: Pick<Film | Show, "id" | "name" | "year" | "poster">, kind: DisplayTitle["kind"]): DisplayTitle {
+  return { id: entry.id, name: entry.name, kind, year: entry.year ?? 0, minutes: 0, seed: 0, listOnly: true, art: posterArt(entry.poster) };
 }
 
 // The index has no place for other scripts; they file under # there, as the app files them.

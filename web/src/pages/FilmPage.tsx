@@ -4,6 +4,7 @@ import type { FilmDetails } from "../contract/models.ts";
 import type { DisplayTitle } from "../data/display.ts";
 import { durationWord, timeLeft } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
+import { displayed } from "../data/serverLists.ts";
 import { lengthMinutes, namedTracks, notReadyVersions, readyVersions, versionNames, versionProblem } from "../data/titleDetails.ts";
 import { untrusted } from "../data/untrusted.ts";
 import { useViewer } from "../data/viewer.tsx";
@@ -155,11 +156,9 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
 
   return (
     <article className="title-page title-page--film">
-      {sample && (
-        <div className="title-page__picture">
-          <Picture title={sample} shape="wide" priority initialOnly />
-        </div>
-      )}
+      <div className="title-page__picture">
+        <Picture title={sample ?? displayed(details, "film")} shape="wide" priority initialOnly />
+      </div>
       <div className="title-page__words">
         <TitleName name={details.name} headingRef={heading} />
         {label && <p className="title-page__label">{label}</p>}

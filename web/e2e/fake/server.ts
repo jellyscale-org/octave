@@ -238,6 +238,39 @@ const catalog: Record<"films" | "shows", Listed[]> = {
   ],
 };
 
+// Posters, served as the contract's getPoster describes, from the sample's invented art. The Quiet Coast's list
+// gives an old link, which answers picture-not-found until its details give the current one; Dune 1's names
+// another origin, which no app may load.
+const quietCoastPoster = "/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/q8bVb0d2mJx4Lk1nT7pZcA3sR9yE6uWf0hG2jK5oN1M";
+const harbourPoster = "/api/stream/v1/pictures/0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11/Vn3Kp8sQ1xD7cF0bH4mJ2wL9tR6yA5eG1uZ3iO8kN0E";
+const birchPoster = `/api/stream/v1/pictures/film-1/${createHash("sha256").update("birch").digest("base64url")}`;
+const posterFiles = new Map([
+  [quietCoastPoster, "p-harbour-lights.webp"],
+  [harbourPoster, "p-cartographer.webp"],
+  [birchPoster, "p-ironwood.webp"],
+]);
+const listedPosters = new Map([
+  ["5eb97db7-0e14-4f7e-a883-38f7173f875f", `/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/${createHash("sha256").update("old").digest("base64url")}`],
+  ["0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11", harbourPoster],
+  ["film-1", birchPoster],
+  ["film-3", "https://elsewhere.invalid/poster.webp"],
+]);
+const detailPosters = new Map([...listedPosters, ["5eb97db7-0e14-4f7e-a883-38f7173f875f", quietCoastPoster]]);
+
+// It reads no sign-in: a poster loads for anyone with its link.
+function getPoster(response: ServerResponse, pathname: string) {
+  const file = posterFiles.get(pathname);
+  if (!file) return refuse(response, "picture-not-found");
+  const bytes = readFileSync(fileURLToPath(new URL(`../../src/data/sample-art/${file}`, import.meta.url)));
+  response.writeHead(200, {
+    "Content-Type": "image/webp",
+    "Content-Length": String(bytes.length),
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+  });
+  response.end(bytes);
+}
+
 // As the contract describes the name order: no capitals, accents or leading article; code point order.
 function nameKey(name: string): string {
   return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^(the|a|an)\s+/, "");
@@ -296,7 +329,10 @@ function listTitles(request: IncomingMessage, response: ServerResponse, kind: "f
   if (start < 0) return refuse(response, "invalid-request");
   const page = titles.slice(start, start + limit);
   const after = titles[start + limit];
-  const entries = page.map((title) => (kind === "films" ? { ...title, label: null, poster: null } : { ...title, poster: null }));
+  const entries = page.map((title) => {
+    const poster = listedPosters.get(title.id) ?? null;
+    return kind === "films" ? { ...title, label: null, poster } : { ...title, poster };
+  });
   json(response, 200, { [kind]: entries, next: after ? cursor(sort, order, after.id) : null });
 }
 
@@ -441,7 +477,8 @@ function getTitle(request: IncomingMessage, response: ServerResponse, id: string
   if (!signedIn(request)) return refuse(response, "not-signed-in");
   const details = titleDetails.get(id.toLowerCase()) ?? titleDetails.get(id);
   if (!details) return refuse(response, "title-not-found");
-  json(response, 200, details);
+  const poster = detailPosters.get(String(details.id));
+  json(response, 200, poster === undefined ? details : { ...details, poster });
 }
 
 // Play, as the contract describes it: the fake has one film, VP9 and Opus in MP4, which any title that plays sends
@@ -829,6 +866,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (await tvRoutes(request, response, address)) return;
   const titlePath = /^\/api\/v1\/titles\/([^/]+)$/.exec(address.pathname);
   if (request.method === "GET" && titlePath?.[1]) return getTitle(request, response, decodeURIComponent(titlePath[1]));
+  if (request.method === "GET" && address.pathname.startsWith("/api/stream/v1/pictures/")) return getPoster(response, address.pathname);
   if (address.pathname.startsWith("/api")) return refuse(response, "not-offered");
   if (request.method !== "GET") return refuse(response, "unknown-address");
   serveFile(response, address.pathname);

@@ -130,18 +130,48 @@ async function send(operation: Operation, options: CallOptions, key: string | nu
   } catch {
     return { kind: "no-answer" };
   }
+  const answer = await answerOf(response);
+  if (answer.kind === "ok" && key) noteAccepted(key);
+  return answer;
+}
+
+async function answerOf(response: Response): Promise<Answer> {
   // A redirect or an opaque answer is never followed or read.
   if (response.status === 0 || response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
     return { kind: "no-answer" };
   }
   const body = await readBody(response);
-  if (response.ok) {
-    if (key) noteAccepted(key);
-    return { kind: "ok", status: response.status, body };
-  }
+  if (response.ok) return { kind: "ok", status: response.status, body };
   const refusal = refusalOf(body);
   if (!refusal) return { kind: "foreign", status: response.status };
   return { kind: "refused", status: response.status, refusal };
+}
+
+// A poster's link is a path on this origin, used as given; one that leads anywhere else is no poster.
+export function posterAddress(path: string): string | undefined {
+  try {
+    return ownAddress(path)?.href;
+  } catch {
+    return undefined;
+  }
+}
+
+// Why a poster didn't load. Posters need no sign-in, so nothing of the account goes with the question.
+export async function askPoster(address: string): Promise<Answer> {
+  const own = posterAddress(address);
+  if (own === undefined) return { kind: "no-answer" };
+  try {
+    const response = await fetch(own, {
+      mode: "same-origin",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(answerWait),
+    });
+    return await answerOf(response);
+  } catch {
+    return { kind: "no-answer" };
+  }
 }
 
 function notSignedIn(answer: Answer): boolean {

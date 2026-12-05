@@ -33,9 +33,9 @@ test("Home shows the server's newest films and shows, and nothing it can't answe
   const shows = row(page, "Shows");
   await expect(films.getByRole("link", { name: /no picture$/ })).toHaveCount(20);
   await expect(films.getByRole("link", { name: /no picture$/ }).first()).toHaveAccessibleName("North 10 1969, no picture");
-  const showCards = shows.getByRole("link", { name: /no picture$/ });
+  const showCards = shows.locator(".poster-card");
   await expect(showCards).toHaveCount(4);
-  const newestShows = ["Under the Ice, no picture", "Night Ferry 2021, no picture", "Atlas 2019, no picture", "The Harbour 2012, no picture"];
+  const newestShows = ["Under the Ice, no picture", "Night Ferry 2021, no picture", "Atlas 2019, no picture", "The Harbour 2012"];
   for (const [index, name] of newestShows.entries()) await expect(showCards.nth(index)).toHaveAccessibleName(name);
   // The server gives no count, so only a row it answered in full has one.
   await expect(films.getByText(/titles$/)).toHaveCount(0);
