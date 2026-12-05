@@ -17,6 +17,8 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.octave.tv.player.Players
+import dev.octave.tv.settings.PlaybackSettings
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +46,13 @@ class SettingsTest {
 
     private val players = mutableListOf<FakePlayer>()
     private val madeBefore = Players.make
+    private val storedBefore = PlaybackSettings.storeContext
+
+    // Choices are kept in step with the screen, so each is kept once its press is handled, whatever the machine. Set
+    // here, before the rule opens Octave and its settings.
+    init {
+        PlaybackSettings.storeContext = Dispatchers.Main
+    }
 
     @Before
     fun open() {
@@ -55,6 +64,7 @@ class SettingsTest {
     @After
     fun restore() {
         Players.make = madeBefore
+        PlaybackSettings.storeContext = storedBefore
         restoreTheClock()
     }
 
@@ -88,7 +98,7 @@ class SettingsTest {
         assertEquals("$AUTOPLAY, On", compose.focusedName())
         compose.onNode(hasText("Playback")).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(WAIT_MS) { compose.focusedName().startsWith("$AUTOPLAY, Off") }
+        assertEquals("$AUTOPLAY, Off", compose.focusedName())
         // Kept on the device.
         val kept = File(compose.activity.filesDir, "datastore/playback.preferences_pb")
         assertTrue(kept.isFile && kept.length() > 0)
@@ -111,10 +121,8 @@ class SettingsTest {
             compose.openSettings()
             compose.press(KEYCODE_DPAD_CENTER)
             compose.press(KEYCODE_DPAD_CENTER)
-            compose.waitUntil(WAIT_MS) {
-                compose.onAllNodes(hasText("Something went wrong in Octave. Try again.")).fetchSemanticsNodes().isNotEmpty()
-            }
-            assertTrue(compose.focusedName().startsWith("$AUTOPLAY, On"))
+            compose.onNode(hasText("Something went wrong in Octave. Try again.")).assertIsDisplayed()
+            assertEquals("$AUTOPLAY, On", compose.focusedName())
         } finally {
             folder.setWritable(true)
         }
@@ -143,7 +151,7 @@ class SettingsTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(WAIT_MS) { compose.focusedName() == "$SKIP_STEP, 30 seconds" }
+        assertEquals("$SKIP_STEP, 30 seconds", compose.focusedName())
     }
 
     @Test
@@ -154,7 +162,7 @@ class SettingsTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(WAIT_MS) { compose.focusedName() == "$SKIP_STEP, 5 seconds" }
+        assertEquals("$SKIP_STEP, 5 seconds", compose.focusedName())
         repeat(2) { compose.press(KEYCODE_BACK) }
         compose.press(KEYCODE_DPAD_DOWN)
 
