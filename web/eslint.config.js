@@ -3,6 +3,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 import {
   boundaryRules,
+  keptColourStorageRules,
   linkGuardRules,
   mediaClientRules,
   pageKeyImporters,
@@ -34,6 +35,7 @@ export default defineConfig(
   },
   { ignores: ["e2e/**", "budgets/**", ...pageKeyImporters], rules: pageKeyImportRules },
   { files: ["src/data/preferences.ts"], rules: preferenceStorageRules },
+  { files: ["src/data/keptColours.ts"], rules: keptColourStorageRules },
   { files: ["src/signIn/pageKey.ts"], rules: pageKeyStorageRules },
   { files: ["src/signIn/client.ts"], rules: serverClientRules },
   { files: ["src/player/mediaFetch.ts"], rules: mediaClientRules },
