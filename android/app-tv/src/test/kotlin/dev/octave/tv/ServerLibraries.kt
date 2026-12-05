@@ -89,6 +89,10 @@ internal class RefusesTitlesApp : Application(), LibraryOwner {
 
 // A title's answer waits until the test lets it through.
 internal class SlowTitleApp : Application(), LibraryOwner {
+    // Counted down once the title's request has reached the server. Octave asks from a background thread, which a
+    // busy machine may not have started yet when the test's next press arrives.
+    val titleAsked = CountDownLatch(1)
+
     val answerTitle = CountDownLatch(1)
 
     // Counted down once the title's answer has left the server.
@@ -96,6 +100,7 @@ internal class SlowTitleApp : Application(), LibraryOwner {
 
     override val library = libraryOf { path, query ->
         if (!isTitle(path)) return@libraryOf examples.get(path, query)
+        titleAsked.countDown()
         answerTitle.await(TITLE_WAIT_SECONDS, TimeUnit.SECONDS)
         examples.get(path, query).also { titleAnswered.countDown() }
     }

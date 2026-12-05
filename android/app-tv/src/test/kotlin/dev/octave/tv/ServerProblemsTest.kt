@@ -114,6 +114,8 @@ class PageLoadingBackTest {
         compose.waitForCard("The Quiet Coast")
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(control("The Quiet Coast")).fetchSemanticsNodes().isEmpty() }
+        // Back comes while the server is answering, not before Octave has asked.
+        assertTrue("the server was asked", app.titleAsked.await(TIMEOUT, TimeUnit.MILLISECONDS))
 
         compose.press(KEYCODE_BACK)
         compose.waitForFocus("The Quiet Coast")
