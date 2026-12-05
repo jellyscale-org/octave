@@ -496,18 +496,26 @@ function continueEntry(entry: (typeof continueEntries)[number]): Shaped {
   return { show: { ...listed, poster: listedPosters.get(String(details.showId)) ?? null }, episode, ...place };
 }
 
-// The cookie fake-continue-page makes pages smaller, so the app is seen to ask for every page.
+// The cookie fake-continue-page makes pages smaller, so the app is seen to ask for every page. With
+// fake-continue-endless, every page after the first gives a new cursor, and The Harbour again at a later episode.
 function listContinueWatching(request: IncomingMessage, response: ServerResponse, query: URLSearchParams) {
   if (!signedIn(request)) return refuse(response, "not-signed-in");
-  const limitText = query.get("limit") ?? String(cookieNumber(request, "fake-continue-page", 60));
+  const limitText = query.get("limit") ?? "60";
   if (!/^[1-9]\d*$/.test(limitText) || Number(limitText) > 200) return refuse(response, "invalid-request");
+  const limit = Math.min(Number(limitText), cookieNumber(request, "fake-continue-page", 200));
   const from = query.get("from");
   const start = from === null ? 0 : Number(Buffer.from(from, "base64url").toString("utf8"));
-  const known = Number.isInteger(start) && start >= 0 && start < continueEntries.length;
-  if (!known) return refuse(response, "invalid-request");
-  const end = start + Number(limitText);
-  const next = end < continueEntries.length ? Buffer.from(String(end)).toString("base64url") : null;
-  json(response, 200, { entries: continueEntries.slice(start, end).map(continueEntry), next });
+  if (!Number.isInteger(start) || start < 0) return refuse(response, "invalid-request");
+  const endless = cookies(request).get("fake-continue-endless") === "yes";
+  const cursorAfter = (end: number) => Buffer.from(String(end)).toString("base64url");
+  if (endless && start > 0) {
+    const moved = [{ episodeId: "harbour-2-1", positionMs: 60_000, lengthMs: 2_400_000 }, continueEntries[1]].filter((entry) => entry !== undefined);
+    return json(response, 200, { entries: moved.map(continueEntry), next: cursorAfter(start + limit) });
+  }
+  if (start >= continueEntries.length && start > 0) return refuse(response, "invalid-request");
+  const end = start + limit;
+  const more = endless || end < continueEntries.length;
+  json(response, 200, { entries: continueEntries.slice(start, end).map(continueEntry), next: more ? cursorAfter(end) : null });
 }
 
 function getTitle(request: IncomingMessage, response: ServerResponse, id: string) {

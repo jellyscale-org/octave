@@ -69,6 +69,42 @@ test("Continue watching is asked for page by page through the signed-in client",
   expect(asked.every((request) => request.pageKey)).toBe(true);
   expect(new URL(asked[0]?.url ?? "").searchParams.get("from")).toBeNull();
   expect(new URL(asked[1]?.url ?? "").searchParams.get("from")).not.toBeNull();
+  // The largest page the contract allows.
+  expect(asked.every((request) => new URL(request.url).searchParams.get("limit") === "200")).toBe(true);
+});
+
+test("the lead and the other rows show while later pages of Continue watching are still coming", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.context().addCookies([{ name: "fake-continue-page", value: "2", url: fakeServerAddress }]);
+  await page.route((address) => isContinue(address) && address.searchParams.has("from"), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openHome(page);
+
+  await expect(lead(page).getByRole("button", { name: "Resume The Harbour" })).toBeVisible();
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Films" }).locator(".poster-card")).toHaveCount(20);
+  release();
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+});
+
+test("a server that keeps giving new cursors is asked a bounded number of times, and a show moved to another episode shows once", async ({ page }) => {
+  const sent = recordRequests(page);
+  await page.context().addCookies([{ name: "fake-continue-endless", value: "yes", url: fakeServerAddress }]);
+  await openHome(page);
+
+  await expect(lead(page).getByText("Season 1, episode 2: \u2068Low Tide\u2069")).toBeVisible();
+  await expect.poll(() => sent.filter((request) => isContinue(new URL(request.url))).length).toBe(5);
+  await page.waitForTimeout(500);
+  expect(sent.filter((request) => isContinue(new URL(request.url)))).toHaveLength(5);
+  const plays = continueRow(page).locator(".wide-card__picture");
+  await expect(plays).toHaveCount(4);
+  await expect(continueRow(page).getByText("S2 E1")).toHaveCount(1);
+  await expect(continueRow(page).getByRole("link", { name: "The Harbour", exact: true })).toHaveCount(1);
 });
 
 test("Resume and a card's picture play from the server's place, and a card's title opens its page", async ({ page }) => {
@@ -139,6 +175,41 @@ test("while watching with others, Continue watching is never asked for", async (
   await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Films" })).toBeVisible();
   expect(sent.filter((request) => isContinue(new URL(request.url)))).toEqual([]);
+});
+
+test("watching with others and back, after a Try again, keeps Home's rows, scroll and focus, and never shows placeholders", async ({ page }) => {
+  let fail = true;
+  await page.route(isContinue, (route) => (fail ? route.fulfill({ status: 500, body: "not a contract answer" }) : route.continue()));
+  await openHome(page);
+  const retry = continueRow(page).getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  fail = false;
+  await retry.click();
+  const films = page.getByRole("region", { name: "Films" });
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+  await films.scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  await page.evaluate(() => {
+    // Notes any placeholder drawn, however briefly.
+    new MutationObserver(() => {
+      if (document.querySelector("[data-placeholders], .home [role='status']")) document.body.dataset.sawLoading = "yes";
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+
+  const account = page.getByRole("button", { name: /^Account/ });
+  await account.click();
+  await page.getByRole("menuitem", { name: /^Watch with others/ }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  await account.click();
+  await page.getByRole("menuitem", { name: /^Stop watching with others/ }).click();
+
+  await expect(lead(page).getByRole("button", { name: "Resume The Harbour" })).toBeVisible();
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+  await expect(account).toBeFocused();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.body.dataset.sawLoading)).toBeUndefined();
+  await expect(films.locator(".poster-card")).toHaveCount(20);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(400);
 });
 
 test("Home with Continue watching has no serious accessibility finding", async ({ page }) => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { decodeContinueWatching } from "../contract/answers.ts";
 import type { ContinueWatchingEntry, Episode } from "../contract/models.ts";
 import { callServer } from "../signIn/client.ts";
-import { decoded, type CatalogResult } from "./catalog.ts";
+import { decoded } from "./catalog.ts";
 import type { DisplayTitle, Place } from "./display.ts";
 import { displayed, problemOf, type ListProblem } from "./serverLists.ts";
 import { episodeNumbers, episodeTitle, spansNumbers } from "./titleDetails.ts";
@@ -45,48 +45,64 @@ function entryTitle(entry: ContinueWatchingEntry): DisplayTitle | undefined {
   return { ...displayed(entry.show, "show"), place, resume: { playId: entry.episode.id, started, episode } };
 }
 
-// Every page, from the start: watching between pages can move a title, so one that comes again is shown once.
-export async function continueWatching(): Promise<CatalogResult<DisplayTitle[]>> {
+// The largest page the contract allows, so one answer nearly always holds the whole list.
+const pageSize = 200;
+// shortcut: stops after five pages, 1,000 titles; raise it if anyone ever carries on with more.
+const mostPages = 5;
+
+// One entry per film, per special, and per show for its regular episodes: watching between two pages can move a
+// title, or a show to another episode, so one that comes again keeps its newer place.
+function entryKey(entry: ContinueWatchingEntry): string | undefined {
+  if (entry.film) return `film ${entry.film.id}`;
+  if (!entry.show || !entry.episode) return undefined;
+  if (entry.episode.seasonSpecials) return `special ${entry.episode.id}`;
+  return `show ${entry.show.id}`;
+}
+
+// Every page from the start, each shown as it comes, so nothing waits for later pages. A later page that fails
+// leaves what is shown.
+export async function loadContinueWatching(show: (shelf: ContinueShelf) => void, current: () => boolean): Promise<void> {
   const titles: DisplayTitle[] = [];
   const seen = new Set<string>();
   const asked = new Set<string>();
   let from: string | undefined;
-  for (;;) {
-    const query: Record<string, string> = from === undefined ? {} : { from };
+  for (let pages = 0; pages < mostPages; pages += 1) {
+    const query: Record<string, string> = { limit: String(pageSize), ...(from === undefined ? {} : { from }) };
     const page = decoded(await callServer("listContinueWatching", { query }), decodeContinueWatching);
-    if (page.kind !== "ok") return page;
-    for (const title of page.value.entries.map(entryTitle)) {
-      if (!title?.resume || seen.has(title.resume.playId)) continue;
-      seen.add(title.resume.playId);
+    if (!current()) return;
+    if (page.kind !== "ok" && pages === 0) return show(problemOf(page));
+    if (page.kind !== "ok") return;
+    for (const entry of page.value.entries) {
+      const key = entryKey(entry);
+      const title = entryTitle(entry);
+      if (key === undefined || !title || seen.has(key)) continue;
+      seen.add(key);
       titles.push(title);
     }
+    show({ status: "ready", titles: [...titles] });
     const next = page.value.next;
     // A cursor already asked for would go round the same pages for ever.
-    if (next === null || asked.has(next)) return { kind: "ok", value: titles };
+    if (next === null || asked.has(next)) return;
     asked.add(next);
     from = next;
   }
 }
 
-// Nothing is asked while no one's history may show. `attempt` changes to ask again.
+// Nothing is asked while no one's history may show. `attempt` changes to ask again. Once shown, a list stays
+// while it is asked for again, so hiding and showing history never sends Home back to loading.
 export function useContinueWatching(historyOf: string | null, attempt: number): ContinueShelf {
-  const key = `${historyOf ?? ""} ${attempt}`;
-  const [answer, setAnswer] = useState<{ key: string; shelf: ContinueShelf }>();
+  const [answer, setAnswer] = useState<{ person: string; attempt: number; shelf: ContinueShelf }>();
 
   useEffect(() => {
     if (historyOf === null) return;
     let current = true;
-    void continueWatching().then((result) => {
-      if (!current) return;
-      if (result.kind !== "ok") return setAnswer({ key, shelf: problemOf(result) });
-      setAnswer({ key, shelf: { status: "ready", titles: result.value } });
-    });
+    void loadContinueWatching((shelf) => setAnswer({ person: historyOf, attempt, shelf }), () => current);
     return () => {
       current = false;
     };
-  }, [historyOf, key]);
+  }, [historyOf, attempt]);
 
   if (historyOf === null) return { status: "ready", titles: [] };
-  if (answer?.key !== key) return { status: "loading" };
+  if (answer?.person !== historyOf || answer.attempt !== attempt) return { status: "loading" };
   return answer.shelf;
 }
