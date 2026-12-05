@@ -18,12 +18,13 @@ function quote(value) {
 const supportedKeywords = {
   object: ["type", "properties", "required", "additionalProperties", "example", "description"],
   array: ["type", "items", "example", "description"],
-  string: ["type", "const", "example", "pattern", "format", "description"],
+  string: ["type", "const", "enum", "example", "pattern", "format", "description"],
   boolean: ["type", "example", "description"],
   integer: ["type", "example", "minimum", "description"],
   number: ["type", "example", "description"],
 };
 
+// A string's enum stays a plain string: the contract's sets of values are open.
 // The contract marks a field that may be null as ["string", "null"], ["integer", "null"] or
 // ["array", "null"]; no other union is modelled.
 function schemaType(schema, name) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodePlayback, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
+import { decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodePlayback, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeTvApproval, decodeTvSignIn, decodeTvSignInWaiting, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
 import { renderContractModels } from "./emit-contract.mjs";
 import { readJson } from "./token-source.mjs";
 
@@ -115,6 +115,12 @@ test("every published example answer decodes", () => {
       assert.equal(details.versions[0].tracks?.[0].codec, example.versions[0].tracks[0].codec);
     } else if (schema === "#/components/schemas/Playback") {
       assert.deepEqual(decodePlayback(example), example);
+    } else if (schema === "#/components/schemas/TvSignIn") {
+      assert.deepEqual(decodeTvSignIn(example), example);
+    } else if (schema === "#/components/schemas/TvSignInWaiting") {
+      assert.deepEqual(decodeTvSignInWaiting(example), example);
+    } else if (schema === "#/components/schemas/TvApproval") {
+      assert.deepEqual(decodeTvApproval(example), example);
     } else {
       assert.equal(example.openapi, "3.1.0");
     }
@@ -127,6 +133,14 @@ test("a playback keeps the version the server chose instead, in any capitals", (
   assert.deepEqual(decodePlayback({ ...rest, CHOSEN: chosen }).chosen, chosen);
   assert.equal(decodePlayback({ ...rest, chosen: null }).chosen, null);
   assert.throws(() => decodePlayback(rest), /not an object/);
+});
+
+test("a TV waiting for approval may have no name, but the field must be there", () => {
+  const { example } = contract.paths["/api/{version}/tv-approvals/{code}"].get.responses["200"].content["application/json"];
+  const { name, ...rest } = example;
+  assert.equal(decodeTvApproval({ ...rest, NAME: name }).name, name);
+  assert.equal(decodeTvApproval({ ...rest, name: null }).name, null);
+  assert.throws(() => decodeTvApproval(rest), /not a string/);
 });
 
 test("a boolean answer keeps its wire type", () => {
@@ -348,7 +362,7 @@ test("a schema the models cannot express stops generation", () => {
     { type: "null" },
     { type: ["string", "integer"] },
     { $ref: "other.json#/owner" },
-    { type: "string", enum: ["one"] },
+    { type: "integer", enum: [1] },
     { allOf: [{ type: "string" }] },
     { oneOf: [{ type: "string" }] },
     { anyOf: [{ type: "string" }] },

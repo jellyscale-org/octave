@@ -308,6 +308,46 @@ data class TrackDelivery(
 )
 
 @Serializable
+data class TvApproval(
+    val app: String,
+    val code: String,
+    val expiresAt: String,
+    val name: String?,
+)
+
+@Serializable
+data class TvApprovalRequest(
+    val proof: String? = null,
+)
+
+@Serializable
+data class TvSignIn(
+    val approveAt: String,
+    val code: String,
+    val expiresAt: String,
+    val pollAfter: Int,
+)
+
+@Serializable
+data class TvSignInFinish(
+    val code: String,
+    val verifier: String,
+)
+
+@Serializable
+data class TvSignInRequest(
+    val app: String,
+    val challenge: String,
+    val name: String? = null,
+)
+
+@Serializable
+data class TvSignInWaiting(
+    val expiresAt: String,
+    val pollAfter: Int,
+)
+
+@Serializable
 data class Version(
     val chapters: List<Chapter>?,
     val id: String,

@@ -120,9 +120,29 @@ class AnswersTest {
                     val playback = decodePlayback(example.toString())
                     assertEquals(example, Json.encodeToJsonElement(Playback.serializer(), playback))
                 }
+                "#/components/schemas/TvSignIn" -> {
+                    val signIn = decodeTvSignIn(example.toString())
+                    assertEquals(example, Json.encodeToJsonElement(TvSignIn.serializer(), signIn))
+                }
+                "#/components/schemas/TvSignInWaiting" -> {
+                    val waiting = decodeTvSignInWaiting(example.toString())
+                    assertEquals(example, Json.encodeToJsonElement(TvSignInWaiting.serializer(), waiting))
+                }
+                "#/components/schemas/TvApproval" -> {
+                    val approval = decodeTvApproval(example.toString())
+                    assertEquals(example, Json.encodeToJsonElement(TvApproval.serializer(), approval))
+                }
                 else -> assertEquals("3.1.0", example.getValue("openapi").jsonPrimitive.content)
             }
         }
+    }
+
+    @Test
+    fun aTvWaitingForApprovalMayHaveNoNameButTheFieldMustBeThere() {
+        val start = """"code":"BDFG-HJKL","app":"android-tv","expiresAt":"2026-12-04T18:12:00Z""""
+        assertNull(decodeTvApproval("""{$start,"name":null}""").name)
+        assertEquals("Shield TV", decodeTvApproval("""{$start,"NAME":"Shield TV"}""").name)
+        assertThrows(IllegalArgumentException::class.java) { decodeTvApproval("{$start}") }
     }
 
     @Test

@@ -48,6 +48,12 @@ fun decodeEpisodeDetails(body: String): EpisodeDetails = Json.decodeFromJsonElem
 
 fun decodePlayback(body: String): Playback = Json.decodeFromJsonElement(Playback.serializer(), Json.parseToJsonElement(body).withDeclaredNames(Playback.serializer().descriptor))
 
+fun decodeTvSignIn(body: String): TvSignIn = Json.decodeFromJsonElement(TvSignIn.serializer(), Json.parseToJsonElement(body).withDeclaredNames(TvSignIn.serializer().descriptor))
+
+fun decodeTvSignInWaiting(body: String): TvSignInWaiting = Json.decodeFromJsonElement(TvSignInWaiting.serializer(), Json.parseToJsonElement(body).withDeclaredNames(TvSignInWaiting.serializer().descriptor))
+
+fun decodeTvApproval(body: String): TvApproval = Json.decodeFromJsonElement(TvApproval.serializer(), Json.parseToJsonElement(body).withDeclaredNames(TvApproval.serializer().descriptor))
+
 fun Refusal.nextAction(): Action = Action.entries.firstOrNull { it.wire == action } ?: Action.RETRY
 
 // Anything that does not name jellyscale is a foreign answer, to be judged by its HTTP status.
