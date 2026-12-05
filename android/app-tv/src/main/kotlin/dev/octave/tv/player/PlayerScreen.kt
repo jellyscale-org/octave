@@ -49,7 +49,7 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // How the player screen makes its player. Tests hand in their own.
 internal object Players {
-    // shortcut: a client of its own, enough for the test film's file link, as the app asks for no INTERNET
+    // shortcut: a client of its own, enough for the test film's file link, as only debug has the INTERNET
     // permission; hand in Session's one client once the player plays from the server.
     var make: (Context) -> VideoPlayer = { VideoPlayer(it, OkHttpClient()) }
 
