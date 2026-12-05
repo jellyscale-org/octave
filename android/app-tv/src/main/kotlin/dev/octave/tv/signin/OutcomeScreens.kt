@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import dev.octave.contract.Action
-import dev.octave.tv.R
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.library.Loaded
 import dev.octave.tv.reasonBody
@@ -45,8 +44,8 @@ internal fun BusyStep(model: SignInModel, step: Step.Busy, opening: FocusRequest
     val wait = sharedWords(SharedR.string.format_wait_seconds, "count" to secondsLeft)
     Panes(
         left = {
-            Question(sharedWords(R.string.sign_in_busy_title))
-            Body(sharedWords(R.string.sign_in_busy_body, "wait" to wait))
+            Question(sharedWords(SharedR.string.sign_in_busy_title))
+            Body(sharedWords(SharedR.string.sign_in_busy_body, "wait" to wait))
         },
         right = {
             ButtonStack {
@@ -73,7 +72,7 @@ private fun secondsUntil(atMillis: Long): Int {
 internal fun RefusedStep(model: SignInModel, step: Step.Refused, opening: FocusRequester) {
     val problem = Loaded.Problem(step.reason, Action.entries.firstOrNull { it.wire == step.action } ?: Action.RETRY)
     val updateApp = step.reason == INVALID_REQUEST
-    val heading = if (updateApp) sharedWords(R.string.sign_in_update_title) else reasonHeading(problem)
+    val heading = if (updateApp) sharedWords(SharedR.string.sign_in_update_title) else reasonHeading(problem)
     val body = if (updateApp) sharedWords(SharedR.string.reason_action_update_app_sentence) else reasonBody(problem)
     TryAgainStep(model, heading, body, opening)
 }
@@ -132,7 +131,7 @@ internal fun SignedInStep() {
                 Icon(SharedR.drawable.ic_check, CHECK_ICON, OctaveColors.textOnAccent)
             }
             Question(sharedWords(SharedR.string.sign_in_approved_title), Modifier.padding(top = 40.tvDp), live = true)
-            Body(sharedWords(R.string.sign_in_opening_home))
+            Body(sharedWords(SharedR.string.sign_in_approved_body_unnamed))
         },
         right = {},
     )

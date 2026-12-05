@@ -39,7 +39,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
-import dev.octave.tv.R
 import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
@@ -102,7 +101,7 @@ internal fun ConnectingStep(step: Step.Connecting, opening: FocusRequester) {
                 }
                 ButtonStack(FIELD_WIDTH) {
                     SignInButton(
-                        sharedWords(R.string.sign_in_connecting_button),
+                        sharedWords(SharedR.string.state_connecting_short),
                         opening,
                         ButtonLook.Busy,
                         Stacked,
@@ -141,7 +140,7 @@ internal fun CantReachStep(model: SignInModel, step: Step.CantReach, opening: Fo
                     onClick = model::tryAgain,
                 )
                 SignInButton(
-                    sharedWords(R.string.sign_in_change_address),
+                    sharedWords(SharedR.string.action_change_address),
                     change,
                     ButtonLook.Secondary,
                     Stacked,
@@ -156,7 +155,7 @@ internal fun CantReachStep(model: SignInModel, step: Step.CantReach, opening: Fo
 private fun retryWords(secondsLeft: Int): String {
     if (secondsLeft <= 0) return sharedWords(SharedR.string.state_trying_again)
     val wait = sharedWords(SharedR.string.format_wait_seconds, "count" to secondsLeft)
-    return sharedWords(R.string.sign_in_trying_again_in, "wait" to wait)
+    return sharedWords(SharedR.string.sign_in_retry_in, "wait" to wait)
 }
 
 // A plain http address on this device or the home network (screen 01, B5): the warning, Cancel has focus.

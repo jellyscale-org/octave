@@ -97,7 +97,7 @@ private fun codeWords(step: Step.Code): CodeWords {
     val linked = step.approval as? Approval.Linked
     val noPage = when (step.approval) {
         Approval.Unusable -> R.string.sign_in_approval_page_unusable
-        else -> R.string.sign_in_approval_page_refused
+        else -> SharedR.string.sign_in_approve_at_refused
     }
     return CodeWords(
         code = code,
@@ -175,12 +175,12 @@ internal fun Instructions(step: Step.Code, words: CodeWords, noteFirst: Boolean 
     }
     Steps(
         listOf(
-            sharedWords(R.string.sign_in_step_scan_camera),
+            sharedWords(SharedR.string.sign_in_step_scan),
             sharedWords(SharedR.string.sign_in_step_check),
             sharedWords(SharedR.string.sign_in_step_approve),
         ),
     )
-    Small(sharedWords(R.string.sign_in_no_camera_page, "page" to page))
+    Small(sharedWords(SharedR.string.sign_in_no_camera, "approveAt" to page))
 }
 
 @Composable
@@ -194,10 +194,10 @@ internal fun instructionsSpoken(step: Step.Code, words: CodeWords): String {
         parts += sharedWords(words.noPage)
         return parts.joinToString(". ")
     }
-    parts += sharedWords(R.string.sign_in_step_scan_camera)
+    parts += sharedWords(SharedR.string.sign_in_step_scan)
     parts += sharedWords(SharedR.string.sign_in_step_check)
     parts += sharedWords(SharedR.string.sign_in_step_approve)
-    parts += sharedWords(R.string.sign_in_no_camera_page, "page" to page)
+    parts += sharedWords(SharedR.string.sign_in_no_camera, "approveAt" to page)
     parts += sharedWords(SharedR.string.sign_in_code_lifetime)
     return parts.joinToString(" ")
 }
@@ -250,11 +250,11 @@ private val NOTE_TEXT = OctaveType.body.copy(fontSize = OctaveType.body.fontSize
 
 @Composable
 private fun noteWords(note: CodeNote): Pair<String, String> = when (note) {
-    CodeNote.Restarted -> sharedWords(R.string.sign_in_restarted_title) to sharedWords(R.string.sign_in_restarted_body)
-    CodeNote.AccountOff -> sharedWords(R.string.sign_in_account_off_title) to
-        sharedWords(R.string.sign_in_account_off_body)
-    CodeNote.UpdateApp -> sharedWords(R.string.sign_in_update_title) to
-        sharedWords(SharedR.string.reason_action_update_app_sentence)
+    CodeNote.Restarted -> sharedWords(SharedR.string.sign_in_restart_title) to sharedWords(SharedR.string.sign_in_restart_body)
+    CodeNote.AccountOff -> sharedWords(SharedR.string.sign_in_account_off_title_tv) to
+        sharedWords(SharedR.string.sign_in_account_off_body_tv)
+    CodeNote.UpdateApp -> sharedWords(SharedR.string.sign_in_update_title) to
+        sharedWords(SharedR.string.sign_in_update_body)
     CodeNote.CantApprove -> sharedWords(SharedR.string.sign_in_cant_approve_title_unnamed) to
         sharedWords(SharedR.string.sign_in_cant_approve_body)
 }
@@ -320,4 +320,4 @@ internal fun Code(words: CodeWords) {
 
 @Composable
 internal fun qrSpoken(words: CodeWords): String =
-    sharedWords(R.string.sign_in_qr_spoken, "page" to words.page.orEmpty(), "letters" to words.letters)
+    sharedWords(SharedR.string.a11y_sign_in_qr, "approveAt" to words.page.orEmpty(), "code" to words.letters)

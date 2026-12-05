@@ -30,8 +30,8 @@ import kotlinx.coroutines.runBlocking
 
 private const val NO_CAMERA_START = "No camera?"
 private const val PAGE_REFUSED =
-    "Octave won’t show this server’s approval page: plain http works only on this device or your home network. Ask " +
-        "whoever runs the server to fix it."
+    "This server’s approval page doesn’t use a secure connection, so Octave won’t show it. Ask whoever runs the " +
+        "server to fix it."
 
 // What the code screen shows of the server's approval page, what it keeps, and how it opens after a restart.
 @RunWith(RobolectricTestRunner::class)
