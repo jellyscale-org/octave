@@ -89,6 +89,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Give each client its own session, plan and worktree.
 - Prove each feature on Android TV and the web before the Android phone and Apple apps build it; run groundwork in parallel.
 - Leave shared instructions, shared components and libraries, and the design language to the web session; raise changes with it or on the board.
+- Until `android/app-mobile` exists, let the Android TV session, not the web session, edit `android/session`, `android/catalog` and `android/playback`.
 - Agree which one session edits any other shared file, such as the repository layout, before any session edits it.
 - Treat the two repositories' issue boards as the lasting record: a new session must be able to work from them and this repository alone.
 - Use only your own emulator or browser. Use a physical device one agent at a time, and a household device only with the owner's word for that run.
