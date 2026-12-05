@@ -11,7 +11,9 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import android.view.KeyEvent.KEYCODE_DEL
 import android.view.KeyEvent.KEYCODE_MENU
+import android.view.KeyEvent.KEYCODE_MOVE_END
 import android.view.KeyEvent.keyCodeToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -25,6 +27,9 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 private const val PRESSES = 500
+
+// Longer than any address the sign-in walk types.
+private const val FIELD_LENGTH = 40
 private const val MOVE_QUIET_MILLIS = 300L
 
 // Select and Back can change the whole screen, so they get longer.
@@ -62,7 +67,7 @@ private val CLOCK_TIME = Regex("""^\d{1,2}:\d{2}( ?[APap]\.?[Mm]\.?)?$""")
 
 private val DIRECTIONS = listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT)
 
-// The binding gate: no wrong, lost or invisible focus in three runs of 500 checked single taps.
+// The binding gate: no wrong, lost or invisible focus in three runs of 500 checked single taps, the sign-in's first.
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 34)
 class FocusTest {
@@ -87,7 +92,7 @@ class FocusTest {
         val random = Random(seed)
         val tour = ArrayDeque(tour())
         val history = ArrayDeque<String>()
-        var taps = 0
+        var taps = walkSignIn(seed)
 
         openOctave()
         check(oracle, MOVE_QUIET_MILLIS) { "seed $seed, at start" }
@@ -109,13 +114,44 @@ class FocusTest {
         Log.i("FocusTest", "seed $seed: $taps checked single taps, no wrong, lost or clipped focus")
     }
 
-    private fun openOctave() {
+    private fun openOctave(extras: Map<String, String> = emptyMap()) {
         val context = instrumentation.targetContext
         val intent = Intent()
             .setClassName(context.packageName, "dev.octave.tv.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        extras.forEach { (name, value) -> intent.putExtra(name, value) }
         instrumentation.setInTouchMode(false)
         instrumentation.startActivitySync(intent)
+    }
+
+    // The sign-in first, opened as a debug build opens it to sign in, every screen walked; then Octave opens afresh.
+    // Answers the checked single taps.
+    private fun walkSignIn(seed: Int): Int {
+        openOctave(mapOf("dev.octave.tv.signin" to "fake"))
+        val history = ArrayDeque<String>()
+        var taps = 0
+        checkExpected(SIGN_IN_OPENING, SCREEN_QUIET_MILLIS) { "seed $seed, sign-in at start" }
+        for (step in signInWalk()) {
+            when (step) {
+                is WalkStep.Type -> type(step.words)
+                is WalkStep.Tap -> {
+                    history.addLast(keyCodeToString(step.key).removePrefix("KEYCODE_").removePrefix("DPAD_"))
+                    if (history.size > 12) history.removeFirst()
+                    val context = { "seed $seed, sign-in tap $taps\nlast steps: ${history.joinToString()}" }
+                    tapChecked(step.key, context)
+                    checkExpected(step.expected, quietAfter(Step.Tap(step.key)), context)
+                    taps++
+                }
+            }
+        }
+        return taps
+    }
+
+    // As a keyboard types, into the field that has focus: what was there is deleted first.
+    private fun type(words: String) {
+        instrumentation.sendKeyDownUpSync(KEYCODE_MOVE_END)
+        repeat(FIELD_LENGTH) { instrumentation.sendKeyDownUpSync(KEYCODE_DEL) }
+        instrumentation.sendStringSync(words)
     }
 
     // Every run first opens a film's page and a show's from Home, then visits each row to its end, the whole top bar,
@@ -266,12 +302,15 @@ class FocusTest {
         }
     }
 
-    private fun check(oracle: HomeOracle, quietMillis: Long, context: () -> String) {
+    private fun check(oracle: HomeOracle, quietMillis: Long, context: () -> String) =
+        checkExpected(oracle.expected, quietMillis, context)
+
+    private fun checkExpected(expected: Expected, quietMillis: Long, context: () -> String) {
         val focused = remote.settledFocus(quietMillis)
         val screenshot = screenshot()
-        val problem = problemWith(focused, oracle.expected, screenshot)
+        val problem = problemWith(focused, expected, screenshot)
         if (problem == null) return screenshot.recycle()
-        failShowing(screenshot, "$problem\nexpected ${oracle.expected}, focused $focused\n${context()}")
+        failShowing(screenshot, "$problem\nexpected $expected, focused $focused\n${context()}")
     }
 
     // Keeps the screenshot that failed the check: what was on screen may be gone a moment later.

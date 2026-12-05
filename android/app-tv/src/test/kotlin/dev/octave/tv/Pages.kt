@@ -48,6 +48,9 @@ internal fun AndroidComposeTestRule<*, MainActivity>.openSaltmarshRadio(large: B
 // What a screen reader says for what has focus.
 internal fun AndroidComposeTestRule<*, *>.focusedName(): String {
     val node = onNode(isFocused()).fetchSemanticsNode()
+    // A field is named by its hint, its label, whatever is typed in it.
+    val hint = node.config.getOrNull(SemanticsProperties.HintText)
+    if (hint != null && SemanticsProperties.EditableText in node.config) return hint
     val described = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().firstOrNull()
     return described ?: node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString()
 }

@@ -55,6 +55,8 @@ done
 # The gate's Settings oracle starts at the playback settings' defaults, which the device keeps from run to run.
 # Installing stopped the app, so nothing holds the file open.
 "$adb" -s "$serial" shell run-as "$app" rm -f files/datastore/playback.preferences_pb </dev/null
+# The sign-in walk starts on the address step, so no server is kept from an earlier sign-in.
+"$adb" -s "$serial" shell run-as "$app" rm -f files/datastore/sign-in.preferences_pb </dev/null
 
 # am instrument exits with 0 even when tests fail, so the result is read from its output.
 # Read even a failed run's output: adb can exit non-zero without saying why on stdout.
