@@ -19,6 +19,7 @@ import "./sheet.css";
 import "./search.css";
 import "./title.css";
 import "./titleCard.css";
+import "./colour.css";
 import "./menu.css";
 import "./settings.css";
 import "./who.css";

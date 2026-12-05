@@ -87,6 +87,11 @@
   border-radius: var(--ref-radius-large);
 }
 
+/* Only a poster: whole and centred on the title's ground tone. */
+.title-page__picture .picture--poster-in-wide {
+  background: var(--sys-color-ground);
+}
+
 /* A film's own cut, once, after its title. */
 .title-page__label {
   margin-block-start: var(--sys-space-xs);

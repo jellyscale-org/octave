@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { titleHue } from "../data/ambientHue.ts";
+import { nameBin } from "../data/ambientHue.ts";
 import { cardLetter, type DisplayTitle } from "../data/display.ts";
 import { words } from "../words.ts";
 import { notePosterColour } from "./pictureColour.ts";
@@ -32,7 +32,8 @@ export function pictureName(title: DisplayTitle, shape: "wide" | "poster", name:
 }
 
 function TypeCard({ title, shape, initialOnly }: { title: DisplayTitle; shape: "wide" | "poster"; initialOnly: boolean }) {
-  const hue = { "--type-card-hue": titleHue(title.name) } as CSSProperties;
+  // The centre of the title's colour bin, so its type card and its page agree.
+  const hue = { "--type-card-hue": nameBin(title.name) * 15 + 7.5 } as CSSProperties;
   // The words are drawn, not text: the card's caption and its name already say them.
   return (
     <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true">

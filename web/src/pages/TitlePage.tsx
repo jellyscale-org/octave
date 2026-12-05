@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { refusalWords } from "../components/ListStates.tsx";
+import { useTitleColour } from "../components/useTitleColour.ts";
 import { useWideTitle } from "../components/useWideTitle.ts";
 import type { TitleDetails } from "../data/catalog.ts";
+import type { DisplayTitle } from "../data/display.ts";
 import { findTitle } from "../data/home.ts";
+import { displayed } from "../data/serverLists.ts";
 import { seasonSlug } from "../data/titleDetails.ts";
 import { useTitle, type TitleState } from "../data/titles.ts";
 import { useViewer } from "../data/viewer.tsx";
@@ -42,12 +45,18 @@ export function TitlePage() {
   if (details.kind !== "film" && details.kind !== "show") return null;
   return (
     <>
+      <TitleColour key={details.id} title={sample ?? displayed(details, details.kind)} />
       <span className="title-layout-probe" ref={probe} aria-hidden="true" />
       {details.kind === "film"
         ? <FilmPage key={details.id} details={details} sample={sample} wide={wide} />
         : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} wide={wide} />}
     </>
   );
+}
+
+function TitleColour({ title }: { title: DisplayTitle }) {
+  useTitleColour(title);
+  return null;
 }
 
 interface TitleProblemProps {

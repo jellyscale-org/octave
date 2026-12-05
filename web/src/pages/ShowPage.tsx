@@ -218,7 +218,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
         <TitleCard
           name={details.name}
           headingRef={heading}
-          picture={sample?.art?.wide}
+          title={sample ?? displayed(details, "show")}
           facts={facts}
           description={sample?.note}
           note={place && toPlay ? dotted([episodeTitle(toPlay.episode)]) : undefined}
