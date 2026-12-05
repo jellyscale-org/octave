@@ -8,6 +8,7 @@ import android.view.KeyEvent
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.octave.tv.grid.Collection
 import dev.octave.tv.grid.GridScreen
@@ -43,7 +45,6 @@ import dev.octave.tv.home.HomeState
 import dev.octave.tv.library.Library
 import dev.octave.tv.library.LibraryLists
 import dev.octave.tv.library.Loaded
-import dev.octave.tv.library.buildLibrary
 import dev.octave.tv.library.readyValue
 import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.player.PlayRequest
@@ -55,7 +56,6 @@ import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsPanel
 import dev.octave.tv.settings.SettingsState
-import dev.octave.tv.signin.buildSignIn
 import dev.octave.tv.title.LoadingPage
 import dev.octave.tv.title.MessagePage
 import dev.octave.tv.title.TitlePage
@@ -77,12 +77,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val keyGate = KeyGate()
-        val library = (application as? LibraryOwner)?.library ?: buildLibrary(this, intent)
-        val signIn = (application as? SignInOwner)?.signIn ?: buildSignIn(intent)
+        val kept: KeptOpening by viewModels()
         val content = ComposeView(this).apply {
             setContent {
                 CompositionLocalProvider(LocalKeyGate provides keyGate) {
-                    DeviceOctaveTheme { Octave(library, signIn) }
+                    DeviceOctaveTheme { Octave(kept.opening) { open().also { kept.opening = it } } }
                 }
             }
         }
@@ -91,6 +90,20 @@ class MainActivity : ComponentActivity() {
             addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         })
     }
+
+    // What the build opens on, unless the application names the library or the sign-in, as the tests' do.
+    private suspend fun open(): Opening {
+        val built = buildOpening(applicationContext, intent)
+        val library = (application as? LibraryOwner)?.library ?: built.library
+        val owner = application as? SignInOwner ?: return Opening(library, built.signIn, built.signedIn)
+        return Opening(library, owner.signIn, owner.startsSignedIn)
+    }
+}
+
+// What Octave opened on, kept while Android rebuilds the activity, so the rebuilt one opens at once: a press made as
+// it is rebuilt then reaches its screen.
+internal class KeptOpening : ViewModel() {
+    var opening: Opening? = null
 }
 
 // The activity's content. Every key press passes the gate on its way in: presses wait while one screen replaces
@@ -105,15 +118,17 @@ internal class KeyGateLayout @JvmOverloads constructor(context: Context, attribu
     }
 }
 
-// An application that names the library, as the tests' does. Otherwise the build chooses (BuildLibrary).
+// An application that names the library, as the tests' does. Otherwise the build chooses (BuildOpening).
 internal interface LibraryOwner {
     val library: Library
 }
 
-// An application that names the sign-in, as the tests' does. Otherwise the build chooses (BuildSignIn): none, but in
-// a debug build opened to sign in.
+// An application that names the sign-in, as the tests' does. Otherwise the build chooses (BuildOpening).
 internal interface SignInOwner {
     val signIn: TvSignIn
+
+    // Whether a sign-in is held as Octave opens, so Home opens at once.
+    val startsSignedIn: Boolean get() = false
 }
 
 // The app's screens. `signInEnded` is called once the server says the TV's sign-in has ended; null in a build that
@@ -336,6 +351,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
             TopBar(
                 state = topBar,
                 current = tab,
+                accountInitial = library.accountInitial,
                 onSelect = { selected ->
                     settingsOpen = false
                     tab = selected

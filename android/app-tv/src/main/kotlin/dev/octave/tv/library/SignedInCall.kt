@@ -16,7 +16,7 @@ internal const val UNAUTHORIZED = 401
 // Paths go on as the Catalog library encoded them. The calls block, as the Catalog library's do.
 internal class SignedInCall(private val signIns: SignIns) : ServerCall {
     override fun get(path: String, query: Map<String, String>): ServerAnswer {
-        // None is held after Android ended Octave and brought its screen back: the sign-in lived in memory only.
+        // None is held once the sign-in has been forgotten, or when the kept one couldn't be read back.
         val server = signIns.signedIn.value.lastOrNull()
             ?: return ServerAnswer.Answer(UNAUTHORIZED, NOT_SIGNED_IN_ANSWER)
         val reply = server.get(path, query)

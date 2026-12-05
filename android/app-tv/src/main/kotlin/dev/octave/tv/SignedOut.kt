@@ -29,15 +29,35 @@ import dev.octave.design.R as SharedR
 
 private enum class Stage { SigningIn, App, SignedOut, SigningInAgain }
 
-// Sign-in first, where the build has one, then the app. Once the server ends the TV's sign-in, the app gives way to
-// the signed-out screen, and from there to sign-in again (the TV supplement, E6 and E7).
+// What Octave opens on: where its titles come from, the sign-in that comes first where the build has one, and whether
+// a sign-in is held already.
+internal class Opening(val library: Library, val signIn: TvSignIn?, val signedIn: Boolean = false)
+
+// Octave on what it `opened` on before, or once `open` has said. Until then only the ground shows: no sign-in screen,
+// while a sign-in may yet be found held.
 @Composable
-internal fun Octave(library: Library, signIn: TvSignIn?) {
+internal fun Octave(opened: Opening?, open: suspend () -> Opening) {
+    var opening by remember { mutableStateOf(opened) }
+    LaunchedEffect(Unit) {
+        if (opening == null) opening = open()
+    }
+    val shown = opening
+    if (shown == null) {
+        Box(Modifier.fillMaxSize().background(OctaveColors.ground))
+        return
+    }
+    Octave(shown.library, shown.signIn, shown.signedIn)
+}
+
+// Sign-in first, where the build has one and holds none, then the app. Once the server ends the TV's sign-in, the
+// app gives way to the signed-out screen, and from there to sign-in again (the TV supplement, E6 and E7).
+@Composable
+internal fun Octave(library: Library, signIn: TvSignIn?, signedIn: Boolean = false) {
     if (signIn == null) {
         AppShell(library, signInEnded = null)
         return
     }
-    var stage by rememberSaveable { mutableStateOf(Stage.SigningIn) }
+    var stage by rememberSaveable { mutableStateOf(if (signedIn) Stage.App else Stage.SigningIn) }
     val gate = LocalKeyGate.current
 
     // Presses wait for the next screen's opening focus.

@@ -59,17 +59,11 @@ androidComponents.onVariants { variant ->
     variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSampleFeatures/kotlin")
 }
 
-// The stand-in sign-in (README, Signing in) is in debug's own source set; every other build type gets the file that
-// opens without sign-in.
+// The sample, the stand-in sign-in and the sign-in to a development server (README, Signing in) are in debug's own
+// source set; every other build type gets the file that signs in to the viewer's own server.
 androidComponents.onVariants { variant ->
     if (variant.buildType == "debug") return@onVariants
-    variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSignIn/kotlin")
-}
-
-// Debug signs in to a development server (README, Signing in); every other build type reaches no network.
-androidComponents.onVariants { variant ->
-    if (variant.buildType == "debug") return@onVariants
-    variant.sources.manifests.addStaticManifestFile("src/withoutNetwork/AndroidManifest.xml")
+    variant.sources.kotlin?.addStaticSourceDirectory("src/signsIn/kotlin")
 }
 
 // The pinned contract, whose example answers a debug build can show (README, Server titles). Never in release.

@@ -7,11 +7,13 @@ import dev.octave.tv.sample.SampleRow
 import dev.octave.tv.sample.SampleTitle
 import dev.octave.tv.sample.SampleTitlePages
 
-// The invented titles every screen was built on. A sample title's id is its name.
+// The invented titles every screen was built on, in the debug build only. A sample title's id is its name.
 internal object SampleLibrary : Library {
     override val atHand = true
 
     override val plays = Plays.TestFilm
+
+    override val accountInitial = SampleHomeData.ACCOUNT_INITIAL
 
     override fun home(): Loaded<List<SampleRow>> = Loaded.Ready(SampleHomeData.rows)
 
