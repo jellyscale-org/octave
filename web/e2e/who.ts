@@ -47,12 +47,14 @@ export async function putTabAway(page: Page) {
   return page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     const video = document.querySelector("video");
+    // Where the film was as the tab went away: once the page is cleared, the element has no film and reads 0.
+    const time = video?.currentTime;
     document.dispatchEvent(new Event("visibilitychange"));
     // Read before anything else runs: what the browser would keep a picture of.
     const seen = {
       videos: document.querySelectorAll("video").length,
       paused: video?.paused,
-      time: video?.currentTime,
+      time,
       heading: document.querySelector("h1")?.textContent,
       address: window.location.hash,
       text: document.body.innerText,
