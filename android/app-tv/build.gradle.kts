@@ -88,6 +88,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(project(":catalog"))
     implementation(project(":design"))
+    implementation(project(":playback"))
     implementation(project(":player"))
     implementation(project(":session"))
     implementation(libs.zxing.core)

@@ -8,7 +8,7 @@ import dev.octave.tv.KeyGate
 import dev.octave.tv.library.Library
 import dev.octave.tv.library.Loaded
 import dev.octave.tv.library.TitleData
-import dev.octave.tv.player.PlayRequest
+import dev.octave.tv.player.PlayAsk
 
 // An open film's or show's page: what has focus there, and how the remote moves it.
 internal sealed interface TitlePageState {
@@ -63,7 +63,7 @@ internal fun openingPage(
     name: String,
     library: Library,
     gate: KeyGate,
-    play: (PlayRequest) -> Unit,
+    play: (PlayAsk) -> Unit,
 ): TitlePageState {
     if (!library.atHand) return LoadingPage(id, name)
     return loadedPage(id, name, library.title(id), gate, play)
@@ -74,7 +74,7 @@ internal fun loadedPage(
     name: String,
     loaded: Loaded<TitleData>,
     gate: KeyGate,
-    play: (PlayRequest) -> Unit,
+    play: (PlayAsk) -> Unit,
 ): TitlePageState = when (loaded) {
     Loaded.Loading -> LoadingPage(id, name)
     is Loaded.Problem -> problemPage(id, name, loaded)
@@ -94,7 +94,7 @@ private fun showPage(
     name: String,
     show: TitleData.Show,
     gate: KeyGate,
-    play: (PlayRequest) -> Unit,
+    play: (PlayAsk) -> Unit,
 ): TitlePageState {
     if (show.page.seasons.isEmpty()) return MessagePage(id, name)
     return ShowPageState(show.page, gate, play)
@@ -104,7 +104,7 @@ private fun showPage(
 internal fun titlePageSaver(
     library: Library,
     gate: KeyGate,
-    play: (PlayRequest) -> Unit,
+    play: (PlayAsk) -> Unit,
 ): Saver<TitlePageState?, List<String>> = Saver(
     save = { page -> page?.let { listOf(it.id, it.name) } },
     restore = { (id, name) -> openingPage(id, name, library, gate, play) },

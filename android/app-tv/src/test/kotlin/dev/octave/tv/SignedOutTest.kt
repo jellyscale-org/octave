@@ -103,7 +103,7 @@ class NoSignInHeldTest {
 }
 
 // Opens Octave on the code screen for a server it signed in to before, and has the server approve it.
-private fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>.openSignedIn(
+internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>.openSignedIn(
     signIn: ScriptedSignIn,
     code: String,
 ) {
@@ -116,7 +116,7 @@ private fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActiv
 }
 
 // Shows `code`, checks the code screen, then approves it and waits out "You're signed in".
-private fun AndroidComposeTestRule<*, MainActivity>.approve(
+internal fun AndroidComposeTestRule<*, MainActivity>.approve(
     signIn: ScriptedSignIn,
     code: String,
     onCode: () -> Unit = {},

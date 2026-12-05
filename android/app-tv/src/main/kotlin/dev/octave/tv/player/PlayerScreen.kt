@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,12 +50,30 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // How the player screen makes its player. Tests hand in their own.
 internal object Players {
-    // shortcut: a client of its own, enough for the test film's file link, as only debug has the INTERNET
-    // permission; hand in Session's one client once the player plays from the server.
-    var make: (Context) -> VideoPlayer = { VideoPlayer(it, OkHttpClient()) }
+    // The client reads a link from the server; Session's for that server, which holds no credential.
+    var make: (Context, OkHttpClient) -> VideoPlayer = { context, client -> VideoPlayer(context, client) }
 
-    // Where the film's link is read: off the main thread. Tests read it in step with the screen.
+    // Where the test film's link is read: off the main thread. Tests read it in step with the screen.
     var linkContext: CoroutineContext = Dispatchers.IO
+
+    // The test film is a file on this device, so its client reaches nothing.
+    val fileClient: OkHttpClient by lazy { OkHttpClient() }
+}
+
+// What the player loads: a link, the client it is read with, and where the first player for it starts. A player made
+// again for the same link, after Octave was put away, starts where the last one was.
+internal class FilmLink(val url: String, val client: OkHttpClient, val startMs: Long, val startPaused: Boolean = false) {
+    // A link from the server is secret.
+    override fun toString(): String = "FilmLink([redacted])"
+}
+
+// Where the player's film comes from, as the screen sees it.
+internal interface FilmFeed {
+    // What to load now; null while there is nothing to load.
+    val link: FilmLink?
+
+    // The viewer's Try again, after the message's own.
+    fun tryAgain()
 }
 
 private const val BAND_HIDES_MS = 5_000L
@@ -69,24 +88,28 @@ private val PLAYER_KEYS = setOf(
 
 // A film playing over the whole screen (screen 07 and the TV supplement's player). The player is made when Octave
 // is in front and released when it is put away, the screen goes off or the viewer leaves; Back reaches the player
-// through `back`, from the app's one Back handler.
+// through `back`, from the app's one Back handler. A film from the server is reported to it (ServerFilm.kt).
 //
-// shortcut: nothing is reported to the server (B17) and nothing plays next; both need the server's playback.
+// shortcut: nothing plays next.
 @Composable
-internal fun PlayerScreen(request: PlayRequest, controls: PlayerControls, onLeave: () -> Unit) {
+internal fun PlayerScreen(
+    request: PlayRequest,
+    controls: PlayerControls,
+    onLeave: () -> Unit,
+    onSignInEnded: () -> Unit = {},
+) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val subtitles = remember { FrameLayout(context) }
-    // A try again after a failure loads the film afresh.
-    var attempt by remember { mutableStateOf(0) }
-    // Read again on a try again, as the film may not have been readable the first time. The same link changes nothing.
-    val link by produceState<Result<String>?>(null, request, attempt) {
-        value = withContext(Players.linkContext) { runCatching { request.film.link(context) } }
-    }
     val leave by rememberUpdatedState(onLeave)
+    // A request's source never changes: the app shell keys the player screen by its request.
+    val feed = when (val source = request.source) {
+        is PlaySource.Bundled -> bundledFeed(request, source.film, controls)
+        is PlaySource.Server -> serverFeed(request, source, controls, onSignInEnded)
+    }
+    val link = feed.link
 
-    LaunchedEffect(link) { controls.linkFailed = link?.isFailure == true }
-    PlayerLifecycle(request, controls, surface, subtitles, link?.getOrNull(), attempt)
+    PlayerLifecycle(request, controls, surface, subtitles, link)
     PlayerTimers(request, controls)
     OpeningFocus(controls)
     SideEffect { surface.keepScreenOn = controls.keepsScreenOn }
@@ -105,16 +128,43 @@ internal fun PlayerScreen(request: PlayRequest, controls: PlayerControls, onLeav
         Picture(request.title, controls, surface, subtitles)
         Band(request.title, controls, waiting = waiting(link, controls))
         TracksOverlay(controls)
-        if (controls.failed) {
+        controls.why?.let { why ->
             CantPlay(
+                why,
+                request.kind,
                 onTryAgain = {
                     controls.tryAgain()
-                    attempt++
+                    feed.tryAgain()
                 },
                 onBack = { leave() },
             )
         }
     }
+}
+
+// The test film, read out of the app off the main thread, and again on Try again, as it may not have been readable
+// the first time.
+private class BundledFeed : FilmFeed {
+    override var link by mutableStateOf<FilmLink?>(null)
+    var attempt by mutableIntStateOf(0)
+        private set
+
+    override fun tryAgain() {
+        link = null
+        attempt++
+    }
+}
+
+@Composable
+private fun bundledFeed(request: PlayRequest, film: TestFilm, controls: PlayerControls): FilmFeed {
+    val context = LocalContext.current
+    val feed = remember(request) { BundledFeed() }
+    LaunchedEffect(feed, feed.attempt) {
+        val read = withContext(Players.linkContext) { runCatching { film.link(context) } }
+        feed.link = read.getOrNull()?.let { FilmLink(it, Players.fileClient, request.positionMs ?: 0L) }
+        if (read.isFailure) controls.unplayable = Unplayable.OnThisDevice
+    }
+    return feed
 }
 
 private fun PlayerControls.handle(event: KeyEvent): Boolean {
@@ -125,31 +175,40 @@ private fun PlayerControls.handle(event: KeyEvent): Boolean {
 }
 
 // The player, made each time Octave comes to the front and released each time it goes, keeping the place between.
+// A new link gets a new player.
 @Composable
 private fun PlayerLifecycle(
     request: PlayRequest,
     controls: PlayerControls,
     surface: SurfaceView,
     subtitles: FrameLayout,
-    link: String?,
-    attempt: Int,
+    link: FilmLink?,
 ) {
-    LifecycleStartEffect(link, attempt) {
+    val opened = remember { OpenedLink() }
+    LifecycleStartEffect(link) {
         if (link == null) return@LifecycleStartEffect onStopOrDispose {}
-        val player = Players.make(surface.context)
+        val first = opened.link !== link
+        opened.link = link
+        val player = Players.make(surface.context, link.client)
         player.setListener { controls.state = it }
         player.show(surface)
         player.showSubtitles(subtitles)
-        player.load(Media(link, startPositionMs = request.positionMs))
-        controls.opened(player, returning = request.returning)
+        val startMs = if (first) link.startMs else request.positionMs ?: link.startMs
+        player.load(Media(link.url, startPositionMs = startMs))
+        controls.opened(player, returning = request.returning || (first && link.startPaused))
         onStopOrDispose {
             request.positionMs = player.positionMs()
             controls.player = null
-            // Put away, as opposed to a try again making a new player.
+            // Put away, as opposed to a try again or a new link making a new player.
             request.returning = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             player.release()
         }
     }
+}
+
+// The link the last player was made for.
+private class OpenedLink {
+    var link: FilmLink? = null
 }
 
 // Where the film is, read as it plays; the band hiding after five quiet seconds; "Resumed at" for a while.
@@ -186,11 +245,11 @@ private fun OpeningFocus(controls: PlayerControls) {
     }
 }
 
-// "Buffering…" shows only once a wait has lasted `duration.patience`.
+// "Buffering…" shows only once a wait has lasted `duration.patience`, the server's judging of a player's error too.
 @Composable
-private fun waiting(link: Result<String>?, controls: PlayerControls): Boolean {
+private fun waiting(link: FilmLink?, controls: PlayerControls): Boolean {
     val phase = controls.state.phase
-    val loading = link == null || phase == PlayerPhase.BUFFERING || phase == PlayerPhase.IDLE
+    val loading = link == null || phase == PlayerPhase.BUFFERING || phase == PlayerPhase.IDLE || controls.judging
     val waited by produceState(false, loading) {
         value = false
         if (!loading) return@produceState

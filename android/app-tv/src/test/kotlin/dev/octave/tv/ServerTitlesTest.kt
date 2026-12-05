@@ -53,7 +53,8 @@ class ServerTitlesTest {
         compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull()?.startsWith("The Quiet Coast") == true }
     }
 
-    // Until the player plays from the server, a server's film never plays the debug build's test film in its place.
+    // The contract's example answers have no film to send, and a server's film never plays the debug build's test film
+    // in its place.
     @Test
     fun playOnAServersFilmStaysOnThePage() {
         compose.waitForCard("The Quiet Coast")
