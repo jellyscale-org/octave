@@ -52,7 +52,7 @@ class ServerPlaybackTest {
 
     @Before
     fun open() {
-        Players.make = { _, _ -> FakePlayer().also { players += it } }
+        Players.make = { _, _ -> FakePlayer(settlesLater = true).also { players += it } }
         ServerPlaying.clock = Clock { now.get() }
         ServerPlaying.device = { DeviceStatement(delivery = listOf("file")) }
         app.signInToServer()
@@ -105,6 +105,13 @@ class ServerPlaybackTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT) { jellyscale.reports.size == 1 }
         assertTrue(jellyscale.reports.single().json.getBoolean("paused"))
+        // Select on the band's Play plays again, and says so at once.
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitUntil(TIMEOUT) { jellyscale.reports.size == 2 }
+        assertFalse(jellyscale.reports.last().json.getBoolean("paused"))
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitUntil(TIMEOUT) { jellyscale.reports.size == 3 }
+        assertTrue(jellyscale.reports.last().json.getBoolean("paused"))
 
         player.position = SERVER_PLACE_MS + 3_000
         compose.press(KEYCODE_BACK)
@@ -174,6 +181,34 @@ class ServerPlaybackTest {
         assertTrue(players.first().released)
         assertEquals("$PLAYBACKS/${jellyscale.playbackId(1)}", jellyscale.ends.single().path)
         assertFalse(compose.hasWords(SERVER_COULDNT))
+    }
+
+    // The server ended the playback and Octave is already asking for a new one when the old link's player fails: the
+    // failure belongs to the old playback, so the new one plays on.
+    @Test
+    fun aFailureOfAReplacedLinkLeavesTheNewPlaybackPlaying() {
+        playTheFilm()
+        val first = player
+        val answerPlay = CountDownLatch(1)
+        jellyscale.report = { answer(410, PLAYBACK_ENDED) }
+        jellyscale.playWaitsFor = answerPlay
+
+        player.position += 10_000
+        now.addAndGet(10_000)
+        compose.mainClock.advanceTimeBy(1_100)
+        compose.waitUntil(TIMEOUT) { jellyscale.plays.size == 2 }
+        jellyscale.report = null
+        compose.runOnUiThread { first.fail() }
+        compose.waitForIdle()
+        answerPlay.countDown()
+
+        compose.waitUntil(TIMEOUT) { players.size == 2 }
+        reportsSent()
+        compose.waitForIdle()
+        assertEquals(app.origin + jellyscale.linkPath(2), player.media?.link)
+        assertFalse(player.released)
+        assertEquals(listOf("$PLAYBACKS/${jellyscale.playbackId(1)}"), jellyscale.ends.map { it.path })
+        assertFalse(compose.hasWords("This device couldn’t play this film."))
     }
 
     @Test
@@ -260,6 +295,7 @@ class ServerPlaybackTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT) { players.isNotEmpty() && player.media != null }
         compose.waitForIdle()
+        reportsSent()
     }
 
     // Time passes for the film and the reports' clock alike, and the player is asked about it. What the player was
@@ -270,6 +306,11 @@ class ServerPlaybackTest {
         now.addAndGet(ms)
         compose.mainClock.advanceTimeBy(1_100)
         compose.waitForIdle()
+        reportsSent()
+    }
+
+    // Everything handed to the reporting thread so far has been sent.
+    private fun reportsSent() {
         val sent = CountDownLatch(1)
         ServerPlaying.reports.execute { sent.countDown() }
         assertTrue(sent.await(TIMEOUT, TimeUnit.MILLISECONDS))

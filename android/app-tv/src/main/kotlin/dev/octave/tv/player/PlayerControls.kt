@@ -123,8 +123,9 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     // From the server, a player that stops with an error is the server's to judge: it may start the film afresh.
     var serverJudges = false
 
-    // Hears the viewer pause, play or move the film, after the player has.
-    var onMoved: () -> Unit = {}
+    // Hears the viewer pause, play or move the film, as soon as the player is asked, with whether it is now paused. The
+    // player's state says so only once it has acted, a moment later.
+    var onMoved: (paused: Boolean) -> Unit = {}
 
     // A player stopped with an error that is not for this screen to judge.
     val playerFailedUnjudged: Boolean get() = !serverJudges && state.phase == PlayerPhase.FAILED
@@ -220,13 +221,13 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     private fun play() {
         val open = player ?: return
         open.play()
-        onMoved()
+        onMoved(false)
     }
 
     private fun seekTo(place: Long) {
         val open = player ?: return
         open.seekTo(place)
-        onMoved()
+        onMoved(paused)
     }
 
     // Select pauses and shows the band on Play, or plays where Back hid the paused band; Left and Right skip; Down
@@ -344,7 +345,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     private fun pause() {
         player?.let { open ->
             open.pause()
-            onMoved()
+            onMoved(true)
         }
         if (shown == Shown.Nothing || shown == Shown.Timeline) showBand(BandControl.PlayPause)
     }
@@ -355,7 +356,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
         val end = state.durationMs ?: return
         open.seekTo((open.positionMs() + by).coerceIn(0, end))
         positionMs = open.positionMs()
-        onMoved()
+        onMoved(paused)
         if (shown == Shown.Nothing) shown = Shown.Timeline
     }
 
@@ -372,7 +373,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
         }
         seekingTo = null
         open.play()
-        onMoved()
+        onMoved(false)
     }
 
     fun showBand(control: BandControl) {
