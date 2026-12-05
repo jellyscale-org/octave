@@ -3,7 +3,7 @@ import type { Episode as ServerEpisode } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt, Place } from "../data/display.ts";
 import { dotted, durationWord, episodeKey, timeLeft } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
-import { episodeNumbers, episodeTitle, spansNumbers } from "../data/titleDetails.ts";
+import { episodeNumbers, episodeTitle, episodeWatchAddress, spansNumbers } from "../data/titleDetails.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
@@ -45,14 +45,33 @@ interface EpisodeCardProps {
 export function EpisodeCard({ episode, minutes, sample }: EpisodeCardProps) {
   if (sample) return <PlayableCard episode={episode} minutes={minutes} sample={sample} />;
   const name = episodeTitle(episode);
-  const meta = dotted([episodeLabel(episode), ...cardFacts({ ready: episode.ready, minutes, watched: false })]);
+  const label = episodeLabel(episode);
+  const facts = cardFacts({ ready: episode.ready, minutes, watched: false });
+  const meta = dotted([label, ...facts]);
+  // A server's episode plays from its card once ready; it has no still, place or menu yet.
+  if (!episode.ready) {
+    return (
+      <li className="episode-card">
+        <div className="episode-card__picture">
+          <span className="episode-card__still" aria-hidden="true" />
+        </div>
+        <p className="episode-card__meta">{meta}</p>
+        <h3 className="episode-card__name">{name}</h3>
+      </li>
+    );
+  }
   return (
     <li className="episode-card">
       <div className="episode-card__picture">
         <span className="episode-card__still" aria-hidden="true" />
       </div>
-      <p className="episode-card__meta">{meta}</p>
-      <h3 className="episode-card__name">{name}</h3>
+      <p className="episode-card__meta" aria-hidden="true">{meta}</p>
+      <h3 className="episode-card__name">
+        <Link className="episode-card__play" to={episodeWatchAddress(episode)} data-focus-key={`episode/${episode.id}`}>
+          <span className="visually-hidden">{[label, name, ...facts].filter(Boolean).join(", ")}</span>
+          <span aria-hidden="true">{name}</span>
+        </Link>
+      </h3>
     </li>
   );
 }

@@ -4,7 +4,7 @@ import type { Episode as ServerEpisode } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt, Place } from "../data/display.ts";
 import { durationWord, episodeKey, timeLeft } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
-import { episodeNumbers, episodeTitle, spansNumbers } from "../data/titleDetails.ts";
+import { episodeNumbers, episodeTitle, episodeWatchAddress, spansNumbers } from "../data/titleDetails.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
@@ -47,26 +47,44 @@ interface EpisodeRowProps {
   minutes: number | undefined;
   // A sample build's own episode: its still, note, place, and that it plays.
   sample?: { title: DisplayTitle; at: EpisodeAt };
+  showId: string;
   index: number;
   active: boolean;
   now: number;
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) => void;
 }
 
+// A server's episode plays from its row once ready; it has no still, place or menu yet.
 export function EpisodeRow({ episode, minutes, sample, ...rest }: EpisodeRowProps) {
   if (sample) return <PlayableRow episode={episode} minutes={minutes} sample={sample} {...rest} />;
+  const { showId, index, active, now, onKeyDown } = rest;
   const numbers = episodeNumbers(episode);
   const name = episodeTitle(episode);
-  const meta = rowMeta({ ready: episode.ready, minutes, watched: false, now: rest.now });
+  const meta = rowMeta({ ready: episode.ready, minutes, watched: false, now });
+  const said = (
+    <>
+      <span className="visually-hidden">{spoken([numbers, name, meta])}</span>
+      <span className="episode__name" aria-hidden="true" title={name.length > tooltipFrom ? name : undefined}>{name}</span>
+      {meta && <span className="episode__meta" aria-hidden="true">{meta}</span>}
+    </>
+  );
   return (
     <li className="episode">
       <div className="episode__row episode__row--still-less">
         <span className={numberClass(episode)} aria-hidden="true">{numbers}</span>
-        <div className="episode__play">
-          <span className="visually-hidden">{spoken([numbers, name, meta])}</span>
-          <span className="episode__name" aria-hidden="true" title={name.length > tooltipFrom ? name : undefined}>{name}</span>
-          {meta && <span className="episode__meta" aria-hidden="true">{meta}</span>}
-        </div>
+        {episode.ready ? (
+          <Link
+            className="episode__play"
+            to={episodeWatchAddress(episode)}
+            data-focus-key={`${showId}/episode/${index}`}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            {said}
+          </Link>
+        ) : (
+          <div className="episode__play">{said}</div>
+        )}
       </div>
     </li>
   );

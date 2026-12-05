@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { EpisodeDetails, FilmDetails } from "../contract/models.ts";
-import { episodeNumbers, episodeTitle } from "../data/titleDetails.ts";
+import { episodeNumbers, episodeTitle, seasonSlug } from "../data/titleDetails.ts";
 import { useTitle } from "../data/titles.ts";
 import { untrusted } from "../data/untrusted.ts";
 import { useViewer } from "../data/viewer.tsx";
@@ -20,8 +20,12 @@ function episodeLine(episode: EpisodeDetails): string {
   return words["format.episodeLong"]({ season: episode.seasonNumber, episode: numbers, title: name });
 }
 
+// An episode goes back to its own season of the show.
 function backFrom(details: Playable): { to: string; word: string } {
-  if (details.kind === "episode") return { to: `/title/${details.showId}`, word: words["action.backToShow"]() };
+  if (details.kind === "episode") {
+    const season = seasonSlug({ number: details.seasonNumber, specials: details.seasonSpecials });
+    return { to: `/title/${details.showId}/season/${season}`, word: words["action.backToShow"]() };
+  }
   return { to: `/title/${details.id}`, word: words["action.backToDetails"]() };
 }
 
@@ -39,9 +43,15 @@ function canRetry(action: string): boolean {
   return action === "retry" || action === "reload" || action === "play-again";
 }
 
-function Playback({ details, versionId, resumeAt }: { details: Playable; versionId?: string; resumeAt?: number }) {
+interface Asked {
+  versionId?: string;
+  resumeAt?: number;
+  fromStart?: boolean;
+}
+
+function Playback({ details, versionId, resumeAt, fromStart }: Asked & { details: Playable }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-  const playback = usePlayback({ titleId: details.id, versionId, resumeAt }, video);
+  const playback = usePlayback({ titleId: details.id, versionId, resumeAt, fromStart }, video);
   const { state } = playback;
   const back = backFrom(details);
   const kind = details.kind;
@@ -77,14 +87,14 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
 }
 
 // A film or an episode from the signed-in server. Anything else has nothing to play by itself.
-export function ServerPlayer({ titleId, versionId, resumeAt }: { titleId: string; versionId?: string; resumeAt?: number }) {
+export function ServerPlayer({ titleId, versionId, resumeAt, fromStart }: Asked & { titleId: string }) {
   const viewer = useViewer();
   const [attempt, setAttempt] = useState(0);
   const title = useTitle(titleId, viewer.historyOf, attempt);
 
   if (title.status === "loading") return <Starting />;
   if (title.status === "ok" && (title.details.kind === "film" || title.details.kind === "episode")) {
-    return <Playback key={`${title.details.id} ${versionId ?? ""}`} details={title.details} versionId={versionId} resumeAt={resumeAt} />;
+    return <Playback key={`${title.details.id} ${versionId ?? ""}`} details={title.details} versionId={versionId} resumeAt={resumeAt} fromStart={fromStart} />;
   }
   const back = { to: `/title/${titleId}`, word: words["action.backToDetails"]() };
   if (title.status === "ok") {
