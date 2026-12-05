@@ -4,7 +4,7 @@ server {
     server_tokens off;
     root /srv/octave-web/site;
 
-    location /api {
+    location /api/ {
         # No address after the host: the request's path and query go on as they came.
         proxy_pass ${JELLYSCALE_ADDRESS};
         proxy_http_version 1.1;
