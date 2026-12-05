@@ -20,7 +20,10 @@ internal class MemoryKeys : SealingKeys {
     var deleteFails = false
     var createsUnusable = false
 
-    override fun names(): List<String> = held.keys.toList()
+    // As a Keystore whose listing fails may answer.
+    var listsNothing = false
+
+    override fun names(): List<String> = if (listsNothing) emptyList() else held.keys.toList()
 
     override fun find(name: String): SecretKey? {
         if (findFails) throw KeyStoreException("unavailable")
@@ -58,15 +61,16 @@ abstract class SignInFixture {
     // Stands in for the directory sync, which needs a real file system call.
     internal fun openStore() = SignInStore(context, keys) { if (syncFails) throw IOException("not synced") }
 
-    protected fun restart(): SignIn? = openStore().load()
+    internal fun SignInStore.save(signIn: SignIn) = save(listOf(signIn))
 
-    protected fun signIn(url: String, credential: String = SECRET): SignIn {
-        val server = when (val parsed = ServerAddress.parse(url)) {
-            is ParsedAddress.Ready -> parsed.address
-            is ParsedAddress.NeedsWarning -> parsed.address
-            else -> error("not a usable address")
-        }
-        return SignIn(server, credential)
+    internal fun restart(): SignIn? = openStore().load().singleOrNull()
+
+    internal fun signIn(url: String, credential: String = SECRET): SignIn = SignIn(address(url), credential)
+
+    protected fun address(url: String): ServerAddress = when (val parsed = ServerAddress.parse(url)) {
+        is ParsedAddress.Ready -> parsed.address
+        is ParsedAddress.NeedsWarning -> parsed.address
+        else -> error("not a usable address")
     }
 
     protected fun ByteArray.changedAt(index: Int) = copyOf().also { it[index] = (it[index].toInt() xor 1).toByte() }

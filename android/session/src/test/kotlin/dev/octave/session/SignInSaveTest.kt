@@ -110,6 +110,19 @@ class SignInSaveTest : SignInFixture() {
     }
 
     @Test
+    fun aSaveWhoseKeysCannotBeListedIsNotReportedAsKept() {
+        store.save(signIn("https://films.example.com"))
+        keys.listsNothing = true
+
+        assertThrows(IOException::class.java) { store.save(signIn("https://films.example.com", "new")) }
+        assertEquals(2, keys.held.size)
+
+        keys.listsNothing = false
+        store.save(signIn("https://films.example.com", "new"))
+        assertEquals(1, keys.held.size)
+    }
+
+    @Test
     fun aChangedKeyNameAndAFailedSaveDoNotDestroyTheSignIn() {
         store.save(signIn("https://films.example.com"))
         val good = file.readBytes()

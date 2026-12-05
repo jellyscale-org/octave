@@ -1,5 +1,6 @@
 package dev.octave.session
 
+import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
@@ -26,10 +27,14 @@ internal fun removeFile(file: File) {
 
 /** Puts a rename or removal inside [directory] on disk, which syncing the file itself does not. */
 internal fun syncDirectory(directory: File) {
-    val descriptor = Os.open(directory.path, OsConstants.O_RDONLY, 0)
     try {
-        Os.fsync(descriptor)
-    } finally {
-        Os.close(descriptor)
+        val descriptor = Os.open(directory.path, OsConstants.O_RDONLY, 0)
+        try {
+            Os.fsync(descriptor)
+        } finally {
+            Os.close(descriptor)
+        }
+    } catch (error: ErrnoException) {
+        throw IOException("A directory could not be synced", error)
     }
 }
