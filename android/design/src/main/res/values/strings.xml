@@ -533,6 +533,7 @@
   <string name="episode_numbers">{count, plural, =2 {{first} and {last}} other {{first} to {last}}}</string>
   <string name="episode_untitled_numbers">Episodes {numbers}</string>
   <string name="episode_unnumbered">Unnumbered episode</string>
+  <string name="episode_of_show">{show}, season {season}, episode {episode}</string>
   <string name="episode_not_ready">Not ready yet</string>
   <string name="episode_not_ready_to_play">Episode {episode} isn’t ready to play yet.</string>
   <string name="episode_numbers_not_ready_to_play">Episodes {numbers} aren’t ready to play yet.</string>

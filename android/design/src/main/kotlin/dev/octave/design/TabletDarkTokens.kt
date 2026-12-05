@@ -657,6 +657,9 @@ interface TabletDarkTokens {
   val sysSizeRowHeight: Int
   val sysSizeRowPosterWidth: Int
   val sysSizeSheetWidth: Int
+  val sysSizeStagePeek: Int
+  val sysSizeStageWords: Int
+  val sysSizeStageWordsMin: Int
   val sysSizeTargetMin: Int
   val sysSizeThumbWidth: Int
   val sysSizeWideCardWidth: Int

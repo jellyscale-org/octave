@@ -290,6 +290,24 @@
           "unit": "px"
         }
       },
+      "stage-words": {
+        "$value": {
+          "value": 36,
+          "unit": "rem"
+        }
+      },
+      "stage-words-min": {
+        "$value": {
+          "value": 22,
+          "unit": "rem"
+        }
+      },
+      "stage-peek": {
+        "$value": {
+          "value": 7,
+          "unit": "rem"
+        }
+      },
       "nav-height": {
         "$value": {
           "value": 64,

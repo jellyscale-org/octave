@@ -551,6 +551,7 @@ export const words = {
   "episode.numbers": ({ count, first, last }: { count: number; first: string | number; last: string | number }) => `${plural(count, { "=2": () => `${first} and ${last}`, "other": () => `${first} to ${last}` })}`,
   "episode.untitledNumbers": ({ numbers }: { numbers: string | number }) => `Episodes ${numbers}`,
   "episode.unnumbered": () => `Unnumbered episode`,
+  "episode.ofShow": ({ episode, season, show }: { episode: string | number; season: string | number; show: string | number }) => `${show}, season ${season}, episode ${episode}`,
   "episode.notReady": () => `Not ready yet`,
   "episode.notReadyToPlay": ({ episode }: { episode: string | number }) => `Episode ${episode} isn’t ready to play yet.`,
   "episode.numbersNotReadyToPlay": ({ numbers }: { numbers: string | number }) => `Episodes ${numbers} aren’t ready to play yet.`,

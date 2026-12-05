@@ -154,7 +154,7 @@
             "value": 599,
             "unit": "px"
           },
-          "$description": "Below 600 px Home's lead puts its picture above its words."
+          "$description": "Below 600 px a stage (a title's page, Home's lead) puts its picture above its words."
         },
         "content-narrow-max": {
           "$value": {

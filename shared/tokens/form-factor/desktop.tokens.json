@@ -294,6 +294,24 @@
         },
         "$description": "Large artwork: about five to a 1280-wide window, seven at 1920."
       },
+      "stage-words": {
+        "$value": {
+          "value": 48,
+          "unit": "rem"
+        }
+      },
+      "stage-words-min": {
+        "$value": {
+          "value": 30,
+          "unit": "rem"
+        }
+      },
+      "stage-peek": {
+        "$value": {
+          "value": 7,
+          "unit": "rem"
+        }
+      },
       "nav-height": {
         "$value": {
           "value": 64,
