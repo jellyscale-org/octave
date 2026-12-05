@@ -21,6 +21,7 @@ description: Open a pull request for a finished Octave branch, wait for CI, merg
 - Fill in every section of `.github/pull_request_template.md`.
 - When the PR loosens a security rule, open the Summary with one plain sentence saying what got looser, or "Nothing got looser."
 - Link the plan or issue.
+- Write `Closes #N` for each issue the pull request finishes.
 - List every device and server you did not test.
 
 ## Wait for CI
@@ -47,6 +48,7 @@ description: Open a pull request for a finished Octave branch, wait for CI, merg
 
 ## After the merge
 
+- Comment on each issue the pull request only advanced.
 - Run `git fetch origin --prune`.
 - Never switch the branch of a checkout you do not own.
 - Remove your own worktree with `git worktree remove <path>`, then delete the local branch.

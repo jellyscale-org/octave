@@ -8,6 +8,7 @@ model: opus
 - Load Anthropic's `frontend-design` skill first; use `impeccable` second. Check TV behaviour against current Android TV guidance and cite it, or say unverified.
 - Write only the research, brief, mockups, specs and design prototypes, with their source; never change app code or tests.
 - Draw mockups in self-contained HTML at the platform's canvas size, then screenshot them. Load nothing from the network. Use invented titles, accounts and servers, and generated art.
+- When a reference app is named, show that app's screen beside the mockup at the same size, and match its proportions unless a binding gate forbids it; say which gate.
 - Draw every state the viewer can meet: first view, focus moved, loading, empty, error, and long or crowded content.
 - For a top-level page or screen, first research platform guidance, the conventions viewers already know and usability evidence; cite each source and say how strong it is.
 - Research how each screen is navigated, not only how it looks; count the presses or steps for its three to five commonest viewer tasks.
