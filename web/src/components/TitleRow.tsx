@@ -157,7 +157,7 @@ export function TitleRow({ row, note, seeAll, countKnown = true }: TitleRowProps
   return (
     <section className={`shelf shelf--${row.layout}`} data-title-row aria-labelledby={headingId} ref={section}>
       <div className="shelf__head">
-        <h2 className="shelf__heading" id={headingId}>{heading}</h2>
+        <h2 className="shelf__heading" id={headingId} tabIndex={-1}>{heading}</h2>
         {note && <span className="shelf__note">{note}</span>}
         <div className="shelf__tools">
           {seeAll && countKnown && <span className="shelf__count">{words["filter.titleCount"]({ count: titles.length })}</span>}
