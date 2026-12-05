@@ -35,13 +35,15 @@ private const val VERSION_NOT_SERVED = "version-not-served"
 private const val OCTAVE_FAILED = "octave.unknown-reason"
 
 // The TV's sign-in, one step at a time (screen 01 and the TV sign-in frames). `holdPresses` is called as one screen
-// replaces another, so presses wait for its focus; `signedIn` once Home may open.
+// replaces another, so presses wait for its focus; `signedIn` once Home may open. `again` after the server ended the
+// TV's sign-in: Octave didn't restart, so the code screen doesn't say it did.
 internal class SignInModel(
     private val signIn: TvSignIn,
     private val remembered: RememberedServer,
     private val scope: CoroutineScope,
     private val holdPresses: () -> Unit,
     private val signedIn: () -> Unit,
+    private val again: Boolean = false,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     val typed = TextFieldState()
@@ -73,7 +75,7 @@ internal class SignInModel(
             // The viewer accepted plain http before; where the name leads now is judged again.
             if (server.isPlain && !isStillAtHome(server, warned = true)) return@launch
             isFirstScreen = true
-            lastingNote = CodeNote.Restarted.takeUnless { signIn.keepsSignIn }
+            lastingNote = CodeNote.Restarted.takeUnless { signIn.keepsSignIn || again }
             guarded(server) { follow(server) }
         }
     }

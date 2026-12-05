@@ -40,6 +40,9 @@ private const val MINUTE_MS = 60_000
 internal class CatalogLibrary(private val catalog: Catalog) : Library {
     override val atHand = false
 
+    // shortcut: Play does nothing on a server's title; play from the server once the Playback library is wired.
+    override val playsTestFilm = false
+
     // Recently added: the newest films, then the newest shows. Continue watching waits for watch history.
     // shortcut: the lists don't say when each title was added, so films and shows can't share one order, and the row
     // says no order; merge them once the server gives one.

@@ -12,8 +12,13 @@ internal const val SIGN_IN_EXTRA = "dev.octave.tv.signin"
 private const val FAKE = "fake"
 private const val SERVER = "server"
 
-// One for the app's life, so a sign-in outlasts a rebuilt activity.
-private val serverSignIn: TvSignIn by lazy { ThisComputerOnly(ApprovalSignIn(Build.MODEL, SignIns())) }
+// One for the app's life, so a sign-in outlasts a rebuilt activity. Held in memory only: none outlasts the app.
+internal val serverSignIns = SignIns()
+
+private val serverSignIn: TvSignIn by lazy { ThisComputerOnly(ApprovalSignIn(Build.MODEL, serverSignIns)) }
+
+// Whether Octave signs in to a development server first, and so shows that server's titles.
+internal fun signsInToServer(intent: Intent?): Boolean = intent?.getStringExtra(SIGN_IN_EXTRA) == SERVER
 
 internal fun buildSignIn(intent: Intent?): TvSignIn? = when (intent?.getStringExtra(SIGN_IN_EXTRA)) {
     FAKE -> FakeTvSignIn()

@@ -53,6 +53,18 @@ class ServerTitlesTest {
         compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull()?.startsWith("The Quiet Coast") == true }
     }
 
+    // Until the player plays from the server, a server's film never plays the debug build's test film in its place.
+    @Test
+    fun playOnAServersFilmStaysOnThePage() {
+        compose.waitForCard("The Quiet Coast")
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals("Play", compose.focusedNameOrNull())
+        compose.onNode(hasText("1961, 1 h 35 min, ends at ", substring = true)).assertExists()
+    }
+
     @Test
     fun aShowOpensWithItsEpisodes() {
         compose.waitForCard("The Quiet Coast")

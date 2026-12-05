@@ -22,14 +22,16 @@ import dev.octave.tv.LocalKeyGate
 import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.ui.theme.OctaveColors
 
-// The TV's sign-in, over the whole screen, until the server approves it; then `signedIn`.
+// The TV's sign-in, over the whole screen, until the server approves it; then `signedIn`. `again` once the server
+// has ended the TV's sign-in.
 @Composable
-internal fun SignInScreen(signIn: TvSignIn, signedIn: () -> Unit) {
+internal fun SignInScreen(signIn: TvSignIn, signedIn: () -> Unit, again: Boolean = false) {
     val context = LocalContext.current
     val gate = LocalKeyGate.current
     val scope = rememberCoroutineScope()
     val model = remember(signIn) {
-        SignInModel(signIn, RememberedServer.of(context), scope, holdPresses = gate::close, signedIn = signedIn)
+        val remembered = RememberedServer.of(context)
+        SignInModel(signIn, remembered, scope, holdPresses = gate::close, signedIn = signedIn, again = again)
     }
     LaunchedEffect(model) { model.open() }
     SignInScreen(model, gate)
