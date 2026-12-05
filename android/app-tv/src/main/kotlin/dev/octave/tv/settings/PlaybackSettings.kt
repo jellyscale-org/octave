@@ -11,10 +11,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 
 // The skip steps a viewer can choose, in seconds; 10 until changed (screen 08).
 internal val SKIP_STEPS = listOf(5, 10, 30)
@@ -62,12 +66,16 @@ internal class PlaybackSettings(private val store: DataStore<Preferences>) {
         // folder gets its own.
         private val stores = mutableMapOf<String, PlaybackSettings>()
 
+        // Where the settings are read and written: off the main thread. Tests keep them in step with the screen.
+        internal var storeContext: CoroutineContext = Dispatchers.IO
+
         fun of(context: Context): PlaybackSettings = synchronized(stores) {
             val file = context.applicationContext.preferencesDataStoreFile("playback")
             stores.getOrPut(file.absolutePath) {
                 // A file that can't be read as settings is replaced by the defaults, rather than failing every read.
                 val corrupt = ReplaceFileCorruptionHandler { emptyPreferences() }
-                PlaybackSettings(PreferenceDataStoreFactory.create(corruptionHandler = corrupt, produceFile = { file }))
+                val scope = CoroutineScope(storeContext + SupervisorJob())
+                PlaybackSettings(PreferenceDataStoreFactory.create(corrupt, scope = scope, produceFile = { file }))
             }
         }
     }
