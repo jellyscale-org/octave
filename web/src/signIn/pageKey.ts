@@ -257,19 +257,51 @@ function writeSession(name: string, value: unknown): boolean {
 // A TV's code lives ten minutes at the server; it is kept no longer here, and only in this tab.
 const tvCodePattern = /^[A-Z]{4}-[A-Z]{4}$/;
 
+// Which sign-in a code or an outcome was shown to: its time of signing in, which names no one and signs no one in.
+// Null for one never shown to anyone signed in. A code or outcome shown to one sign-in is never another's, whether
+// that sign-in ended in this page, before a reload or a reopened tab, or in another tab.
+function currentSignIn(): number | null {
+  return readSignIn()?.signedInAt ?? null;
+}
+
+function shownTo(value: unknown): number | null | undefined {
+  if (value === null) return null;
+  return time(value) ?? undefined;
+}
+
+// Usable by whoever is signed in now: never shown, or shown to this same sign-in.
+function belongsHere(shown: number | null | undefined): boolean {
+  return shown === null || shown === currentSignIn();
+}
+
 // A new code starts a new approval, so how the last one ended goes.
 export function keepTvCode(code: string): void {
   if (!tvCodePattern.test(code)) return;
   removeSession(tvOutcomeName);
-  writeSession(tvCodeName, { code, at: Date.now() });
+  writeSession(tvCodeName, { code, at: Date.now(), shownTo: null });
 }
 
-export function readTvCode(): string | null {
+function readKeptCode(): { code: string; at: number; shownTo: number | null } | null {
   const kept = parse(readSession(tvCodeName));
   const at = time(kept?.["at"]);
   const code = kept?.["code"];
-  if (typeof code !== "string" || !tvCodePattern.test(code) || at === null || Date.now() - at > pendingLife) return null;
-  return code;
+  const shown = shownTo(kept?.["shownTo"]);
+  if (typeof code !== "string" || !tvCodePattern.test(code) || at === null || shown === undefined || Date.now() - at > pendingLife) return null;
+  return { code, at, shownTo: shown };
+}
+
+export function readTvCode(): string | null {
+  const kept = readKeptCode();
+  if (!kept) return null;
+  if (belongsHere(kept.shownTo)) return kept.code;
+  forgetTvCode();
+  return null;
+}
+
+// The signed-in person is about to see what the TV says it is: from now on the code is theirs alone.
+export function markTvCodeShown(): void {
+  const kept = readKeptCode();
+  if (kept) writeSession(tvCodeName, { ...kept, shownTo: currentSignIn() });
 }
 
 export function forgetTvCode(): void {
@@ -277,7 +309,8 @@ export function forgetTvCode(): void {
   removeSession(tvOutcomeName);
 }
 
-// How the last approval in this tab ended, so a reload shows it again without repeating anything.
+// How the last approval in this tab ended, so a reload shows it again without repeating anything; only to the
+// sign-in that saw it.
 export interface TvOutcome {
   outcome: string;
   code: string;
@@ -286,7 +319,7 @@ export interface TvOutcome {
 }
 
 export function keepTvOutcome(kept: TvOutcome): void {
-  writeSession(tvOutcomeName, { ...kept, at: Date.now() });
+  writeSession(tvOutcomeName, { ...kept, at: Date.now(), shownTo: currentSignIn() });
 }
 
 export function readTvOutcome(): TvOutcome | null {
@@ -294,8 +327,13 @@ export function readTvOutcome(): TvOutcome | null {
   if (!kept) return null;
   const { outcome, code, app, name } = kept;
   const at = time(kept["at"]);
+  const shown = shownTo(kept["shownTo"]);
   if (typeof outcome !== "string" || typeof code !== "string" || !tvCodePattern.test(code) || typeof app !== "string") return null;
   if ((name !== null && typeof name !== "string") || at === null || Date.now() - at > pendingLife) return null;
+  if (shown === undefined || !belongsHere(shown)) {
+    forgetTvCode();
+    return null;
+  }
   return { outcome, code, app, name };
 }
 

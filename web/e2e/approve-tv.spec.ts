@@ -12,6 +12,7 @@ const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const approveQuestion = (page: Page) => page.getByRole("heading", { level: 1, name: "Approve a TV?" });
 const approveButton = (page: Page) => page.getByRole("button", { name: "Approve", exact: true });
 const declineButton = (page: Page) => page.getByRole("button", { name: "Decline", exact: true });
+const codeField = (page: Page) => page.getByRole("textbox", { name: "Code on the TV" });
 const deviceQuestion = (page: Page) => page.getByRole("heading", { level: 1, name: "Is this your own device?" });
 // What the TV says it is keeps its own direction inside the sentence.
 const isolated = (name: string) => `\u2068${name}\u2069`;
@@ -235,16 +236,63 @@ for (const { proof, heading, body, action } of [
   });
 }
 
-test("not let in: Sign in signs this browser out and asks who it is again, then comes back to the approval", async ({ page, request, context }) => {
+test("not let in: Sign in signs this browser out and asks who it is again, then comes back to an empty approval", async ({ page, request, context }) => {
   const seed = await seedSignIn(page, request);
   const code = await waitingTv(request);
   await steer(context, "fake-proof", "no-access");
   await page.goto(`${fakeServerAddress}tv#code=${code}`);
   await approveButton(page).click();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(approveQuestion(page)).toBeVisible();
+  // Whoever signs in now may be someone else: the code the first person saw is not theirs.
+  await expect(codeField(page)).toHaveValue("");
+  await expect(page.getByText(code, { exact: true })).toHaveCount(0);
   const stored = await page.evaluate(() => localStorage.getItem("octave.web.sign-in"));
   expect(JSON.parse(stored ?? "{}").key).not.toBe(seed.key);
+});
+
+// The first person saw a TV's code, or how its approval ended; their sign-in then ended, and a second person signs in
+// in the same tab. Nothing of the first approval reaches the second, after a reload or in the same page.
+for (const { when, outcome } of [
+  { when: "the question, then a reload before the sign-in ended", outcome: false },
+  { when: "an outcome, then a reload before the sign-in ended", outcome: true },
+]) {
+  test(`a second person in the tab inherits nothing of the first's approval: ${when}`, async ({ page, request }) => {
+    const first = await seedSignIn(page, request);
+    const code = await waitingTv(request);
+    await page.goto(`${fakeServerAddress}tv#code=${code}`);
+    await expect(approveQuestion(page)).toBeVisible();
+    if (outcome) {
+      await declineButton(page).click();
+      await expect(page.getByRole("heading", { level: 1, name: `${isolated("Shield TV")} wasn’t approved` })).toBeVisible();
+    }
+    await endAtServer(request, first);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to approve a TV" })).toBeVisible();
+
+    await signInButton(page).click();
+    await expect(codeField(page)).toHaveValue("");
+    await expect(page.getByText(code, { exact: true })).toHaveCount(0);
+    await expect(page.getByText("wasn’t approved")).toHaveCount(0);
+    expect(await sessionStorageText(page)).not.toContain(code);
+    expect(await approvedBy(request, code)).toBeNull();
+  });
+}
+
+test("a second person inherits nothing when the first person's sign-in ends with the approval on screen", async ({ page, request, context }) => {
+  const first = await seedSignIn(page, request);
+  const code = await waitingTv(request);
+  await steer(context, "fake-proof", "other-person");
+  await page.goto(`${fakeServerAddress}tv#code=${code}`);
+  await approveButton(page).click();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await endAtServer(request, first);
+  // Try again looks the code up again, finds the sign-in ended, and the page is replaced.
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(signInButton(page)).toBeVisible();
+  await page.goto(`${fakeServerAddress}#/tv`);
+  await signInButton(page).click();
+  await expect(codeField(page)).toHaveValue("");
+  expect(await sessionStorageText(page)).not.toContain(code);
 });
 
 test("the TV's name is untrusted text: cleaned, isolated and shortened as a server's name is", async ({ page, request }) => {
