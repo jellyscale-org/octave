@@ -113,6 +113,11 @@
   max-inline-size: 100%;
 }
 
+/* With no picture the card is plain and dark already. */
+.title-card--plain .title-card__intro::before {
+  display: none;
+}
+
 .title-card__intro::before {
   --feather: calc(var(--sys-space-2xl) * 2);
   content: "";
@@ -213,6 +218,13 @@
 .title-card__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sys-space-s);
+}
+
+/* Mark as watched and More wrap together. */
+.card-rounds {
+  display: flex;
   align-items: center;
   gap: var(--sys-space-s);
 }
@@ -377,10 +389,33 @@
   inset-inline: auto var(--ring-room);
 }
 
+
 @media (pointer: coarse) {
   .round {
     --circle: calc(var(--sys-size-target-min) * 2);
   }
+}
+
+/*
+ * Starting a wrapped line, the two show their words, side by side from where the line starts: the space Mark as
+ * watched keeps for its words would otherwise sit before its circle.
+ */
+.title-card__actions[data-wrapped] .round,
+.title-card__actions[data-wrapped] .round[data-hushed] {
+  clip-path: none;
+}
+
+.title-card__actions[data-wrapped] .round .round__words,
+.title-card__actions[data-wrapped] .round[data-hushed] .round__words {
+  opacity: 1;
+}
+
+.title-card__actions[data-wrapped] .round[data-hushed]:focus-visible {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+}
+
+.title-card__actions[data-wrapped] .round[data-hushed]:focus-visible::after {
+  content: none;
 }
 
 /* Where nothing hovers, the words always show. */

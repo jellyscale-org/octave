@@ -135,6 +135,28 @@ test("at rest only the circle answers the pointer, so the space a round button k
   await expect(page.getByRole("button", { name: "Mark as not watched" })).toBeVisible();
 });
 
+test("where the action row wraps, Mark as watched and More start the next line together, words shown, and hovering moves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await openCard(page, film);
+  const resume = await page.getByRole("button", { name: "Glasshouse, Resume" }).boundingBox();
+  const mark = page.getByRole("button", { name: "Mark as watched" });
+  const more = page.getByRole("button", { name: "More", exact: true }).last();
+  const markBox = await mark.boundingBox();
+  const moreBox = await more.boundingBox();
+  expect(markBox?.y).toBeGreaterThan((resume?.y ?? 0) + (resume?.height ?? 0));
+  expect(markBox?.x).toBeCloseTo(resume?.x ?? 0, 0);
+  expect(moreBox?.y).toBe(markBox?.y);
+  expect(await wordsShown(mark)).toBe(true);
+  expect(await wordsShown(more)).toBe(true);
+
+  await mark.hover();
+  await more.hover();
+  expect(await mark.boundingBox()).toEqual(markBox);
+  expect(await more.boundingBox()).toEqual(moreBox);
+  await more.click();
+  await expect(page.getByRole("menuitem", { name: "Start over" })).toBeVisible();
+});
+
 test("a film's More holds Start over and the rest of the title's menu", async ({ page }) => {
   await openCard(page, film);
   const more = page.getByRole("button", { name: "More", exact: true }).last();

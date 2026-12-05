@@ -87,12 +87,34 @@ interface TitleCardProps {
   facts: string;
   description?: string;
   actions: ReactNode;
+  // Mark as watched and More, kept together on one line.
+  rounds?: ReactNode;
   note?: string;
   people?: readonly Person[];
 }
 
 // A film's or show's page in a wide window: one card, the picture behind the title, facts, description and actions.
-export function TitleCard({ name, headingRef, picture, label, facts, description, actions, note, people }: TitleCardProps) {
+// Whether the round buttons have wrapped to start a line of the action row: then they show their words, so the
+// line starts with Mark as watched itself, not the space it keeps for its words.
+function useRoundsWrapped() {
+  const row = useRef<HTMLDivElement>(null);
+  const [wrapped, setWrapped] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = row.current;
+    const rounds = element?.querySelector(".card-rounds");
+    if (!element || !rounds) return;
+    const check = () => setWrapped(Math.abs(rounds.getBoundingClientRect().left - element.getBoundingClientRect().left) < 1);
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return { row, wrapped };
+}
+
+export function TitleCard({ name, headingRef, picture, label, facts, description, actions, rounds, note, people }: TitleCardProps) {
+  const { row, wrapped } = useRoundsWrapped();
   return (
     <div className={picture ? "title-card" : "title-card title-card--plain"}>
       <div className="title-card__art" aria-hidden="true">
@@ -105,7 +127,10 @@ export function TitleCard({ name, headingRef, picture, label, facts, description
           {facts && <p className="title-card__facts">{facts}</p>}
           {description && <CardDescription text={description} />}
         </div>
-        <div className="title-card__actions">{actions}</div>
+        <div className="title-card__actions" ref={row} data-wrapped={wrapped || undefined}>
+          {actions}
+          {rounds && <div className="card-rounds">{rounds}</div>}
+        </div>
         {note && <p className="title-card__note">{note}</p>}
       </div>
       {people && <Credits people={people} />}
