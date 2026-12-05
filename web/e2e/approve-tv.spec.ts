@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { screenReady } from "./ready.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
-import { recordRequests, seedSignIn, signInButton, type Sent } from "./signIn.ts";
+import { endAtServer, recordRequests, seedSignIn, signInButton, type Sent } from "./signIn.ts";
 import { watchPolicy } from "./violations.ts";
 
 // Approving a TV from a phone or computer, against the fake server's operations built from the contract.
@@ -15,7 +15,7 @@ const declineButton = (page: Page) => page.getByRole("button", { name: "Decline"
 const deviceQuestion = (page: Page) => page.getByRole("heading", { level: 1, name: "Is this your own device?" });
 // What the TV says it is keeps its own direction inside the sentence.
 const isolated = (name: string) => `\u2068${name}\u2069`;
-const warning = "Approving signs this TV in as this account. If you can’t see this code on a TV in front of you, or someone sent it to you, choose Decline.";
+const warning = "Approving signs this TV in as the account signed in here. If you can’t see this code on a TV in front of you, or someone sent it to you, choose Decline.";
 
 async function waitingTv(request: APIRequestContext, options: { name?: string | null; ended?: boolean } = {}): Promise<string> {
   const query = new URLSearchParams();
@@ -124,6 +124,38 @@ test("a browser not signed in signs in first, approves, and is asked whose devic
   await expect(deviceQuestion(page)).toBeFocused();
 });
 
+test("a sign-in that ran out keeps the TV's code, so signing in again comes back to the approval", async ({ page, request }) => {
+  const seed = await seedSignIn(page, request);
+  await endAtServer(request, seed);
+  const code = await waitingTv(request);
+  await page.goto(`${fakeServerAddress}tv#code=${code}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to approve a TV" })).toBeVisible();
+  await expect(signInButton(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(approveQuestion(page)).toBeFocused();
+  await expect(page.getByText(code, { exact: true })).toBeVisible();
+});
+
+test("Approve a TV from the account menu opens an empty code field, never an earlier code or outcome", async ({ page, request }) => {
+  await seedSignIn(page, request);
+  const code = await waitingTv(request);
+  await page.goto(`${fakeServerAddress}tv#code=${code}`);
+  await declineButton(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: `${isolated("Shield TV")} wasn’t approved` })).toBeVisible();
+
+  for (const step of ["after an outcome", "after a code left waiting"]) {
+    await page.goto(fakeServerAddress);
+    await screenReady(page, "Home");
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Approve a TV" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Approve a TV" }), step).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Code on the TV" }), step).toHaveValue("");
+    // A second link leaves its code waiting, unanswered, for the next round.
+    await page.goto(`${fakeServerAddress}tv#code=${await waitingTv(request)}`);
+    await expect(approveQuestion(page)).toBeVisible();
+  }
+});
+
 test("Decline sends nothing and signs nothing in", async ({ page, request }) => {
   const sent = recordRequests(page);
   await seedSignIn(page, request);
@@ -179,8 +211,8 @@ test("a code that ran out, before or during the approval, approves nothing and a
 });
 
 for (const { proof, heading, body, action } of [
-  { proof: "other-person", heading: `${isolated("Shield TV")} wasn’t approved`, body: /prove it’s you on the sign-in page, as this account/, action: "Try again" },
-  { proof: "sign-in-ended", heading: `${isolated("Shield TV")} wasn’t approved`, body: /prove it’s you on the sign-in page, as this account/, action: "Try again" },
+  { proof: "other-person", heading: `${isolated("Shield TV")} wasn’t approved`, body: /prove it’s you on the sign-in page, as the account signed in here/, action: "Try again" },
+  { proof: "sign-in-ended", heading: `${isolated("Shield TV")} wasn’t approved`, body: /prove it’s you on the sign-in page, as the account signed in here/, action: "Try again" },
   { proof: "provider-unavailable", heading: `${isolated("Shield TV")} wasn’t approved`, body: /The sign-in service isn’t answering, so nothing was approved/, action: "Try again" },
   { proof: "no-access", heading: "Nothing was approved.", body: /You don’t have access to this server/, action: "Sign in" },
   { proof: "account-off", heading: "Nothing was approved.", body: /This account can’t sign in right now/, action: "Sign in" },

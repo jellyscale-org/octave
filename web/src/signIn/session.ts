@@ -112,10 +112,11 @@ function replaceWholePage(notice: Notice) {
   window.location.reload();
 }
 
-// The key, both times and the device's answer go; nothing else of the person is stored.
+// The key, both times and the device's answer go; nothing else of the person is stored. A TV's code waiting to be
+// approved stays when a sign-in only ran out, so signing in again comes back to it; signing out drops it.
 function end(notice: Notice) {
   forgetSignIn();
-  forgetTvCode();
+  if (notice === "signed-out") forgetTvCode();
   forgetGoingStraight();
   if (held) {
     replaceWholePage(notice);
