@@ -47,12 +47,27 @@ test("past the limit the least recently used goes first", () => {
   assert.equal(store.kept(server, "/posters/new"), 5);
 });
 
+test("many posters loading together are written once, and a page going away writes what still waits", () => {
+  const area = storage();
+  let writes = 0;
+  const counted = { ...area, setItem: (key: string, value: string) => { writes += 1; area.setItem(key, value); } };
+  const { store, flush } = pageOver(counted);
+  for (let index = 0; index < 50; index += 1) store.keep(server, `/posters/${index}`, index % 24);
+  flush();
+  assert.equal(writes, 1);
+
+  store.keep(server, "/posters/last", 3);
+  store.flush();
+  assert.equal(pageOver(area).store.kept(server, "/posters/last"), 3);
+});
+
 test("clearing forgets every colour in the page and in storage, and a write still waiting brings none back", () => {
   const area = storage();
   const { store, flush } = pageOver(area);
   store.keep(server, "/posters/heat.jpg", 11);
   store.clear();
   flush();
+  store.flush();
 
   assert.equal(store.kept(server, "/posters/heat.jpg"), undefined);
   assert.equal(area.stored.size, 0);

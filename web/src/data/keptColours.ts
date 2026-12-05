@@ -19,6 +19,8 @@ export interface ColourStore {
   kept(server: string, link: string): HueBin | undefined;
   keep(server: string, link: string, bin: HueBin): void;
   clear(): void;
+  // Writes what is waiting now, as the page goes away.
+  flush(): void;
 }
 
 function keyOf(server: string, link: string): string {
@@ -62,23 +64,27 @@ function attempt(write: () => void): void {
 // One page's store over the origin's own storage, least recently used first out.
 export function colourStore(storage: StorageArea | null, schedule: (write: () => void) => void): ColourStore {
   let held: Map<string, HueBin> | null = null;
-  let writing = false;
+  // Whether colours kept since the last write still wait for one. A clear drops the wait, so a write already
+  // scheduled finds nothing to bring back.
+  let waiting = false;
 
   function entries(): Map<string, HueBin> {
     held ??= new Map(parse(read(storage)));
     return held;
   }
 
-  // Many posters load together: one write after them all.
+  function flush() {
+    if (!waiting || !held || !storage) return;
+    waiting = false;
+    const current = held;
+    attempt(() => storage.setItem(storageKey, JSON.stringify([...current])));
+  }
+
+  // Each poster loads in its own task: one write after a whole screen of them.
   function save() {
-    if (writing || !storage) return;
-    writing = true;
-    schedule(() => {
-      writing = false;
-      const current = held;
-      if (!current || current.size === 0) return;
-      attempt(() => storage.setItem(storageKey, JSON.stringify([...current])));
-    });
+    if (waiting || !storage) return;
+    waiting = true;
+    schedule(flush);
   }
 
   return {
@@ -106,8 +112,10 @@ export function colourStore(storage: StorageArea | null, schedule: (write: () =>
     },
     clear() {
       held = new Map();
+      waiting = false;
       attempt(() => storage?.removeItem(storageKey));
     },
+    flush,
   };
 }
 
@@ -119,7 +127,8 @@ function originStorage(): StorageArea | null {
   }
 }
 
-const store = colourStore(originStorage(), queueMicrotask);
+const writeAfter = 2_000;
+const store = colourStore(originStorage(), (write) => setTimeout(write, writeAfter));
 
 export function keptColour(server: string, link: string): HueBin | undefined {
   return store.kept(server, link);
@@ -136,6 +145,7 @@ export function clearKeptColours(): void {
 
 // Another tab cleared them: forget this tab's, and clear again in case this tab wrote its old ones before it heard.
 if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => store.flush());
   window.addEventListener("storage", (event) => {
     if (event.key !== storageKey && event.key !== null) return;
     if (event.newValue !== null && event.key !== null) return;
