@@ -144,11 +144,12 @@ internal class ServerPlaybackApp : Application(), SignInOwner, LibraryOwner {
 
     override val library = CatalogLibrary(Catalog(SignedInCall(signIns)), Plays.FromServer(signIns))
 
-    // The server's own address, as the player's links begin.
-    val origin: String get() = server.url("/").toString().removeSuffix("/")
+    // The address the server listens on, as the player's links begin. Its URL names "localhost", which may reach
+    // another program here first.
+    val origin: String get() = "http://127.0.0.1:${server.port}"
 
     fun signInToServer() {
-        val address = (ServerAddress.parse(server.url("/").toString()) as ParsedAddress.NeedsWarning).address
+        val address = (ServerAddress.parse("$origin/") as ParsedAddress.NeedsWarning).address
         runBlocking {
             withTimeout(TimeUnit.SECONDS.toMillis(10)) {
                 ApprovalSignIn("Test TV", signIns).signIn(address).first { it == SignInState.SignedIn }
