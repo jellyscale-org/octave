@@ -82,8 +82,25 @@ test("a row that fails holds its error and Try again, and the other row works", 
   await expect(row(page, "Shows").getByRole("link", { name: "Atlas 2019, no picture" })).toBeVisible();
 
   refuse = false;
-  await films.getByRole("button", { name: "Try again" }).click();
-  await expect(films.getByRole("link", { name: "North 10 1969, no picture" })).toBeVisible();
+  await films.getByRole("button", { name: "Try again" }).focus();
+  await page.keyboard.press("Enter");
+  const newest = films.getByRole("link", { name: "North 10 1969, no picture" });
+  await expect(newest).toBeVisible();
+  // Focus stays in the row as Try again goes, and the next Tab reaches its cards.
+  await expect(films.getByRole("heading", { name: "Films" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(films.getByRole("link", { name: "See all Films" })).toBeFocused();
+});
+
+test("Try again on a row that fails again keeps focus on that row's heading", async ({ page }) => {
+  await page.route(isList("films"), refusal("unavailable", "retry", 503));
+  await openHome(page);
+  const films = row(page, "Films");
+  await films.getByRole("button", { name: "Try again" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(films.getByRole("heading", { name: "Films" })).toBeFocused();
+  await expect(films.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(films.getByRole("heading", { name: "Films" })).toBeFocused();
 });
 
 test("when every row fails, Home gives the reason's words with Try again, which takes focus", async ({ page }) => {

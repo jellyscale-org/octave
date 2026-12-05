@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { canRetry, ListProblem, refusalWords } from "../components/ListStates.tsx";
 import { StraightLine } from "../components/StraightLine.tsx";
 import { TitleRow } from "../components/TitleRow.tsx";
@@ -47,20 +47,45 @@ function RowPlaceholder() {
   );
 }
 
+// A row that isn't showing its cards yet: its heading, with what stands in their place.
+function RowWithHeading({ id, heading, children }: { id: string; heading: PlainWordKey; children: ReactNode }) {
+  return (
+    <section className="shelf" aria-labelledby={`row-${id}`}>
+      <div className="shelf__head">
+        <h2 className="shelf__heading" id={`row-${id}`} tabIndex={-1}>{words[heading]()}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 // A row that fails keeps its heading and holds its error and Try again; the other rows work.
 function NewestRow({ kind, shelf, heading, onRetry }: Row) {
   const id = `${kind}-newest`;
-  if (shelf.status === "loading") return <RowPlaceholder />;
+  const [retried, setRetried] = useState(false);
+
+  // Try again goes as the row asks again, so focus waits on the row's heading, and moves to the new one when the
+  // answer comes. A row that comes back empty hides, and focus goes to Home's heading.
+  useEffect(() => {
+    if (!retried) return;
+    const rowHeading = document.getElementById(`row-${id}`) ?? document.querySelector<HTMLElement>(".home h1");
+    rowHeading?.focus();
+  }, [retried, id, shelf.status]);
+
+  function retry() {
+    setRetried(true);
+    onRetry();
+  }
+
+  if (shelf.status === "loading" && !retried) return <RowPlaceholder />;
+  if (shelf.status === "loading") return <RowWithHeading id={id} heading={heading}><RowPlaceholder /></RowWithHeading>;
   if (isProblem(shelf)) {
     return (
-      <section className="shelf" aria-labelledby={`row-${id}`}>
-        <div className="shelf__head">
-          <h2 className="shelf__heading" id={`row-${id}`}>{words[heading]()}</h2>
-        </div>
+      <RowWithHeading id={id} heading={heading}>
         <div className="home__problem">
-          <ListProblem problem={shelf} kind={kind} onRetry={onRetry} placement="end" />
+          <ListProblem problem={shelf} kind={kind} onRetry={retry} placement="end" />
         </div>
-      </section>
+      </RowWithHeading>
     );
   }
   if (shelf.titles.length === 0) return null;
