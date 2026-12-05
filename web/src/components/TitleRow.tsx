@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Link, type To } from "react-router";
 import type { DisplayTitle, HomeRow } from "../data/display.ts";
-import { cardName, placeKey, placeWatched, titleMeta } from "../data/display.ts";
+import { cardName, placeKey, placeWatched, resumes, titleMeta, watchPath } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -131,7 +131,7 @@ export function TitleRow({ row, note, seeAll, countKnown = true }: TitleRowProps
       tabIndex: active === index ? 0 : -1,
       "data-title-focus": "",
       // A title can be in several rows, so its address can't say which link had focus.
-      "data-focus-key": `${row.id}/${titles[index]?.id}/${part}`,
+      "data-focus-key": `${row.id}/${titles[index] ? cardKey(titles[index]) : ""}/${part}`,
       onFocus: (event: FocusEvent<HTMLAnchorElement>) => onFocus(event, index),
       onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => onKeyDown(event, index),
     };
@@ -187,32 +187,40 @@ export function TitleRow({ row, note, seeAll, countKnown = true }: TitleRowProps
       </div>
       {/* Not a Tab stop itself: Firefox would otherwise add the scrolling list before its cards. */}
       <ul className="shelf__track" ref={track} onScroll={updateEnds} data-scroll-key={row.id} aria-labelledby={headingId} tabIndex={-1}>
-        {titles.map((title, index) => (
-          <li className="shelf__item" key={title.id}>
-            {/* shortcut: a server's title has no title menu, since nothing of it plays or is marked yet;
-                give it the menu once the server serves playback or watched marks. */}
-            {title.listOnly && <PosterCard title={title} bind={bindCard(index)} />}
-            {!title.listOnly && <TitleMenu
-              target={{
-                title,
-                key: placeKey(title),
-                watched: placeWatched(title),
-                standsForEpisode: row.id === "continue-watching",
-                onContinue: onContinue(title.id, viewer.historyOf),
-                hasPlace: Boolean(title.place),
-                showDetails: true,
-                afterRemove: () => afterRemove(index),
-              }}
-            >
-              {row.layout === "wide"
-                ? <WideCard title={title} bind={bindCard(index)} titleBind={bindCard(index, "title")} />
-                : <PosterCard title={title} bind={bindCard(index)} />}
-            </TitleMenu>}
-          </li>
-        ))}
+        {titles.map((title, index) => {
+          const card = row.layout === "wide"
+            ? <WideCard title={title} bind={bindCard(index)} titleBind={bindCard(index, "title")} />
+            : <PosterCard title={title} bind={bindCard(index)} />;
+          return (
+            <li className="shelf__item" key={cardKey(title)}>
+              {/* shortcut: a server's title has no title menu, since the server keeps no marks or removals yet;
+                  give it the menu once it does. */}
+              {title.listOnly && card}
+              {!title.listOnly && <TitleMenu
+                target={{
+                  title,
+                  key: placeKey(title),
+                  watched: placeWatched(title),
+                  standsForEpisode: row.id === "continue-watching",
+                  onContinue: onContinue(title.id, viewer.historyOf),
+                  hasPlace: Boolean(title.place),
+                  showDetails: true,
+                  afterRemove: () => afterRemove(index),
+                }}
+              >
+                {card}
+              </TitleMenu>}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
+}
+
+// A show can be in Continue watching twice, at its next episode and at a special, so its card is keyed by what it plays.
+function cardKey(title: DisplayTitle): string {
+  return title.resume?.playId ?? title.id;
 }
 
 interface CardBinding {
@@ -240,10 +248,10 @@ function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding })
 function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardBinding; titleBind: CardBinding }) {
   const viewer = useViewer();
   const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
-  const play = hasPlace ? words["action.resume"]() : words["action.play"]();
+  const play = resumes(title, hasPlace) ? words["action.resume"]() : words["action.play"]();
   return (
     <div className="wide-card">
-      <Link className="wide-card__picture" to={`/watch/${title.id}`} aria-label={`${play} ${pictureName(title, "wide", cardName(title, hasPlace))}`} {...bind}>
+      <Link className="wide-card__picture" to={watchPath(title)} aria-label={`${play} ${pictureName(title, "wide", cardName(title, hasPlace))}`} {...bind}>
         <Picture title={title} shape="wide" />
         <span className="wide-card__play" aria-hidden="true"><Icon name="play" /></span>
       </Link>

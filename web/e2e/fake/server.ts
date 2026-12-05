@@ -473,6 +473,43 @@ titleDetails.set("film-mirror", film("film-mirror", "Mirror", 2020, [
   ]),
 ], "\u202Eтuc s’rotcerid"));
 
+// What the signed-in person can carry on with, newest first: an episode, films, a show's next episode not started,
+// and a special of a show already listed, whose length isn't known.
+const continueEntries = [
+  { episodeId: "harbour-1-2", positionMs: 1_200_000, lengthMs: 2_520_000 },
+  { filmId: "5eb97db7-0e14-4f7e-a883-38f7173f875f", positionMs: 3_120_000, lengthMs: 6_840_000 },
+  { episodeId: "atlas-2-1", positionMs: 0, lengthMs: 2_460_000 },
+  { episodeId: "harbour-special-1", positionMs: 600_000, lengthMs: null },
+  { filmId: "film-rooms", positionMs: 4_000_000, lengthMs: 6_720_000 },
+];
+
+function continueEntry(entry: (typeof continueEntries)[number]): Shaped {
+  const place = { positionMs: entry.positionMs, lengthMs: entry.lengthMs };
+  if (entry.filmId) {
+    const listed = catalog.films.find((film) => film.id === entry.filmId);
+    return { film: { ...listed, label: null, poster: listedPosters.get(entry.filmId) ?? null }, ...place };
+  }
+  const details = titleDetails.get(entry.episodeId ?? "") ?? {};
+  const episodeFields = ["id", "number", "lastNumber", "name", "ready", "seasonName", "seasonNumber", "seasonSpecials", "showName"];
+  const episode = Object.fromEntries(episodeFields.map((name) => [name, details[name]]));
+  const listed = catalog.shows.find((show) => show.id === details.showId);
+  return { show: { ...listed, poster: listedPosters.get(String(details.showId)) ?? null }, episode, ...place };
+}
+
+// The cookie fake-continue-page makes pages smaller, so the app is seen to ask for every page.
+function listContinueWatching(request: IncomingMessage, response: ServerResponse, query: URLSearchParams) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const limitText = query.get("limit") ?? String(cookieNumber(request, "fake-continue-page", 60));
+  if (!/^[1-9]\d*$/.test(limitText) || Number(limitText) > 200) return refuse(response, "invalid-request");
+  const from = query.get("from");
+  const start = from === null ? 0 : Number(Buffer.from(from, "base64url").toString("utf8"));
+  const known = Number.isInteger(start) && start >= 0 && start < continueEntries.length;
+  if (!known) return refuse(response, "invalid-request");
+  const end = start + Number(limitText);
+  const next = end < continueEntries.length ? Buffer.from(String(end)).toString("base64url") : null;
+  json(response, 200, { entries: continueEntries.slice(start, end).map(continueEntry), next });
+}
+
 function getTitle(request: IncomingMessage, response: ServerResponse, id: string) {
   if (!signedIn(request)) return refuse(response, "not-signed-in");
   const details = titleDetails.get(id.toLowerCase()) ?? titleDetails.get(id);
@@ -837,6 +874,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       return listLetters(request, response, "films", query);
     case "GET /api/v1/shows/letters":
       return listLetters(request, response, "shows", query);
+    case "GET /api/v1/continue-watching":
+      return listContinueWatching(request, response, query);
     case "POST /api/v1/sign-out": {
       const session = signedIn(request);
       if (!session) return refuse(response, "not-signed-in");

@@ -74,6 +74,9 @@ export interface DisplayTitle {
   added?: number;
   // Known only from the server's list: no running time, seasons or history; its page asks the server for the rest.
   listOnly?: boolean;
+  // A server's Continue watching entry: what Play starts (the film, or the show's episode), whether it was
+  // started, and how that episode is named.
+  resume?: { playId: string; started: boolean; episode?: { short: string; long: string } };
 }
 
 export interface HomeRow {
@@ -104,7 +107,18 @@ export function durationWord(minutes: number): string {
   return words["format.duration"]({ hours: Math.floor(minutes / 60), minutes: String(minutes % 60) });
 }
 
+// Where Play goes: a server's Continue watching entry plays its own film or episode from the server's place.
+export function watchPath(title: DisplayTitle): string {
+  return `/watch/${title.resume?.playId ?? title.id}`;
+}
+
+// Play carries on, rather than starts, a title with a place.
+export function resumes(title: DisplayTitle, hasPlace: boolean): boolean {
+  return hasPlace || Boolean(title.resume?.started);
+}
+
 export function titleMeta(title: DisplayTitle, hasPlace = true): string {
+  if (title.resume?.episode) return title.resume.episode.short;
   if (title.listOnly) return posterMeta(title);
   const place = hasPlace ? title.place : undefined;
   if (place?.season !== undefined && place.episode !== undefined) {
