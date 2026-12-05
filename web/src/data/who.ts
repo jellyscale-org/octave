@@ -63,7 +63,9 @@ let state = startingState();
 stampEntries(() => state.choice);
 let resume: Resume | null = null;
 let returning: ReturnView | null = null;
-let playerStart: number | undefined;
+// Where the film on a page was paused as the question came back or the page was put away: for that person and page
+// only, so it outlives the moment a page restored from the back-forward cache is checked with the server.
+let playerStart: { personId: string; path: string; time: number } | undefined;
 let playerTime: number | undefined;
 const listeners = new Set<() => void>();
 const beforeAsking = new Set<() => void>();
@@ -106,11 +108,17 @@ export function notePlayerTime(time: number): void {
   playerTime = time;
 }
 
-// After the same person is chosen again: where their film was paused, taken once.
-export function takePlayerStart(): number | undefined {
+// After the same person is chosen again, or the page is drawn again: where the film on this page was paused, taken once.
+export function takePlayerStart(path: string): number | undefined {
   const start = playerStart;
   playerStart = undefined;
-  return start;
+  if (start?.path !== path || start.personId !== state.chosen?.id) return undefined;
+  return start.time;
+}
+
+// The film played on in place, so a place kept for its page is out of date.
+export function forgetPlayerStart(): void {
+  playerStart = undefined;
 }
 
 export function takeReturningView(): ReturnView | null {
@@ -147,8 +155,16 @@ function askNow() {
 
 // The question comes back, unless this browser goes straight to its one person's library.
 export function ask(): void {
-  if (state.straight) return;
+  if (state.straight) return pauseInPlace();
   askNow();
+}
+
+// Going straight asks nothing, but a film playing still pauses, and the page drawn again waits at its place.
+function pauseInPlace() {
+  if (!state.chosen) return;
+  playerTime = undefined;
+  beforeAsking.forEach((listener) => listener());
+  if (playerTime !== undefined) playerStart = { personId: state.chosen.id, path: currentView().path, time: playerTime };
 }
 
 // Choosing the same person again, either way, returns them to the page they were on.
@@ -159,7 +175,7 @@ export function choose(personId: string, withOthers: boolean): ReturnView | null
   const back = resume?.personId === personId ? resume : null;
   resume = null;
   returning = back && { path: back.path, focusKey: back.focusKey, scrollY: back.scrollY };
-  playerStart = back?.playerTime;
+  playerStart = back?.playerTime === undefined ? undefined : { personId, path: back.path, time: back.playerTime };
   set({ chosen: person, shown: !withOthers, choice: newChoice(), stillHere: false });
   return returning;
 }
@@ -230,7 +246,6 @@ subscribePeople(() => {
   if (same) return;
   resume = null;
   returning = null;
-  playerStart = undefined;
   set(startingState());
 });
 
