@@ -219,6 +219,49 @@ class PlaybackSessionTest {
     }
 
     @Test
+    fun tryAgainBeforePlayIsAskedStartsNothingAndPlayIsAskedOnce() {
+        val session = session()
+        session.retry(paused = false)
+        assertTrue(server.calls.isEmpty())
+
+        session.start()
+        assertEquals(1, server.startRequests.size)
+        assertEquals(1, states.size)
+    }
+
+    @Test
+    fun aRedirectIsAnErrorEvenWhenItsBodyReadsAsARefusal() {
+        val redirected = ServerAnswer.Answer(302, Published.example(reportsContract, "post", "410", "playback-ended"))
+        server.startAnswer = { _, _ -> redirected }
+        session().start()
+        assertEquals(listOf(PlaybackState.Failed), states)
+
+        states.clear()
+        server.startAnswer = { count, request -> FakeServer.started(count, request) }
+        server.reportAnswer = { redirected }
+        val session = session()
+        session.start()
+        passSeconds(session, 20) { PlayerPoint(1_000, paused = false) }
+        // Not taken as the server ending the playback: nothing starts again, and the next report goes when due.
+        assertEquals(2, server.startRequests.size)
+        assertEquals(listOf(10_000L, 20_000L), server.reportCalls.map { it.atMs })
+        assertEquals(1, states.size)
+    }
+
+    @Test
+    fun aPlaybackWithNoIdFailsAndIsNeverReportedOrEnded() {
+        val noId = JsonObject(Published.playback + ("id" to JsonPrimitive(""))).toString()
+        server.startAnswer = { _, _ -> ServerAnswer.Answer(201, noId) }
+        val session = session()
+        session.start()
+        passSeconds(session, 20) { PlayerPoint(1_000, paused = false) }
+        session.stop(1_000)
+
+        assertEquals(listOf(PlaybackState.Failed), states)
+        assertEquals(listOf(startPath), server.calls.map { it.path })
+    }
+
+    @Test
     fun leavingSendsTheLastReportThenEndsThePlaybackAndNothingAfter() {
         val session = session()
         session.start()

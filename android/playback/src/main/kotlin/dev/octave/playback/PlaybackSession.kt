@@ -88,7 +88,8 @@ class PlaybackSession(
     /** The viewer's Try again: it starts afresh. */
     fun retry(paused: Boolean) {
         synchronized(lock) {
-            if (stopped) return
+            // Before Play is asked there is nothing to try again, and start would ask it a second time.
+            if (stopped || !begun) return
             quickRestarts = 0
             if (outOfDate) versionId = null
             restart(paused)
