@@ -299,3 +299,71 @@ test("a show's Play plays its episode, named on the band under the show", async 
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
   await expect(page.getByRole("link", { name: words["action.backToShow"]() })).toBeVisible();
 });
+
+test.describe("choosing an episode in a narrow window", () => {
+  test.use({ viewport: { width: 1000, height: 800 } });
+
+  test("a row plays its own episode from the beginning, and Back returns to it", async ({ page }) => {
+    await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
+    const lowTide = page.getByRole("link", { name: /Low Tide/ });
+    const asked = page.waitForRequest(isPlay);
+    await lowTide.click();
+    const body = (await asked).postDataJSON() as PlayBody;
+    expect(body.titleId).toBe("harbour-1-2");
+    // The list shows no place, so the episode starts at its beginning, not where the server last left it.
+    expect(body.startMs).toBe(0);
+    await expect(page.getByText("Season 1, episode 2: ⁨Low Tide⁩")).toBeVisible();
+    // Asked once: a reload then starts at the viewer's place.
+    await expect(page).toHaveURL(/#\/watch\/harbour-1-2$/);
+
+    await page.goBack();
+    await expect(lowTide).toBeFocused();
+  });
+
+  test("an episode not ready is no link, and the keyboard passes over it to play the next", async ({ page }) => {
+    await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
+    await expect(page.locator(".episode").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
+    await page.getByRole("link", { name: /^1, Episode 1/ }).focus();
+    for (const name of [/Low Tide/, /The Long Night/, /Episodes 6 and 7/, /Pilot/]) {
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("link", { name })).toBeFocused();
+    }
+    const asked = page.waitForRequest(isPlay);
+    await page.keyboard.press("Enter");
+    const body = (await asked).postDataJSON() as PlayBody;
+    expect(body.titleId).toBe("harbour-pilot");
+    expect(body.startMs).toBe(0);
+  });
+
+  test("an episode of another season goes back to that season", async ({ page }) => {
+    await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
+    await page.getByRole("tab", { name: "⁨The Last Winter⁩" }).click();
+    await page.getByRole("link", { name: /First Frost/ }).click();
+    await startPlaying(page);
+    await page.getByRole("link", { name: words["action.backToShow"]() }).click();
+    await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/2$`));
+    await expect(page.getByRole("tab", { name: "⁨The Last Winter⁩" })).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+test.describe("choosing an episode in a wide window", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a card plays its own episode from the beginning, and a middle click opens it as a link", async ({ page, context }) => {
+    await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
+    const longNight = page.getByRole("link", { name: /The Long Night/ });
+    await expect(longNight).toHaveAttribute("href", /#\/watch\/harbour-1-4\?start=beginning$/);
+    const opened = context.waitForEvent("page");
+    await longNight.click({ button: "middle" });
+    await (await opened).close();
+    await expect(page).toHaveURL(new RegExp(`#/title/${harbour}$`));
+
+    const asked = page.waitForRequest(isPlay);
+    await longNight.click();
+    const body = (await asked).postDataJSON() as PlayBody;
+    expect(body.titleId).toBe("harbour-1-4");
+    expect(body.startMs).toBe(0);
+    await page.goBack();
+    await expect(longNight).toBeFocused();
+  });
+});

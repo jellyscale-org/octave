@@ -623,8 +623,6 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   if (!version) return refuse(response, ready.length === 0 ? "not-ready" : "device-cannot-play");
   if (!playsTheFilm(body.device)) return refuse(response, "device-cannot-play");
   const fileStartMs = filmFile(request) === "late" ? lateStartMs : 0;
-  // Before the file's own start is invalid-request, as the contract says.
-  if (typeof body.startMs === "number" && body.startMs < fileStartMs) return refuse(response, "invalid-request");
   const playback: FakePlayback = {
     id: randomUUID(),
     session,
@@ -635,7 +633,8 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   const secret = random();
   playbacks.set(playback.id, playback);
   playbackLinks.set(secret, playback);
-  const startMs = typeof body.startMs === "number" ? Math.min(body.startMs, fileStartMs + filmLengthMs) : fileStartMs;
+  // Before the file's own start is taken as its start, past its end as its end, as the contract says.
+  const startMs = typeof body.startMs === "number" ? Math.max(fileStartMs, Math.min(body.startMs, fileStartMs + filmLengthMs)) : fileStartMs;
   json(response, 201, {
     id: playback.id,
     titleId: details.id,

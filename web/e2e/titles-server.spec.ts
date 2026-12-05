@@ -264,14 +264,18 @@ test.describe("in a wide window", () => {
     await expect(page.getByText("Film", { exact: true })).toBeVisible();
   });
 
-  test("a show's card lists its episodes as the server does, not playable yet, under a season menu", async ({ page }) => {
+  test("a show's card lists its episodes as the server does, each ready one to play, under a season menu", async ({ page }) => {
     await openSignedIn(page, titleAddress(harbour));
     await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
-    await expect(page.locator(".episode-card__name")).toHaveText([
+    // The names a viewer sees: a playable card's name sits in its link, beside the sentence a screen reader hears.
+    await expect(page.locator(".episode-card__name:not(:has(a)), .episode-card__play > [aria-hidden='true']")).toHaveText([
       "Episode 1", "⁨Low Tide⁩", "⁨The Long Night⁩", "Episodes 6 and 7", "⁨Unfinished⁩", "⁨Pilot⁩", "Unnumbered episode",
     ]);
     await expect(page.locator(".episode-card__meta").first()).toHaveText("Episode 1 · 41 min");
-    await expect(page.locator(".episode-card").getByRole("link")).toHaveCount(0);
+    // Unfinished isn't ready, so it is no link.
+    await expect(page.locator(".episode-card").getByRole("link")).toHaveCount(6);
+    await expect(page.getByRole("link", { name: "Episode 2, ⁨Low Tide⁩, 42 min", exact: true })).toBeVisible();
+    await expect(page.locator(".episode-card").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
     const season = page.getByRole("button", { name: "Season 1, 3 seasons" });
     await season.click();
     await page.getByRole("menuitemradio", { name: /^Specials/ }).click();

@@ -90,7 +90,9 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const season = seasonAt(seasons, seasonId ?? (toPlay ? seasonSlug(toPlay.season) : undefined));
   const episodes = orderedEpisodes(season?.episodes ?? []);
   const episodeCount = episodes.length;
-  const selected = Math.min(activeEpisode, Math.max(0, episodeCount - 1));
+  // A sample's own episode always has its row's controls; a server's only once ready.
+  const reachable = episodes.flatMap((episode, index) => (episode.ready || (sample && own.has(episode.id)) ? [index] : []));
+  const selected = reachable.includes(activeEpisode) ? activeEpisode : reachable[0];
   const tabs = seasonsAsTabs(seasons);
 
   const known = useEpisodeDetails([...(toPlay ? [toPlay.episode.id] : []), ...episodes.map((episode) => episode.id)], viewer.historyOf);
@@ -124,14 +126,17 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
     setActiveEpisode(0);
   }
 
+  // Up, Down, Home and End move among the rows that can be chosen; a row not ready is passed over.
   function onEpisodeKeyDown(event: KeyboardEvent<HTMLElement>, index: number) {
-    const moves: Record<string, number> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: episodeCount - 1 };
+    const here = reachable.indexOf(index);
+    const moves: Record<string, number> = { ArrowDown: here + 1, ArrowUp: here - 1, Home: 0, End: reachable.length - 1 };
     const target = moves[event.key];
     if (target === undefined) return;
     event.preventDefault();
-    const clamped = Math.max(0, Math.min(target, episodeCount - 1));
-    setActiveEpisode(clamped);
-    document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(`${details.id}/episode/${clamped}`)}"]`)?.focus();
+    const chosen = reachable[Math.max(0, Math.min(target, reachable.length - 1))];
+    if (chosen === undefined) return;
+    setActiveEpisode(chosen);
+    document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(`${details.id}/episode/${chosen}`)}"]`)?.focus();
   }
 
   // A sample plays its own episode; a server plays the episode itself, by its id.
@@ -304,6 +309,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
                     episode={episode}
                     minutes={minutesOf(episode.id)}
                     sample={sample && at ? { title: sample, at } : undefined}
+                    showId={details.id}
                     index={index}
                     active={selected === index}
                     now={now}
