@@ -218,7 +218,8 @@ class ApprovalSignInTest {
         ContractExamples.refusal("too-busy").newBuilder().setHeader("Retry-After", seconds).build()
 
     private fun address(): ServerAddress {
-        val typed = server.url(FakeJellyscale.BASE_PATH + "/").toString()
+        // The address the server listens on: its URL names "localhost", which may reach another program here first.
+        val typed = "http://127.0.0.1:${server.port}${FakeJellyscale.BASE_PATH}/"
         return (ServerAddress.parse(typed) as ParsedAddress.NeedsWarning).address
     }
 

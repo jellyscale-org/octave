@@ -120,7 +120,8 @@ class SignedInServerTest {
     }
 
     private fun signedIn(credential: String = ContractExamples.credential): SignedInServer {
-        val typed = server.url(FakeJellyscale.BASE_PATH + "/").toString()
+        // The address the server listens on: its URL names "localhost", which may reach another program here first.
+        val typed = "http://127.0.0.1:${server.port}${FakeJellyscale.BASE_PATH}/"
         val address = (ServerAddress.parse(typed) as ParsedAddress.NeedsWarning).address
         return signIns.add(address, credential, Dns.SYSTEM)
     }

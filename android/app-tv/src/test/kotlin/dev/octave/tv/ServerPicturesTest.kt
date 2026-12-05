@@ -193,7 +193,8 @@ class ServerPicturesTest {
 
     // Signs the TV in by approval; the server approves the first time it is asked.
     private fun signIn() {
-        val address = (ServerAddress.parse(server.url("/").toString()) as ParsedAddress.NeedsWarning).address
+        // The address the server listens on: its URL names "localhost", which may reach another program here first.
+        val address = (ServerAddress.parse("http://127.0.0.1:${server.port}/") as ParsedAddress.NeedsWarning).address
         runBlocking {
             withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
                 ApprovalSignIn("Test TV", signIns).signIn(address).first { it == SignInState.SignedIn }
