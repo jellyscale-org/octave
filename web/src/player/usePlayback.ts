@@ -21,6 +21,12 @@ const server: PlaybackServer = {
   },
 };
 
+// Set before anything else hears the page go (a capturing listener on window runs first), so a player taken away as
+// the page goes knows it can't wait for the server.
+let pageLeaving = false;
+window.addEventListener("pagehide", () => (pageLeaving = true), { capture: true });
+window.addEventListener("pageshow", () => (pageLeaving = false), { capture: true });
+
 export interface PlaybackHandle {
   state: SessionState;
   retry: () => void;
@@ -37,7 +43,7 @@ export function usePlayback(target: PlaybackTarget, video: HTMLVideoElement | nu
 
   useEffect(() => {
     session.open();
-    return () => session.close();
+    return () => session.close(pageLeaving);
   }, [session]);
 
   useEffect(() => session.attach(video), [session, video]);
