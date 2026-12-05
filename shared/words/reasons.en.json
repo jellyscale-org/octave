@@ -219,6 +219,31 @@
       "when": "The title has no version with the id asked for.",
       "use": "octave.unknown-reason",
       "designReview": true
+    },
+    "cannot-approve": {
+      "when": "This device can’t approve another.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "code-ended": {
+      "when": "No TV is waiting with this code.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "list-changed": {
+      "when": "The list’s order changed since this part of it was read.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "proof-other-person": {
+      "when": "The person who proved who they are isn’t the one signed in here.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "too-many-codes": {
+      "when": "Too many codes from this account matched no TV.",
+      "use": "octave.unknown-reason",
+      "designReview": true
     }
   },
   "octave": {

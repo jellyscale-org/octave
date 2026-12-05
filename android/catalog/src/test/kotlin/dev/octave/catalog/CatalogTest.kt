@@ -23,7 +23,9 @@ class CatalogTest {
     private fun publishedAnswer(path: String, status: String): String {
         val operation = published.getValue("paths").jsonObject.getValue(path).jsonObject.getValue("get").jsonObject
         val response = operation.getValue("responses").jsonObject.getValue(status).jsonObject
-        val example = response.getValue("content").jsonObject.getValue("application/json").jsonObject.getValue("example")
+        val answer = response.getValue("content").jsonObject.getValue("application/json").jsonObject
+        // A status with more than one reason publishes its examples by reason.
+        val example = answer["example"] ?: answer.getValue("examples").jsonObject.values.first().jsonObject.getValue("value")
         return example.toString()
     }
 

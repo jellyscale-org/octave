@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Chapter, type Chosen, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type Version, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Chapter, type Chosen, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -402,6 +402,35 @@ export function decodePlayback(body: unknown): Playback {
     subtitles: array(field(answer, "subtitles"), "playback.subtitles").map(trackDelivery),
     reportEveryMs: wholeNumber(field(answer, "reportEveryMs"), "playback.reportEveryMs"),
     endsAfterSilenceMs: wholeNumber(field(answer, "endsAfterSilenceMs"), "playback.endsAfterSilenceMs"),
+  };
+}
+
+export function decodeTvSignIn(body: unknown): TvSignIn {
+  const answer = object(body, "the TV sign-in");
+  return {
+    code: text(field(answer, "code"), "tvSignIn.code"),
+    expiresAt: text(field(answer, "expiresAt"), "tvSignIn.expiresAt"),
+    pollAfter: wholeNumber(field(answer, "pollAfter"), "tvSignIn.pollAfter"),
+    approveAt: text(field(answer, "approveAt"), "tvSignIn.approveAt"),
+  };
+}
+
+export function decodeTvSignInWaiting(body: unknown): TvSignInWaiting {
+  const answer = object(body, "the waiting TV sign-in");
+  return {
+    expiresAt: text(field(answer, "expiresAt"), "tvSignIn.expiresAt"),
+    pollAfter: wholeNumber(field(answer, "pollAfter"), "tvSignIn.pollAfter"),
+  };
+}
+
+export function decodeTvApproval(body: unknown): TvApproval {
+  const answer = object(body, "the TV approval");
+  const name = field(answer, "name");
+  return {
+    code: text(field(answer, "code"), "tvApproval.code"),
+    app: text(field(answer, "app"), "tvApproval.app"),
+    name: name === null ? null : text(name, "tvApproval.name"),
+    expiresAt: text(field(answer, "expiresAt"), "tvApproval.expiresAt"),
   };
 }
 

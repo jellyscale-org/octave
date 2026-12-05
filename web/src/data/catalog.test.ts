@@ -25,6 +25,15 @@ function published(path: string, status: string): unknown {
   return answer;
 }
 
+// A status with more than one reason publishes its examples by reason.
+function publishedRefusal(path: string, status: string): unknown {
+  const named = contract.paths[path]?.get.responses[status]?.content?.["application/json"]?.examples;
+  if (!named) return published(path, status);
+  const example = Object.values(named)[0]?.value;
+  assert.ok(example !== undefined, `${path} has no example for ${status}`);
+  return example;
+}
+
 function publishedTitle(status: string, name: string): unknown {
   const answer = contract.paths["/api/{version}/titles/{titleId}"]?.get.responses[status];
   const example = answer?.content?.["application/json"]?.examples?.[name]?.value;
@@ -151,7 +160,7 @@ test("the published film and show answers read as the server wrote them", async 
 
 test("a refusal keeps its reason and the action this app can follow", async () => {
   for (const status of ["400", "401", "500", "503"]) {
-    const example = published("/api/{version}/films", status) as { reason: string; action: string };
+    const example = publishedRefusal("/api/{version}/films", status) as { reason: string; action: string };
     answer(example, Number(status));
     const page = await filmPage();
     const refusal = refusalOf(page);

@@ -617,6 +617,11 @@
   <string name="reason_server_not_ready_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_playback_ended_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_version_not_found_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_cannot_approve_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_code_ended_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_list_changed_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_proof_other_person_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_too_many_codes_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_octave_unknown_reason_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_octave_sign_in_failed_title">Sign-in didn’t finish.</string>
   <string name="reason_octave_no_answer_title">{serverNamed, select, yes {Can’t reach {serverName}.} address {Can’t reach {address}.} other {Can’t reach the server.}}</string>

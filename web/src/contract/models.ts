@@ -267,6 +267,40 @@ export interface TrackDelivery {
   trackId: string;
 }
 
+export interface TvApproval {
+  app: string;
+  code: string;
+  expiresAt: string;
+  name: string | null;
+}
+
+export interface TvApprovalRequest {
+  proof?: string;
+}
+
+export interface TvSignIn {
+  approveAt: string;
+  code: string;
+  expiresAt: string;
+  pollAfter: number;
+}
+
+export interface TvSignInFinish {
+  code: string;
+  verifier: string;
+}
+
+export interface TvSignInRequest {
+  app: string;
+  challenge: string;
+  name?: string;
+}
+
+export interface TvSignInWaiting {
+  expiresAt: string;
+  pollAfter: number;
+}
+
 export interface Version {
   chapters: readonly Chapter[] | null;
   id: string;
