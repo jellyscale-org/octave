@@ -1,11 +1,14 @@
 package dev.octave.session
 
+import android.content.Context
 import dev.octave.contract.Me
 import dev.octave.contract.decodeMe
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -43,16 +46,64 @@ sealed interface Answered<out T> {
     data object Failed : Answered<Nothing>
 }
 
-/** The sign-ins this app holds, oldest first. They live in memory only: none outlasts the app. */
-class SignIns {
+/**
+ * The sign-ins this app holds, oldest first. [SignIns.open] keeps them in the protected store, so they outlast the
+ * app; `SignIns()` holds them in memory only.
+ */
+class SignIns internal constructor(private val store: SignInStore?) {
+    /** Sign-ins that last only while the app runs. */
+    constructor() : this(null)
+
     private val held = MutableStateFlow<List<SignedInServer>>(emptyList())
 
     val signedIn: StateFlow<List<SignedInServer>> = held.asStateFlow()
 
+    /** Whether a sign-in outlasts the app. */
+    val keepsSignIns: Boolean get() = store != null
+
     internal fun add(server: ServerAddress, credential: String, resolver: Dns): SignedInServer {
-        val signedIn = SignedInServer(server, credential, resolver) { gone -> held.update { it - gone } }
-        held.update { it + signedIn }
+        val signedIn = SignedInServer(server, credential, resolver, ::forget)
+        change { it + signedIn }
         return signedIn
+    }
+
+    // A sign-in gone from memory must not stay readable on disk. When the rest cannot be saved without it, every
+    // kept sign-in is made unreadable; the others last until the app ends, or are kept again by the next change.
+    private fun forget(gone: SignedInServer) {
+        if (change { it - gone }) return
+        try {
+            store?.clear()
+        } catch (_: Exception) {
+            // shortcut: a Keystore that can delete no key may bring the sign-in back after a restart, where the server
+            // refuses it if it heard the sign-out; tell the viewer once a screen can say so.
+            Unit
+        }
+    }
+
+    // True once the change is kept. When it is not, memory still changes: this run goes on with it.
+    private fun change(update: (List<SignedInServer>) -> List<SignedInServer>): Boolean = synchronized(this) {
+        held.update(update)
+        val store = store ?: return true
+        try {
+            store.save(held.value.mapNotNull(SignedInServer::kept))
+            true
+        } catch (_: Exception) {
+            // The Keystore fails with checked and unchecked exceptions alike, differing by device.
+            false
+        }
+    }
+
+    companion object {
+        /** Sign-ins kept in the protected store, with those it held already. Reads the disk and the Keystore. */
+        suspend fun open(context: Context): SignIns = withContext(Dispatchers.IO) { opened(SignInStore(context)) }
+
+        internal fun opened(store: SignInStore): SignIns {
+            val signIns = SignIns(store)
+            signIns.held.value = store.load().map { kept ->
+                SignedInServer(kept.server, kept.credential, Dns.SYSTEM, signIns::forget)
+            }
+            return signIns
+        }
     }
 }
 
@@ -72,6 +123,9 @@ class SignedInServer internal constructor(
     // Null once signed out, so nothing more is sent with it.
     @Volatile
     private var credential: String? = credential
+
+    // What the store keeps for this sign-in, or null once signed out.
+    internal val kept: SignIn? get() = credential?.let { SignIn(server, it) }
 
     // The base client refuses any other origin before this adds the credential.
     private val http = serverClient(server, resolver).newBuilder()
@@ -101,9 +155,9 @@ class SignedInServer internal constructor(
     }
 
     /**
-     * Ends this sign-in on the server and forgets it here, whatever the server answers: nothing is sent with it
-     * again. [Answered.Ok] means the server has ended it, or had already; otherwise it may still be in the
-     * person's list of devices, where they can sign it out.
+     * Ends this sign-in on the server and forgets it here, in memory and on disk, whatever the server answers:
+     * nothing is sent with it again. [Answered.Ok] means the server has ended it, or had already; otherwise it may
+     * still be in the person's list of devices, where they can sign it out.
      */
     fun signOut(): Answered<Unit> {
         val reply = http.exchangeNow(postRequest(server.at(SIGN_OUT_PATH), "{}"))

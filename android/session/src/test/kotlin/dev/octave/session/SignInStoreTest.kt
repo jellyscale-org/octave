@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,8 +17,18 @@ import java.util.concurrent.Executors
 class SignInStoreTest : SignInFixture() {
     @Test
     fun nothingKeptIsSignedOut() {
-        assertNull(store.load())
-        assertNull(SignInStore(context).load())
+        assertTrue(store.load().isEmpty())
+        assertTrue(SignInStore(context).load().isEmpty())
+    }
+
+    @Test
+    fun severalSignInsSurviveARestartInTheirOrder() {
+        store.save(listOf(signIn("https://first.example.com", "first-credential"), signIn("http://192.168.1.20:8096", "second-credential")))
+
+        val restored = openStore().load()
+
+        assertEquals(listOf("first.example.com", "192.168.1.20"), restored.map { it.server.url.host })
+        assertEquals(listOf("first-credential", "second-credential"), restored.map { it.credential })
     }
 
     @Test
@@ -108,11 +119,11 @@ class SignInStoreTest : SignInFixture() {
         val kept = file.readBytes()
 
         keys.findFails = true
-        assertNull(store.load())
+        assertTrue(store.load().isEmpty())
         assertArrayEquals(kept, file.readBytes())
 
         keys.findFails = false
-        assertEquals(SECRET, store.load()?.credential)
+        assertEquals(SECRET, store.load().single().credential)
     }
 
     @Test
@@ -120,7 +131,7 @@ class SignInStoreTest : SignInFixture() {
         store.save(signIn("https://films.example.com"))
 
         // There is no Android Keystore here, so the app's own store meets one that fails.
-        assertNull(SignInStore(context).load())
+        assertTrue(SignInStore(context).load().isEmpty())
     }
 
     @Test
@@ -130,7 +141,7 @@ class SignInStoreTest : SignInFixture() {
             threads.submit {
                 val own = openStore()
                 own.save(signIn("https://server$turn.example.com", "credential-$turn"))
-                val read = checkNotNull(own.load())
+                val read = own.load().single()
                 assertEquals("credential-" + read.server.url.host.removePrefix("server").substringBefore('.'), read.credential)
             }
         }

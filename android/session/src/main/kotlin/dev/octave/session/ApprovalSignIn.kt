@@ -10,10 +10,12 @@ import dev.octave.contract.decodeIdentity
 import dev.octave.contract.decodeTvSignIn
 import dev.octave.contract.decodeTvSignInWaiting
 import dev.octave.contract.nextAction
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -71,9 +73,8 @@ private sealed interface Finish {
 
 /**
  * Signs a TV in by approval, as `startTvSignIn` and `finishTvSignIn` in the contract describe. It sends only to the
- * server's origin, through the same rules as [serverClient]. The credential goes straight into [signIns].
- *
- * Until the credential store is sound, a sign-in lasts only while the app runs.
+ * server's origin, through the same rules as [serverClient]. The credential goes straight into [signIns], and outlasts
+ * the app only if they keep it.
  */
 class ApprovalSignIn internal constructor(
     private val deviceName: String,
@@ -85,7 +86,7 @@ class ApprovalSignIn internal constructor(
     /** [deviceName] is what the TV says it is, such as its model; the server shows it to whoever approves. */
     constructor(deviceName: String, signIns: SignIns) : this(deviceName, signIns, Dns.SYSTEM, System::currentTimeMillis, ASKING_CALL_LIMIT_MILLIS)
 
-    override val keepsSignIn = false
+    override val keepsSignIn: Boolean get() = signIns.keepsSignIns
 
     override suspend fun check(address: ServerAddress): ServerCheck {
         val reply = askingClient(address).exchange(getRequest(address.at(IDENTITY_PATH))) ?: return ServerCheck.NoAnswer
@@ -138,7 +139,8 @@ class ApprovalSignIn internal constructor(
             val answer = finishOf(client.exchange(postRequest(address.at(FINISH_PATH), body)))
             when (answer) {
                 is Finish.Approved -> {
-                    signIns.add(address, answer.credential, resolver)
+                    // Keeping it writes the disk and asks the Keystore, which the main thread must not wait on.
+                    withContext(Dispatchers.IO) { signIns.add(address, answer.credential, resolver) }
                     emit(SignInState.SignedIn)
                     return true
                 }

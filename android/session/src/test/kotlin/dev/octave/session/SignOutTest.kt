@@ -1,6 +1,5 @@
 package dev.octave.session
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -9,7 +8,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.KeyStoreException
 
 @RunWith(RobolectricTestRunner::class)
@@ -22,6 +23,16 @@ class SignOutTest : SignInFixture() {
         store.clear()
 
         assertNull(restart())
+        assertFalse(file.exists())
+        assertTrue(keys.held.isEmpty())
+    }
+
+    @Test
+    fun savingNoSignInsSignsOut() {
+        store.save(signIn("https://films.example.com"))
+
+        store.save(emptyList())
+
         assertFalse(file.exists())
         assertTrue(keys.held.isEmpty())
     }
@@ -43,7 +54,19 @@ class SignOutTest : SignInFixture() {
     }
 
     @Test
-    fun aSignOutCutShortWhileDeletingKeysLeavesNoSignInToRead() {
+    fun aSignOutWhoseKeysCannotBeListedSaysItIsNotDone() {
+        store.save(signIn("https://films.example.com"))
+        keys.listsNothing = true
+
+        assertThrows(IOException::class.java) { store.clear() }
+
+        keys.listsNothing = false
+        store.clear()
+        assertTrue(keys.held.isEmpty())
+    }
+
+    @Test
+    fun aSignOutCutShortWhileDeletingKeysIsFinishedOnTheNextStart() {
         store.save(signIn("https://films.example.com"))
         val dies = object : SealingKeys by keys {
             override fun delete(name: String) = throw Error("the process ends here")
@@ -52,10 +75,11 @@ class SignOutTest : SignInFixture() {
         assertThrows(Error::class.java) { SignInStore(context, dies) {}.clear() }
 
         assertNull(restart())
+        assertTrue(keys.held.isEmpty())
     }
 
     @Test
-    fun aSignOutThatCannotRemoveTheFileLeavesTheViewerSignedIn() {
+    fun aSignOutThatCannotRemoveTheFileStillLeavesNothingReadable() {
         store.save(signIn("https://films.example.com"))
         assertTrue(context.noBackupFilesDir.setWritable(false))
 
@@ -65,23 +89,27 @@ class SignOutTest : SignInFixture() {
             context.noBackupFilesDir.setWritable(true)
         }
 
-        assertEquals(SECRET, restart()?.credential)
+        assertTrue(file.exists())
+        assertTrue(keys.held.isEmpty())
+        assertNull(restart())
     }
 
     @Test
-    fun aSignOutThatMayNotBeOnDiskSaysSoAndKeepsTheKey() {
+    fun aSignOutThatMayNotBeOnDiskSaysSoAndLeavesNothingReadable() {
         store.save(signIn("https://films.example.com"))
         val old = file.readBytes()
         syncFails = true
 
         assertThrows(IOException::class.java) { store.clear() }
 
-        // A power cut now may bring the file back, and the viewer was not told they signed out.
+        // A power cut now may bring the file back, without its key.
         file.writeBytes(old)
-        assertEquals(SECRET, restart()?.credential)
-        syncFails = false
-        store.clear()
         assertNull(restart())
+    }
+
+    @Test
+    fun aDirectoryThatCannotBeSyncedIsAnInputOutputFailure() {
+        assertThrows(IOException::class.java) { syncDirectory(File(context.noBackupFilesDir, "missing")) }
     }
 
     @Test
@@ -97,7 +125,8 @@ class SignOutTest : SignInFixture() {
     fun aSignOutWithNoWorkingKeystoreRemovesTheFileAndSaysItIsNotDone() {
         store.save(signIn("https://films.example.com"))
 
-        assertThrows(Exception::class.java) { SignInStore(context).clear() }
+        // Off a device the Keystore is missing, which Java reports as a security failure.
+        assertThrows(GeneralSecurityException::class.java) { SignInStore(context).clear() }
 
         assertFalse(file.exists())
     }
