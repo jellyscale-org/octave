@@ -127,6 +127,10 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
           actions={(
             <>
               {ready.length === 0 ? notReadyNote : <>{action}<div className="card-choices">{choices}</div></>}
+            </>
+          )}
+          rounds={(
+            <>
               {sample && canMark && (
                 <RoundButton
                   icon={watched ? "mark-not-watched" : "check"}

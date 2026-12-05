@@ -223,6 +223,10 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
                   />
                 </div>
               )}
+            </>
+          )}
+          rounds={(
+            <>
               {playKey && canMark && (
                 <RoundButton
                   icon={playWatched ? "mark-not-watched" : "check"}
