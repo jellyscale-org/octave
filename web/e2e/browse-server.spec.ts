@@ -143,6 +143,27 @@ test("a later page that fails keeps the titles shown and offers Try again after 
   await expect(grid.locator("[data-index='100']")).toBeAttached();
 });
 
+test("a list whose order changed is read again from its start, letters and all, on Try again", async ({ page }) => {
+  const sent = recordRequests(page);
+  await page.route((address) => address.pathname === "/api/v1/films" && address.searchParams.has("from"), refusal("list-changed", "reload", 400));
+  await openSignedIn(page, films);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await grid.locator("[data-index='0']").focus();
+  await page.keyboard.press("End");
+  const tryAgain = page.getByRole("button", { name: "Try again" });
+  await expect(tryAgain).toBeVisible();
+
+  await page.unrouteAll();
+  const before = sent.length;
+  await tryAgain.focus();
+  await page.keyboard.press("Enter");
+  await expect(tryAgain).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
+  const again = sent.slice(before);
+  expect(listRequests(again, "/api/v1/films")[0]?.searchParams.get("from")).toBeNull();
+  expect(listRequests(again, "/api/v1/films/letters")).toHaveLength(1);
+});
+
 test("Sort asks the server for its order instead of sorting on the page", async ({ page }) => {
   const sent = recordRequests(page);
   await openSignedIn(page, films);

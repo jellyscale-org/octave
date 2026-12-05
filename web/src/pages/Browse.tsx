@@ -122,6 +122,9 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
+  // A new loader reads the list and its letters again from the start.
+  const readAgain = () => setAttempt((count) => count + 1);
+
   // A chosen time that has passed returns to any time, in the address and on this device too; a filter the app
   // no longer has leaves the address.
   const finishPassed = state.finishBy !== undefined && finishBy === undefined;
@@ -308,7 +311,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       )}
       <div className="browse__body">
         <div className="browse__content">
-          {problem && <ListProblem problem={problem} kind={kind} onRetry={() => setAttempt((count) => count + 1)} />}
+          {problem && <ListProblem problem={problem} kind={kind} onRetry={readAgain} />}
           {waiting && <ListPlaceholders />}
           {!problem && !waiting && (
             <PosterGrid
@@ -323,7 +326,13 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             />
           )}
           {server.status === "ready" && server.pageProblem && (
-            <ListProblem problem={server.pageProblem} kind={kind} onRetry={loader.retry} placement="end" />
+            <ListProblem
+              problem={server.pageProblem}
+              kind={kind}
+              // The server's order changed, so the cursor held is no use any more.
+              onRetry={server.pageProblem.status === "refused" && server.pageProblem.reason === "list-changed" ? readAgain : loader.retry}
+              placement="end"
+            />
           )}
           {shown.length === 0 && hasTitles && (
             <button
