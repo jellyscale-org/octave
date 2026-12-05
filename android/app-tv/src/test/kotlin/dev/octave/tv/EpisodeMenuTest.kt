@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
 import dev.octave.tv.player.Players
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,10 +37,13 @@ class EpisodeMenuTest {
 
     private val players = mutableListOf<FakePlayer>()
     private val madeBefore = Players.make
+    private val linkedBefore = Players.linkContext
 
     @Before
     fun open() {
         Players.make = { FakePlayer().also { players += it } }
+        // The film's link is read in step with the screen, so the player opens once the press is handled.
+        Players.linkContext = Dispatchers.Main
         compose.openWithRemote(compose.activityRule.scenario)
         compose.setTheEvening()
         compose.openSaltmarshRadio()
@@ -48,6 +52,7 @@ class EpisodeMenuTest {
     @After
     fun restore() {
         Players.make = madeBefore
+        Players.linkContext = linkedBefore
         restoreTheClock()
     }
 
@@ -58,7 +63,6 @@ class EpisodeMenuTest {
 
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
         assertEquals("Last Request", compose.focusedName())
         assertEquals(0L, players.last().position)
     }
@@ -191,7 +195,6 @@ class EpisodeMenuTest {
     }
 
     private companion object {
-        const val WAIT_MS = 5_000L
         const val LAST_REQUEST_NOTE =
             "The village gathers round the one wireless that still works, to hear who the last request is for."
     }

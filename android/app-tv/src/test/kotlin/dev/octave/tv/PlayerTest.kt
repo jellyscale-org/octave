@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import dev.octave.player.SubtitleChoice
 import dev.octave.tv.player.Players
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 private const val FILM = "Nine Winters North"
 
@@ -46,10 +48,13 @@ class PlayerTest {
     private val players = mutableListOf<FakePlayer>()
     private val player get() = players.last()
     private val madeBefore = Players.make
+    private val linkedBefore = Players.linkContext
 
     @Before
     fun open() {
         Players.make = { FakePlayer().also { players += it } }
+        // The film's link is read in step with the screen, so the player opens once the press is handled.
+        Players.linkContext = Dispatchers.Main
         compose.openWithRemote(compose.activityRule.scenario)
         compose.setTheEvening()
     }
@@ -57,15 +62,13 @@ class PlayerTest {
     @After
     fun restore() {
         Players.make = madeBefore
+        Players.linkContext = linkedBefore
         restoreTheClock()
     }
 
     private fun playTheFilm() {
         compose.openNineWintersNorth()
         compose.press(KEYCODE_DPAD_CENTER)
-        // The test film is copied out of the app's assets first, off the main thread.
-        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
-        compose.waitForIdle()
     }
 
     @Test
@@ -320,8 +323,9 @@ class PlayerTest {
         val first = player
 
         compose.activityRule.scenario.recreate()
-        compose.waitUntil(WAIT_MS) { players.size == 2 }
         compose.waitForIdle()
+
+        assertEquals(2, players.size)
 
         assertTrue(first.released)
         assertEquals(PLACE_MS + 10_000, player.media?.startPositionMs)
@@ -375,6 +379,25 @@ class PlayerTest {
         assertEquals(FILM, compose.focusedName())
     }
 
+    // The film couldn't be read out of the app the first time; once it can, Try again plays it.
+    @Test
+    fun tryAgainPlaysAFilmThatCouldNotBeReadAtFirst() {
+        val files = compose.activity.noBackupFilesDir
+        // A folder where the film's copy goes stops it being written.
+        val blocker = File(files, "test-films/test-film.mkv.part").apply { mkdirs() }
+        compose.openNineWintersNorth()
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals("Try again", compose.focusedName())
+        assertTrue(players.isEmpty())
+
+        blocker.delete()
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        assertEquals(1, players.size)
+        assertTrue(player.state.isPlaying)
+        compose.onNode(hasText("This device couldn’t play this film.")).assertDoesNotExist()
+    }
+
     @Test
     fun backToDetailsLeavesAFilmThatCantPlay() {
         playTheFilm()
@@ -407,12 +430,10 @@ class PlayerTest {
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Start over", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(WAIT_MS) { players.isNotEmpty() }
 
         assertEquals(0L, player.media?.startPositionMs)
     }
 }
 
-private const val WAIT_MS = 5_000L
 private const val BAND_MS = 5_000L
 private const val PATIENCE_MS = 500L
