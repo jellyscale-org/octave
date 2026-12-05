@@ -79,6 +79,9 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Keep each plan in `octave-docs: docs/plans/` and link it from an issue.
 - Reuse old code only by copying it from the tag `react-native-final`; never restore the old app or its tooling.
 - Propose a test, lint or rule after the second correction for the same mistake.
+- Treat anything flaky, in tests or in the app, as a defect and fix it; a passing rerun never closes it.
+- Hand it to a new agent on the latest Opus: say what is not working and what should happen, not your diagnosis.
+- If it cannot fix it, or its fix causes any regression, give the latest Fable the same kind of brief.
 
 ## Parallel sessions
 
@@ -173,16 +176,16 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 
 - Use free models for grunt work, and state-of-the-art models for sensitive work.
 - Sensitive code is sign-in, playback, the video player and security code.
-- Use Opus 5.5 for all sensitive work: writing it, fixing it and its final review before it merges; a free model may review it first.
-- Use Opus 5.5 for Product Owner work, with high reasoning.
+- Use the latest Opus for all sensitive work: writing it, fixing it and its final review before it merges; a free model may review it first.
+- Use the latest Opus for Product Owner work, with high reasoning.
 - Treat the Product Owner's and the lead engineer's decisions as provisional: the owner can veto any of them.
-- Never use a free model for design or for building what a viewer sees; use Opus 5.5 or better for design, design review and building what a viewer sees.
+- Never use a free model for design or for building what a viewer sees; use the latest Opus or better for design, design review and building what a viewer sees.
 - Use free models first for everything else.
 - When a free model can't finish a job, pass it to Sonnet 5.5 or Haiku 5.5.
 - Use free models in this order: HungerG, Kimi K3.1 Pro, DeepSeek V4.1, MiniMax M3.1, then other free models; skip any that isn't available for free.
 - To save usage, choose a free model first, then a lower effort; never use maximum effort.
 - After two failed Opus attempts, stop and ask the owner.
-- Use Fable only when the owner asks for it; do not re-check its sourced claims, and verify only what it marks unverified.
+- Use Fable only when the owner asks for it or the flakiness rules under Working call for it; do not re-check its sourced claims, and verify only what it marks unverified.
 - Run Claude models through Claude Agent; never use the Anthropic API.
 - Never put anything private in a prompt to a free model.
 
@@ -192,7 +195,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Fix critical, high and medium review findings in the same pull request.
 - Make a modest fix yourself or with the `implementer`, prove it with a test or check, and don't repeat the review or earlier steps.
 - Treat a fix as modest when it is small, contained and changes nothing the owner approved; never treat a sign-in or security fix as modest.
-- A modest fix to playback or the video player is still written by Opus 5.5, and needs no second final review.
+- A modest fix to playback or the video player is still written by the latest Opus, and needs no second final review.
 - Ship a finished branch with the `ship` skill, and merge only with green CI.
 - Fill in every section of the pull-request template; link the plan or issue.
 - State the security implications, list every device and server you did not test, and include screenshots for visible UI changes.
