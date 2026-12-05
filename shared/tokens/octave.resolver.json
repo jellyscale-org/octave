@@ -11,6 +11,9 @@
           "$ref": "primitive/color.tokens.json"
         },
         {
+          "$ref": "primitive/ambient.tokens.json"
+        },
+        {
           "$ref": "primitive/typography.tokens.json"
         },
         {

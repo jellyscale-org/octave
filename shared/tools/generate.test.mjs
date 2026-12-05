@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { buildAmbientTable, findAmbientFailures } from "./ambient.mjs";
 import { renderAndroidStrings } from "./emit-words-android.mjs";
 import { findContrastFailures, findStale } from "./generate.mjs";
 import { readJson } from "./token-source.mjs";
@@ -22,6 +23,19 @@ test("the contrast gate passes every declared pair and refuses one below its thr
   const failures = findContrastFailures(failing);
   assert.equal(failures.length, 8);
   assert.match(failures[0], /below 4\.5:1/);
+});
+
+test("every ambient row holds the gates, and a bright red row is refused", () => {
+  const table = buildAmbientTable();
+  assert.deepEqual(findAmbientFailures(table), []);
+  const red = { colorSpace: "oklch", components: [0.6, 0.2, 25], hex: "#e0302a" };
+  const [first, ...rest] = table.rows;
+  const brightRow = { ...first, tones: { ...first.tones, ground: red, stage: { ...red, alpha: 0.94 } } };
+  const failures = findAmbientFailures({ ...table, rows: [brightRow, ...rest] });
+  assert.ok(failures.some((failure) => failure.startsWith("red: ambient 0 ground")));
+  assert.ok(failures.some((failure) => failure.startsWith("flash: ambient ground")));
+  assert.ok(failures.some((failure) => /sys\.color\.text\.secondary on sys\.color\.ground \(phone, ambient 0\)/.test(failure)));
+  assert.ok(failures.some((failure) => /on sys\.color\.stage\.scrim \(tv, ambient 0\)/.test(failure)));
 });
 
 test("the catalog gives every word an Android name", () => {

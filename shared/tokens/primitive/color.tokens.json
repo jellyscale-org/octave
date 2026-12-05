@@ -127,6 +127,18 @@
             "hex": "#34322f"
           }
         },
+        "950": {
+          "$description": "Words on a fill in the primary text colour: the primary action.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.22,
+              0.008,
+              75
+            ],
+            "hex": "#1d1a17"
+          }
+        },
         "$description": "Warm greys for text and lines, from the palest down."
       },
       "rose": {

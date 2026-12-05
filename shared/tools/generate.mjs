@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { findAmbientFailures, renderAmbientTokens } from "./ambient.mjs";
+import { renderAmbientHueCases } from "./ambient-hue.mjs";
 import { checkColorPairs } from "./contrast.mjs";
 import { renderBrand } from "./emit-brand.mjs";
 import { renderBreakpoints } from "./emit-breakpoints.mjs";
@@ -21,6 +23,8 @@ const contrastConfigs = ["phone", "tablet", "tv", "desktop"].flatMap((formFactor
 export function buildOutputs() {
   const words = wordEntries();
   return [
+    renderAmbientTokens(),
+    renderAmbientHueCases(),
     { path: "web/src/tokens.css", content: renderCss() },
     renderBreakpoints(),
     { path: "web/src/fonts.css", content: renderFonts() },
@@ -46,7 +50,7 @@ export function findContrastFailures(pairs = readPairs()) {
 }
 
 function checkPairs() {
-  const failures = findContrastFailures();
+  const failures = [...findContrastFailures(), ...findAmbientFailures()];
   if (failures.length === 0) return true;
   for (const failure of failures) console.error(`contrast: ${failure}`);
   return false;
@@ -62,10 +66,20 @@ function checkWords() {
   }
 }
 
+function writeOutput({ path, content }) {
+  const absolute = join(root, path);
+  mkdirSync(dirname(absolute), { recursive: true });
+  writeFileSync(absolute, content);
+  console.log(`generated ${path}`);
+}
+
 function main() {
+  const isCheck = process.argv.includes("--check");
+  // The ambient table is a token source for everything else, so it is written first.
+  if (!isCheck) writeOutput(renderAmbientTokens());
   if (!checkPairs()) process.exit(1);
   const outputs = buildOutputs();
-  if (process.argv.includes("--check")) {
+  if (isCheck) {
     if (!checkWords()) process.exit(1);
     const stale = findStale(outputs, (path) => readFileSync(path, "utf8"));
     if (stale.length === 0) {
@@ -75,12 +89,7 @@ function main() {
     for (const path of stale) console.error(`stale generated file: ${path}`);
     process.exit(1);
   }
-  for (const { path, content } of outputs) {
-    const absolute = join(root, path);
-    mkdirSync(dirname(absolute), { recursive: true });
-    writeFileSync(absolute, content);
-    console.log(`generated ${path}`);
-  }
+  for (const output of outputs) writeOutput(output);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

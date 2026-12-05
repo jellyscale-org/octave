@@ -38,3 +38,13 @@ For apps that read jellyscale's contract, pinned in `../contract/contract.json`.
 3. An action this release does not know means `retry`, and so does a missing action or one that is not a string.
 4. Body field names match in any capitals, nested ones too. An answer that carries a field the client reads twice, in different capitals, is not trusted. Unknown fields are ignored however they are written.
 5. An answer is jellyscale's only when its body is an object whose `service` is exactly `jellyscale`. Decoders reject any other.
+
+## A title's colour
+
+For apps that colour a title's screens. Cases: `ambient-hue.json`, generated with the tone table by `shared/tools/generate.mjs`.
+
+1. Decode the title's poster (an episode: its show's) at 24 by 36 pixels in sRGB.
+2. Skip each pixel whose OKLCH chroma is under 0.04, or lightness under 0.12 or over 0.95. Add each other pixel's chroma, at most 0.2, to the bin of its hue: floor(hue ÷ 15), from 0 to 23.
+3. With 69 or fewer pixels counted, the title is `neutral`. Otherwise the bin with the largest total wins; a tie goes to the lower bin.
+4. With no picture at all, the bin is floor(titleHue(name) ÷ 15): over the name's code points, hash = (hash × 31 + point) modulo 360, from 0.
+5. The bin picks the row `ref.color.ambient.{bin}`; `neutral` picks `ref.color.ambient.neutral`.

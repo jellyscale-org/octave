@@ -76,6 +76,8 @@ export function resolveFor(config) {
   for (const layer of layers) {
     flatten(readJson(`shared/tokens/${layer}`), "", merged);
   }
+  // Overrides stand in for whole tokens before aliases resolve, so everything that aliases them follows.
+  for (const [path, token] of config.overrides ?? []) merged.set(path, token);
   const cache = new Map();
   const tokens = new Map();
   for (const [path, token] of merged) {

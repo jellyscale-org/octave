@@ -1,5 +1,5 @@
 {
-  "$description": "Every foreground and background that Octave's components put next to each other, by role. Every pair holds its threshold on every device, at standard and more contrast. A pair may be limited to some form factors. 'behind' lists what a see-through background can sit over: the player's band and the play mark are checked over white and black.",
+  "$description": "Every foreground and background that Octave's components put next to each other, by role. Every pair holds its threshold on every device, at standard and more contrast. A pair may be limited to some form factors. 'behind' lists what a see-through background can sit over: the player's band, the stage scrim and the play mark are checked over white and black. Every pair is also checked on each ambient row, the row's tones standing in for the ground, raised tones, scrims and band, and its wash for the ground; the type card's pairs on every hue bin.",
   "thresholds": {
     "text": 4.5,
     "large-text": 3.0,
@@ -33,6 +33,12 @@
     {"kind": "text", "foreground": "sys.color.state.danger", "background": "sys.color.surface.raised", "where": "Errors in sheets"},
     {"kind": "text", "foreground": "sys.color.text.primary", "background": "sys.color.type-card.tint", "where": "A type card's title on its own tint"},
     {"kind": "text", "foreground": "sys.color.text.primary", "background": "sys.color.type-card.initial", "where": "A type card's title over its initial, the lightest tint"},
+    {"kind": "text", "foreground": "sys.color.text.display", "background": "sys.color.type-card.tint", "where": "A type card's title set large on its own tint"},
+    {"kind": "text", "foreground": "sys.color.text.display", "background": "sys.color.type-card.initial", "where": "A type card's title set large over its initial"},
+    {"kind": "text", "foreground": "sys.color.text.primary", "background": "sys.color.stage.scrim", "behind": ["#ffffff", "#000000"], "where": "Words on a stage, over any picture"},
+    {"kind": "text", "foreground": "sys.color.text.secondary", "background": "sys.color.stage.scrim", "behind": ["#ffffff", "#000000"], "where": "Facts, the note and credits' labels on a stage, over any picture"},
+    {"kind": "text", "foreground": "sys.color.text.display", "background": "sys.color.stage.scrim", "behind": ["#ffffff", "#000000"], "where": "A title set large on a stage, over any picture"},
+    {"kind": "text", "foreground": "sys.color.text.on-primary", "background": "sys.color.text.primary", "where": "The filled primary button: its words on the primary text colour"},
     {"kind": "text", "foreground": "comp.field.placeholder", "background": "comp.field.fill", "where": "A field's hint before anything is typed"},
     {"kind": "text", "foreground": "comp.button.primary.text-rest", "background": "comp.button.primary.fill-rest", "where": "The primary button at rest"},
     {"kind": "text", "foreground": "comp.button.primary.text-focus", "background": "comp.button.primary.fill-focus", "where": "The primary button when the TV fills it"},
@@ -49,6 +55,8 @@
     {"kind": "text", "foreground": "sys.color.player.text.secondary", "background": "sys.color.player.band", "behind": ["#ffffff", "#000000"], "where": "The player's secondary words, over any video"},
     {"kind": "non-text", "foreground": "sys.color.focus.ring", "background": "sys.color.ground", "where": "The focus ring around a card or a button"},
     {"kind": "non-text", "foreground": "sys.color.focus.ring", "background": "sys.color.surface.raised", "where": "The focus ring inside a sheet"},
+    {"kind": "non-text", "foreground": "sys.color.focus.ring", "background": "sys.color.stage.scrim", "behind": ["#ffffff", "#000000"], "where": "The focus ring on a stage, over any picture"},
+    {"kind": "non-text", "foreground": "sys.color.line.strong", "background": "sys.color.stage.scrim", "behind": ["#ffffff", "#000000"], "where": "A button's or choice's edge on a stage, over any picture"},
     {"kind": "non-text", "foreground": "sys.color.place.fill", "background": "sys.color.ground", "where": "Your place: the place line's rose part"},
     {"kind": "non-text", "foreground": "sys.color.place.track", "background": "sys.color.ground", "where": "The place line's track, with a gap of ground before the rose part"},
     {"kind": "non-text", "foreground": "sys.color.place.fill", "background": "comp.row.fill-current", "where": "Your place in the current episode's row, whose gap takes the row's tone"},
