@@ -66,6 +66,12 @@ androidComponents.onVariants { variant ->
     variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSignIn/kotlin")
 }
 
+// Debug signs in to a development server (README, Signing in); every other build type reaches no network.
+androidComponents.onVariants { variant ->
+    if (variant.buildType == "debug") return@onVariants
+    variant.sources.manifests.addStaticManifestFile("src/withoutNetwork/AndroidManifest.xml")
+}
+
 // The pinned contract, whose example answers a debug build can show (README, Server titles). Never in release.
 androidComponents.onVariants { variant ->
     if (variant.buildType != "debug") return@onVariants

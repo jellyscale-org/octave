@@ -11,10 +11,7 @@
 
     <!-- The player's libraries ask for these; the app plays files only, and keeps the screen on through its view.
          Media3 reads the network type without ACCESS_NETWORK_STATE as unknown. Playing from the server adds what
-         it needs. -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+         it needs. INTERNET is removed from every build type but debug (src/withoutNetwork). -->
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />

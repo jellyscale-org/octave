@@ -112,12 +112,15 @@ check_sample_server() {
   fi
 }
 
-# The stand-in sign-in is for debug builds only, and no other build signs in yet: a release opens without sign-in.
+# The stand-in sign-in and the sign-in to a development server are for debug builds only, and no other build signs in yet: a release opens without sign-in.
 # Its codes are its own, so finding one finds the stand-in, whatever R8 named or merged. The sign-in's words ship
 # only with its screens.
 check_sign_in() {
   if [[ -f $mapping ]] && grep -q '^dev\.octave\.tv\.signin\.FakeTvSignIn ->' "$mapping"; then
     fail "the stand-in sign-in is in the APK"
+  fi
+  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(tv\.signin\.ThisComputerOnly|session\.ApprovalSignIn) ->' "$mapping"; then
+    fail "the debug build's sign-in to a server is in the APK"
   fi
   unzip -p "$apk" 'classes*.dex' >"$scratch/sign-in.dex"
   if grep -aqF 'BDFG-HJKL' "$scratch/sign-in.dex"; then
