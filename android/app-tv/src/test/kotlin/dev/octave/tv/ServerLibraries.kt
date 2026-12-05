@@ -7,6 +7,8 @@ import dev.octave.catalog.ServerCall
 import dev.octave.tv.library.CatalogLibrary
 import dev.octave.tv.library.ContractExamples
 import dev.octave.tv.library.Library
+import dev.octave.tv.library.SignedInCall
+import dev.octave.session.SignIns
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -115,4 +117,25 @@ internal class NoEpisodesApp : Application(), LibraryOwner {
         if (!isTitle(path) || answer !is ServerAnswer.Answer) return@libraryOf answer
         ServerAnswer.Answer(answer.status, answer.body.replace(Regex("\"seasons\":\\[.*]"), "\"seasons\":[]"))
     }
+}
+
+private const val NOT_SIGNED_IN = """{"action":"sign-in","reason":"not-signed-in","service":"jellyscale"}"""
+
+// Octave signs in first, then shows the server's titles until the test has the server end the TV's sign-in.
+internal class SignedOutApp : Application(), SignInOwner, LibraryOwner {
+    @Volatile var signedIn = true
+
+    override val signIn = ScriptedSignIn()
+
+    override val library = libraryOf { path, query ->
+        if (signedIn) examples.get(path, query) else ServerAnswer.Answer(401, NOT_SIGNED_IN)
+    }
+}
+
+// Octave signs in, but holds no sign-in to send with its requests, as after Android ended it and brought its screen
+// back.
+internal class NoSignInHeldApp : Application(), SignInOwner, LibraryOwner {
+    override val signIn = ScriptedSignIn()
+
+    override val library = libraryOf(SignedInCall(SignIns()))
 }

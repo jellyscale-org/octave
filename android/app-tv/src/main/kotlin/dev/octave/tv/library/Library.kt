@@ -37,6 +37,10 @@ internal interface Library {
     // Every answer is already at hand: screens open on it with no wait, as they always have on the sample.
     val atHand: Boolean
 
+    // Its films play the debug build's test film. A server's titles play nothing until the player plays from the
+    // server, so a viewer never sees the test film in place of the title they chose.
+    val playsTestFilm: Boolean
+
     fun home(): Loaded<List<SampleRow>>
 
     // Newest added first, as the grids expect.

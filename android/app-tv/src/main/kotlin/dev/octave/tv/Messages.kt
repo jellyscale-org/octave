@@ -66,7 +66,7 @@ internal fun Message(heading: String, body: String?, button: MessageButton?, mod
 
 // A refusal's one button. It follows the refusal's action (reasons.en.json, octave.unknown-reason): retry, and any
 // action Octave doesn't know, ask again; the others can only be read, so OK. A title gone has Back, as its own words
-// say. A TV has no sign-in to open yet, so sign-in gets OK too.
+// say. Where the build can sign in, sign-in gives way to the signed-out screen (SignedOut.kt); elsewhere it gets OK.
 internal enum class ProblemButton(@StringRes val words: Int) {
     TryAgain(SharedR.string.action_try_again),
     Ok(SharedR.string.action_ok),

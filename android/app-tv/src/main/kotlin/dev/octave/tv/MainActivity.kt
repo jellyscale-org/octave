@@ -53,7 +53,6 @@ import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsPanel
 import dev.octave.tv.settings.SettingsState
-import dev.octave.tv.signin.SignInScreen
 import dev.octave.tv.signin.buildSignIn
 import dev.octave.tv.title.LoadingPage
 import dev.octave.tv.title.MessagePage
@@ -115,19 +114,10 @@ internal interface SignInOwner {
     val signIn: TvSignIn
 }
 
-// Sign-in first, where the build has one, then the app.
+// The app's screens. `signInEnded` is called once the server says the TV's sign-in has ended; null in a build that
+// can't sign in.
 @Composable
-private fun Octave(library: Library, signIn: TvSignIn?) {
-    var signingIn by rememberSaveable { mutableStateOf(signIn != null) }
-    if (signIn != null && signingIn) {
-        SignInScreen(signIn, signedIn = { signingIn = false })
-        return
-    }
-    AppShell(library)
-}
-
-@Composable
-private fun AppShell(library: Library) {
+internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val scope = rememberCoroutineScope()
     val lists = remember(library) { LibraryLists(library, scope) }
@@ -164,6 +154,7 @@ private fun AppShell(library: Library) {
 
     // Presses wait until the player, or the page it closes to, has its opening focus.
     fun play(request: PlayRequest) {
+        if (!library.playsTestFilm) return
         playing = request
         gate.close()
     }
@@ -314,10 +305,14 @@ private fun AppShell(library: Library) {
 
     val shownGrid = gridOn(tab)
     val shownPage = page
+    val ended = signInEnded != null && hasSignInEnded(lists, shownPage)
+    if (ended) LaunchedEffect(Unit) { signInEnded?.invoke() }
     OpenGateOnReturn(shownPage)
     BackOnTheAccountButton(settingsClosed, topBar) { settingsClosed = false }
     val shownFilm = playing
     Box(Modifier.fillMaxSize().background(OctaveColors.ground)) {
+        // Nothing more shows from a server that has signed this TV out.
+        if (ended) return@Box
         if (shownFilm != null && player != null) {
             key(shownFilm) { PlayerScreen(shownFilm, player, ::stopPlaying) }
             return@Box

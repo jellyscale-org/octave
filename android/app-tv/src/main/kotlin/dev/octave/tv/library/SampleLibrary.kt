@@ -11,6 +11,8 @@ import dev.octave.tv.sample.SampleTitlePages
 internal object SampleLibrary : Library {
     override val atHand = true
 
+    override val playsTestFilm = true
+
     override fun home(): Loaded<List<SampleRow>> = Loaded.Ready(SampleHomeData.rows)
 
     override fun films(): Loaded<List<SampleTitle>> = Loaded.Ready(SampleGridData.films)
