@@ -219,6 +219,20 @@
           "unit": "px"
         }
       },
+      "row": {
+        "$description": "Rows inside a nested sheet: the sheet's corner less the 8 px gap.",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "sheet": {
+        "$description": "The web player's sheet, nesting its rows 8 px in.",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        }
+      },
       "full": {
         "$description": "Quick filters, mood choices, the account button and the row arrows: fully round ends.",
         "$value": {

@@ -61,250 +61,400 @@ interface PhoneDarkTokens {
   val refColorAmbient0Band: String
   val refColorAmbient0BandAlpha: Double
   val refColorAmbient0Control: String
+  val refColorAmbient0Edge: String
+  val refColorAmbient0EdgeAlpha: Double
   val refColorAmbient0Ground: String
+  val refColorAmbient0Panel: String
+  val refColorAmbient0PanelAlpha: Double
   val refColorAmbient0Raised: String
   val refColorAmbient0Scrim: String
   val refColorAmbient0ScrimAlpha: Double
+  val refColorAmbient0Sheet: String
+  val refColorAmbient0SheetAlpha: Double
   val refColorAmbient0Stage: String
   val refColorAmbient0StageAlpha: Double
   val refColorAmbient0Wash: String
   val refColorAmbient1Band: String
   val refColorAmbient1BandAlpha: Double
   val refColorAmbient1Control: String
+  val refColorAmbient1Edge: String
+  val refColorAmbient1EdgeAlpha: Double
   val refColorAmbient1Ground: String
+  val refColorAmbient1Panel: String
+  val refColorAmbient1PanelAlpha: Double
   val refColorAmbient1Raised: String
   val refColorAmbient1Scrim: String
   val refColorAmbient1ScrimAlpha: Double
+  val refColorAmbient1Sheet: String
+  val refColorAmbient1SheetAlpha: Double
   val refColorAmbient1Stage: String
   val refColorAmbient1StageAlpha: Double
   val refColorAmbient1Wash: String
   val refColorAmbient10Band: String
   val refColorAmbient10BandAlpha: Double
   val refColorAmbient10Control: String
+  val refColorAmbient10Edge: String
+  val refColorAmbient10EdgeAlpha: Double
   val refColorAmbient10Ground: String
+  val refColorAmbient10Panel: String
+  val refColorAmbient10PanelAlpha: Double
   val refColorAmbient10Raised: String
   val refColorAmbient10Scrim: String
   val refColorAmbient10ScrimAlpha: Double
+  val refColorAmbient10Sheet: String
+  val refColorAmbient10SheetAlpha: Double
   val refColorAmbient10Stage: String
   val refColorAmbient10StageAlpha: Double
   val refColorAmbient10Wash: String
   val refColorAmbient11Band: String
   val refColorAmbient11BandAlpha: Double
   val refColorAmbient11Control: String
+  val refColorAmbient11Edge: String
+  val refColorAmbient11EdgeAlpha: Double
   val refColorAmbient11Ground: String
+  val refColorAmbient11Panel: String
+  val refColorAmbient11PanelAlpha: Double
   val refColorAmbient11Raised: String
   val refColorAmbient11Scrim: String
   val refColorAmbient11ScrimAlpha: Double
+  val refColorAmbient11Sheet: String
+  val refColorAmbient11SheetAlpha: Double
   val refColorAmbient11Stage: String
   val refColorAmbient11StageAlpha: Double
   val refColorAmbient11Wash: String
   val refColorAmbient12Band: String
   val refColorAmbient12BandAlpha: Double
   val refColorAmbient12Control: String
+  val refColorAmbient12Edge: String
+  val refColorAmbient12EdgeAlpha: Double
   val refColorAmbient12Ground: String
+  val refColorAmbient12Panel: String
+  val refColorAmbient12PanelAlpha: Double
   val refColorAmbient12Raised: String
   val refColorAmbient12Scrim: String
   val refColorAmbient12ScrimAlpha: Double
+  val refColorAmbient12Sheet: String
+  val refColorAmbient12SheetAlpha: Double
   val refColorAmbient12Stage: String
   val refColorAmbient12StageAlpha: Double
   val refColorAmbient12Wash: String
   val refColorAmbient13Band: String
   val refColorAmbient13BandAlpha: Double
   val refColorAmbient13Control: String
+  val refColorAmbient13Edge: String
+  val refColorAmbient13EdgeAlpha: Double
   val refColorAmbient13Ground: String
+  val refColorAmbient13Panel: String
+  val refColorAmbient13PanelAlpha: Double
   val refColorAmbient13Raised: String
   val refColorAmbient13Scrim: String
   val refColorAmbient13ScrimAlpha: Double
+  val refColorAmbient13Sheet: String
+  val refColorAmbient13SheetAlpha: Double
   val refColorAmbient13Stage: String
   val refColorAmbient13StageAlpha: Double
   val refColorAmbient13Wash: String
   val refColorAmbient14Band: String
   val refColorAmbient14BandAlpha: Double
   val refColorAmbient14Control: String
+  val refColorAmbient14Edge: String
+  val refColorAmbient14EdgeAlpha: Double
   val refColorAmbient14Ground: String
+  val refColorAmbient14Panel: String
+  val refColorAmbient14PanelAlpha: Double
   val refColorAmbient14Raised: String
   val refColorAmbient14Scrim: String
   val refColorAmbient14ScrimAlpha: Double
+  val refColorAmbient14Sheet: String
+  val refColorAmbient14SheetAlpha: Double
   val refColorAmbient14Stage: String
   val refColorAmbient14StageAlpha: Double
   val refColorAmbient14Wash: String
   val refColorAmbient15Band: String
   val refColorAmbient15BandAlpha: Double
   val refColorAmbient15Control: String
+  val refColorAmbient15Edge: String
+  val refColorAmbient15EdgeAlpha: Double
   val refColorAmbient15Ground: String
+  val refColorAmbient15Panel: String
+  val refColorAmbient15PanelAlpha: Double
   val refColorAmbient15Raised: String
   val refColorAmbient15Scrim: String
   val refColorAmbient15ScrimAlpha: Double
+  val refColorAmbient15Sheet: String
+  val refColorAmbient15SheetAlpha: Double
   val refColorAmbient15Stage: String
   val refColorAmbient15StageAlpha: Double
   val refColorAmbient15Wash: String
   val refColorAmbient16Band: String
   val refColorAmbient16BandAlpha: Double
   val refColorAmbient16Control: String
+  val refColorAmbient16Edge: String
+  val refColorAmbient16EdgeAlpha: Double
   val refColorAmbient16Ground: String
+  val refColorAmbient16Panel: String
+  val refColorAmbient16PanelAlpha: Double
   val refColorAmbient16Raised: String
   val refColorAmbient16Scrim: String
   val refColorAmbient16ScrimAlpha: Double
+  val refColorAmbient16Sheet: String
+  val refColorAmbient16SheetAlpha: Double
   val refColorAmbient16Stage: String
   val refColorAmbient16StageAlpha: Double
   val refColorAmbient16Wash: String
   val refColorAmbient17Band: String
   val refColorAmbient17BandAlpha: Double
   val refColorAmbient17Control: String
+  val refColorAmbient17Edge: String
+  val refColorAmbient17EdgeAlpha: Double
   val refColorAmbient17Ground: String
+  val refColorAmbient17Panel: String
+  val refColorAmbient17PanelAlpha: Double
   val refColorAmbient17Raised: String
   val refColorAmbient17Scrim: String
   val refColorAmbient17ScrimAlpha: Double
+  val refColorAmbient17Sheet: String
+  val refColorAmbient17SheetAlpha: Double
   val refColorAmbient17Stage: String
   val refColorAmbient17StageAlpha: Double
   val refColorAmbient17Wash: String
   val refColorAmbient18Band: String
   val refColorAmbient18BandAlpha: Double
   val refColorAmbient18Control: String
+  val refColorAmbient18Edge: String
+  val refColorAmbient18EdgeAlpha: Double
   val refColorAmbient18Ground: String
+  val refColorAmbient18Panel: String
+  val refColorAmbient18PanelAlpha: Double
   val refColorAmbient18Raised: String
   val refColorAmbient18Scrim: String
   val refColorAmbient18ScrimAlpha: Double
+  val refColorAmbient18Sheet: String
+  val refColorAmbient18SheetAlpha: Double
   val refColorAmbient18Stage: String
   val refColorAmbient18StageAlpha: Double
   val refColorAmbient18Wash: String
   val refColorAmbient19Band: String
   val refColorAmbient19BandAlpha: Double
   val refColorAmbient19Control: String
+  val refColorAmbient19Edge: String
+  val refColorAmbient19EdgeAlpha: Double
   val refColorAmbient19Ground: String
+  val refColorAmbient19Panel: String
+  val refColorAmbient19PanelAlpha: Double
   val refColorAmbient19Raised: String
   val refColorAmbient19Scrim: String
   val refColorAmbient19ScrimAlpha: Double
+  val refColorAmbient19Sheet: String
+  val refColorAmbient19SheetAlpha: Double
   val refColorAmbient19Stage: String
   val refColorAmbient19StageAlpha: Double
   val refColorAmbient19Wash: String
   val refColorAmbient2Band: String
   val refColorAmbient2BandAlpha: Double
   val refColorAmbient2Control: String
+  val refColorAmbient2Edge: String
+  val refColorAmbient2EdgeAlpha: Double
   val refColorAmbient2Ground: String
+  val refColorAmbient2Panel: String
+  val refColorAmbient2PanelAlpha: Double
   val refColorAmbient2Raised: String
   val refColorAmbient2Scrim: String
   val refColorAmbient2ScrimAlpha: Double
+  val refColorAmbient2Sheet: String
+  val refColorAmbient2SheetAlpha: Double
   val refColorAmbient2Stage: String
   val refColorAmbient2StageAlpha: Double
   val refColorAmbient2Wash: String
   val refColorAmbient20Band: String
   val refColorAmbient20BandAlpha: Double
   val refColorAmbient20Control: String
+  val refColorAmbient20Edge: String
+  val refColorAmbient20EdgeAlpha: Double
   val refColorAmbient20Ground: String
+  val refColorAmbient20Panel: String
+  val refColorAmbient20PanelAlpha: Double
   val refColorAmbient20Raised: String
   val refColorAmbient20Scrim: String
   val refColorAmbient20ScrimAlpha: Double
+  val refColorAmbient20Sheet: String
+  val refColorAmbient20SheetAlpha: Double
   val refColorAmbient20Stage: String
   val refColorAmbient20StageAlpha: Double
   val refColorAmbient20Wash: String
   val refColorAmbient21Band: String
   val refColorAmbient21BandAlpha: Double
   val refColorAmbient21Control: String
+  val refColorAmbient21Edge: String
+  val refColorAmbient21EdgeAlpha: Double
   val refColorAmbient21Ground: String
+  val refColorAmbient21Panel: String
+  val refColorAmbient21PanelAlpha: Double
   val refColorAmbient21Raised: String
   val refColorAmbient21Scrim: String
   val refColorAmbient21ScrimAlpha: Double
+  val refColorAmbient21Sheet: String
+  val refColorAmbient21SheetAlpha: Double
   val refColorAmbient21Stage: String
   val refColorAmbient21StageAlpha: Double
   val refColorAmbient21Wash: String
   val refColorAmbient22Band: String
   val refColorAmbient22BandAlpha: Double
   val refColorAmbient22Control: String
+  val refColorAmbient22Edge: String
+  val refColorAmbient22EdgeAlpha: Double
   val refColorAmbient22Ground: String
+  val refColorAmbient22Panel: String
+  val refColorAmbient22PanelAlpha: Double
   val refColorAmbient22Raised: String
   val refColorAmbient22Scrim: String
   val refColorAmbient22ScrimAlpha: Double
+  val refColorAmbient22Sheet: String
+  val refColorAmbient22SheetAlpha: Double
   val refColorAmbient22Stage: String
   val refColorAmbient22StageAlpha: Double
   val refColorAmbient22Wash: String
   val refColorAmbient23Band: String
   val refColorAmbient23BandAlpha: Double
   val refColorAmbient23Control: String
+  val refColorAmbient23Edge: String
+  val refColorAmbient23EdgeAlpha: Double
   val refColorAmbient23Ground: String
+  val refColorAmbient23Panel: String
+  val refColorAmbient23PanelAlpha: Double
   val refColorAmbient23Raised: String
   val refColorAmbient23Scrim: String
   val refColorAmbient23ScrimAlpha: Double
+  val refColorAmbient23Sheet: String
+  val refColorAmbient23SheetAlpha: Double
   val refColorAmbient23Stage: String
   val refColorAmbient23StageAlpha: Double
   val refColorAmbient23Wash: String
   val refColorAmbient3Band: String
   val refColorAmbient3BandAlpha: Double
   val refColorAmbient3Control: String
+  val refColorAmbient3Edge: String
+  val refColorAmbient3EdgeAlpha: Double
   val refColorAmbient3Ground: String
+  val refColorAmbient3Panel: String
+  val refColorAmbient3PanelAlpha: Double
   val refColorAmbient3Raised: String
   val refColorAmbient3Scrim: String
   val refColorAmbient3ScrimAlpha: Double
+  val refColorAmbient3Sheet: String
+  val refColorAmbient3SheetAlpha: Double
   val refColorAmbient3Stage: String
   val refColorAmbient3StageAlpha: Double
   val refColorAmbient3Wash: String
   val refColorAmbient4Band: String
   val refColorAmbient4BandAlpha: Double
   val refColorAmbient4Control: String
+  val refColorAmbient4Edge: String
+  val refColorAmbient4EdgeAlpha: Double
   val refColorAmbient4Ground: String
+  val refColorAmbient4Panel: String
+  val refColorAmbient4PanelAlpha: Double
   val refColorAmbient4Raised: String
   val refColorAmbient4Scrim: String
   val refColorAmbient4ScrimAlpha: Double
+  val refColorAmbient4Sheet: String
+  val refColorAmbient4SheetAlpha: Double
   val refColorAmbient4Stage: String
   val refColorAmbient4StageAlpha: Double
   val refColorAmbient4Wash: String
   val refColorAmbient5Band: String
   val refColorAmbient5BandAlpha: Double
   val refColorAmbient5Control: String
+  val refColorAmbient5Edge: String
+  val refColorAmbient5EdgeAlpha: Double
   val refColorAmbient5Ground: String
+  val refColorAmbient5Panel: String
+  val refColorAmbient5PanelAlpha: Double
   val refColorAmbient5Raised: String
   val refColorAmbient5Scrim: String
   val refColorAmbient5ScrimAlpha: Double
+  val refColorAmbient5Sheet: String
+  val refColorAmbient5SheetAlpha: Double
   val refColorAmbient5Stage: String
   val refColorAmbient5StageAlpha: Double
   val refColorAmbient5Wash: String
   val refColorAmbient6Band: String
   val refColorAmbient6BandAlpha: Double
   val refColorAmbient6Control: String
+  val refColorAmbient6Edge: String
+  val refColorAmbient6EdgeAlpha: Double
   val refColorAmbient6Ground: String
+  val refColorAmbient6Panel: String
+  val refColorAmbient6PanelAlpha: Double
   val refColorAmbient6Raised: String
   val refColorAmbient6Scrim: String
   val refColorAmbient6ScrimAlpha: Double
+  val refColorAmbient6Sheet: String
+  val refColorAmbient6SheetAlpha: Double
   val refColorAmbient6Stage: String
   val refColorAmbient6StageAlpha: Double
   val refColorAmbient6Wash: String
   val refColorAmbient7Band: String
   val refColorAmbient7BandAlpha: Double
   val refColorAmbient7Control: String
+  val refColorAmbient7Edge: String
+  val refColorAmbient7EdgeAlpha: Double
   val refColorAmbient7Ground: String
+  val refColorAmbient7Panel: String
+  val refColorAmbient7PanelAlpha: Double
   val refColorAmbient7Raised: String
   val refColorAmbient7Scrim: String
   val refColorAmbient7ScrimAlpha: Double
+  val refColorAmbient7Sheet: String
+  val refColorAmbient7SheetAlpha: Double
   val refColorAmbient7Stage: String
   val refColorAmbient7StageAlpha: Double
   val refColorAmbient7Wash: String
   val refColorAmbient8Band: String
   val refColorAmbient8BandAlpha: Double
   val refColorAmbient8Control: String
+  val refColorAmbient8Edge: String
+  val refColorAmbient8EdgeAlpha: Double
   val refColorAmbient8Ground: String
+  val refColorAmbient8Panel: String
+  val refColorAmbient8PanelAlpha: Double
   val refColorAmbient8Raised: String
   val refColorAmbient8Scrim: String
   val refColorAmbient8ScrimAlpha: Double
+  val refColorAmbient8Sheet: String
+  val refColorAmbient8SheetAlpha: Double
   val refColorAmbient8Stage: String
   val refColorAmbient8StageAlpha: Double
   val refColorAmbient8Wash: String
   val refColorAmbient9Band: String
   val refColorAmbient9BandAlpha: Double
   val refColorAmbient9Control: String
+  val refColorAmbient9Edge: String
+  val refColorAmbient9EdgeAlpha: Double
   val refColorAmbient9Ground: String
+  val refColorAmbient9Panel: String
+  val refColorAmbient9PanelAlpha: Double
   val refColorAmbient9Raised: String
   val refColorAmbient9Scrim: String
   val refColorAmbient9ScrimAlpha: Double
+  val refColorAmbient9Sheet: String
+  val refColorAmbient9SheetAlpha: Double
   val refColorAmbient9Stage: String
   val refColorAmbient9StageAlpha: Double
   val refColorAmbient9Wash: String
   val refColorAmbientNeutralBand: String
   val refColorAmbientNeutralBandAlpha: Double
   val refColorAmbientNeutralControl: String
+  val refColorAmbientNeutralEdge: String
+  val refColorAmbientNeutralEdgeAlpha: Double
   val refColorAmbientNeutralGround: String
+  val refColorAmbientNeutralPanel: String
+  val refColorAmbientNeutralPanelAlpha: Double
   val refColorAmbientNeutralRaised: String
   val refColorAmbientNeutralScrim: String
   val refColorAmbientNeutralScrimAlpha: Double
+  val refColorAmbientNeutralSheet: String
+  val refColorAmbientNeutralSheetAlpha: Double
   val refColorAmbientNeutralStage: String
   val refColorAmbientNeutralStageAlpha: Double
   val refColorAmbientNeutralWash: String
@@ -369,6 +519,8 @@ interface PhoneDarkTokens {
   val refColorTypeCardTint: String
   val refColorVeilBand: String
   val refColorVeilBandAlpha: Double
+  val refColorVeilHairline: String
+  val refColorVeilHairlineAlpha: Double
   val refColorVeilPlayMark: String
   val refColorVeilPlayMarkAlpha: Double
   val refColorVeilScrim: String
@@ -409,6 +561,8 @@ interface PhoneDarkTokens {
   val refFontWeightSemibold: Int
   val refRadiusFull: Int
   val refRadiusLarge: Int
+  val refRadiusRow: Int
+  val refRadiusSheet: Int
   val refRadiusSmall: Int
   val refSpace0: Int
   val refSpace12: Int
@@ -434,6 +588,8 @@ interface PhoneDarkTokens {
   val sysColorFocusFill: String
   val sysColorFocusRing: String
   val sysColorGround: String
+  val sysColorLineHairline: String
+  val sysColorLineHairlineAlpha: Double
   val sysColorLineStrong: String
   val sysColorLineSubtle: String
   val sysColorPlaceFill: String
@@ -444,7 +600,15 @@ interface PhoneDarkTokens {
   val sysColorPlayerBand: String
   val sysColorPlayerBandAlpha: Double
   val sysColorPlayerBuffered: String
+  val sysColorPlayerEdge: String
+  val sysColorPlayerEdgeAlpha: Double
   val sysColorPlayerFill: String
+  val sysColorPlayerLineBuffered: String
+  val sysColorPlayerLineRest: String
+  val sysColorPlayerPanel: String
+  val sysColorPlayerPanelAlpha: Double
+  val sysColorPlayerSheet: String
+  val sysColorPlayerSheetAlpha: Double
   val sysColorPlayerTextPrimary: String
   val sysColorPlayerTextSecondary: String
   val sysColorPlayerTrack: String
