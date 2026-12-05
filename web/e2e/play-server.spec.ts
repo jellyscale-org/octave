@@ -77,7 +77,7 @@ test("a server film plays as it is from its page, reports while playing and paus
   await openSignedIn(page, `${fakeServerAddress}#/title/${quietCoast}`);
 
   const asked = page.waitForRequest(isPlay);
-  await page.getByRole("button", { name: "The Quiet Coast, Play", exact: true }).click();
+  await page.getByRole("button", { name: /^The Quiet Coast, Play, Ends at \d/ }).click();
   const body = (await asked).postDataJSON() as PlayBody;
   expect(body.titleId).toBe(quietCoast);
   expect(body.versionId).toBeUndefined();
@@ -114,7 +114,7 @@ test("a version chosen on the page is the one asked for", async ({ page }) => {
   await page.getByRole("button", { name: "Version 4K" }).click();
   await page.getByRole("menuitemradio", { name: "1080p" }).click();
   const asked = page.waitForRequest(isPlay);
-  await page.getByRole("button", { name: "12 Rooms, Play", exact: true }).click();
+  await page.getByRole("button", { name: /^12 Rooms, Play(,|$)/ }).click();
   expect(((await asked).postDataJSON() as PlayBody).versionId).toBe("rooms-1080");
   await startPlaying(page);
 });

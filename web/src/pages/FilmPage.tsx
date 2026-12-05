@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { FilmDetails } from "../contract/models.ts";
 import type { DisplayTitle } from "../data/display.ts";
-import { durationWord, factLine, timeLeft } from "../data/display.ts";
+import { durationWord, factLine } from "../data/display.ts";
 import { onContinue, serverCan } from "../data/home.ts";
 import { displayed } from "../data/serverLists.ts";
 import { lengthMinutes, namedTracks, notReadyVersions, readyVersions, versionNames, versionProblem } from "../data/titleDetails.ts";
@@ -13,6 +13,7 @@ import { Icon } from "../components/Icons.tsx";
 import { People } from "../components/People.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
+import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { CastRow } from "../components/CastRow.tsx";
 import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
@@ -64,8 +65,18 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
 
   // A sample plays its own film. A server's plays the version chosen here, or the one the server chooses for this device.
   const watch = sample ? `/watch/${sample.id}` : `/watch/${details.id}${chosenVersion ? `?${new URLSearchParams({ version: chosenVersion })}` : ""}`;
-  const action = (
-    <button className={wide ? "card-play" : "button button--primary"} type="button" data-focus-key="title/primary" onClick={() => navigate(watch)}>
+  const action = wide ? (
+    <PlayButton
+      action={play}
+      title={details.name}
+      titleFirst
+      detail={playDetail(now, place, minutes)}
+      place={place}
+      focusKey="title/primary"
+      onClick={() => navigate(watch)}
+    />
+  ) : (
+    <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={() => navigate(watch)}>
       <Icon name="play" />
       <span><span className="visually-hidden">{details.name}, </span>{play}</span>
     </button>
@@ -116,7 +127,6 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
           label={label}
           facts={facts}
           description={sample?.note}
-          note={place ? timeLeft(place) : undefined}
           people={sample?.people}
           actions={(
             <>

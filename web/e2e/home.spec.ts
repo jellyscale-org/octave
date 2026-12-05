@@ -54,16 +54,18 @@ test("Continue watching holds the titles after the lead's; a picture resumes and
 test.describe("at a known time", () => {
   test.use({ locale: "en-GB", timezoneId: "UTC" });
 
-  test("the lead says when its episode ends, and the time moves on each minute", async ({ page }) => {
+  test("the lead's Resume carries the place and when it ends, and the time moves on each minute", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-12-01T22:30:00Z") });
     await page.goto(appAddress);
     const lead = page.getByRole("region", { name: "Saltmarsh Radio" });
     await expect(lead.getByText("Season 2, episode 4: Storm Signal")).toBeVisible();
     await expect(lead.getByText("38 min left, ends at 23:08")).toBeVisible();
-    await expect(lead.getByRole("progressbar", { name: "Saltmarsh Radio, 38 min left" })).toBeVisible();
+    await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio, 38 min left, ends at 23:08", exact: true })).toBeVisible();
+    // The place is on Resume alone, not on a line beside it.
+    await expect(lead.getByRole("progressbar")).toHaveCount(0);
 
     await page.clock.runFor(60_000);
-    await expect(lead.getByText("38 min left, ends at 23:09")).toBeVisible();
+    await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio, 38 min left, ends at 23:09", exact: true })).toBeVisible();
   });
 });
 
@@ -281,7 +283,7 @@ for (const { text, ...size } of [
     }
     expect(reached).toEqual(expect.arrayContaining([
       "Home", "Films", "Shows", "Search films and shows", "Search", "Account: Robin",
-      "Resume Saltmarsh Radio", "Details",
+      expect.stringMatching(/^Resume Saltmarsh Radio,\s?38 min left, ends at /), "Details",
       "Scroll Continue watching forward", "Resume The Long Quiet 1 h 56 min, 24 min left", "The Long Quiet",
       "See all Recently added", "Scroll Recently added forward", last,
     ]));
@@ -360,7 +362,7 @@ test("removing every title from Continue watching through the lead keeps focus o
 test("the browser's text size reaches the lead and every card's words", async ({ page }) => {
   await page.goto(appAddress);
   const sizes = () => page.evaluate(() => Object.fromEntries([
-    ".lead__title", ".lead__facts", ".lead__what", ".lead__note", ".place__time", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
+    ".lead__title", ".lead__facts", ".lead__what", ".lead__note", ".play-button__detail", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
   ].map((selector) => {
     const element = document.querySelector(selector);
     return [selector, element ? Number.parseFloat(getComputedStyle(element).fontSize) : 0];

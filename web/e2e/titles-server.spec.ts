@@ -247,8 +247,8 @@ test.describe("in a wide window", () => {
     await expect(page.getByText(/^Starring|^Director /)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "About this film" })).toHaveCount(0);
-    // The server remembers no place yet: Play, and no note, mark or menu.
-    await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
+    // The server remembers no place yet: Play, saying when the film would end, and no note, ring, mark or menu.
+    await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at \d/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Mark as|^More$/ })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Version 4K" }).click();

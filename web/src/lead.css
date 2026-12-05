@@ -5,13 +5,12 @@
 .lead {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: 1fr repeat(6, auto) 1fr;
+  grid-template-rows: 1fr repeat(5, auto) 1fr;
   grid-template-areas:
     ". picture"
     "title picture"
     "facts picture"
     "what picture"
-    "place picture"
     "note picture"
     "actions picture"
     ". picture";
@@ -60,26 +59,6 @@
   line-height: var(--sys-type-lead-line-height);
 }
 
-.lead__place {
-  grid-area: place;
-  margin-block-start: var(--sys-space-m);
-}
-
-.lead__place .place {
-  margin-block-start: var(--ref-space-0);
-  flex-wrap: wrap;
-  column-gap: var(--sys-space-m);
-}
-
-.lead__place .place__bar {
-  flex: 0 1 var(--sys-size-row-poster-width);
-}
-
-.lead__place .place__time {
-  white-space: normal;
-  font-variant-numeric: tabular-nums;
-}
-
 .lead__note {
   grid-area: note;
   max-inline-size: 46ch;
@@ -94,6 +73,7 @@
   grid-area: actions;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--sys-space-m);
   margin-block-start: var(--sys-space-l);
 }
@@ -120,14 +100,13 @@
 @media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)), (max-height: @breakpoint(ref.breakpoint.height.short)) {
   .lead {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr repeat(5, auto) 1fr auto;
+    grid-template-rows: 1fr repeat(4, auto) 1fr auto;
     grid-template-areas:
       ". picture"
       "title picture"
       "facts picture"
       "what picture"
-      "place picture"
-      "actions picture"
+        "actions picture"
       ". picture"
       ". note";
     column-gap: var(--sys-space-l);
@@ -135,8 +114,7 @@
 }
 
 @media (max-height: @breakpoint(ref.breakpoint.height.short)) {
-  .lead__facts,
-  .lead__place {
+  .lead__facts {
     margin-block-start: var(--sys-space-s);
   }
 
@@ -187,7 +165,6 @@
       "title"
       "facts"
       "what"
-      "place"
       "actions"
       "note";
   }
@@ -199,7 +176,8 @@
     margin-block-end: var(--sys-space-m);
   }
 
-  .lead__actions > .button {
+  .lead__actions > .button,
+  .lead__actions > .play-button {
     flex: 1 1 auto;
   }
 }

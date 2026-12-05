@@ -102,7 +102,7 @@ test("Start over has its own address, and More says it opens a menu", async ({ p
 
 test("a show's lead marks its episode, as the show's page does", async ({ page }) => {
   await page.goto(appAddress);
-  const card = page.getByRole("button", { name: /^(Resume|Play) Saltmarsh Radio$/ });
+  const card = page.getByRole("button", { name: /^(Resume|Play) Saltmarsh Radio(,|$)/ });
   await card.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Mark as watched" }).click();
   await card.click({ button: "right" });
