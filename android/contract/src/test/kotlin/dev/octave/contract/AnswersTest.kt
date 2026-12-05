@@ -64,20 +64,29 @@ class AnswersTest {
                     example.getValue("device").jsonObject.getValue("id").jsonPrimitive.content,
                     decodeWebDevice(example.toString()).device.id,
                 )
-                "#/components/schemas/FilmList" -> assertEquals(
-                    example.getValue("films").jsonArray.size,
-                    decodeFilmList(example.toString()).films.size,
-                )
-                "#/components/schemas/ShowList" -> assertEquals(
-                    example.getValue("shows").jsonArray.size,
-                    decodeShowList(example.toString()).shows.size,
-                )
+                "#/components/schemas/FilmList" -> {
+                    val list = decodeFilmList(example.toString()).films
+                    assertEquals(example.getValue("films").jsonArray.size, list.size)
+                    assertEquals(
+                        example.getValue("films").jsonArray[0].jsonObject.getValue("poster").jsonPrimitive.content,
+                        list[0].poster,
+                    )
+                }
+                "#/components/schemas/ShowList" -> {
+                    val list = decodeShowList(example.toString()).shows
+                    assertEquals(example.getValue("shows").jsonArray.size, list.size)
+                    assertEquals(
+                        example.getValue("shows").jsonArray[0].jsonObject.getValue("poster").jsonPrimitive.content,
+                        list[0].poster,
+                    )
+                }
                 "#/components/schemas/LetterList" -> assertEquals(
                     example.getValue("letters").jsonArray.size,
                     decodeLetterList(example.toString()).letters.size,
                 )
                 "#/components/schemas/FilmDetails" -> {
                     val details = decodeFilmDetails(example.toString())
+                    assertEquals(example.getValue("poster").jsonPrimitive.content, details.poster)
                     assertEquals(example.getValue("id").jsonPrimitive.content, details.id)
                     assertEquals(example.getValue("name").jsonPrimitive.content, details.name)
                     assertEquals(example.getValue("versions").jsonArray.size, details.versions.size)
@@ -90,6 +99,7 @@ class AnswersTest {
                 }
                 "#/components/schemas/ShowDetails" -> {
                     val details = decodeShowDetails(example.toString())
+                    assertEquals(example.getValue("poster").jsonPrimitive.content, details.poster)
                     assertEquals(example.getValue("id").jsonPrimitive.content, details.id)
                     assertEquals(example.getValue("name").jsonPrimitive.content, details.name)
                     assertEquals(example.getValue("seasons").jsonArray.size, details.seasons.size)
@@ -115,6 +125,10 @@ class AnswersTest {
                     assertEquals(example.getValue("versions").jsonArray.size, details.versions.size)
                     assertEquals("hevc", details.versions[0].picture?.codec)
                     assertEquals("eac3", details.versions[0].tracks?.first()?.codec)
+                }
+                "#/components/schemas/ContinueWatching" -> {
+                    val list = decodeContinueWatching(example.toString())
+                    assertEquals(example, Json.encodeToJsonElement(ContinueWatching.serializer(), list))
                 }
                 "#/components/schemas/Playback" -> {
                     val playback = decodePlayback(example.toString())

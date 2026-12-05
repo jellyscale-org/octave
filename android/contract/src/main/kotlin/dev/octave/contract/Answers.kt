@@ -38,6 +38,8 @@ fun decodeShowList(body: String): ShowList = Json.decodeFromJsonElement(ShowList
 
 fun decodeLetterList(body: String): LetterList = Json.decodeFromJsonElement(LetterList.serializer(), Json.parseToJsonElement(body).withDeclaredNames(LetterList.serializer().descriptor))
 
+fun decodeContinueWatching(body: String): ContinueWatching = Json.decodeFromJsonElement(ContinueWatching.serializer(), Json.parseToJsonElement(body).withDeclaredNames(ContinueWatching.serializer().descriptor))
+
 fun decodeFilmDetails(body: String): FilmDetails = Json.decodeFromJsonElement(FilmDetails.serializer(), Json.parseToJsonElement(body).withDeclaredNames(FilmDetails.serializer().descriptor))
 
 fun decodeShowDetails(body: String): ShowDetails = Json.decodeFromJsonElement(ShowDetails.serializer(), Json.parseToJsonElement(body).withDeclaredNames(ShowDetails.serializer().descriptor))

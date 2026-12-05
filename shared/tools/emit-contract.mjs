@@ -16,7 +16,7 @@ function quote(value) {
 }
 
 const supportedKeywords = {
-  object: ["type", "properties", "required", "additionalProperties", "example", "description"],
+  object: ["type", "properties", "required", "additionalProperties", "oneOf", "example", "description"],
   array: ["type", "items", "example", "description"],
   string: ["type", "const", "enum", "example", "pattern", "format", "description"],
   boolean: ["type", "example", "description"],
@@ -59,6 +59,11 @@ function referenceName(schema, document) {
   return name;
 }
 
+// An object may say which of its optional fields come together; the model keeps them all optional.
+function isFieldChoice(schema) {
+  return schema.type === "object" && schema.oneOf.every((option) => Object.keys(option).join() === "required");
+}
+
 // Guessing a type would ship a model that silently misreads the server, so stop instead.
 function assertSupported(schema, name, document) {
   if (Object.hasOwn(schema, "$ref")) {
@@ -66,7 +71,7 @@ function assertSupported(schema, name, document) {
     if (unknown.length > 0) throw new Error(`${name}: unsupported schema keywords: ${unknown.join(", ")}`);
     return;
   }
-  if (Object.hasOwn(schema, "oneOf")) {
+  if (Object.hasOwn(schema, "oneOf") && !isFieldChoice(schema)) {
     const reference = nullableReference(schema);
     if (!reference) throw new Error(`${name}: unsupported schema in ${quote(schema)}`);
     referenceName(reference, document);

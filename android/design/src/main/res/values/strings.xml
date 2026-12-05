@@ -633,6 +633,7 @@
   <string name="reason_server_invalid_range_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_not_ready_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_playback_ended_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_picture_not_found_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_version_not_found_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_cannot_approve_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_code_ended_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>

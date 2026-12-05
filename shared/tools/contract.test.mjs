@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodePlayback, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeTvApproval, decodeTvSignIn, decodeTvSignInWaiting, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
+import { decodeContinueWatching, decodeDevice, decodeDeviceList, decodeEpisodeDetails, decodeFilmDetails, decodeFilmList, decodeIdentity, decodeLetterList, decodeMe, decodePlayback, decodeRefusal, decodeSeasonDetails, decodeShowDetails, decodeShowList, decodeTvApproval, decodeTvSignIn, decodeTvSignInWaiting, decodeWebDevice, nextAction } from "../../web/src/contract/answers.ts";
 import { renderContractModels } from "./emit-contract.mjs";
 import { readJson } from "./token-source.mjs";
 
@@ -66,12 +66,14 @@ test("every published example answer decodes", () => {
       assert.equal(list.films.length, example.films.length);
       assert.equal(list.films[0].id, example.films[0].id);
       assert.equal(list.films[0].year, example.films[0].year);
+      assert.equal(list.films[0].poster, example.films[0].poster);
       assert.equal(list.next, example.next);
     } else if (schema === "#/components/schemas/ShowList") {
       const list = decodeShowList(example);
       assert.equal(list.shows.length, example.shows.length);
       assert.equal(list.shows[0].id, example.shows[0].id);
       assert.equal(list.shows[0].year, example.shows[0].year);
+      assert.equal(list.shows[0].poster, example.shows[0].poster);
       assert.equal(list.next, example.next);
     } else if (schema === "#/components/schemas/LetterList") {
       const list = decodeLetterList(example);
@@ -80,6 +82,7 @@ test("every published example answer decodes", () => {
       assert.equal(list.letters[0].from, example.letters[0].from);
     } else if (schema === "#/components/schemas/FilmDetails") {
       const details = decodeFilmDetails(example);
+      assert.equal(details.poster, example.poster);
       assert.equal(details.id, example.id);
       assert.equal(details.name, example.name);
       assert.equal(details.year, example.year);
@@ -92,6 +95,7 @@ test("every published example answer decodes", () => {
       assert.equal(details.versions[1].tracks, null);
     } else if (schema === "#/components/schemas/ShowDetails") {
       const details = decodeShowDetails(example);
+      assert.equal(details.poster, example.poster);
       assert.equal(details.id, example.id);
       assert.equal(details.name, example.name);
       assert.equal(details.year, example.year);
@@ -113,6 +117,8 @@ test("every published example answer decodes", () => {
       assert.equal(details.versions.length, example.versions.length);
       assert.equal(details.versions[0].picture?.codec, example.versions[0].picture.codec);
       assert.equal(details.versions[0].tracks?.[0].codec, example.versions[0].tracks[0].codec);
+    } else if (schema === "#/components/schemas/ContinueWatching") {
+      assert.deepEqual(decodeContinueWatching(example), example);
     } else if (schema === "#/components/schemas/Playback") {
       assert.deepEqual(decodePlayback(example), example);
     } else if (schema === "#/components/schemas/TvSignIn") {
@@ -355,6 +361,19 @@ test("a name that means different things in different models has no constant", (
   const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
   assert.doesNotMatch(typescript, /export const kind/);
   assert.doesNotMatch(kotlin, /const val kind/);
+});
+
+test("fields that come together stay optional in both models", () => {
+  const schema = {
+    type: "object",
+    oneOf: [{ required: ["film"] }, { required: ["show"] }],
+    properties: { film: { type: "string" }, show: { type: "string" } },
+  };
+  const outputs = renderContractModels({ components: { schemas: { Entry: schema } }, "x-actions": {} });
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  const kotlin = outputs.find((output) => output.path.endsWith("Models.kt")).content;
+  assert.match(typescript, /film\?: string;/);
+  assert.match(kotlin, /val show: String\? = null,/);
 });
 
 test("a schema the models cannot express stops generation", () => {
