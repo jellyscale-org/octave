@@ -602,6 +602,15 @@
   <string name="reason_server_device_not_found_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_request_timed_out_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_server_too_busy_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_cannot_play_yet_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_device_cannot_play_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_film_changed_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_film_gone_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_film_unreadable_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_invalid_range_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_not_ready_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_playback_ended_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
+  <string name="reason_server_version_not_found_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_octave_unknown_reason_title">{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}</string>
   <string name="reason_octave_sign_in_failed_title">Sign-in didn’t finish.</string>
   <string name="reason_octave_no_answer_title">{serverNamed, select, yes {Can’t reach {serverName}.} address {Can’t reach {address}.} other {Can’t reach the server.}}</string>

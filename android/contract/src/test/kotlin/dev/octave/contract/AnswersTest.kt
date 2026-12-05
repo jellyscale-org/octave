@@ -116,6 +116,10 @@ class AnswersTest {
                     assertEquals("hevc", details.versions[0].picture?.codec)
                     assertEquals("eac3", details.versions[0].tracks?.first()?.codec)
                 }
+                "#/components/schemas/Playback" -> {
+                    val playback = decodePlayback(example.toString())
+                    assertEquals(example, Json.encodeToJsonElement(Playback.serializer(), playback))
+                }
                 else -> assertEquals("3.1.0", example.getValue("openapi").jsonPrimitive.content)
             }
         }

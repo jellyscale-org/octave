@@ -1,8 +1,23 @@
 // Generated from shared/contract/contract.json by shared/tools/generate.mjs. Do not edit.
 
+export interface AudioCapability {
+  codec: string;
+  maxChannels: number;
+}
+
+export interface CannotPlay {
+  trackId: string | null;
+  versionId: string;
+}
+
 export interface Chapter {
   name: string | null;
   startMs: number;
+}
+
+export interface Chosen {
+  asked: string;
+  because: string;
 }
 
 export interface Device {
@@ -18,6 +33,20 @@ export interface DeviceRequest {
   code: string;
   name?: string;
   verifier: string;
+}
+
+export interface DeviceStatementFile {
+  choosesAudio?: boolean;
+  containers?: readonly string[];
+  subtitles?: readonly string[];
+}
+
+export interface DeviceStatement {
+  audio?: readonly AudioCapability[];
+  cannotPlay?: readonly CannotPlay[];
+  delivery?: readonly string[];
+  file?: DeviceStatementFile;
+  video?: readonly VideoCapability[];
 }
 
 export interface Episode {
@@ -72,6 +101,31 @@ export interface FilmList {
   next: string | null;
 }
 
+export interface HowContainer {
+  sent: string;
+}
+
+export interface HowPicture {
+  codec: string;
+  hdr: string;
+  height: number;
+  sent: string;
+  shown: string;
+  width: number;
+}
+
+export interface HowSound {
+  sent: string;
+}
+
+export interface How {
+  as: string;
+  container: HowContainer;
+  picture: HowPicture;
+  sound: HowSound;
+  why: readonly string[];
+}
+
 export interface IdentityVersion {
   operations: readonly string[];
   optionalFields?: Readonly<Record<string, readonly string[]>>;
@@ -102,6 +156,36 @@ export interface Picture {
   hdr: string;
   height: number;
   width: number;
+}
+
+export interface PlayRequest {
+  device: DeviceStatement;
+  startMs?: number;
+  titleId: string;
+  versionId?: string;
+}
+
+export interface Playback {
+  audio: readonly TrackDelivery[];
+  chosen: Chosen | null;
+  delivery: string;
+  endsAfterSilenceMs: number;
+  fileStartMs: number;
+  how: How;
+  id: string;
+  lengthMs: number;
+  link: string;
+  mimeType: string;
+  reportEveryMs: number;
+  startMs: number;
+  subtitles: readonly TrackDelivery[];
+  titleId: string;
+  versionId: string;
+}
+
+export interface PlaybackReport {
+  paused?: boolean;
+  positionMs: number;
 }
 
 export interface Refusal {
@@ -176,6 +260,13 @@ export interface Track {
   title: string | null;
 }
 
+export interface TrackDelivery {
+  delivery: string;
+  fileOrder: number | null;
+  reason: string | null;
+  trackId: string;
+}
+
 export interface Version {
   chapters: readonly Chapter[] | null;
   id: string;
@@ -184,6 +275,18 @@ export interface Version {
   reason?: string;
   state: string;
   tracks: readonly Track[] | null;
+}
+
+export interface VideoCapability {
+  codec: string;
+  dolbyVisionProfiles?: readonly number[];
+  interlaced: boolean;
+  maxFrameRate: number;
+  maxHeight: number;
+  maxLevel: number;
+  maxWidth: number;
+  profiles: readonly string[];
+  ranges: readonly string[];
 }
 
 export interface WebDevice {
@@ -197,5 +300,5 @@ export interface WebSignInRequest {
 }
 
 export const service = "jellyscale";
-export const actions = ["ask-operator", "check-address", "reload", "retry", "sign-in", "update-app"] as const;
+export const actions = ["ask-operator", "check-address", "choose-another", "play-again", "reload", "retry", "sign-in", "update-app"] as const;
 export type Action = (typeof actions)[number];

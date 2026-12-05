@@ -46,6 +46,8 @@ fun decodeSeasonDetails(body: String): SeasonDetails = Json.decodeFromJsonElemen
 
 fun decodeEpisodeDetails(body: String): EpisodeDetails = Json.decodeFromJsonElement(EpisodeDetails.serializer(), Json.parseToJsonElement(body).withDeclaredNames(EpisodeDetails.serializer().descriptor))
 
+fun decodePlayback(body: String): Playback = Json.decodeFromJsonElement(Playback.serializer(), Json.parseToJsonElement(body).withDeclaredNames(Playback.serializer().descriptor))
+
 fun Refusal.nextAction(): Action = Action.entries.firstOrNull { it.wire == action } ?: Action.RETRY
 
 // Anything that does not name jellyscale is a foreign answer, to be judged by its HTTP status.

@@ -22,7 +22,8 @@
     "retry": {"label": "action.tryAgain", "withCountdown": "action.tryNow", "meaning": "The same request may work later; with a retry time, Octave counts down and tries again by itself."},
     "reload": {"label": "action.ok", "meaning": "What Octave holds is out of date; it reads it again before going on.", "designReview": true},
     "sign-in": {"label": "action.signIn", "meaning": "The device must sign in again."},
-    "choose-another": {"label": "action.back", "meaning": "Pick something else; each reason names a better label where it can.", "workingName": true},
+    "choose-another": {"label": "action.back", "meaning": "Pick something else; each reason names a better label where it can."},
+    "play-again": {"label": "action.tryAgain", "meaning": "The playback ended; Play again starts it where Octave asks.", "designReview": true},
     "ask-operator": {"label": "action.ok", "sentence": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}", "meaning": "Only whoever runs the server can change this."},
     "check-address": {"label": "action.ok", "sentence": "{serverNamed, select, yes {Check the address with whoever runs {serverName}.} other {Check the address with whoever runs the server.}}", "meaning": "The viewer needs the server’s correct address."},
     "update-app": {"label": "action.ok", "sentence": "Updating Octave may fix it.", "meaning": "This server will not accept the request as sent."},
@@ -171,6 +172,51 @@
     },
     "too-busy": {
       "when": "Too many requests are in progress or were sent recently.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "cannot-play-yet": {
+      "when": "A kind of film the server can’t play yet, such as a disc image or folder.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "device-cannot-play": {
+      "when": "This device can’t play the film or its sound as it is, and the server can’t convert it.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "film-changed": {
+      "when": "The film’s file was replaced or touched while it played.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "film-gone": {
+      "when": "The film’s file can no longer be found.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "film-unreadable": {
+      "when": "The film’s file couldn’t be read.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "invalid-range": {
+      "when": "The player asked a media link for a part that is not in the file.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "not-ready": {
+      "when": "The film is still being got ready.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "playback-ended": {
+      "when": "The playback was stopped, replaced or stopped reporting.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "version-not-found": {
+      "when": "The title has no version with the id asked for.",
       "use": "octave.unknown-reason",
       "designReview": true
     }

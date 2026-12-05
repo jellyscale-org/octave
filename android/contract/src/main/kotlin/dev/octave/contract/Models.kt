@@ -5,9 +5,27 @@ package dev.octave.contract
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class AudioCapability(
+    val codec: String,
+    val maxChannels: Int,
+)
+
+@Serializable
+data class CannotPlay(
+    val trackId: String?,
+    val versionId: String,
+)
+
+@Serializable
 data class Chapter(
     val name: String?,
     val startMs: Int,
+)
+
+@Serializable
+data class Chosen(
+    val asked: String,
+    val because: String,
 )
 
 @Serializable
@@ -26,6 +44,22 @@ data class DeviceRequest(
     val code: String,
     val name: String? = null,
     val verifier: String,
+)
+
+@Serializable
+data class DeviceStatementFile(
+    val choosesAudio: Boolean? = null,
+    val containers: List<String>? = null,
+    val subtitles: List<String>? = null,
+)
+
+@Serializable
+data class DeviceStatement(
+    val audio: List<AudioCapability>? = null,
+    val cannotPlay: List<CannotPlay>? = null,
+    val delivery: List<String>? = null,
+    val file: DeviceStatementFile? = null,
+    val video: List<VideoCapability>? = null,
 )
 
 @Serializable
@@ -86,6 +120,35 @@ data class FilmList(
 )
 
 @Serializable
+data class HowContainer(
+    val sent: String,
+)
+
+@Serializable
+data class HowPicture(
+    val codec: String,
+    val hdr: String,
+    val height: Int,
+    val sent: String,
+    val shown: String,
+    val width: Int,
+)
+
+@Serializable
+data class HowSound(
+    val sent: String,
+)
+
+@Serializable
+data class How(
+    val `as`: String,
+    val container: HowContainer,
+    val picture: HowPicture,
+    val sound: HowSound,
+    val why: List<String>,
+)
+
+@Serializable
 data class IdentityVersion(
     val operations: List<String>,
     val optionalFields: Map<String, List<String>>? = null,
@@ -121,6 +184,39 @@ data class Picture(
     val hdr: String,
     val height: Int,
     val width: Int,
+)
+
+@Serializable
+data class PlayRequest(
+    val device: DeviceStatement,
+    val startMs: Int? = null,
+    val titleId: String,
+    val versionId: String? = null,
+)
+
+@Serializable
+data class Playback(
+    val audio: List<TrackDelivery>,
+    val chosen: Chosen?,
+    val delivery: String,
+    val endsAfterSilenceMs: Int,
+    val fileStartMs: Int,
+    val how: How,
+    val id: String,
+    val lengthMs: Int,
+    val link: String,
+    val mimeType: String,
+    val reportEveryMs: Int,
+    val startMs: Int,
+    val subtitles: List<TrackDelivery>,
+    val titleId: String,
+    val versionId: String,
+)
+
+@Serializable
+data class PlaybackReport(
+    val paused: Boolean? = null,
+    val positionMs: Int,
 )
 
 @Serializable
@@ -204,6 +300,14 @@ data class Track(
 )
 
 @Serializable
+data class TrackDelivery(
+    val delivery: String,
+    val fileOrder: Int?,
+    val reason: String?,
+    val trackId: String,
+)
+
+@Serializable
 data class Version(
     val chapters: List<Chapter>?,
     val id: String,
@@ -212,6 +316,19 @@ data class Version(
     val reason: String? = null,
     val state: String,
     val tracks: List<Track>?,
+)
+
+@Serializable
+data class VideoCapability(
+    val codec: String,
+    val dolbyVisionProfiles: List<Int>? = null,
+    val interlaced: Boolean,
+    val maxFrameRate: Double,
+    val maxHeight: Int,
+    val maxLevel: Int,
+    val maxWidth: Int,
+    val profiles: List<String>,
+    val ranges: List<String>,
 )
 
 @Serializable
@@ -230,6 +347,8 @@ const val service = "jellyscale"
 enum class Action(val wire: String) {
     ASK_OPERATOR("ask-operator"),
     CHECK_ADDRESS("check-address"),
+    CHOOSE_ANOTHER("choose-another"),
+    PLAY_AGAIN("play-again"),
     RELOAD("reload"),
     RETRY("retry"),
     SIGN_IN("sign-in"),

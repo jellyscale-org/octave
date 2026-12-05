@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Chapter, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type Version, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Chapter, type Chosen, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type Version, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -332,6 +332,76 @@ export function decodeEpisodeDetails(body: unknown): EpisodeDetails {
     showId: text(field(answer, "showId"), "episode.showId"),
     seasonId: text(field(answer, "seasonId"), "episode.seasonId"),
     versions: array(field(answer, "versions"), "episode.versions").map(version),
+  };
+}
+
+function chosen(value: unknown): Chosen {
+  const entry = object(value, "a chosen version");
+  return {
+    asked: text(field(entry, "asked"), "chosen.asked"),
+    because: text(field(entry, "because"), "chosen.because"),
+  };
+}
+
+function howPicture(value: unknown): HowPicture {
+  const entry = object(value, "how.picture");
+  return {
+    sent: text(field(entry, "sent"), "picture.sent"),
+    codec: text(field(entry, "codec"), "picture.codec"),
+    width: wholeNumber(field(entry, "width"), "picture.width"),
+    height: wholeNumber(field(entry, "height"), "picture.height"),
+    hdr: text(field(entry, "hdr"), "picture.hdr"),
+    shown: text(field(entry, "shown"), "picture.shown"),
+  };
+}
+
+// The sound and the container each say only how they are sent.
+function sentPart(value: unknown, name: string): { sent: string } {
+  return { sent: text(field(object(value, name), "sent"), `${name}.sent`) };
+}
+
+function how(value: unknown): How {
+  const entry = object(value, "how");
+  return {
+    as: text(field(entry, "as"), "how.as"),
+    picture: howPicture(field(entry, "picture")),
+    sound: sentPart(field(entry, "sound"), "how.sound"),
+    container: sentPart(field(entry, "container"), "how.container"),
+    why: texts(field(entry, "why"), "how.why"),
+  };
+}
+
+function trackDelivery(value: unknown): TrackDelivery {
+  const entry = object(value, "a track delivery");
+  const fileOrder = field(entry, "fileOrder");
+  const reason = field(entry, "reason");
+  return {
+    trackId: text(field(entry, "trackId"), "track.trackId"),
+    delivery: text(field(entry, "delivery"), "track.delivery"),
+    fileOrder: fileOrder === null ? null : wholeNumber(fileOrder, "track.fileOrder"),
+    reason: reason === null ? null : text(reason, "track.reason"),
+  };
+}
+
+export function decodePlayback(body: unknown): Playback {
+  const answer = object(body, "the playback");
+  const instead = field(answer, "chosen");
+  return {
+    id: text(field(answer, "id"), "playback.id"),
+    titleId: text(field(answer, "titleId"), "playback.titleId"),
+    versionId: text(field(answer, "versionId"), "playback.versionId"),
+    chosen: instead === null ? null : chosen(instead),
+    delivery: text(field(answer, "delivery"), "playback.delivery"),
+    link: text(field(answer, "link"), "playback.link"),
+    mimeType: text(field(answer, "mimeType"), "playback.mimeType"),
+    lengthMs: wholeNumber(field(answer, "lengthMs"), "playback.lengthMs"),
+    fileStartMs: wholeNumber(field(answer, "fileStartMs"), "playback.fileStartMs"),
+    startMs: wholeNumber(field(answer, "startMs"), "playback.startMs"),
+    how: how(field(answer, "how")),
+    audio: array(field(answer, "audio"), "playback.audio").map(trackDelivery),
+    subtitles: array(field(answer, "subtitles"), "playback.subtitles").map(trackDelivery),
+    reportEveryMs: wholeNumber(field(answer, "reportEveryMs"), "playback.reportEveryMs"),
+    endsAfterSilenceMs: wholeNumber(field(answer, "endsAfterSilenceMs"), "playback.endsAfterSilenceMs"),
   };
 }
 
