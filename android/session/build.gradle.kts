@@ -17,16 +17,22 @@ android {
     testOptions { targetSdk = libs.versions.targetSdk.get().toInt() }
 }
 
-// The tests read the shared cases, so a changed case must run them again.
+// The tests read the shared cases and the pin's example answers, so a change to either must run them again.
 tasks.withType<Test>().configureEach {
     inputs.dir(rootDir.resolve("../shared/cases")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootDir.resolve("../shared/contract")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {
     // The app takes the client from here, so its type is part of this library's interface.
     api(libs.okhttp)
+    // Sign-in answers in the contract's models and flows.
+    api(project(":contract"))
+    api(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
