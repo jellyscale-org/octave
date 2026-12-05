@@ -536,12 +536,16 @@ type FilmFile = "film" | "broken" | "late";
 interface FakePlayback {
   id: string;
   session: string;
+  titleId: string;
   versionId: string;
   file: FilmFile;
   ended: boolean;
 }
 
 const playbacks = new Map<string, FakePlayback>();
+// Each sign-in's place in each title, as reports leave it, which Play with no startMs starts at.
+// shortcut: kept per sign-in, not per person, and never moved by another playback; enough for one browser's tests.
+const places = new Map<string, number>();
 const playbackLinks = new Map<string, FakePlayback>();
 const filmPath = fileURLToPath(new URL("../films/out/file/film.mp4", import.meta.url));
 const latePath = fileURLToPath(new URL("../films/out/file/late.webm", import.meta.url));
@@ -626,6 +630,7 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   const playback: FakePlayback = {
     id: randomUUID(),
     session,
+    titleId: String(details.id),
     versionId: String(version.id),
     file: filmFile(request),
     ended: false,
@@ -634,7 +639,8 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   playbacks.set(playback.id, playback);
   playbackLinks.set(secret, playback);
   // Before the file's own start is taken as its start, past its end as its end, as the contract says.
-  const startMs = typeof body.startMs === "number" ? Math.max(fileStartMs, Math.min(body.startMs, fileStartMs + filmLengthMs)) : fileStartMs;
+  const from = typeof body.startMs === "number" ? body.startMs : places.get(`${session} ${playback.titleId}`) ?? fileStartMs;
+  const startMs = Math.max(fileStartMs, Math.min(from, fileStartMs + filmLengthMs));
   json(response, 201, {
     id: playback.id,
     titleId: details.id,
@@ -666,6 +672,10 @@ async function reportPlayback(request: IncomingMessage, response: ServerResponse
   if (body.paused !== undefined && typeof body.paused !== "boolean") return refuse(response, "invalid-request");
   const playback = ownPlayback(request, id);
   if (!playback || playback.ended) return refuse(response, "playback-ended");
+  // In the last 5 % the title is played, and its place goes back to the beginning.
+  const key = `${playback.session} ${playback.titleId}`;
+  if (Number(body.positionMs) >= filmLengthMs * 0.95) places.delete(key);
+  else places.set(key, Number(body.positionMs));
   response.writeHead(204, noStore);
   response.end();
 }
