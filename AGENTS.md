@@ -82,6 +82,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Treat anything flaky, in tests or in the app, as a defect and fix it; a passing rerun never closes it.
 - Hand it to a new agent on the latest Opus: say what is not working and what should happen, not your diagnosis.
 - If it cannot fix it, or its fix causes any regression, give the latest Fable the same kind of brief.
+- Delete your scratch copies, servers and containers when your task ends.
 
 ## Parallel sessions
 
