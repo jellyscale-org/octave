@@ -51,4 +51,29 @@
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>
     </plurals>
+    <!-- shortcut: the TV sign-in's words that shared/words doesn't have yet, from the approved TV sign-in frames and the
+         review of the sign-in design text; move them there once the web session adds them. ICU patterns, filled by
+         sharedWords. -->
+    <string name="sign_in_connecting_button">Connecting…</string>
+    <string name="sign_in_change_address">Change the address</string>
+    <!-- Under "Can't reach": "Trying again in 12 seconds." {wait} is format.waitSeconds. -->
+    <string name="sign_in_trying_again_in">Trying again in {wait}.</string>
+    <string name="sign_in_busy_title">Octave can’t sign in right now</string>
+    <string name="sign_in_busy_body">The server is busy. Octave tries again by itself in {wait}.</string>
+    <string name="sign_in_update_title">Octave can’t sign in to this server</string>
+    <!-- The first step when the QR code shows: the approved stepScan without "or open Octave and choose Approve a TV". -->
+    <string name="sign_in_step_scan_camera">On your phone, scan this code with the camera.</string>
+    <!-- {page} is the server's approval page, which may differ from the address typed. -->
+    <string name="sign_in_no_camera_page">No camera? On any phone or computer, open {page} and type the code.</string>
+    <!-- In place of the steps when the server's approval page is neither https nor on this device or the home network. -->
+    <string name="sign_in_approval_page_refused">Octave won’t show this server’s approval page: plain http works only on this device or your home network. Ask whoever runs the server to fix it.</string>
+    <string name="sign_in_account_off_title">That account can’t sign in right now</string>
+    <string name="sign_in_account_off_body">Ask whoever runs the server, or get a new code and approve it with another account.</string>
+    <string name="sign_in_restarted_title">Approve this TV again</string>
+    <string name="sign_in_restarted_body">For now, Octave on this TV forgets its sign-in when it closes. Your place in every film and show is kept.</string>
+    <!-- Under "You're signed in" while jellyscale gives no account name for signIn.approvedBody. -->
+    <string name="sign_in_opening_home">Opening Home…</string>
+    <!-- What a screen reader says for the code, letter by letter: "Code B D F G H J K L". -->
+    <string name="sign_in_code_spoken">Code {letters}</string>
+    <string name="sign_in_qr_spoken">QR code: opens {page} with the code {letters}</string>
 </resources>

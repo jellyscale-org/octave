@@ -112,6 +112,23 @@ check_sample_server() {
   fi
 }
 
+# The stand-in sign-in is for debug builds only, and no other build signs in yet: a release opens without sign-in.
+# Its codes are its own, so finding one finds the stand-in, whatever R8 named or merged. The sign-in's words ship
+# only with its screens.
+check_sign_in() {
+  if [[ -f $mapping ]] && grep -q '^dev\.octave\.tv\.signin\.FakeTvSignIn ->' "$mapping"; then
+    fail "the stand-in sign-in is in the APK"
+  fi
+  unzip -p "$apk" 'classes*.dex' >"$scratch/sign-in.dex"
+  if grep -aqF 'BDFG-HJKL' "$scratch/sign-in.dex"; then
+    fail "the stand-in sign-in's codes are in the APK"
+  fi
+  "$tools/aapt2" dump resources "$apk" >"$scratch/resources"
+  if grep -qE 'string/sign_in_(busy_title|code_spoken)\b' "$scratch/resources"; then
+    fail "the sign-in screens are in the APK, though a release can't sign in yet"
+  fi
+}
+
 check_debuggable
 check_permissions
 check_exported
@@ -119,6 +136,7 @@ check_profile
 check_native_libraries
 check_debug_tooling
 check_sample_server
+check_sign_in
 
 ((failed == 0)) || exit 1
 echo "Release APK checks passed."
