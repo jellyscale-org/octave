@@ -20,6 +20,19 @@ export interface Chosen {
   because: string;
 }
 
+export interface ContinueWatching {
+  entries: readonly ContinueWatchingEntry[];
+  next: string | null;
+}
+
+export interface ContinueWatchingEntry {
+  episode?: Episode;
+  film?: Film;
+  lengthMs: number | null;
+  positionMs: number;
+  show?: Show;
+}
+
 export interface Device {
   credential: string;
   device?: SignedInDevice;

@@ -215,6 +215,11 @@
       "use": "octave.unknown-reason",
       "designReview": true
     },
+    "picture-not-found": {
+      "when": "The title has no picture with the version asked for.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
     "version-not-found": {
       "when": "The title has no version with the id asked for.",
       "use": "octave.unknown-reason",

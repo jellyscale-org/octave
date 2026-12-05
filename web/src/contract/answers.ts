@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Chapter, type Chosen, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Chapter, type Chosen, type ContinueWatching, type ContinueWatchingEntry, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -263,6 +263,31 @@ function season(value: unknown): Season {
     specials: bool(field(entry, "specials"), "season.specials"),
     name: name === null ? null : text(name, "season.name"),
     episodes: array(field(entry, "episodes"), "season.episodes").map(episode),
+  };
+}
+
+// A film's entry names the film; a show's names the show and the episode to play.
+function continueWatchingEntry(value: unknown): ContinueWatchingEntry {
+  const entry = object(value, "a continue watching entry");
+  const filmValue = field(entry, "film");
+  const showValue = field(entry, "show");
+  const episodeValue = field(entry, "episode");
+  const lengthMs = field(entry, "lengthMs");
+  return {
+    ...(filmValue === undefined ? {} : { film: film(filmValue) }),
+    ...(showValue === undefined ? {} : { show: show(showValue) }),
+    ...(episodeValue === undefined ? {} : { episode: episode(episodeValue) }),
+    positionMs: wholeNumber(field(entry, "positionMs"), "entry.positionMs"),
+    lengthMs: lengthMs === null ? null : wholeNumber(lengthMs, "entry.lengthMs"),
+  };
+}
+
+export function decodeContinueWatching(body: unknown): ContinueWatching {
+  const answer = object(body, "the continue watching list");
+  const next = field(answer, "next");
+  return {
+    entries: array(field(answer, "entries"), "entries").map(continueWatchingEntry),
+    next: next === null ? null : text(next, "next"),
   };
 }
 

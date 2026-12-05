@@ -29,6 +29,21 @@ data class Chosen(
 )
 
 @Serializable
+data class ContinueWatching(
+    val entries: List<ContinueWatchingEntry>,
+    val next: String?,
+)
+
+@Serializable
+data class ContinueWatchingEntry(
+    val episode: Episode? = null,
+    val film: Film? = null,
+    val lengthMs: Int?,
+    val positionMs: Int,
+    val show: Show? = null,
+)
+
+@Serializable
 data class Device(
     val credential: String,
     val device: SignedInDevice? = null,
