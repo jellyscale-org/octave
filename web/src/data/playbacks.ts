@@ -15,8 +15,8 @@ export async function startPlayback(request: PlayRequest): Promise<CatalogResult
   return decoded(await callServer("startPlayback", { body: request }), decodePlayback);
 }
 
-export async function reportPlayback(playbackId: string, report: PlaybackReport): Promise<ReportResult> {
-  const answer = await callServer("reportPlayback", { playbackId, body: report });
+export async function reportPlayback(playbackId: string, report: PlaybackReport, keepalive = false): Promise<ReportResult> {
+  const answer = await callServer("reportPlayback", { playbackId, body: report, keepalive });
   if (answer.kind === "ok") return { kind: "live" };
   if (answer.kind === "refused") return { kind: "refused", reason: answer.refusal.reason, action: nextAction(answer.refusal) };
   return { kind: "failed" };

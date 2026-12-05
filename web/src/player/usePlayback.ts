@@ -29,7 +29,8 @@ export interface PlaybackHandle {
 }
 
 // Plays one title from the server for as long as the component is there, and ends its playback when it goes.
-// Leaving the page ends it too; coming back to the page from the browser's history plays again, paused.
+// Leaving the page takes the player away (the sign-in and Who's watching? gates hide the page), so that ends it too;
+// coming back from the browser's history draws the player afresh, waiting paused where it was.
 export function usePlayback(target: PlaybackTarget, video: HTMLVideoElement | null): PlaybackHandle {
   const [state, setState] = useState<SessionState>({ status: "starting" });
   const [session] = useState(() => createSession(target, server, setState, failedHere, window.location.origin));
@@ -40,19 +41,6 @@ export function usePlayback(target: PlaybackTarget, video: HTMLVideoElement | nu
   }, [session]);
 
   useEffect(() => session.attach(video), [session, video]);
-
-  useEffect(() => {
-    const hide = () => session.close(true);
-    const show = (event: PageTransitionEvent) => {
-      if (event.persisted) session.retry(true);
-    };
-    window.addEventListener("pagehide", hide);
-    window.addEventListener("pageshow", show);
-    return () => {
-      window.removeEventListener("pagehide", hide);
-      window.removeEventListener("pageshow", show);
-    };
-  }, [session]);
 
   return {
     state,

@@ -136,6 +136,23 @@ test("after the server ends a playback, the film plays again from where the view
   await expect.poll(() => currentTime(page)).toBeGreaterThan((body.startMs ?? 0) / 1000);
 });
 
+test("leaving the page ends the playback, and coming back to it from history plays again where it was", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(1);
+
+  const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+  await ended;
+
+  const again = page.waitForRequest(isPlay);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await again;
+  // A new playback, from where the film was.
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(1);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("a film the browser fails on is named in cannotPlay, and the refusal that follows says why with Back", async ({ page }) => {
   await cookie(page, "fake-film", "broken");
   const bodies = playBodies(page);

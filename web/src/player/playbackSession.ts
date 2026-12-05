@@ -8,7 +8,7 @@ import type { PlayerSource, PlayerStart } from "./engine.ts";
 
 export interface PlaybackServer {
   start(request: PlayRequest): Promise<CatalogResult<Playback>>;
-  report(playbackId: string, report: PlaybackReport): Promise<ReportResult>;
+  report(playbackId: string, report: PlaybackReport, keepalive?: boolean): Promise<ReportResult>;
   end(playbackId: string, keepalive?: boolean): Promise<void>;
   statement(cannotPlay: readonly CannotPlay[]): Promise<DeviceStatement>;
   // Whether the link still answers with its file, asked without any credential.
@@ -32,7 +32,7 @@ export type SessionVideo = Pick<HTMLVideoElement, "currentTime" | "paused" | "re
 
 export interface Session {
   open(): void;
-  close(keepalive?: boolean): void;
+  close(): void;
   attach(video: SessionVideo | null): () => void;
   retry(paused: boolean): void;
   videoFailed(code: number | undefined): Promise<void>;
@@ -44,6 +44,10 @@ const playingEveryMs = 10_000;
 const pausedEveryMs = 30_000;
 const shortestEveryMs = 1_000;
 const tickMs = 1_000;
+// Play again silently at most this many times before a playback is steady, then say why it ended.
+const quickRestartLimit = 2;
+// A playback is steady once the server takes a report this long after it started.
+const steadyMs = 30_000;
 const haveMetadata = 1;
 const decodeError = 3;
 const sourceNotSupported = 4;
@@ -96,9 +100,14 @@ export function createSession(
   let lastReportAt = 0;
   let reporting = false;
   let playing = false;
+  let startedAt = 0;
+  let quickRestarts = 0;
+  // After a refusal saying what the app holds is out of date, Try again lets the server choose the version.
+  let outOfDate = false;
 
   const set = (state: SessionState) => {
     playing = state.status === "playing";
+    outOfDate = state.status === "refused" && state.action === "reload";
     onState(state);
   };
 
@@ -120,11 +129,14 @@ export function createSession(
   }
 
   function refused(refusal: { reason: string; action: Action }) {
-    if (refusal.action === "play-again") return restart(video?.paused ?? false);
+    if (refusal.action === "play-again" && quickRestarts < quickRestartLimit) {
+      quickRestarts += 1;
+      return restart(video?.paused ?? false);
+    }
     // The same report may be taken later: the next tick sends it.
     if (refusal.action === "retry") return;
     stopReports();
-    set({ status: "refused", ...refusal });
+    set({ status: "refused", reason: refusal.reason, action: refusal.action });
   }
 
   async function reportNow() {
@@ -135,7 +147,8 @@ export function createSession(
     const result = await server.report(playback.id, reportBody(video?.paused ?? true));
     reporting = false;
     if (playback !== current) return;
-    if (result.kind === "refused") refused(result);
+    if (result.kind === "refused") return refused(result);
+    if (result.kind === "live" && Date.now() - startedAt >= steadyMs) quickRestarts = 0;
   }
 
   // Checked every second against the state the player is in now, so no missed event stretches a gap.
@@ -176,6 +189,7 @@ export function createSession(
       return set({ status: "failed" });
     }
     current = playback;
+    startedAt = Date.now();
     currentLink = link;
     versionId = playback.versionId;
     positionMs = playback.startMs;
@@ -221,15 +235,15 @@ export function createSession(
 
   return {
     open: () => void begin(undefined, false),
-    close: (keepalive = false) => {
+    // Leaving may be the page going away, so the last report and the end are sent to outlive it.
+    close: () => {
       generation += 1;
       const playback = current;
       const last = reportBody(true);
       stopReports();
       if (!playback) return;
-      if (keepalive) return void server.end(playback.id, true);
-      const end = () => server.end(playback.id);
-      void server.report(playback.id, last).then(end, end);
+      void server.report(playback.id, last, true);
+      void server.end(playback.id, true);
     },
     attach: (element) => {
       video = element;
@@ -238,7 +252,12 @@ export function createSession(
       events.forEach((name) => element.addEventListener(name, onChange));
       return () => events.forEach((name) => element.removeEventListener(name, onChange));
     },
-    retry: restart,
+    // The viewer asked: start afresh, from the server's own choice of version if what the app held was out of date.
+    retry: (paused) => {
+      quickRestarts = 0;
+      if (outOfDate) versionId = undefined;
+      restart(paused);
+    },
     videoFailed,
   };
 }
