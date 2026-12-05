@@ -50,6 +50,9 @@
         },
         "on-focus": {
           "$value": "{ref.color.rose.950}"
+        },
+        "on-primary": {
+          "$value": "{ref.color.warm.950}"
         }
       },
       "accent": {
@@ -95,6 +98,12 @@
       },
       "scrim": {
         "$value": "{ref.color.veil.scrim}"
+      },
+      "stage": {
+        "scrim": {
+          "$description": "Under every word, ring and edge on a stage, over its picture: the title's ground at 94%.",
+          "$value": "{ref.color.ambient.neutral.stage}"
+        }
       },
       "type-card": {
         "tint": {
