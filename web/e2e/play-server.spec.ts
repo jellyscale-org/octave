@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { clock } from "../src/player/time.ts";
 import { words } from "../src/words.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { seedSignIn } from "./signIn.ts";
@@ -198,6 +199,55 @@ test("a browser that goes straight keeps a server film's place when the page is 
   await expect.poll(async () => Math.abs((await currentTime(page)) - leftAt)).toBeLessThan(1);
   expect(await isPaused(page)).toBe(true);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+// Red or blue: the late film is red until 12 s on its own clock, then blue.
+const colourShown = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 8;
+  canvas.height = 8;
+  const context = canvas.getContext("2d");
+  context?.drawImage(element, 0, 0, 8, 8);
+  const [red = 0, , blue = 0] = context?.getImageData(4, 4, 1, 1).data ?? [];
+  if (red > 128 && blue < 128) return "red";
+  if (blue > 128 && red < 128) return "blue";
+  return "other";
+});
+
+const reportedAt = (request: Request) => (request.postDataJSON() as { positionMs: number }).positionMs;
+
+// A click on the timeline at a place in the film, as a viewer makes it.
+async function clickTimeline(page: Page, seconds: number, lengthSeconds: number) {
+  const box = await page.getByRole("slider", { name: words["player.timeline"]() }).boundingBox();
+  if (!box) throw new Error("The timeline has no box");
+  await page.mouse.click(box.x + (box.width * seconds) / lengthSeconds, box.y + box.height / 2);
+}
+
+test("a film whose own clock starts at 2 s runs for Play's length, and its timeline, picture and reports agree", async ({ page }) => {
+  await cookie(page, "fake-film", "late");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  await video(page).evaluate((element: HTMLVideoElement) => element.pause());
+
+  // The browser says 32 s for this film; Play says 30.
+  const timeline = page.getByRole("slider", { name: words["player.timeline"]() });
+  await expect(timeline).toHaveAttribute("max", "30");
+
+  // 11 s into the film is 13 s on its own clock: blue.
+  const later = page.waitForRequest((request) => isReport(request, true) && reportedAt(request) > 12_000);
+  await clickTimeline(page, 11, 30);
+  const laterAt = reportedAt(await later);
+  expect(Math.abs(laterAt - 13_000)).toBeLessThan(700);
+  const shownAt = Number(await timeline.inputValue());
+  expect(Math.abs(laterAt - 2_000 - shownAt * 1000)).toBeLessThan(50);
+  await expect.poll(() => colourShown(page)).toBe("blue");
+  await expect(page.getByText(words["player.remaining"]({ time: clock(30 - shownAt) }))).toBeVisible();
+
+  // 9 s into the film is 11 s on its own clock: red.
+  const earlier = page.waitForRequest((request) => isReport(request, true) && reportedAt(request) < 12_000);
+  await clickTimeline(page, 9, 30);
+  expect(Math.abs(reportedAt(await earlier) - 11_000)).toBeLessThan(700);
+  await expect.poll(() => colourShown(page)).toBe("red");
 });
 
 test("a film the browser fails on is named in cannotPlay, and the refusal that follows says why with Back", async ({ page }) => {

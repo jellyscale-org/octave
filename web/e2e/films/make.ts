@@ -50,6 +50,16 @@ function makeFile() {
   for (const language of languages) writeFileSync(join(out, "file", `${language.code}.vtt`), subtitles(language));
 }
 
+// A film whose own clock starts at 2 s, as some files do: red until 12 s on that clock, then blue, so a test can
+// tell which part shows. WebM, as Firefox plays an MP4 that starts late from the wrong place.
+function makeLateFile() {
+  const colours = `color=c=red:s=64x64:r=24:d=10[early];color=c=blue:s=64x64:r=24:d=${seconds - 10}[late];[early][late]concat=n=2:v=1:a=0,format=yuv420p[picture]`;
+  ffmpeg([
+    "-filter_complex", colours, ...tone(440), "-map", "[picture]", "-map", "0:a", ...vp9, ...opus,
+    "-output_ts_offset", "2", "late.webm",
+  ], join(out, "file"));
+}
+
 function makeStream() {
   hlsRendition("video", picture, [...vp9, "-an"]);
   for (const language of languages) {
@@ -72,9 +82,10 @@ function makeStream() {
   ].join("\n"));
 }
 
-const made = [join(out, "hls", "master.m3u8"), join(out, "file", "film.mp4")].every((path) => existsSync(path));
+const made = [join(out, "hls", "master.m3u8"), join(out, "file", "film.mp4"), join(out, "file", "late.webm")].every((path) => existsSync(path));
 if (made && !process.argv.includes("--force")) process.exit(0);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 makeFile();
+makeLateFile();
 makeStream();

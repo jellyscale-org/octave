@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import type { CannotPlay, PlayRequest, Playback, PlaybackReport } from "../contract/models.ts";
 import type { ReportResult } from "../data/playbacks.ts";
+import { forgetFilmStart, noteFilmStart } from "./filmClock.ts";
 import { createSession, mediaLink, type PlaybackServer, type SessionState } from "./playbackSession.ts";
 
 const origin = "https://films.example";
 
-function playback(id: string, startMs: number): Playback {
+function playback(id: string, startMs: number, fileStartMs = 0): Playback {
   return {
     id, titleId: "film", versionId: "version", chosen: null, delivery: "file",
     link: `/api/stream/v1/playbacks/${id.padEnd(43, "x")}/film.mp4`, mimeType: "video/mp4",
-    lengthMs: 5_712_000, fileStartMs: 0, startMs,
+    lengthMs: 5_712_000, fileStartMs, startMs,
     how: { as: "as-it-is", picture: { sent: "as-it-is", codec: "h264", width: 1920, height: 1080, hdr: "sdr", shown: "sdr" }, sound: { sent: "as-it-is" }, container: { sent: "as-it-is" }, why: [] },
     audio: [], subtitles: [], reportEveryMs: 10_000, endsAfterSilenceMs: 120_000,
   };
@@ -20,6 +21,11 @@ class FakeVideo extends EventTarget {
   currentTime = 0;
   paused = false;
   readyState = 4;
+
+  constructor() {
+    super();
+    noteFilmStart(this);
+  }
 }
 
 interface FakeOptions {
@@ -28,29 +34,43 @@ interface FakeOptions {
   linkAnswers?: boolean;
   // Holds Play's answer until the test lets it go.
   holdPlay?: Promise<void>;
+  // Holds a report's answer, by its count from 0, until the test lets it go.
+  holdReport?: (count: number) => Promise<void> | undefined;
+  fileStartMs?: number;
 }
 
 function fakeServer(options: FakeOptions = {}) {
   const started: PlayRequest[] = [];
-  const reports: { at: number; report: PlaybackReport }[] = [];
+  const reports: { at: number; report: PlaybackReport; keepalive: boolean }[] = [];
   const ended: { id: string; keepalive: boolean }[] = [];
+  // Every call in the order the server took it, and the most reports it ever held at once.
+  const calls: string[] = [];
+  const most = { inFlight: 0 };
+  let inFlight = 0;
   const server: PlaybackServer = {
     start: async (request) => {
       started.push(request);
       await options.holdPlay;
-      return { kind: "ok", value: playback(`p${started.length}`, request.startMs ?? 0) };
+      return { kind: "ok", value: playback(`p${started.length}`, request.startMs ?? 0, options.fileStartMs) };
     },
-    report: async (_id, report) => {
-      reports.push({ at: Date.now(), report });
-      return options.reportAnswer?.(reports.length - 1) ?? { kind: "live" };
+    report: async (_id, report, keepalive = false) => {
+      const count = reports.length;
+      reports.push({ at: Date.now(), report, keepalive });
+      calls.push("report");
+      inFlight += 1;
+      most.inFlight = Math.max(most.inFlight, inFlight);
+      await options.holdReport?.(count);
+      inFlight -= 1;
+      return options.reportAnswer?.(count) ?? { kind: "live" };
     },
     end: async (id, keepalive = false) => {
       ended.push({ id, keepalive });
+      calls.push("end");
     },
     statement: async (cannotPlay) => ({ delivery: ["file"], cannotPlay: [...cannotPlay] }),
     linkAnswers: async () => options.linkAnswers ?? true,
   };
-  return { server, started, reports, ended };
+  return { server, started, reports, ended, calls, most };
 }
 
 const playAgain: ReportResult = { kind: "refused", reason: "playback-ended", action: "play-again" };
@@ -124,7 +144,7 @@ test("a media link is played only at the server's own address, inside its stream
 
 function withTimers(body: () => Promise<void>) {
   return async () => {
-    mock.timers.enable({ apis: ["setInterval", "Date"] });
+    mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"] });
     try {
       await body();
     } finally {
@@ -195,7 +215,149 @@ test("leaving ends the playback with a last report, both sent to outlive the pag
   session.close();
   await settle();
   assert.deepEqual(reports.map((sent) => sent.report), [{ positionMs: 12_000, paused: true }]);
+  assert.deepEqual(reports.map((sent) => sent.keepalive), [true]);
   assert.deepEqual(ended, [{ id: "p1", keepalive: true }]);
+}));
+
+// A promise the test settles, and how to settle it.
+function gate() {
+  let open = () => undefined as void;
+  const closed = new Promise<void>((resolve) => (open = resolve));
+  return { closed, open };
+}
+
+test("leaving sends the last report first and ends the playback only once it answers", withTimers(async () => {
+  const answer = gate();
+  const { server, calls, ended } = fakeServer({ holdReport: () => answer.closed });
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(new FakeVideo());
+  session.open();
+  await settle();
+  session.close();
+  await settle();
+  assert.deepEqual(calls, ["report"]);
+
+  answer.open();
+  await settle();
+  assert.deepEqual(calls, ["report", "end"]);
+  assert.deepEqual(ended, [{ id: "p1", keepalive: true }]);
+}));
+
+test("a last report that never answers still ends the playback", withTimers(async () => {
+  const { server, calls } = fakeServer({ holdReport: () => new Promise(() => undefined) });
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(new FakeVideo());
+  session.open();
+  await settle();
+  session.close();
+  await passSeconds(4);
+  assert.deepEqual(calls, ["report"]);
+  await passSeconds(1);
+  assert.deepEqual(calls, ["report", "end"]);
+}));
+
+test("leaving while a report is in flight waits for it, then sends where the viewer left before the end", withTimers(async () => {
+  const answer = gate();
+  const { server, reports, calls, most } = fakeServer({ holdReport: (count) => (count === 0 ? answer.closed : undefined) });
+  const video = new FakeVideo();
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(video);
+  session.open();
+  await settle();
+  video.currentTime = 9;
+  await passSeconds(10);
+  video.currentTime = 11;
+  session.close();
+  await settle();
+  assert.deepEqual(calls, ["report"]);
+
+  answer.open();
+  await settle();
+  assert.deepEqual(calls, ["report", "report", "end"]);
+  assert.deepEqual(reports[1]?.report, { positionMs: 11_000, paused: true });
+  assert.equal(most.inFlight, 1);
+}));
+
+test("a pause or seek while a report is in flight is reported as soon as it answers, from where the player is then", withTimers(async () => {
+  const answer = gate();
+  const { server, reports, most } = fakeServer({ holdReport: (count) => (count === 0 ? answer.closed : undefined) });
+  const video = new FakeVideo();
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(video);
+  session.open();
+  await settle();
+  video.currentTime = 10;
+  await passSeconds(10);
+  assert.equal(reports.length, 1);
+
+  video.paused = true;
+  video.dispatchEvent(new Event("pause"));
+  video.currentTime = 30;
+  video.dispatchEvent(new Event("seeked"));
+  await settle();
+  assert.equal(reports.length, 1);
+
+  video.currentTime = 31;
+  answer.open();
+  await settle();
+  // The pause and the seek make one report, sent with where the player is when it goes.
+  assert.deepEqual(reports.slice(1).map((sent) => sent.report), [{ positionMs: 31_000, paused: true }]);
+  assert.equal(most.inFlight, 1);
+  session.close();
+}));
+
+test("a report refused as an invalid request keeps the film playing, and reports go on", withTimers(async () => {
+  const invalid: ReportResult = { kind: "refused", reason: "invalid-request", action: "update-app" };
+  const { server, reports, started } = fakeServer({ reportAnswer: () => invalid });
+  const states: SessionState[] = [];
+  const session = createSession({ titleId: "film" }, server, (state) => states.push(state), [], origin);
+  session.attach(new FakeVideo());
+  session.open();
+  await settle();
+  await passSeconds(30);
+
+  assert.deepEqual(states.map((state) => state.status), ["playing"]);
+  assert.equal(reports.length, 3);
+  assert.equal(started.length, 1);
+  session.close();
+}));
+
+test("a media error while a report is in flight waits for it before its own report", withTimers(async () => {
+  const answer = gate();
+  const { server, reports, most } = fakeServer({ holdReport: (count) => (count === 0 ? answer.closed : undefined) });
+  const states: SessionState[] = [];
+  const session = createSession({ titleId: "film" }, server, (state) => states.push(state), [], origin);
+  session.attach(new FakeVideo());
+  session.open();
+  await settle();
+  await passSeconds(10);
+  const failing = session.videoFailed(2);
+  await settle();
+  assert.equal(reports.length, 1);
+
+  answer.open();
+  await failing;
+  assert.equal(reports.length, 2);
+  assert.equal(most.inFlight, 1);
+  assert.equal(states.at(-1)?.status, "failed");
+}));
+
+test("a film whose own clock starts at 2 s is reported on that clock however the browser counts its time", withTimers(async () => {
+  for (const zero of [2, 0]) {
+    const { server, reports } = fakeServer({ fileStartMs: 2_000 });
+    const video = new FakeVideo();
+    const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+    session.attach(video);
+    session.open();
+    await settle();
+    // Chromium counts on the file's own clock, from 2 s; Firefox counts from 0.
+    video.currentTime = zero;
+    noteFilmStart(video);
+    video.currentTime = zero + 10;
+    session.close();
+    await settle();
+    assert.deepEqual(reports.map((sent) => sent.report.positionMs), [12_000]);
+  }
 }));
 
 test("a network error says the player failed and names nothing; a decode error names the version and plays again", withTimers(async () => {
@@ -235,4 +397,23 @@ test("a decode error whose link no longer answers is not blamed on the film", wi
   assert.equal(states.at(-1)?.status, "failed");
   assert.deepEqual(cannotPlay, []);
   assert.equal(started.length, 1);
+}));
+
+test("until the browser says where its time starts, a report keeps the place Play started at", withTimers(async () => {
+  const { server, reports, started } = fakeServer({ reportAnswer: (count) => (count === 0 ? playAgain : { kind: "live" }) });
+  const video = new FakeVideo();
+  const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+  session.attach(video);
+  session.open();
+  await settle();
+  video.currentTime = 42;
+  await passSeconds(10);
+  assert.equal(started[1]?.startMs, 42_000);
+
+  // The new playback's file is loading: the element's time says nothing yet.
+  forgetFilmStart(video);
+  video.currentTime = 0;
+  session.close();
+  await settle();
+  assert.deepEqual(reports.at(-1)?.report, { positionMs: 42_000, paused: true });
 }));

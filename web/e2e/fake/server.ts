@@ -441,21 +441,41 @@ function getTitle(request: IncomingMessage, response: ServerResponse, id: string
 
 // Play, as the contract describes it: the fake has one film, VP9 and Opus in MP4, which any title that plays sends
 // as it is to a device that states it plays them. Tests steer it per browser with cookies: `fake-play` refuses with
-// that reason (or with an action no app knows), `fake-film=broken` sends bytes no player decodes, and
-// `fake-report-every` and `fake-silence` set the answer's times.
+// that reason (or with an action no app knows), `fake-film=broken` sends bytes no player decodes,
+// `fake-film=late` sends a film whose own clock starts at 2 s, and `fake-report-every` and `fake-silence` set the
+// answer's times.
+type FilmFile = "film" | "broken" | "late";
+
 interface FakePlayback {
   id: string;
   session: string;
   versionId: string;
-  file: "film" | "broken";
+  file: FilmFile;
   ended: boolean;
 }
 
 const playbacks = new Map<string, FakePlayback>();
 const playbackLinks = new Map<string, FakePlayback>();
 const filmPath = fileURLToPath(new URL("../films/out/file/film.mp4", import.meta.url));
+const latePath = fileURLToPath(new URL("../films/out/file/late.webm", import.meta.url));
 const brokenFilm = Buffer.alloc(64 * 1024, 7);
 const filmLengthMs = 30_000;
+const lateStartMs = 2_000;
+
+function filmFile(request: IncomingMessage): FilmFile {
+  const asked = cookies(request).get("fake-film");
+  if (asked === "broken" || asked === "late") return asked;
+  return "film";
+}
+
+function filmName(file: FilmFile): string {
+  return file === "late" ? "film.webm" : "film.mp4";
+}
+
+function filmBytes(file: FilmFile): Buffer {
+  if (file === "broken") return brokenFilm;
+  return readFileSync(file === "late" ? latePath : filmPath);
+}
 
 interface Statement {
   file?: { containers?: unknown };
@@ -515,27 +535,30 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   const version = candidates[0];
   if (!version) return refuse(response, ready.length === 0 ? "not-ready" : "device-cannot-play");
   if (!playsTheFilm(body.device)) return refuse(response, "device-cannot-play");
+  const fileStartMs = filmFile(request) === "late" ? lateStartMs : 0;
+  // Before the file's own start is invalid-request, as the contract says.
+  if (typeof body.startMs === "number" && body.startMs < fileStartMs) return refuse(response, "invalid-request");
   const playback: FakePlayback = {
     id: randomUUID(),
     session,
     versionId: String(version.id),
-    file: cookies(request).get("fake-film") === "broken" ? "broken" : "film",
+    file: filmFile(request),
     ended: false,
   };
   const secret = random();
   playbacks.set(playback.id, playback);
   playbackLinks.set(secret, playback);
-  const startMs = typeof body.startMs === "number" ? Math.min(body.startMs, filmLengthMs) : 0;
+  const startMs = typeof body.startMs === "number" ? Math.min(body.startMs, fileStartMs + filmLengthMs) : fileStartMs;
   json(response, 201, {
     id: playback.id,
     titleId: details.id,
     versionId: version.id,
     chosen: asked && asked !== version ? { asked: asked.id, because: "device-cannot-play" } : null,
     delivery: "file",
-    link: `/api/stream/v1/playbacks/${secret}/film.mp4`,
-    mimeType: "video/mp4",
+    link: `/api/stream/v1/playbacks/${secret}/${filmName(playback.file)}`,
+    mimeType: playback.file === "late" ? "video/webm" : "video/mp4",
     lengthMs: filmLengthMs,
-    fileStartMs: 0,
+    fileStartMs,
     startMs,
     how: { as: "as-it-is", picture: { sent: "as-it-is", codec: "vp9", width: 320, height: 180, hdr: "sdr", shown: "sdr" }, sound: { sent: "as-it-is" }, container: { sent: "as-it-is" }, why: [] },
     audio: trackDeliveries(version, "audio"),
@@ -572,9 +595,10 @@ function endPlayback(request: IncomingMessage, response: ServerResponse, id: str
 // The link is the permission: no cookie or key is read. Ranges as RFC 9110 says, one at a time.
 function sendFilm(request: IncomingMessage, response: ServerResponse, secret: string, name: string) {
   const playback = playbackLinks.get(secret);
-  if (!playback || playback.ended || name !== "film.mp4") return refuse(response, "playback-ended");
-  const film = playback.file === "broken" ? brokenFilm : readFileSync(filmPath);
-  const headers = { "Accept-Ranges": "bytes", "Content-Type": "video/mp4", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
+  if (!playback || playback.ended || name !== filmName(playback.file)) return refuse(response, "playback-ended");
+  const film = filmBytes(playback.file);
+  const type = playback.file === "late" ? "video/webm" : "video/mp4";
+  const headers = { "Accept-Ranges": "bytes", "Content-Type": type, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
   if (!range) {
     response.writeHead(200, { ...headers, "Content-Length": film.length });

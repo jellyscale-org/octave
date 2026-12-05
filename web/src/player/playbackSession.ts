@@ -2,9 +2,11 @@ import type { Action, CannotPlay, DeviceStatement, PlayRequest, Playback, Playba
 import type { CatalogResult } from "../data/catalog.ts";
 import type { ReportResult } from "../data/playbacks.ts";
 import type { PlayerSource, PlayerStart } from "./engine.ts";
+import { filmTime, knowsFilmStart } from "./filmClock.ts";
 
 // One title played from the server: Play, reports while it plays and while paused, Play again after any end,
-// and its end when the viewer leaves. The media link is secret: it goes only into the source the player plays.
+// and its end when the viewer leaves. One report is in flight at a time, and each says where the player is as it goes.
+// The media link is secret: it goes only into the source the player plays.
 
 export interface PlaybackServer {
   start(request: PlayRequest): Promise<CatalogResult<Playback>>;
@@ -48,6 +50,8 @@ const tickMs = 1_000;
 const quickRestartLimit = 2;
 // A playback is steady once the server takes a report this long after it started.
 const steadyMs = 30_000;
+// Leaving waits this long for a report's answer before it ends the playback anyway.
+const leaveWaitMs = 5_000;
 const haveMetadata = 1;
 const decodeError = 3;
 const sourceNotSupported = 4;
@@ -72,14 +76,33 @@ export function mediaLink(link: string, origin: string): string | undefined {
   return url.href;
 }
 
-// <video> counts from zero, so the version's own clock is the file's start plus the element's time.
-// Unverified for a file whose clock does not start at 0: jellyscale's players.md is to record how each player counts.
+// The player counts from the film's start, so the version's own clock is the file's start plus the player's time.
 function startOf(playback: Playback, paused: boolean): PlayerStart {
   return { at: Math.max(0, (playback.startMs - playback.fileStartMs) / 1000), paused };
 }
 
 function sourceOf(playback: Playback, link: string, start: PlayerStart): PlayerSource {
-  return { link, kind: "file", asItIs: playback.how.as === "as-it-is", subtitles: [], start };
+  return { link, kind: "file", asItIs: playback.how.as === "as-it-is", subtitles: [], start, lengthMs: playback.lengthMs };
+}
+
+type Refused = Extract<ReportResult, { kind: "refused" }>;
+
+// Whether a report's answer stops the film. A report the server couldn't read changes nothing the viewer sees,
+// and one it may take later is sent again when due.
+function interrupts(result: ReportResult): result is Refused {
+  return result.kind === "refused" && result.action !== "retry" && result.reason !== "invalid-request";
+}
+
+// Whether the promise settles within the time; it is never cancelled.
+function settlesWithin(promise: Promise<unknown>, limitMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), limitMs);
+    const settled = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    void promise.then(settled, settled);
+  });
 }
 
 export function createSession(
@@ -98,7 +121,9 @@ export function createSession(
   let positionMs: number | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let lastReportAt = 0;
-  let reporting = false;
+  let inFlight: Promise<ReportResult> | undefined;
+  // A pause, play or seek came while a report was in flight: one more goes as soon as it answers.
+  let again = false;
   let playing = false;
   let startedAt = 0;
   let quickRestarts = 0;
@@ -112,8 +137,9 @@ export function createSession(
   };
 
   function position(): number | undefined {
-    if (current && video && video.readyState >= haveMetadata) {
-      positionMs = Math.round(current.fileStartMs + video.currentTime * 1000);
+    // Until the browser says where its time starts, the place is the last one known.
+    if (current && video && video.readyState >= haveMetadata && knowsFilmStart(video)) {
+      positionMs = Math.round(current.fileStartMs + filmTime(video) * 1000);
     }
     return positionMs;
   }
@@ -122,38 +148,59 @@ export function createSession(
     return { positionMs: Math.max(0, position() ?? 0), paused };
   }
 
-  function stopReports() {
+  function stopTicker() {
     clearInterval(ticker);
     ticker = undefined;
+    again = false;
+  }
+
+  function stopReports() {
+    stopTicker();
     current = undefined;
   }
 
-  function refused(refusal: { reason: string; action: Action }) {
+  function refused(refusal: Refused) {
     if (refusal.action === "play-again" && quickRestarts < quickRestartLimit) {
       quickRestarts += 1;
       return restart(video?.paused ?? false);
     }
-    // The same report may be taken later: the next tick sends it.
-    if (refusal.action === "retry") return;
     stopReports();
     set({ status: "refused", reason: refusal.reason, action: refusal.action });
   }
 
+  async function send(playback: Playback, paused: boolean): Promise<ReportResult> {
+    lastReportAt = Date.now();
+    const sending = server.report(playback.id, reportBody(paused));
+    inFlight = sending;
+    try {
+      return await sending;
+    } finally {
+      inFlight = undefined;
+    }
+  }
+
+  function answered(result: ReportResult) {
+    if (interrupts(result)) return refused(result);
+    if (result.kind === "live" && Date.now() - startedAt >= steadyMs) quickRestarts = 0;
+  }
+
   async function reportNow() {
     const playback = current;
-    if (!playback || reporting) return;
-    reporting = true;
-    lastReportAt = Date.now();
-    const result = await server.report(playback.id, reportBody(video?.paused ?? true));
-    reporting = false;
-    if (playback !== current) return;
-    if (result.kind === "refused") return refused(result);
-    if (result.kind === "live" && Date.now() - startedAt >= steadyMs) quickRestarts = 0;
+    if (!playback || ticker === undefined) return;
+    if (inFlight) {
+      again = true;
+      return;
+    }
+    const result = await send(playback, video?.paused ?? true);
+    if (playback === current) answered(result);
+    if (!again) return;
+    again = false;
+    void reportNow();
   }
 
   // Checked every second against the state the player is in now, so no missed event stretches a gap.
   function tick() {
-    if (!current) return;
+    if (!current || inFlight) return;
     if (Date.now() - lastReportAt < reportEvery(video?.paused ?? true, current)) return;
     void reportNow();
   }
@@ -212,10 +259,12 @@ export function createSession(
   async function videoFailed(code: number | undefined) {
     const playback = current;
     if (!playback) return;
-    clearInterval(ticker);
-    const result = await server.report(playback.id, reportBody(true));
+    stopTicker();
+    await inFlight;
     if (playback !== current) return;
-    if (result.kind === "refused" && result.action !== "retry") return refused(result);
+    const result = await send(playback, true);
+    if (playback !== current) return;
+    if (interrupts(result)) return refused(result);
     const decoder = code === decodeError || code === sourceNotSupported;
     // The playback lives and its file still answers, so this browser can't play what it said it plays.
     if (result.kind === "live" && decoder && (await server.linkAnswers(currentLink))) {
@@ -233,17 +282,25 @@ export function createSession(
     void reportNow();
   }
 
+  // The last report goes before the end, so the server keeps the place it says. Both are sent to outlive the page;
+  // a report that doesn't answer in time still lets the playback end.
+  async function leave(playback: Playback, last: PlaybackReport, pending: Promise<ReportResult> | undefined) {
+    if (pending && !(await settlesWithin(pending, leaveWaitMs))) return server.end(playback.id, true);
+    await settlesWithin(server.report(playback.id, last, true), leaveWaitMs);
+    await server.end(playback.id, true);
+  }
+
   return {
     open: () => void begin(undefined, false),
-    // Leaving may be the page going away, so the last report and the end are sent to outlive it.
+    // Leaving may be the page going away: where the viewer was is read now, and the last report goes at once
+    // unless one is already in flight.
     close: () => {
       generation += 1;
       const playback = current;
       const last = reportBody(true);
+      const pending = inFlight;
       stopReports();
-      if (!playback) return;
-      void server.report(playback.id, last, true);
-      void server.end(playback.id, true);
+      if (playback) void leave(playback, last, pending);
     },
     attach: (element) => {
       video = element;

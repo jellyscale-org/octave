@@ -1,4 +1,5 @@
 import type { Engine, EngineListener, PlayerSource, SubtitleLink } from "./engine.ts";
+import { forgetFilmStart, noteFilmStart, seekFilm } from "./filmClock.ts";
 import { trackLabel } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { fetchMediaText } from "./mediaFetch.ts";
@@ -96,11 +97,13 @@ export async function startFile(
 
   // Only the code is read: an error's message can carry the link.
   const onError = () => listener.failed(video.error?.code);
-  const onMetadata = () => {
-    if (startAt > 0) video.currentTime = startAt;
+  // Chromium says where its time starts only once the first picture is in, when play() was called before.
+  const onData = () => {
+    noteFilmStart(video);
+    if (startAt > 0) seekFilm(video, startAt);
   };
   video.addEventListener("error", onError);
-  video.addEventListener("loadedmetadata", onMetadata, { once: true });
+  video.addEventListener("loadeddata", onData, { once: true });
   video.src = scope.link;
   choose(undefined);
 
@@ -110,7 +113,8 @@ export async function startFile(
     facts: () => ({}),
     destroy: () => {
       video.removeEventListener("error", onError);
-      video.removeEventListener("loadedmetadata", onMetadata);
+      video.removeEventListener("loadeddata", onData);
+      forgetFilmStart(video);
       video.removeAttribute("src");
       elements.forEach((element) => {
         URL.revokeObjectURL(element.src);

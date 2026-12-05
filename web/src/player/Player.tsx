@@ -4,6 +4,7 @@ import { beforeAsk, forgetPlayerStart, notePlayerTime } from "../data/who.ts";
 import { Band, type PlayerMenu } from "./Band.tsx";
 import { CantPlay } from "./CantPlay.tsx";
 import type { PlayerSource } from "./engine.ts";
+import { filmTime } from "./filmClock.ts";
 import { actionFor, type PlayerAction } from "./keys.ts";
 import { ShortcutList } from "./ShortcutList.tsx";
 import { useBand } from "./useBand.ts";
@@ -66,8 +67,10 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
   const pointer = useRef("mouse");
   const { singleKeys, skipStep } = useViewer().preferences;
 
-  const state = useVideoState(video);
-  const controls = useControls(video, container, skipStep);
+  const shown = useVideoState(video);
+  // A browser's own duration can be wrong for a file whose clock starts after 0: the server's length is taken first.
+  const state = source.lengthMs === undefined ? shown : { ...shown, duration: source.lengthMs / 1000 };
+  const controls = useControls(video, container, skipStep, state.duration);
   const engine = useEngine(video, source, takeError);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
   const band = useBand(state.paused || menu !== undefined || bandHeld);
@@ -85,7 +88,7 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
     if (!video) return;
     const stopAsking = beforeAsk(() => {
       video.pause();
-      notePlayerTime(video.currentTime);
+      notePlayerTime(filmTime(video));
     });
     video.addEventListener("play", forgetPlayerStart);
     return () => {

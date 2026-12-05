@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { elementTime, filmTime } from "./filmClock.ts";
 
 export interface VideoState {
   readonly paused: boolean;
@@ -23,12 +24,15 @@ function bufferedEnd(video: HTMLVideoElement): number {
   return video.currentTime;
 }
 
+// Times are from the film's start; the duration is the browser's own, which can be wrong for a film the server
+// knows the length of.
 function read(video: HTMLVideoElement): VideoState {
+  const zero = elementTime(video, 0);
   return {
     paused: video.paused,
-    time: video.currentTime,
+    time: filmTime(video),
     duration: Number.isFinite(video.duration) ? video.duration : 0,
-    buffered: bufferedEnd(video),
+    buffered: Math.max(0, bufferedEnd(video) - zero),
     volume: video.volume,
     muted: video.muted,
     width: video.videoWidth,
