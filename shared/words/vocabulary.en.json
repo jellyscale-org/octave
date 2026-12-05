@@ -589,6 +589,7 @@
     "episode.numbers": "{count, plural, =2 {{first} and {last}} other {{first} to {last}}}",
     "episode.untitledNumbers": "Episodes {numbers}",
     "episode.unnumbered": "Unnumbered episode",
+    "episode.ofShow": "{show}, season {season}, episode {episode}",
     "episode.notReady": "Not ready yet",
     "episode.notReadyToPlay": "Episode {episode} isn’t ready to play yet.",
     "episode.numbersNotReadyToPlay": "Episodes {numbers} aren’t ready to play yet.",

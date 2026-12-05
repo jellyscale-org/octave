@@ -491,6 +491,9 @@
   --sys-size-row-height: 64px;
   --sys-size-row-poster-width: 232px;
   --sys-size-sheet-width: 420px;
+  --sys-size-stage-peek: 7rem;
+  --sys-size-stage-words: 48rem;
+  --sys-size-stage-words-min: 30rem;
   --sys-size-target-min: 24px;
   --sys-size-thumb-width: 160px;
   --sys-size-wide-card-width: 480px;
@@ -1057,6 +1060,9 @@
   --sys-size-row-height: 64px;
   --sys-size-row-poster-width: 232px;
   --sys-size-sheet-width: 420px;
+  --sys-size-stage-peek: 7rem;
+  --sys-size-stage-words: 48rem;
+  --sys-size-stage-words-min: 30rem;
   --sys-size-target-min: 24px;
   --sys-size-thumb-width: 160px;
   --sys-size-wide-card-width: 480px;

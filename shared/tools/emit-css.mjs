@@ -53,8 +53,7 @@ function emitValue(name, value, lines) {
     return;
   }
   if (isDimension(value)) {
-    const suffix = value.unit === "px" || value.unit === "ms" ? value.unit : "";
-    lines.push([name, `${value.value}${suffix}`]);
+    lines.push([name, `${value.value}${value.unit}`]);
     return;
   }
   if (Array.isArray(value)) {

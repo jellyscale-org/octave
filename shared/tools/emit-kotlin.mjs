@@ -53,6 +53,12 @@ function kotlinType(value) {
   return "String";
 }
 
+function unitMeaning(name, unit) {
+  if (unit === "rem") return "multiples of the default text size, 16 px";
+  if (name.startsWith("refBreakpoint")) return "CSS px on web, dp on Android";
+  return "dp on handheld, canvas px on TV";
+}
+
 function emitInterfaceValue(name, value, lines) {
   if (isColor(value)) {
     lines.push(`  val ${name}: String`);
@@ -83,8 +89,7 @@ function emitValue(name, value, lines, declaration) {
     return;
   }
   if (isDimension(value)) {
-    const units = name.startsWith("refBreakpoint") ? "CSS px on web, dp on Android" : "dp on handheld, canvas px on TV";
-    lines.push(`  ${declaration} ${name} = ${value.value} // ${value.unit} (${units})`);
+    lines.push(`  ${declaration} ${name} = ${value.value} // ${value.unit} (${unitMeaning(name, value.unit)})`);
     return;
   }
   if (Array.isArray(value)) {
