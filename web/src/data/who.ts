@@ -155,11 +155,12 @@ function askNow() {
 
 // The question comes back, unless this browser goes straight to its one person's library.
 export function ask(): void {
-  if (state.straight) return pauseInPlace();
+  if (state.straight) return;
   askNow();
 }
 
-// Going straight asks nothing, but a film playing still pauses, and the page drawn again waits at its place.
+// A personal browser asks nothing and plays on while hidden; only a page that is left pauses its film, so the page
+// drawn again waits at its place.
 function pauseInPlace() {
   if (!state.chosen) return;
   playerTime = undefined;
@@ -255,6 +256,11 @@ export function returnAfterChoice(path: string): void {
   if (!only || state.chosen) return;
   resume = { path, focusKey: undefined, scrollY: 0, personId: only.id, playerTime: undefined };
 }
+
+// Listening from the moment this module loads, so it runs before the sign-in clears the page as it goes.
+window.addEventListener("pagehide", () => {
+  if (state.straight) pauseInPlace();
+});
 
 hearOtherTabs((message) => {
   if (message === "hide") {

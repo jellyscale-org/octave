@@ -169,21 +169,33 @@ test("putting the tab away pauses a server film; the same person chosen again fi
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("a browser that goes straight pauses a server film as the page is put away, and the page drawn again waits at that place", async ({ page }) => {
+test("a browser that goes straight keeps playing a server film while the tab is hidden", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  const away = await putTabAway(page);
+  expect(away).toMatchObject({ videos: 1, paused: false });
+  const time = away.time ?? 0;
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(time + 0.5);
+  expect(await isPaused(page)).toBe(false);
+});
+
+test("a browser that goes straight keeps a server film's place when the page is left, and the page drawn again waits there", async ({ page }) => {
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
   await startPlaying(page);
   await expect.poll(() => currentTime(page)).toBeGreaterThan(1);
 
-  const away = await putTabAway(page);
-  expect(away.paused).toBe(true);
   const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+  const leftAt = await page.evaluate(() => {
+    const time = document.querySelector("video")?.currentTime ?? 0;
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    return time;
+  });
   await ended;
 
   const again = page.waitForRequest(isPlay);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await again;
-  await expect.poll(async () => Math.abs((await currentTime(page)) - (away.time ?? 0))).toBeLessThan(1);
+  await expect.poll(async () => Math.abs((await currentTime(page)) - leftAt)).toBeLessThan(1);
   expect(await isPaused(page)).toBe(true);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
