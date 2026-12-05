@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
@@ -110,13 +111,85 @@ test.describe("a title's page", () => {
   });
 });
 
+// The colour row the screen is in: a bin from 0 to 23, or null on a neutral screen.
+function screenColour(page: Page): Promise<string | null> {
+  return page.evaluate(() => document.documentElement.dataset.titleColour ?? null);
+}
+
+function colourArrived(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.dataset.colourArrived !== undefined);
+}
+
 test.describe("a title's card in a wide window", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("keeps the plain card for a title with only a poster, which is no wide picture", async ({ page }) => {
+  test("with only a poster, shows it whole beside the words, and the page takes the poster's colour once it loads", async ({ page }) => {
     await open(page, `#/title/${quietCoast}`);
     await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
-    await expect(page.locator(".title-page--card")).toBeVisible();
-    await expect(page.locator(".title-page--card img")).toHaveCount(0);
+    await expectDrawn(page.locator(".title-card__poster img"), quietCoastPoster);
+    // Opened by its own link, the page knew no colour: it took it as the poster arrived.
+    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    expect(await colourArrived(page)).toBe(true);
+    // The poster never lies under a word or control.
+    const poster = await page.locator(".title-card__poster img").boundingBox();
+    const actions = await page.locator(".title-card__actions").boundingBox();
+    expect((actions?.x ?? 0) + (actions?.width ?? 0)).toBeLessThanOrEqual(poster?.x ?? 0);
+  });
+
+  test("a screen with no title stays neutral, and the page's colour goes with it", async ({ page }) => {
+    await open(page, `#/title/${harbour}`);
+    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    await page.goto(`${fakeServerAddress}#/settings`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await screenColour(page)).toBeNull();
+  });
+
+  test("a title's page opens in the colour its poster gave on an earlier screen, at once", async ({ page }) => {
+    await open(page, "");
+    const card = page.getByRole("region", { name: "Shows" }).getByRole("link", { name: "The Harbour 2012", exact: true });
+    await card.scrollIntoViewIfNeeded();
+    await expectDrawn(card.locator("img"), harbourPoster);
+    await card.click();
+    await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
+    expect(await screenColour(page)).toMatch(/^\d+$/);
+    expect(await colourArrived(page)).toBe(false);
+  });
+
+  test("a title with no picture shows its type card under the words, in its own colour from the first moment", async ({ page }) => {
+    await open(page, "#/title/film-rooms");
+    await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+    await expect(page.locator(".title-card__art .type-card")).toBeVisible();
+    expect(await screenColour(page)).toMatch(/^\d+$/);
+    expect(await colourArrived(page)).toBe(false);
+  });
+
+  test("the poster and its colour arriving late move nothing on the page", async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route((address) => address.pathname.startsWith(`/api/stream/v1/pictures/${harbour}/`), async (route) => {
+      await held;
+      await route.continue();
+    });
+    await seedSignIn(page, page.request);
+    // The page's load waits for the poster held back.
+    await page.goto(`${fakeServerAddress}#/title/${harbour}`, { waitUntil: "domcontentloaded" });
+    const heading = page.getByRole("heading", { level: 1, name: "The Harbour" });
+    await expect(heading).toBeVisible();
+    const watched = [heading, page.locator(".title-card__actions"), page.locator(".title-card__poster")];
+    const before = await Promise.all(watched.map((element) => element.boundingBox()));
+    expect(await screenColour(page)).toBeNull();
+
+    release();
+    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    const after = await Promise.all(watched.map((element) => element.boundingBox()));
+    expect(after).toEqual(before);
+  });
+
+  test("the poster-only card has no serious accessibility finding", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, `#/title/${harbour}`);
+    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
   });
 });

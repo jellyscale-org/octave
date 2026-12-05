@@ -54,7 +54,14 @@
   inset-block-start: var(--ref-space-0);
   inset-inline: var(--ref-space-0);
   block-size: var(--card-height);
-  background: var(--sys-color-surface-raised);
+  background: var(--scrim);
+}
+
+/* No picture: the title's type card, its initial only, fills the picture's place under the same scrim. */
+.title-card__art .type-card {
+  block-size: 100%;
+  aspect-ratio: auto;
+  border-radius: var(--ref-space-0);
 }
 
 .title-card__picture {
@@ -66,7 +73,7 @@
   object-position: center 35%;
 }
 
-/* Dark along the foot and up the left, under every word and control. */
+/* In the title's ground tone along the foot and up the left: at least 94% under every word, ring and edge. */
 .title-card__art::after {
   content: "";
   position: absolute;
@@ -75,7 +82,7 @@
     linear-gradient(
       to top,
       color-mix(in srgb, var(--scrim) 94%, transparent) 0%,
-      color-mix(in srgb, var(--scrim) 86%, transparent) calc(var(--sys-space-2xl) + 7rem),
+      color-mix(in srgb, var(--scrim) 94%, transparent) calc(var(--sys-space-2xl) + 7rem),
       color-mix(in srgb, var(--scrim) 30%, transparent) 48%,
       transparent 64%
     ),
@@ -87,13 +94,18 @@
     );
 }
 
-/* No picture: the same card and height, a plain dark gradient; every word where it always is. */
-.title-card--plain .title-card__art {
-  background: radial-gradient(120% 90% at 78% 10%, #2a2725 0%, #1d1c1b 45%, var(--sys-color-surface-raised) 100%);
+/*
+ * Only a poster: no scrim; every word is on the title's colour, its wash running through the card, and the poster
+ * stands whole beside them.
+ */
+.title-card--poster {
+  background: transparent;
 }
 
-.title-card--plain .title-card__art::after {
-  background: linear-gradient(to top, color-mix(in srgb, var(--scrim) 70%, transparent) 0%, transparent 50%);
+.title-card--poster .title-card__art,
+.title-card--poster .title-card__art::after,
+.title-card--poster .title-card__intro::before {
+  display: none;
 }
 
 /* The title, facts, description, actions and note, at the foot on the left. */
@@ -113,11 +125,6 @@
   max-inline-size: 100%;
 }
 
-/* With no picture the card is plain and dark already. */
-.title-card--plain .title-card__intro::before {
-  display: none;
-}
-
 .title-card__intro::before {
   --feather: calc(var(--sys-space-2xl) * 2);
   content: "";
@@ -125,7 +132,7 @@
   z-index: -1;
   /* Down into the foot's scrim, so it ends where the card is already as dark. */
   inset: calc(-1 * var(--feather)) calc(-1 * var(--feather)) calc(-1 * (var(--sys-size-control) + var(--sys-space-2xl))) calc(-1 * var(--card-pad));
-  background: color-mix(in srgb, var(--scrim) 84%, transparent);
+  background: color-mix(in srgb, var(--scrim) 94%, transparent);
   mask:
     linear-gradient(to right, #000 calc(100% - var(--feather)), transparent),
     linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--sys-space-2xl)), transparent);
@@ -197,8 +204,8 @@
   align-items: flex-end;
   padding: var(--ref-space-0) var(--ref-space-0) var(--ref-space-0) var(--sys-space-l);
   border: var(--ref-space-0);
-  /* About the tone of the scrim beneath it. */
-  background: linear-gradient(to right, transparent, rgb(22 21 20) 40%);
+  /* The tone of the scrim beneath it. */
+  background: linear-gradient(to right, transparent, var(--scrim) 40%);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-meta-font-size);
@@ -416,10 +423,42 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The credits, at the foot on the right. */
+/* The credits, at the foot on the right; with only a poster, the poster above them. */
+.title-card__side {
+  position: relative;
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--sys-space-l);
+  align-self: stretch;
+  min-inline-size: 0;
+}
+
+/* The words' column narrows before the poster does. */
+.title-card--poster .title-card__side {
+  flex: 0 0 clamp(220px, 28cqi, 400px);
+}
+
+/* The poster's 2:3 place, its top at the card's padding, its foot 24 px above the credits; it grows with the card. */
+.title-card__poster {
+  position: relative;
+  flex: 1;
+  container-type: size;
+  /* Never so short that the poster is a thumbnail; the words' column narrows first. */
+  min-block-size: calc(var(--card-height) / 2 - var(--card-pad));
+}
+
+.title-card__poster .picture {
+  position: absolute;
+  inset-block-start: var(--ref-space-0);
+  inset-inline-end: var(--ref-space-0);
+  block-size: min(100cqb, 150cqi);
+  border-radius: var(--ref-radius-large);
+}
+
 .title-card__credits {
   position: relative;
-  flex: 0 1 320px;
   min-inline-size: 0;
   margin-block-end: calc(var(--sys-space-l) + 2px);
   font-family: var(--sys-type-meta-font-family);
@@ -432,7 +471,7 @@
 }
 
 @container page (width <= 1500px) {
-  .title-card__credits {
+  .title-card__side {
     flex-basis: 220px;
   }
 }

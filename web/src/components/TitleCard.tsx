@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import type { Person } from "../data/display.ts";
+import type { DisplayTitle, Person } from "../data/display.ts";
 import { words } from "../words.ts";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
+import { Picture } from "./Picture.tsx";
 import type { ChoiceRowProps } from "./PlayGroup.tsx";
 
 const nameList = new Intl.ListFormat("en", { type: "unit", style: "short" });
@@ -75,8 +76,8 @@ function Credits({ people }: { people: readonly Person[] }) {
 interface TitleCardProps {
   name: string;
   headingRef: Ref<HTMLHeadingElement>;
-  // The title's 16:9 picture; without one, a plain dark gradient.
-  picture?: string;
+  // Its pictures: a wide one behind the words, else the poster whole beside them, else its type card.
+  title: DisplayTitle;
   label?: string;
   facts: string;
   description?: string;
@@ -107,12 +108,21 @@ function useRoundsWrapped() {
   return { row, wrapped };
 }
 
-export function TitleCard({ name, headingRef, picture, label, facts, description, actions, rounds, note, people }: TitleCardProps) {
+function cardForm(title: DisplayTitle): "wide" | "poster" | "plain" {
+  if (title.art?.wide) return "wide";
+  if (title.art?.poster) return "poster";
+  return "plain";
+}
+
+export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people }: TitleCardProps) {
   const { row, wrapped } = useRoundsWrapped();
+  const form = cardForm(title);
+  const wide = title.art?.wide;
   return (
-    <div className={picture ? "title-card" : "title-card title-card--plain"}>
+    <div className={`title-card title-card--${form}`}>
       <div className="title-card__art" aria-hidden="true">
-        {picture && <img className="title-card__picture" src={picture} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
+        {wide && <img className="title-card__picture" src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
+        {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
       </div>
       <div className="title-card__body">
         <div className="title-card__intro">
@@ -127,7 +137,13 @@ export function TitleCard({ name, headingRef, picture, label, facts, description
         </div>
         {note && <p className="title-card__note">{note}</p>}
       </div>
-      {people && <Credits people={people} />}
+      {(form === "poster" || people) && (
+        <div className="title-card__side">
+          {/* The place, not the poster, sets the layout, so the poster arriving moves nothing. */}
+          {form === "poster" && <div className="title-card__poster" aria-hidden="true"><Picture title={title} shape="poster" priority /></div>}
+          {people && <Credits people={people} />}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,52 @@
+/*
+ * A title's colour around its own page: its ambient row stands in for the neutral ground and control tone, with a
+ * wash at the top of the window, top bar included, fading to its ground by the foot of the first screen. The colour
+ * mixes in from neutral in linear-light sRGB, so a colour that arrives after the page opened moves rather than fades
+ * a layer, and every step stays no lighter than the neutral tone it replaces. Screens with no title never set it.
+ */
+
+@property --title-mix {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+html[data-title-colour] {
+  --title-mix: 100%;
+  --title-ground: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-ground), var(--colour-ground) var(--title-mix));
+  --title-raised: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-raised), var(--colour-raised) var(--title-mix));
+  --title-control: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-control), var(--colour-control) var(--title-mix));
+  --title-wash: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-wash), var(--colour-wash) var(--title-mix));
+  --sys-color-ground: var(--title-ground);
+  background:
+    linear-gradient(var(--title-wash) var(--header-block-size), var(--title-ground) 100svh) no-repeat,
+    var(--title-ground);
+}
+
+/* With more contrast asked for, every surface keeps the neutral row. */
+@media (prefers-contrast: more) {
+  html[data-title-colour] {
+    --title-mix: 0%;
+  }
+}
+
+/* The colour arrived with the poster: one crossfade, at once with reduced motion (the duration is zero then). */
+html[data-colour-arrived] {
+  transition: --title-mix var(--sys-motion-duration-crossfade) var(--sys-motion-easing-standard);
+}
+
+html[data-title-colour] body {
+  background: transparent;
+}
+
+html[data-title-colour] .header {
+  background: var(--title-wash);
+}
+
+html[data-title-colour] .title-page {
+  --sys-color-surface-control: var(--title-control);
+}
+
+html[data-title-colour] .play-group {
+  background: var(--title-raised);
+}

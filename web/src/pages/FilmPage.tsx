@@ -123,7 +123,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
         <TitleCard
           name={details.name}
           headingRef={heading}
-          picture={sample?.art?.wide}
+          title={sample ?? displayed(details, "film")}
           label={label}
           facts={facts}
           description={sample?.note}
