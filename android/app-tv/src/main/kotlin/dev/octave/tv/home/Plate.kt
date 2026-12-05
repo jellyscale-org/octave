@@ -18,13 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import dev.octave.tv.pictures.LocalPictureSource
+import dev.octave.tv.pictures.Pictures
 import dev.octave.tv.sample.SampleCard
-import dev.octave.tv.sample.SamplePictures
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -34,6 +34,7 @@ import dev.octave.tv.ui.theme.TightText
 import dev.octave.tv.ui.theme.TitleText
 import dev.octave.tv.ui.theme.tvDp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // Reading text never runs past about 70 characters a line.
@@ -47,13 +48,14 @@ private val plateHeight = plateWidth * 9 / 16
 internal fun Plate(focused: SampleCard) {
     var shown by remember { mutableStateOf(focused) }
     val tokens = OctaveTokens
-    val assets = LocalContext.current.assets
+    val source = LocalPictureSource.current
     val picture = drawnPicture(focused.art, wide = true, plateWidth, plateHeight)
     // Each move of focus cancels the change waiting for it. The picture is decoded first, so that the title, words
-    // and picture change together.
+    // and picture change together; one still loading after a moment's patience shows the placeholder tone till it
+    // comes.
     LaunchedEffect(focused) {
         if (focused != shown) delay(tokens.sysMotionDurationDwell.toLong())
-        picture?.let { SamplePictures.load(assets, it) }
+        withTimeoutOrNull(tokens.sysMotionDurationPatience.toLong()) { picture?.let { Pictures.load(source, it) } }
         shown = focused
     }
     Crossfade(

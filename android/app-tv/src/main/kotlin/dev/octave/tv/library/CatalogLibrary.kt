@@ -1,10 +1,12 @@
 package dev.octave.tv.library
 
+import android.content.res.AssetManager
 import dev.octave.catalog.Catalog
 import dev.octave.catalog.CatalogOrder
 import dev.octave.catalog.CatalogRequest
 import dev.octave.catalog.CatalogResult
 import dev.octave.catalog.CatalogSort
+import dev.octave.catalog.ContinueEntry
 import dev.octave.catalog.TitleDetails
 import dev.octave.contract.Action
 import dev.octave.contract.Film
@@ -14,11 +16,15 @@ import dev.octave.contract.Show
 import dev.octave.contract.ShowDetails
 import dev.octave.contract.Track
 import dev.octave.contract.Version
+import dev.octave.tv.pictures.NoPictures
+import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.sample.SampleCard
+import dev.octave.tv.sample.SampleEpisode
 import dev.octave.tv.sample.SampleEpisodeFacts
 import dev.octave.tv.sample.SampleFilmPage
 import dev.octave.tv.sample.SampleKind
+import dev.octave.tv.sample.SampleProgress
 import dev.octave.tv.sample.SampleRow
 import dev.octave.tv.sample.SampleSeason
 import dev.octave.tv.sample.SampleShowPage
@@ -32,30 +38,48 @@ private val newestFirst = CatalogRequest(sort = CatalogSort.ADDED, order = Catal
 // How many of the newest films, and of the newest shows, Recently added holds.
 private const val RECENTLY_ADDED_EACH = 12
 
+// Continue watching shows its first page, this long at most.
+private const val CONTINUE_WATCHING_MOST = 20
+
 private const val MINUTE_MS = 60_000
 
-// The server's titles, through the Catalog library and so through the one client the app shell gives it. Only what
-// the server reports is shown: it serves no notes, pictures, watched state or running times in its lists.
-// shortcut: no pictures until the contract says how they are reached; every card is a type card.
-internal class CatalogLibrary(private val catalog: Catalog, override val plays: Plays = Plays.Nothing) : Library {
+// The server's titles, through the Catalog library and so through the one client the app shell gives it, and their
+// posters from `posters`. Only what the server reports is shown: it serves no notes, wide pictures, watched state or
+// running times in its lists.
+internal class CatalogLibrary(
+    private val catalog: Catalog,
+    override val plays: Plays = Plays.Nothing,
+    private val posters: PictureSource = NoPictures,
+) : Library {
     override val atHand = false
 
     // shortcut: jellyscale names no account yet, so the account button shows the account icon; an initial follows once
     // the server gives a name.
     override val accountInitial: String? = null
 
-    // Recently added: the newest films, then the newest shows. Continue watching waits for watch history.
+    // Continue watching, then Recently added: the newest films, then the newest shows.
     // shortcut: the lists don't say when each title was added, so films and shows can't share one order, and the row
     // says no order; merge them once the server gives one.
+    // shortcut: with nothing to continue the row is left out, where screen 05 says "Nothing to continue yet"; Home
+    // has no empty row yet.
     override fun home(): Loaded<List<SampleRow>> {
         val newest = newestFirst.copy(limit = RECENTLY_ADDED_EACH)
+        val continuing = catalog.continueWatchingPage(limit = CONTINUE_WATCHING_MOST).loaded { page ->
+            page.entries.map(::continueCard)
+        }
         val films = catalog.filmPage(newest).loaded { page -> page.films.map(::filmCard) }
         val shows = catalog.showPage(newest).loaded { page -> page.shows.map(::showCard) }
-        (films as? Loaded.Problem)?.let { return it }
-        (shows as? Loaded.Problem)?.let { return it }
-        val cards = films.readyValue().orEmpty() + shows.readyValue().orEmpty()
-        if (cards.isEmpty()) return Loaded.Ready(emptyList())
-        return Loaded.Ready(listOf(SampleRow(SharedR.string.heading_recently_added, wide = false, cards = cards)))
+        listOf(continuing, films, shows).firstNotNullOfOrNull { it as? Loaded.Problem }?.let { return it }
+        val recent = films.readyValue().orEmpty() + shows.readyValue().orEmpty()
+        val rows = listOfNotNull(
+            continuing.readyValue()?.takeIf { it.isNotEmpty() }?.let {
+                SampleRow(SharedR.string.heading_continue_watching, wide = true, cards = it)
+            },
+            recent.takeIf { it.isNotEmpty() }?.let {
+                SampleRow(SharedR.string.heading_recently_added, wide = false, cards = it)
+            },
+        )
+        return Loaded.Ready(rows)
     }
 
     // shortcut: every page of the list is asked for before it shows; load pages as the grid scrolls once a library
@@ -72,6 +96,8 @@ internal class CatalogLibrary(private val catalog: Catalog, override val plays: 
             is TitleDetails.Season, is TitleDetails.Episode -> return Loaded.Problem(GENERAL_REASON, Action.RETRY)
         }
     }
+
+    override fun pictures(assets: AssetManager): PictureSource = posters
 }
 
 private inline fun <T, R> CatalogResult<T>.loaded(transform: (T) -> R): Loaded<R> = when (this) {
@@ -80,23 +106,63 @@ private inline fun <T, R> CatalogResult<T>.loaded(transform: (T) -> R): Loaded<R
     CatalogResult.Failed -> Loaded.Problem(GENERAL_REASON, Action.RETRY)
 }
 
-private fun filmTitle(film: Film) = SampleTitle.Film(film.name, film.year, minutes = null, id = film.id)
+// A title's one picture is its poster, by its path on the server, which is the picture's name.
+private fun filmTitle(film: Film) =
+    SampleTitle.Film(film.name, film.year, minutes = null, poster = film.poster, id = film.id)
 
-private fun showTitle(show: Show) =
-    SampleTitle.Show(show.name, seasons = null, episodeMinutes = null, id = show.id, year = show.year)
+private fun showTitle(show: Show) = SampleTitle.Show(
+    show.name,
+    seasons = null,
+    episodeMinutes = null,
+    poster = show.poster,
+    id = show.id,
+    year = show.year,
+)
 
-private fun filmCard(film: Film) = SampleCard(film.name, SampleKind.Film(film.year), note = null, id = film.id)
+private fun filmCard(film: Film) =
+    SampleCard(film.name, SampleKind.Film(film.year), note = null, art = SampleArt(poster = film.poster), id = film.id)
 
-private fun showCard(show: Show) =
-    SampleCard(show.name, SampleKind.Show(seasons = null, year = show.year), note = null, id = show.id)
+private fun showCard(show: Show) = SampleCard(
+    show.name,
+    SampleKind.Show(seasons = null, year = show.year),
+    note = null,
+    art = SampleArt(poster = show.poster),
+    id = show.id,
+)
+
+// A film, or a show at the episode to play, with the viewer's place where the server knows the length. The card
+// shows the show's poster: the server gives an episode no picture.
+// shortcut: an episode the server gives no number is shown as its show, and Specials as season 0, until the cards
+// have approved words for them.
+private fun continueCard(entry: ContinueEntry): SampleCard {
+    val progress = progressOf(entry)
+    return when (entry) {
+        is ContinueEntry.OfFilm -> filmCard(entry.film).copy(progress = progress)
+        is ContinueEntry.OfEpisode -> {
+            val number = entry.episode.number ?: return showCard(entry.show).copy(progress = progress)
+            val season = if (entry.episode.seasonSpecials) 0 else entry.episode.seasonNumber
+            val episode = SampleEpisode(season, number, entry.episode.name)
+            showCard(entry.show).copy(kind = SampleKind.Episode(episode), progress = progress)
+        }
+    }
+}
+
+// No length, no place line: the contract draws no progress then.
+private fun progressOf(entry: ContinueEntry): SampleProgress? {
+    val length = entry.lengthMs ?: return null
+    val position = entry.positionMs.coerceIn(0, length)
+    val minutesLeft = (length - position + MINUTE_MS - 1) / MINUTE_MS
+    return SampleProgress(watched = position.toFloat() / length, minutesLeft = minutesLeft)
+}
 
 // The first version that can play gives the running time and the tracks.
 // shortcut: the Version choice waits for approved words for a version's name; the first that can play is the one shown.
 private fun filmPage(details: FilmDetails): SampleFilmPage {
     val version = details.versions.firstOrNull { it.state == "ready" } ?: details.versions.firstOrNull()
     val minutes = version?.lengthMs?.let { (it + MINUTE_MS / 2) / MINUTE_MS }
-    val film = SampleTitle.Film(details.name, details.year, minutes, id = details.id)
-    return SampleFilmPage(film, note = null, art = SampleArt(), tracks = version?.let(::tracksOf), playable = details.ready)
+    val film = SampleTitle.Film(details.name, details.year, minutes, poster = details.poster, id = details.id)
+    val art = SampleArt(poster = details.poster)
+    return SampleFilmPage(film, note = null, art = art, tracks = version?.let(::tracksOf), playable = details.ready)
 }
 
 // The sound tracks with the one that plays by default first, and the subtitles with the one on by default.
@@ -123,11 +189,12 @@ private fun trackName(track: Track): String? {
 // with no number takes its place in the season.
 private fun showPage(details: ShowDetails): SampleShowPage {
     val seasons = details.seasons.filter { it.episodes.isNotEmpty() }.map(::season)
-    val show = SampleTitle.Show(details.name, seasons.size, episodeMinutes = null, id = details.id)
+    val show =
+        SampleTitle.Show(details.name, seasons.size, episodeMinutes = null, poster = details.poster, id = details.id)
     return SampleShowPage(
         show,
         note = null,
-        art = SampleArt(),
+        art = SampleArt(poster = details.poster),
         firstYear = details.year,
         lastYear = null,
         seasons = seasons,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,11 +15,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import dev.octave.contract.Action
 import dev.octave.session.TvSignIn
 import dev.octave.tv.library.Library
 import dev.octave.tv.library.LibraryLists
 import dev.octave.tv.library.Loaded
+import dev.octave.tv.pictures.LocalPictureSource
 import dev.octave.tv.signin.SignInScreen
 import dev.octave.tv.title.MessagePage
 import dev.octave.tv.title.TitlePageState
@@ -46,7 +49,11 @@ internal fun Octave(opened: Opening?, open: suspend () -> Opening) {
         Box(Modifier.fillMaxSize().background(OctaveColors.ground))
         return
     }
-    Octave(shown.library, shown.signIn, shown.signedIn)
+    val assets = LocalContext.current.assets
+    val pictures = remember(shown.library) { shown.library.pictures(assets) }
+    CompositionLocalProvider(LocalPictureSource provides pictures) {
+        Octave(shown.library, shown.signIn, shown.signedIn)
+    }
 }
 
 // Sign-in first, where the build has one and holds none, then the app. Once the server ends the TV's sign-in, the

@@ -1,6 +1,9 @@
 package dev.octave.tv.library
 
+import android.content.res.AssetManager
 import dev.octave.contract.Action
+import dev.octave.tv.pictures.AssetPictures
+import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.sample.SampleGridData
 import dev.octave.tv.sample.SampleHomeData
 import dev.octave.tv.sample.SampleRow
@@ -26,4 +29,6 @@ internal object SampleLibrary : Library {
         val show = SampleTitlePages.show(id) ?: return Loaded.Problem(TITLE_NOT_FOUND, Action.RELOAD)
         return Loaded.Ready(TitleData.Show(show))
     }
+
+    override fun pictures(assets: AssetManager): PictureSource = AssetPictures(assets)
 }

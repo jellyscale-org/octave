@@ -23,9 +23,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import dev.octave.tv.sample.DrawnPicture
+import dev.octave.tv.pictures.DrawnPicture
+import dev.octave.tv.pictures.rememberPicture
 import dev.octave.tv.sample.SamplePerson
-import dev.octave.tv.sample.rememberPicture
 import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText

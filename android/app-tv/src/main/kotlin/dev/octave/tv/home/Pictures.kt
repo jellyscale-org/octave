@@ -31,9 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import dev.octave.tv.sample.DrawnPicture
+import dev.octave.tv.pictures.DrawnPicture
+import dev.octave.tv.pictures.rememberPicture
 import dev.octave.tv.sample.SampleArt
-import dev.octave.tv.sample.rememberPicture
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
