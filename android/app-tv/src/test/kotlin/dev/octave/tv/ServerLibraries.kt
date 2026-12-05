@@ -21,13 +21,18 @@ private val examples by lazy { ContractExamples(File("../../shared/contract/cont
 private const val UNAVAILABLE = """{"action":"retry","reason":"unavailable","service":"jellyscale"}"""
 private const val NOT_FOUND = """{"action":"reload","reason":"title-not-found","service":"jellyscale"}"""
 
-private fun libraryOf(server: ServerCall): Library = CatalogLibrary(Catalog(server))
+private const val NOTHING_TO_CONTINUE = """{"entries":[],"next":null}"""
+
+// With nothing to continue, Home opens on Recently added, where these tests start.
+private fun libraryOf(server: ServerCall): Library = CatalogLibrary(Catalog { path, query ->
+    if (path == "/api/v1/continue-watching") ServerAnswer.Answer(200, NOTHING_TO_CONTINUE) else server.get(path, query)
+})
 
 private fun isTitle(path: String) = path.startsWith("/api/v1/titles/")
 
-// The contract's films and shows, as its examples give them.
+// The contract's films and shows, and what the viewer can carry on with, as its examples give them.
 internal class ExamplesApp : Application(), LibraryOwner {
-    override val library = libraryOf(examples)
+    override val library: Library = CatalogLibrary(Catalog(examples))
 }
 
 // The server refuses the lists until the test lets it answer. Counting requests would not do: Robolectric opens

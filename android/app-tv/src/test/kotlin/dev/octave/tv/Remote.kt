@@ -5,7 +5,7 @@ import android.view.KeyEvent
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.octave.tv.sample.SamplePictures
+import dev.octave.tv.pictures.Pictures
 import kotlin.coroutines.EmptyCoroutineContext
 
 // A 1080p Android TV: 960x540 dp at xhdpi.
@@ -22,7 +22,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.openWithRemote(scenario: Ac
 
 // Pictures are decoded as they are asked for, so each frame a test reads is drawn alike, whatever the machine.
 internal fun drawPicturesInStep() {
-    SamplePictures.decodeContext = EmptyCoroutineContext
+    Pictures.decodeContext = EmptyCoroutineContext
 }
 
 // One press of a remote key, sent to the window as Android sends it.

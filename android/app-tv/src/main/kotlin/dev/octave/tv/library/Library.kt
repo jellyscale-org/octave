@@ -1,7 +1,9 @@
 package dev.octave.tv.library
 
+import android.content.res.AssetManager
 import dev.octave.contract.Action
 import dev.octave.session.SignIns
+import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.sample.SampleFilmPage
 import dev.octave.tv.sample.SampleRow
 import dev.octave.tv.sample.SampleShowPage
@@ -64,4 +66,7 @@ internal interface Library {
     fun shows(): Loaded<List<SampleTitle>>
 
     fun title(id: String): Loaded<TitleData>
+
+    // Where the pictures its titles name come from.
+    fun pictures(assets: AssetManager): PictureSource
 }

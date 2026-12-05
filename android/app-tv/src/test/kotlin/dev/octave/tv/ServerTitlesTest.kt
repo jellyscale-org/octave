@@ -2,6 +2,8 @@ package dev.octave.tv
 
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -28,11 +30,20 @@ class ServerTitlesTest {
     @Before
     fun open() = compose.openWithRemote(compose.activityRule.scenario)
 
+    // Home opens on Continue watching: each card says what plays and, where the server knows the length, the time
+    // left. Recently added follows, newest first.
     @Test
-    fun homeOpensOnTheNewestTitles() {
-        compose.waitForCard("The Quiet Coast")
-        compose.assertFocused("The Quiet Coast")
-        compose.card("The Harbour").assertExists()
+    fun homeOpensOnContinueWatchingThenTheNewestTitles() {
+        compose.waitForFocus("The Quiet Coast")
+        assertEquals("The Quiet Coast, no picture, 1961, 1 hour 2 minutes left", compose.focusedName())
+
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.waitForFocus("The Harbour")
+        assertEquals("The Harbour, no picture, season 2, episode 4", compose.focusedName())
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.waitForFocus("The Quiet Coast")
+        assertEquals("The Quiet Coast, 1961", compose.focusedName())
     }
 
     @Test
@@ -57,7 +68,10 @@ class ServerTitlesTest {
     // in its place.
     @Test
     fun playOnAServersFilmStaysOnThePage() {
-        compose.waitForCard("The Quiet Coast")
+        compose.waitForFocus("The Quiet Coast")
+        // Recently added's card opens the film's page.
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.waitForFocus("The Quiet Coast, 1961")
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
 
