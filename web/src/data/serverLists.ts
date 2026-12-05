@@ -44,12 +44,12 @@ function indexLetter(letter: string): string {
   return /^[A-Z#]$/.test(letter) ? letter : "#";
 }
 
-function problemOf<T>(result: CatalogResult<T>): ListProblem {
+export function problemOf<T>(result: CatalogResult<T>): ListProblem {
   if (result.kind === "refused") return { status: "refused", reason: result.reason, action: result.action };
   return { status: "failed" };
 }
 
-async function page(kind: BrowseKind, request: CatalogRequest): Promise<CatalogResult<{ titles: DisplayTitle[]; next: string | null }>> {
+export async function listPage(kind: BrowseKind, request: CatalogRequest): Promise<CatalogResult<{ titles: DisplayTitle[]; next: string | null }>> {
   if (kind === "films") {
     const films = await filmPage(request);
     if (films.kind !== "ok") return films;
@@ -185,7 +185,7 @@ export class ListLoader {
     if (from !== undefined) this.asked.add(from);
     this.resume = from;
     this.loading = true;
-    const answer = await page(this.kind, { ...serverOrder[this.sort], from, limit: pageSize });
+    const answer = await listPage(this.kind, { ...serverOrder[this.sort], from, limit: pageSize });
     // The first page shows with its letters, so a letter chosen at once can use the server's place for it.
     await this.startsKnown;
     if (this.stopped || generation !== this.generation) return;

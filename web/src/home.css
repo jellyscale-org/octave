@@ -25,3 +25,12 @@
 .home__empty-body {
   color: var(--sys-color-text-secondary);
 }
+
+.home__retry {
+  justify-self: start;
+}
+
+/* A row's error sits where its cards would, at the page's margin. */
+.home__problem {
+  margin-inline: var(--page-inset);
+}

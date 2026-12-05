@@ -18,10 +18,12 @@ interface TitleRowProps {
   note?: string;
   // Where See all opens the row's collection; with it, the heading gives the count.
   seeAll?: To;
+  // False while the row holds only the first of more titles than the server counts.
+  countKnown?: boolean;
 }
 
 // A shelf: one line of cards that scrolls sideways, with no scrollbar.
-export function TitleRow({ row, note, seeAll }: TitleRowProps) {
+export function TitleRow({ row, note, seeAll, countKnown = true }: TitleRowProps) {
   const viewer = useViewer();
   const track = useRef<HTMLUListElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -158,7 +160,7 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
         <h2 className="shelf__heading" id={headingId}>{heading}</h2>
         {note && <span className="shelf__note">{note}</span>}
         <div className="shelf__tools">
-          {seeAll && <span className="shelf__count">{words["filter.titleCount"]({ count: titles.length })}</span>}
+          {seeAll && countKnown && <span className="shelf__count">{words["filter.titleCount"]({ count: titles.length })}</span>}
           {seeAll && (
             <Link className="shelf__see-all" to={seeAll} data-focus-key={`${row.id}/see-all`}>
               {words["action.seeAll"]()}
@@ -187,7 +189,10 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
       <ul className="shelf__track" ref={track} onScroll={updateEnds} data-scroll-key={row.id} aria-labelledby={headingId} tabIndex={-1}>
         {titles.map((title, index) => (
           <li className="shelf__item" key={title.id}>
-            <TitleMenu
+            {/* shortcut: a server's title has no title menu, since nothing of it plays or is marked yet;
+                give it the menu once the server serves playback or watched marks. */}
+            {title.listOnly && <PosterCard title={title} bind={bindCard(index)} />}
+            {!title.listOnly && <TitleMenu
               target={{
                 title,
                 key: placeKey(title),
@@ -202,7 +207,7 @@ export function TitleRow({ row, note, seeAll }: TitleRowProps) {
               {row.layout === "wide"
                 ? <WideCard title={title} bind={bindCard(index)} titleBind={bindCard(index, "title")} />
                 : <PosterCard title={title} bind={bindCard(index)} />}
-            </TitleMenu>
+            </TitleMenu>}
           </li>
         ))}
       </ul>
