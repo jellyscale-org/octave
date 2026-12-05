@@ -55,6 +55,8 @@ data class SampleEpisodeFacts(
     val place: SampleProgress? = null,
     // Added since the viewer last watched the show.
     val isNew: Boolean = false,
+    // The server's id for the episode; none for a sample episode.
+    val id: String? = null,
 )
 
 data class SampleSeason(val number: Int, val episodes: List<SampleEpisodeFacts>)

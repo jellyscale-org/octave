@@ -45,10 +45,12 @@ import dev.octave.tv.library.LibraryLists
 import dev.octave.tv.library.Loaded
 import dev.octave.tv.library.buildLibrary
 import dev.octave.tv.library.readyValue
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.player.PlayRequest
-import dev.octave.tv.player.PlayRequestSaver
 import dev.octave.tv.player.PlayerControls
 import dev.octave.tv.player.PlayerScreen
+import dev.octave.tv.player.playRequestSaver
+import dev.octave.tv.player.request
 import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsPanel
@@ -149,13 +151,15 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
     val choices by playback.choices.collectAsStateWithLifecycle(PlaybackChoices())
     val latestChoices by rememberUpdatedState(choices)
     // A film playing, over everything else. The page it was played from keeps its place underneath.
-    var playing by rememberSaveable(stateSaver = PlayRequestSaver) { mutableStateOf<PlayRequest?>(null) }
-    val player = remember(playing) { playing?.let { PlayerControls(it.positionMs) { latestChoices.skipMs } } }
+    var playing by rememberSaveable(stateSaver = playRequestSaver(library.plays)) { mutableStateOf<PlayRequest?>(null) }
+    val player = remember(playing) { playing?.let { PlayerControls(it.positionMs ?: 0L) { latestChoices.skipMs } } }
+    // The server said, during playback, that the TV must sign in again.
+    var playbackSignedOut by remember { mutableStateOf(false) }
 
-    // Presses wait until the player, or the page it closes to, has its opening focus.
-    fun play(request: PlayRequest) {
-        if (!library.playsTestFilm) return
-        playing = request
+    // Presses wait until the player, or the page it closes to, has its opening focus. A library that plays nothing
+    // leaves the page as it is.
+    fun play(ask: PlayAsk) {
+        playing = ask.request(library.plays) ?: return
         gate.close()
     }
 
@@ -305,7 +309,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
 
     val shownGrid = gridOn(tab)
     val shownPage = page
-    val ended = signInEnded != null && hasSignInEnded(lists, shownPage)
+    val ended = signInEnded != null && (playbackSignedOut || hasSignInEnded(lists, shownPage))
     if (ended) LaunchedEffect(Unit) { signInEnded?.invoke() }
     OpenGateOnReturn(shownPage)
     BackOnTheAccountButton(settingsClosed, topBar) { settingsClosed = false }
@@ -314,7 +318,9 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
         // Nothing more shows from a server that has signed this TV out.
         if (ended) return@Box
         if (shownFilm != null && player != null) {
-            key(shownFilm) { PlayerScreen(shownFilm, player, ::stopPlaying) }
+            key(shownFilm) {
+                PlayerScreen(shownFilm, player, ::stopPlaying, onSignInEnded = { playbackSignedOut = true })
+            }
             return@Box
         }
         if (shownPage != null) {

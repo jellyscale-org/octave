@@ -39,7 +39,7 @@ class FilmPageSheetsTest {
 
     @Before
     fun open() {
-        Players.make = { FakePlayer().also { players += it } }
+        Players.make = { _, _ -> FakePlayer().also { players += it } }
         // The film's link is read in step with the screen, so the player opens once the press is handled.
         Players.linkContext = Dispatchers.Main
         compose.openWithRemote(compose.activityRule.scenario)

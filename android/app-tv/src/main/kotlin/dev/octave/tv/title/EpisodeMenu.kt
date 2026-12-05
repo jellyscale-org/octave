@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.res.stringResource
 import dev.octave.tv.KeyGate
 import dev.octave.tv.home.runningTime
-import dev.octave.tv.player.playRequest
+import dev.octave.tv.player.KIND_EPISODE
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.EpisodeAt
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.sample.SampleFilmPage
@@ -35,12 +36,17 @@ internal fun episodeActions(state: ShowPageState, at: EpisodeAt): List<SheetActi
 }
 
 // Plays an episode from the viewer's place where it is under way and `fromPlace` asks for it, else from the start.
-// shortcut: plays the debug build's test film, as a film's page does, until the player plays from the server.
+// From the server, its place for the viewer, unless `fromPlace` is off.
 internal fun playShowEpisode(state: ShowPageState, at: EpisodeAt, fromPlace: Boolean) {
     val facts = state.page.episode(at)
     val watched = state.placeOf(at)?.watched?.takeIf { fromPlace }
-    playRequest(facts.title ?: state.page.show.title, watched)?.let(state.play)
+    val title = facts.title ?: state.page.show.title
+    state.play(PlayAsk(title, episodeId(state, at), KIND_EPISODE, watched, fromStart = !fromPlace))
 }
+
+// The server's id, or for a sample episode one made from where it is.
+private fun episodeId(state: ShowPageState, at: EpisodeAt): String =
+    state.page.episode(at).id ?: "${state.page.show.id}/${at.season}/${at.episode}"
 
 // Acts on the item chosen in the episode menu. Marking changes the row at once, says so, and the menu then offers
 // the opposite, focused.
@@ -95,7 +101,7 @@ internal fun episodePageFor(state: ShowPageState, at: EpisodeAt, gate: KeyGate, 
         minutes = facts.minutes,
         watched = state.isWatched(at),
         place = facts.place,
-        id = "${page.show.id}/${at.season}/${at.episode}",
+        id = episodeId(state, at),
     )
     val art = SampleArt(wide = facts.still ?: page.art.wide)
     val shown = SampleFilmPage(film, facts.note, art, page.tracks, qualities = page.qualities)

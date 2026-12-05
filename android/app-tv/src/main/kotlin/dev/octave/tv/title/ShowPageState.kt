@@ -11,7 +11,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import dev.octave.tv.KeyGate
-import dev.octave.tv.player.PlayRequest
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.EpisodeAt
 import dev.octave.tv.sample.SampleShowPage
 import dev.octave.tv.sample.nextEpisode
@@ -38,7 +38,7 @@ internal sealed interface ShowSpot {
 internal class ShowPageState(
     val page: SampleShowPage,
     private val gate: KeyGate,
-    val play: (PlayRequest) -> Unit,
+    val play: (PlayAsk) -> Unit,
 ) : TitlePageState {
     override val id: String get() = page.show.id
     override val name: String get() = page.show.title

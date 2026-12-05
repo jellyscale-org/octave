@@ -1,6 +1,7 @@
 package dev.octave.tv.library
 
 import dev.octave.contract.Action
+import dev.octave.session.SignIns
 import dev.octave.tv.sample.SampleFilmPage
 import dev.octave.tv.sample.SampleRow
 import dev.octave.tv.sample.SampleShowPage
@@ -31,15 +32,26 @@ internal sealed interface TitleData {
     data class Show(val page: SampleShowPage) : TitleData
 }
 
+// What Play on one of the library's titles plays.
+internal sealed interface Plays {
+    // The debug build's test film, for every sample title; nothing in a build without it.
+    data object TestFilm : Plays
+
+    // Nothing: the contract's example answers have no film to send.
+    data object Nothing : Plays
+
+    // The title's own film, from the server the TV is signed in to, so a viewer never sees the test film in place of
+    // the title they chose.
+    class FromServer(val signIns: SignIns) : Plays
+}
+
 // Where Home, Films, Shows and the title pages get their titles. A call blocks while a server answers, so it belongs
 // off the main thread unless the library is `atHand`.
 internal interface Library {
     // Every answer is already at hand: screens open on it with no wait, as they always have on the sample.
     val atHand: Boolean
 
-    // Its films play the debug build's test film. A server's titles play nothing until the player plays from the
-    // server, so a viewer never sees the test film in place of the title they chose.
-    val playsTestFilm: Boolean
+    val plays: Plays
 
     fun home(): Loaded<List<SampleRow>>
 

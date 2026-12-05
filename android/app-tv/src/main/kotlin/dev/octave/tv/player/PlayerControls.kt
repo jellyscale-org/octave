@@ -13,6 +13,7 @@ import dev.octave.player.PlayerState
 import dev.octave.player.SubtitleChoice
 import dev.octave.player.SubtitleTrack
 import dev.octave.player.VideoPlayer
+import dev.octave.tv.library.Loaded
 
 // What shows over the picture.
 internal enum class Shown {
@@ -35,6 +36,15 @@ internal enum class BandControl { Timeline, SkipBack, PlayPause, SkipForward, Tr
 private val BUTTONS = listOf(BandControl.SkipBack, BandControl.PlayPause, BandControl.SkipForward, BandControl.Tracks)
 
 internal enum class TrackColumn { Subtitles, Audio }
+
+// Why a film can't play.
+internal sealed interface Unplayable {
+    // This device couldn't play it, or the server answered as something else, or not at all.
+    data object OnThisDevice : Unplayable
+
+    // The server refused, with its reason and what the viewer may do.
+    data class Refused(val problem: Loaded.Problem) : Unplayable
+}
 
 // One row of Subtitles and audio. `key` tells its focus apart from every other row's.
 internal sealed interface TrackRow {
@@ -106,11 +116,27 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
 
     val paused: Boolean get() = !state.playWhenReady
 
-    // The test film couldn't be read out of the app.
-    var linkFailed by mutableStateOf(false)
+    // Why the film can't play, set by where it comes from: the test film couldn't be read out of the app, or the
+    // server refused or said the player can't go on.
+    var unplayable by mutableStateOf<Unplayable?>(null)
+
+    // From the server, a player that stops with an error is the server's to judge: it may start the film afresh.
+    var serverJudges = false
+
+    // Hears the viewer pause, play or move the film, after the player has.
+    var onMoved: () -> Unit = {}
+
+    // A player stopped with an error that is not for this screen to judge.
+    val playerFailedUnjudged: Boolean get() = !serverJudges && state.phase == PlayerPhase.FAILED
 
     // The film can't play: only the message's buttons can take focus.
-    val failed: Boolean get() = linkFailed || state.phase == PlayerPhase.FAILED
+    val failed: Boolean get() = unplayable != null || playerFailedUnjudged
+
+    // What the message says, while the film can't play.
+    val why: Unplayable? get() = unplayable ?: Unplayable.OnThisDevice.takeIf { playerFailedUnjudged }
+
+    // The server is deciding what a player's error means.
+    val judging: Boolean get() = serverJudges && unplayable == null && state.phase == PlayerPhase.FAILED
 
     // While the film plays or is meant to, waiting for more of it included; never paused, ended or failed.
     val keepsScreenOn: Boolean
@@ -139,7 +165,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     // Back: closes Subtitles and audio, or hides the band, dropping a seek not yet chosen. With nothing on screen it
     // answers false, and the player is left.
     fun back(): Boolean {
-        if (state.phase == PlayerPhase.FAILED) return false
+        if (failed || state.phase == PlayerPhase.FAILED) return false
         when (shown) {
             Shown.Nothing -> return false
             Shown.Tracks -> closeTracks()
@@ -173,6 +199,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
 
     // Try again shows only the timeline until the new player has the film.
     fun tryAgain() {
+        unplayable = null
         shown = Shown.Timeline
         seekingTo = null
     }
@@ -180,14 +207,26 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     private fun pressMedia(key: Key): Boolean {
         when (key) {
             Key.MediaPlayPause -> togglePlay()
-            Key.MediaPlay -> player?.play()
+            Key.MediaPlay -> play()
             Key.MediaPause -> pause()
             Key.MediaRewind -> skip(-skipMs())
             Key.MediaFastForward -> skip(skipMs())
-            Key.MediaPrevious -> player?.seekTo(0)
+            Key.MediaPrevious -> seekTo(0)
             else -> return false
         }
         return true
+    }
+
+    private fun play() {
+        val open = player ?: return
+        open.play()
+        onMoved()
+    }
+
+    private fun seekTo(place: Long) {
+        val open = player ?: return
+        open.seekTo(place)
+        onMoved()
     }
 
     // Select pauses and shows the band on Play, or plays where Back hid the paused band; Left and Right skip; Down
@@ -295,7 +334,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
 
     private fun togglePlay() {
         if (paused) {
-            player?.play()
+            play()
             return
         }
         pause()
@@ -303,7 +342,10 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
 
     // Pausing shows the band on Play, wherever it was asked for.
     private fun pause() {
-        player?.pause()
+        player?.let { open ->
+            open.pause()
+            onMoved()
+        }
         if (shown == Shown.Nothing || shown == Shown.Timeline) showBand(BandControl.PlayPause)
     }
 
@@ -313,6 +355,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
         val end = state.durationMs ?: return
         open.seekTo((open.positionMs() + by).coerceIn(0, end))
         positionMs = open.positionMs()
+        onMoved()
         if (shown == Shown.Nothing) shown = Shown.Timeline
     }
 
@@ -329,6 +372,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
         }
         seekingTo = null
         open.play()
+        onMoved()
     }
 
     fun showBand(control: BandControl) {

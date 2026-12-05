@@ -112,7 +112,7 @@ check_sample_server() {
   fi
 }
 
-# The stand-in sign-in and the sign-in to a development server are for debug builds only, and no other build signs in yet: a release opens without sign-in.
+# The stand-in sign-in, the sign-in to a development server and playing from it are for debug builds only, and no other build signs in yet: a release opens without sign-in.
 # Its codes are its own, so finding one finds the stand-in, whatever R8 named or merged. The sign-in's words ship
 # only with its screens.
 check_sign_in() {
@@ -121,6 +121,9 @@ check_sign_in() {
   fi
   if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(tv\.signin\.ThisComputerOnly|session\.ApprovalSignIn) ->' "$mapping"; then
     fail "the debug build's sign-in to a server is in the APK"
+  fi
+  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(playback\.PlaybackSession|tv\.player\.SignedInPlayback) ->' "$mapping"; then
+    fail "playing from a server is in the APK, though a release can't sign in yet"
   fi
   unzip -p "$apk" 'classes*.dex' >"$scratch/sign-in.dex"
   if grep -aqF 'BDFG-HJKL' "$scratch/sign-in.dex"; then

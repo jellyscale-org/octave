@@ -37,11 +37,8 @@ private const val MINUTE_MS = 60_000
 // The server's titles, through the Catalog library and so through the one client the app shell gives it. Only what
 // the server reports is shown: it serves no notes, pictures, watched state or running times in its lists.
 // shortcut: no pictures until the contract says how they are reached; every card is a type card.
-internal class CatalogLibrary(private val catalog: Catalog) : Library {
+internal class CatalogLibrary(private val catalog: Catalog, override val plays: Plays = Plays.Nothing) : Library {
     override val atHand = false
-
-    // shortcut: Play does nothing on a server's title; play from the server once the Playback library is wired.
-    override val playsTestFilm = false
 
     // Recently added: the newest films, then the newest shows. Continue watching waits for watch history.
     // shortcut: the lists don't say when each title was added, so films and shows can't share one order, and the row
@@ -139,7 +136,7 @@ private fun showPage(details: ShowDetails): SampleShowPage {
 private fun season(season: Season): SampleSeason {
     val number = if (season.specials) 0 else season.number
     val episodes = season.episodes.mapIndexed { index, episode ->
-        SampleEpisodeFacts(number = episode.number ?: (index + 1), title = episode.name, minutes = null)
+        SampleEpisodeFacts(number = episode.number ?: (index + 1), title = episode.name, minutes = null, id = episode.id)
     }
     return SampleSeason(number, episodes)
 }

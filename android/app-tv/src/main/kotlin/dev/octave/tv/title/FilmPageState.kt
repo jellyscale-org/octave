@@ -8,8 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import dev.octave.tv.KeyGate
-import dev.octave.tv.player.PlayRequest
-import dev.octave.tv.player.playRequest
+import dev.octave.tv.player.KIND_EPISODE
+import dev.octave.tv.player.KIND_FILM
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.SampleFilmPage
 import dev.octave.design.R as SharedR
 
@@ -40,7 +41,7 @@ internal data class EpisodeOf(val show: String, val season: Int, val episode: In
 internal class FilmPageState(
     val page: SampleFilmPage,
     private val gate: KeyGate,
-    private val play: (PlayRequest) -> Unit,
+    private val play: (PlayAsk) -> Unit,
     val episode: EpisodeOf? = null,
     private val onMarked: (Boolean) -> Unit = {},
 ) : TitlePageState {
@@ -109,17 +110,17 @@ internal class FilmPageState(
         spot = at
     }
 
-    // Resume from the place, or Play from the start where there is none.
-    // shortcut: the page's Audio, Subtitles, Version and Quality choices don't reach the player; the test film has its
-    // own.
-    fun playPrimary() = startPlaying(film.place?.watched?.takeIf { hasPlace })
+    // Resume from the place, or Play from the start where there is none; from the server, its place for the viewer.
+    // shortcut: the page's Audio, Subtitles, Version and Quality choices don't reach the player.
+    fun playPrimary() = startPlaying(film.place?.watched?.takeIf { hasPlace }, fromStart = false)
 
     // A film the server says can't play yet opens nothing.
     // shortcut: no approved design says how a page shows that a film can't play yet; until one does, the page looks
     // as it always has and Select does nothing, as it does in a release build, which has no test film.
-    private fun startPlaying(watched: Float?) {
+    private fun startPlaying(watched: Float?, fromStart: Boolean) {
         if (!page.playable) return
-        playRequest(name, watched)?.let(play)
+        val kind = if (episode == null) KIND_FILM else KIND_EPISODE
+        play(PlayAsk(name, id, kind, watched, fromStart))
     }
 
     // Marks it watched, or not, at once, says so, and keeps focus on the button.
@@ -134,7 +135,7 @@ internal class FilmPageState(
     // Start over, More's one action, closes it and plays from the start.
     fun act(action: SheetAction) {
         more.close()
-        if (action == SheetAction.StartOver) startPlaying(null)
+        if (action == SheetAction.StartOver) startPlaying(null, fromStart = true)
     }
 
     // About opens over the page at its top, from what has focus; presses wait until it has focus.
