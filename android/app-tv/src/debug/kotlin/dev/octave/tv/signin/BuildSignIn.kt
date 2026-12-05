@@ -1,14 +1,22 @@
 package dev.octave.tv.signin
 
 import android.content.Intent
+import android.os.Build
+import dev.octave.session.ApprovalSignIn
+import dev.octave.session.SignIns
 import dev.octave.session.TvSignIn
 
-// Opened with this extra set to "fake", a debug build signs in first, against the stand-in sign-in (README, Signing
-// in). Without it, no sign-in, as in every other build.
+// Opened with this extra, a debug build signs in first: "fake" against the stand-in sign-in, "server" against a
+// development server on this computer (README, Signing in). Without it, no sign-in, as in every other build.
 internal const val SIGN_IN_EXTRA = "dev.octave.tv.signin"
 private const val FAKE = "fake"
+private const val SERVER = "server"
 
-internal fun buildSignIn(intent: Intent?): TvSignIn? {
-    if (intent?.getStringExtra(SIGN_IN_EXTRA) != FAKE) return null
-    return FakeTvSignIn()
+// One for the app's life, so a sign-in outlasts a rebuilt activity.
+private val serverSignIn: TvSignIn by lazy { ThisComputerOnly(ApprovalSignIn(Build.MODEL, SignIns())) }
+
+internal fun buildSignIn(intent: Intent?): TvSignIn? = when (intent?.getStringExtra(SIGN_IN_EXTRA)) {
+    FAKE -> FakeTvSignIn()
+    SERVER -> serverSignIn
+    else -> null
 }
