@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import dev.octave.session.TvSignIn
 import android.content.Context
 import android.os.Bundle
 import android.util.AttributeSet
@@ -53,7 +54,6 @@ import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsPanel
 import dev.octave.tv.settings.SettingsState
 import dev.octave.tv.signin.SignInScreen
-import dev.octave.tv.signin.TvSignIn
 import dev.octave.tv.signin.buildSignIn
 import dev.octave.tv.title.LoadingPage
 import dev.octave.tv.title.MessagePage
