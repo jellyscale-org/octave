@@ -102,11 +102,14 @@ internal class PlaybackJellyscale : Dispatcher() {
             """"titleId":"$titleId","versionId":"7d2a4f10-5c3e-4b9a-8f61-0e2d3c4b5a69"}"""
     }
 
-    private fun catalog(path: String, query: Map<String, String>): MockResponse =
-        when (val example = examples.get(path, query)) {
+    // With nothing to continue, Home opens on Recently added, where these tests start.
+    private fun catalog(path: String, query: Map<String, String>): MockResponse {
+        if (path == "/api/v1/continue-watching") return answer(200, """{"entries":[],"next":null}""")
+        return when (val example = examples.get(path, query)) {
             is ServerAnswer.Answer -> answer(example.status, example.body)
             ServerAnswer.NoAnswer -> answer(404, """{"action":"check-address","reason":"unknown-address","service":"jellyscale"}""")
         }
+    }
 
     private fun started(): String {
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
