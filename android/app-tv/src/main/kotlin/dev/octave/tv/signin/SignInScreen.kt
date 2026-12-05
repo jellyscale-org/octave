@@ -1,0 +1,94 @@
+package dev.octave.tv.signin
+
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import dev.octave.tv.KeyGate
+import dev.octave.tv.LocalKeyGate
+import dev.octave.tv.rememberOpenGate
+import dev.octave.tv.ui.theme.OctaveColors
+
+// The TV's sign-in, over the whole screen, until the server approves it; then `signedIn`.
+@Composable
+internal fun SignInScreen(signIn: TvSignIn, signedIn: () -> Unit) {
+    val context = LocalContext.current
+    val gate = LocalKeyGate.current
+    val scope = rememberCoroutineScope()
+    val model = remember(signIn) {
+        SignInModel(signIn, RememberedServer.of(context), scope, holdPresses = gate::close, signedIn = signedIn)
+    }
+    LaunchedEffect(model) { model.open() }
+    SignInScreen(model, gate)
+}
+
+@Composable
+private fun SignInScreen(model: SignInModel, gate: KeyGate) {
+    val screen = model.screen
+    val opening = remember(screen) { FocusRequester() }
+    val codeFocus = remember(screen) { CodeFocus() }
+    val openGate = rememberOpenGate()
+    BackInSignIn(gate) { codeFocus.back() || model.back() }
+    // Each new screen takes its opening focus before the presses that waited for it.
+    LaunchedEffect(screen) {
+        when (model.step) {
+            Step.Opening, Step.SignedIn -> Unit
+            is Step.Code -> codeFocus.newCode.requestFocus()
+            else -> opening.requestFocus()
+        }
+        withFrameNanos {}
+        openGate()
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(OctaveColors.ground),
+    ) {
+        Wordmark()
+        when (val step = model.step) {
+            Step.Opening -> Unit
+            is Step.Address -> AddressStep(model, step, opening)
+            is Step.Connecting -> ConnectingStep(step, opening)
+            is Step.PlainWarning -> PlainWarningStep(model, step, opening)
+            is Step.CantReach -> CantReachStep(model, step, opening)
+            is Step.CantApprove -> CantApproveStep(model, opening)
+            is Step.Busy -> BusyStep(model, step, opening)
+            is Step.Refused -> RefusedStep(model, step, opening)
+            is Step.Code -> CodeStep(model, step, codeFocus)
+            Step.SignedIn -> SignedInStep()
+        }
+    }
+}
+
+// Back steps back through sign-in; where `stays` says it didn't, it is the system's, and leaves Octave. It waits
+// behind presses the gate holds.
+@Composable
+private fun BackInSignIn(gate: KeyGate, stays: () -> Boolean) {
+    val dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+    val latestStays by rememberUpdatedState(stays)
+    DisposableEffect(dispatcher) {
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (gate.holdsBack(::handleOnBackPressed)) return
+                if (latestStays()) return
+                isEnabled = false
+                dispatcher.onBackPressed()
+                isEnabled = true
+            }
+        }
+        dispatcher.addCallback(callback)
+        onDispose { callback.remove() }
+    }
+}

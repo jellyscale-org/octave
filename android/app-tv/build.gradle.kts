@@ -59,6 +59,13 @@ androidComponents.onVariants { variant ->
     variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSampleFeatures/kotlin")
 }
 
+// The stand-in sign-in (README, Signing in) is in debug's own source set; every other build type gets the file that
+// opens without sign-in.
+androidComponents.onVariants { variant ->
+    if (variant.buildType == "debug") return@onVariants
+    variant.sources.kotlin?.addStaticSourceDirectory("src/withoutSignIn/kotlin")
+}
+
 // The pinned contract, whose example answers a debug build can show (README, Server titles). Never in release.
 androidComponents.onVariants { variant ->
     if (variant.buildType != "debug") return@onVariants
@@ -76,6 +83,8 @@ dependencies {
     implementation(project(":catalog"))
     implementation(project(":design"))
     implementation(project(":player"))
+    implementation(project(":session"))
+    implementation(libs.zxing.core)
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
