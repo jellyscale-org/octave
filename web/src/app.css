@@ -325,11 +325,15 @@ a {
   transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-/* Tinted, never filled, so the brightest thing on screen stays the picture. */
+/* Filled in the text colour: the one thing on screen brighter than the pictures. Rose stays for here and now. */
 .button--primary {
-  border-color: var(--comp-button-primary-border-rest);
+  min-inline-size: 196px;
   background: var(--comp-button-primary-fill-rest);
   color: var(--comp-button-primary-text-rest);
+}
+
+.button--primary:hover {
+  background: var(--sys-color-text-display);
 }
 
 .button--secondary {
@@ -354,8 +358,7 @@ a {
 }
 
 .button--primary:active {
-  background: var(--comp-button-primary-fill-rest);
-  border-color: var(--sys-color-text-primary);
+  background: var(--sys-color-text-display);
 }
 
 .icon-button {

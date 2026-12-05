@@ -6,7 +6,6 @@ package dev.octave.design
 interface TabletDarkTokens {
   val compButtonDisabledFill: String
   val compButtonDisabledText: String
-  val compButtonPrimaryBorderRest: String
   val compButtonPrimaryFillFocus: String
   val compButtonPrimaryFillRest: String
   val compButtonPrimaryTextFocus: String

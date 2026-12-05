@@ -3,11 +3,10 @@
 :root {
   --comp-button-disabled-fill: #242424;
   --comp-button-disabled-text: #77726b;
-  --comp-button-primary-border-rest: #f29ac0;
   --comp-button-primary-fill-focus: #f29ac0;
-  --comp-button-primary-fill-rest: #34262c;
+  --comp-button-primary-fill-rest: #ece8e1;
   --comp-button-primary-text-focus: #2b0e1b;
-  --comp-button-primary-text-rest: #f29ac0;
+  --comp-button-primary-text-rest: #1d1a17;
   --comp-button-quiet-fill-focus: #f29ac0;
   --comp-button-quiet-text-focus: #2b0e1b;
   --comp-button-quiet-text-rest: #ece8e1;
@@ -486,11 +485,10 @@
 :root {
   --comp-button-disabled-fill: #242424;
   --comp-button-disabled-text: #77726b;
-  --comp-button-primary-border-rest: #f29ac0;
   --comp-button-primary-fill-focus: #f29ac0;
-  --comp-button-primary-fill-rest: #34262c;
+  --comp-button-primary-fill-rest: #ece8e1;
   --comp-button-primary-text-focus: #2b0e1b;
-  --comp-button-primary-text-rest: #f29ac0;
+  --comp-button-primary-text-rest: #1d1a17;
   --comp-button-quiet-fill-focus: #f29ac0;
   --comp-button-quiet-text-focus: #2b0e1b;
   --comp-button-quiet-text-rest: #ece8e1;

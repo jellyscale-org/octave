@@ -360,7 +360,7 @@ test("removing every title from Continue watching through the lead keeps focus o
 test("the browser's text size reaches the lead and every card's words", async ({ page }) => {
   await page.goto(appAddress);
   const sizes = () => page.evaluate(() => Object.fromEntries([
-    ".lead__title", ".lead__what", ".lead__note", ".place__time", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
+    ".lead__title", ".lead__facts", ".lead__what", ".lead__note", ".place__time", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
   ].map((selector) => {
     const element = document.querySelector(selector);
     return [selector, element ? Number.parseFloat(getComputedStyle(element).fontSize) : 0];
@@ -371,8 +371,8 @@ test("the browser's text size reaches the lead and every card's words", async ({
   const larger = await sizes();
   for (const [selector, size] of Object.entries(standard)) {
     expect(size, selector).toBeGreaterThan(0);
-    // The lead's title grows too, but stops where its longest word would no longer fit its column.
-    if (selector === ".lead__title") expect(larger[selector], selector).toBeGreaterThan(size * 1.5);
+    // The lead's title grows too, though with less room in text widths it steps down from hero to the title size.
+    if (selector === ".lead__title") expect(larger[selector], selector).toBeGreaterThan(size * 1.25);
     else expect(larger[selector], selector).toBeCloseTo(size * 2, 0);
   }
 });

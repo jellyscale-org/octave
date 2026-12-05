@@ -14,11 +14,11 @@
 
 /* ---------- The title and its facts ---------- */
 
-/* The whole title, never cut: never under Geist Serif's smallest size, nor wider than its column for one long word. */
+/* The whole title, never cut, in Geist Serif at title; a word too long for its line is hyphenated. */
 .title-page__name {
   color: var(--sys-color-text-display);
   font-family: var(--sys-type-title-font-family);
-  font-size: clamp(1.75rem, 11cqi, var(--title-size, var(--sys-type-title-font-size)));
+  font-size: var(--sys-type-title-font-size);
   font-weight: var(--sys-type-title-font-weight);
   line-height: var(--sys-type-title-line-height);
   letter-spacing: var(--sys-type-title-letter-spacing);
@@ -323,9 +323,9 @@
   aspect-ratio: 1;
 }
 
-/* No photo: the initial on the placeholder tone. */
+/* No photo: the initials on the control tone. */
 .person__art .art__ground {
-  fill: var(--sys-color-surface-placeholder);
+  fill: var(--sys-color-surface-control);
 }
 
 .person__head,

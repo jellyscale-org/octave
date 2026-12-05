@@ -1,5 +1,6 @@
 import type { Person } from "../data/display.ts";
 import { words } from "../words.ts";
+import { initials } from "./CastRow.tsx";
 
 // Photos are drawn here: sample data names no real person and carries no borrowed picture.
 export function People({ people }: { people: readonly Person[] }) {
@@ -23,7 +24,7 @@ export function People({ people }: { people: readonly Person[] }) {
                     <path className="person__shoulders" d="M14 120 Q60 62 106 120 Z" />
                   </>
                 ) : (
-                  <text className="person__initial" x="60" y="86" textAnchor="middle">{person.name.slice(0, 1)}</text>
+                  <text className="person__initial" x="60" y="86" textAnchor="middle">{initials(person.name)}</text>
                 )}
               </svg>
             </div>

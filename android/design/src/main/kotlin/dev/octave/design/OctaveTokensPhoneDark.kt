@@ -6,11 +6,10 @@ package dev.octave.design
 object OctaveTokensPhoneDark : PhoneDarkTokens {
   override val compButtonDisabledFill = "#242424"
   override val compButtonDisabledText = "#77726b"
-  override val compButtonPrimaryBorderRest = "#f29ac0"
   override val compButtonPrimaryFillFocus = "#f29ac0"
-  override val compButtonPrimaryFillRest = "#34262c"
+  override val compButtonPrimaryFillRest = "#ece8e1"
   override val compButtonPrimaryTextFocus = "#2b0e1b"
-  override val compButtonPrimaryTextRest = "#f29ac0"
+  override val compButtonPrimaryTextRest = "#1d1a17"
   override val compButtonQuietFillFocus = "#f29ac0"
   override val compButtonQuietTextFocus = "#2b0e1b"
   override val compButtonQuietTextRest = "#ece8e1"

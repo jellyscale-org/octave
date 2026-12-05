@@ -6,7 +6,6 @@ package dev.octave.design
 object OctaveTokensTvDark : TvDarkTokens {
   override val compButtonDisabledFill = "#242424"
   override val compButtonDisabledText = "#77726b"
-  override val compButtonPrimaryBorderRest = "#f29ac0"
   override val compButtonPrimaryFillFocus = "#f29ac0"
   override val compButtonPrimaryFillRest = "#242424"
   override val compButtonPrimaryTextFocus = "#2b0e1b"

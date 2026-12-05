@@ -1,14 +1,13 @@
 import { Link } from "react-router";
 import type { Episode as ServerEpisode } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt, Place } from "../data/display.ts";
-import { durationWord, episodeKey, timeLeft } from "../data/display.ts";
+import { dotted, durationWord, episodeKey, timeLeft } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { episodeNumbers, episodeTitle, spansNumbers } from "../data/titleDetails.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
-import { dotted } from "./TitleCard.tsx";
 
 interface CardState {
   ready: boolean;

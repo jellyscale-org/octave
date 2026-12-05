@@ -107,6 +107,26 @@ export function durationWord(minutes: number): string {
   return words["format.duration"]({ hours: Math.floor(minutes / 60), minutes: String(minutes % 60) });
 }
 
+// Facts joined by middle dots, each only where known.
+export function dotted(facts: readonly (string | undefined)[]): string {
+  const known = facts.filter((fact): fact is string => Boolean(fact));
+  return known.slice(1).reduce((line, fact) => words["format.factPair"]({ first: line, rest: fact }), known[0] ?? "");
+}
+
+interface Facts {
+  kind: "film" | "show";
+  genre?: string;
+  year: number | null;
+  // A film's running time, or a show's seasons.
+  extent?: string;
+}
+
+// The fact line, each fact only where reported: "Film · Drama · 2022 · 1 h 43 min"; "Show · Drama · 2018 · 3 seasons".
+export function factLine({ kind, genre, year, extent }: Facts): string {
+  const kindWord = kind === "film" ? words["title.kindFilm"]() : words["title.kindShow"]();
+  return dotted([kindWord, genre, year === null ? undefined : String(year), extent]);
+}
+
 // Where Play goes: a server's Continue watching entry plays its own film or episode from the server's place.
 export function watchPath(title: DisplayTitle): string {
   return `/watch/${title.resume?.playId ?? title.id}`;

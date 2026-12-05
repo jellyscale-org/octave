@@ -31,7 +31,7 @@ test("a film's card in Films opens its page from the server, with only what the 
   await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
   await expect(page.getByText("\u2068Director’s cut\u2069", { exact: true })).toBeVisible();
-  await expect(page.getByText("2004, 1 h 52 min", { exact: true })).toBeVisible();
+  await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
   // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people,
   // so the picture's place holds the title's initial.
   await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
@@ -59,7 +59,7 @@ test("a film's versions are named by their picture, and choosing one changes its
   await expect(page.getByRole("menuitemradio")).toHaveCount(2);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Version 1080p" })).toBeFocused();
-  await expect(page.getByText("2004, 1 h 50 min", { exact: true })).toBeVisible();
+  await expect(page.getByText("Film · 2004 · 1 h 50 min", { exact: true })).toBeVisible();
   await expect(page.getByText(/^1 h 50 min, ends at /)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
 
@@ -72,7 +72,7 @@ test("a film's versions are named by their picture, and choosing one changes its
 test("the contract's film has one ready version, so no Version row, and says why its other version can't play", async ({ page }) => {
   await openSignedIn(page, titleAddress(quietCoast));
   await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
-  await expect(page.getByText("1961, 1 h 35 min", { exact: true })).toBeVisible();
+  await expect(page.getByText("Film · 1961 · 1 h 35 min", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
   await expect(page.getByText("Audio", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Subtitles Off" })).toBeVisible();
@@ -85,7 +85,7 @@ test("a film with no ready version says it isn't ready to play, with no year it 
   await expect(page.getByText("Not ready to play yet.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio|^Subtitles/ })).toHaveCount(0);
   await expect(page.getByText("Another version: Couldn’t be read in full")).toBeVisible();
-  await expect(page.locator(".title-page__meta")).toHaveCount(0);
+  await expect(page.locator(".title-page__meta")).toHaveText("Film");
 });
 
 test("a show lists its episodes as the server does, asking once for each running time", async ({ page }) => {
@@ -93,7 +93,7 @@ test("a show lists its episodes as the server does, asking once for each running
   await openSignedIn(page, `${fakeServerAddress}#/shows`);
   await page.getByRole("link", { name: "The Harbour, 2012", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeFocused();
-  await expect(page.getByText("2012, 3 seasons", { exact: true })).toBeVisible();
+  await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
   // Specials come last, and a season's own name stands for it.
   await expect(page.getByRole("tab")).toHaveText(["Season 1", "\u2068The Last Winter\u2069", "Specials"]);
   const rows = page.locator(".episode .visually-hidden");
@@ -156,7 +156,7 @@ test("names from the server are shown cleaned of direction controls, each in its
 
 test("a show with no seasons says so", async ({ page }) => {
   await openSignedIn(page, titleAddress("show-ice"));
-  await expect(page.getByText("0 seasons", { exact: true })).toBeVisible();
+  await expect(page.getByText("Show · 0 seasons", { exact: true })).toBeVisible();
   await expect(page.getByText("No episodes in this season yet")).toBeVisible();
 });
 

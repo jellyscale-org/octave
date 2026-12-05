@@ -8,12 +8,6 @@ import type { ChoiceRowProps } from "./PlayGroup.tsx";
 const nameList = new Intl.ListFormat("en", { type: "unit", style: "short" });
 const mostStars = 3;
 
-// Facts as the card says them, each only where known: "Film · Drama · 2022 · 1 h 43 min".
-export function dotted(facts: readonly (string | undefined)[]): string {
-  const known = facts.filter((fact): fact is string => Boolean(fact));
-  return known.slice(1).reduce((line, fact) => words["format.factPair"]({ first: line, rest: fact }), known[0] ?? "");
-}
-
 // A quiet choice on the card: what it chooses in secondary text, the value in use, a chevron. With nothing else to
 // choose it is only words.
 export function CardChoice({ label, value, choices, onPick }: ChoiceRowProps) {

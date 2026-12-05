@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import type { DisplayTitle } from "../data/display.ts";
-import { placeEpisode, placeKey, placeWatched, resumes, titleMeta, watchPath } from "../data/display.ts";
+import { durationWord, factLine, placeEpisode, placeKey, placeWatched, resumes, watchPath } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
@@ -8,14 +8,21 @@ import { Icon } from "./Icons.tsx";
 import { Picture } from "./Picture.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
+import { isLongTitle } from "./TitleName.tsx";
 import { endsAt, useMinuteClock } from "./useClock.ts";
 
-// What the lead is: the episode to resume, or the title's running time or seasons.
-function leadWhat(title: DisplayTitle, hasPlace: boolean): string {
+// The lead's fact line. A title known only from the server's list has no running time or seasons yet.
+function leadFacts(title: DisplayTitle): string {
+  const extent = title.kind === "film" ? durationWord(title.minutes) : words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
+  return factLine({ kind: title.kind, genre: title.genre, year: title.year || null, extent: title.listOnly ? undefined : extent });
+}
+
+// The episode the lead resumes, for a show with one.
+function leadEpisode(title: DisplayTitle, hasPlace: boolean): string | undefined {
   if (title.resume?.episode) return title.resume.episode.long;
   const current = hasPlace ? placeEpisode(title) : undefined;
   const season = current?.season.number;
-  if (!current || season === undefined) return titleMeta(title, false);
+  if (!current || season === undefined) return undefined;
   const { episode } = current;
   if (!episode.name) return words["format.seasonEpisode"]({ season, episode: episode.number });
   return words["format.episodeLong"]({ season, episode: episode.number, title: episode.name });
@@ -31,7 +38,7 @@ export function Lead({ title }: { title: DisplayTitle }) {
   const place = hasPlace ? title.place : undefined;
   const episodeNote = hasPlace ? placeEpisode(title)?.episode.note : undefined;
   const note = episodeNote ?? title.note;
-  const what = leadWhat(title, hasPlace);
+  const episode = leadEpisode(title, hasPlace);
   // Removing the lead makes the next title the lead, under the same Resume; with none left, the next row's first card.
   const afterRemove = () => {
     const resume = document.querySelector<HTMLElement>("[data-focus-key='lead/resume']");
@@ -41,8 +48,9 @@ export function Lead({ title }: { title: DisplayTitle }) {
 
   const lead = (
     <section className="lead" aria-labelledby="lead-title">
-      <h2 className="lead__title" id="lead-title">{title.name}</h2>
-      {what && <p className="lead__what">{what}</p>}
+      <h2 className={isLongTitle(title.name) ? "lead__title lead__title--long" : "lead__title"} id="lead-title">{title.name}</h2>
+      <p className="lead__facts">{leadFacts(title)}</p>
+      {episode && <p className="lead__what">{episode}</p>}
       {place && <div className="lead__place"><PlaceLine title={title} place={place} endsAt={endsAt(now, place.leftMinutes)} /></div>}
       {note && <p className="lead__note">{note}</p>}
       <div className="lead__actions">
