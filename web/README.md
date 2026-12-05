@@ -29,6 +29,24 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 - Who's watching? (`src/data/who.ts`) is shown only to someone signed in. A release build signs in only through the server's web sign-in (`src/signIn/`); without a server it shows the sign-in screen at every address, and pressing Sign in says the server couldn't do it. The contract gives no account name yet, so the one sign-in is unnamed and its words speak of "this account" (`src/data/personWords.ts`; listed under `designReview` in `shared/words/vocabulary.en.json`). A sample build signs in one invented person without a server; `?people=3` before the # signs in three. Each history entry carries a random id for the choice it was made under (`src/data/entries.ts`): stamped as Octave writes it, or, for an address typed in the page, noted from the browser's Navigation API as it arrives. An entry with no id, or another choice's, draws Home; with nobody signed in, nothing is checked.
 - `pnpm budgets` does not measure Interaction to Next Paint yet.
 
+## A release
+
+`release/build.sh TAG OUT_DIR` builds the tag's committed files, with no sample data, test films or probe page, into `octave-web-TAG.tar.gz` and its `.sha256`. Building the same tag again gives the same digest. Pushing a `web-v*` tag runs it in `.github/workflows/web-release.yml` and attaches both to the tag's release. The archive holds `octave-web/site/`, the files to serve, and `octave-web/headers`, the `Name: value` headers to send with every reply outside `/api`.
+
+To serve it on jellyscale's host name, as jellyscale's operating notes allow until jellyscale ships Octave Web itself:
+
+- Serve `site/` at every path outside `/api`, with every header in `headers`. Answer `/tv` and any other address that is not a file with `site/index.html`, with the same headers.
+- Pass everything under `/api` to jellyscale unchanged: its path, query and headers, including `Cookie`, `Origin`, `Referer`, `Sec-Fetch-Site`, `Jellyscale-Page-Key`, `Range` and `If-Range`, and its replies' `Set-Cookie`. Don't cache `/api`, don't add `Access-Control-*` headers, and don't put Octave Web's headers on `/api` replies. The proxy may end HTTPS and rewrite `Host`.
+- Serve nothing else on that host name.
+
+`release/Dockerfile` is a pinned nginx that does this on port 8080, passing `/api` to `JELLYSCALE_ADDRESS` (such as `http://jellyscale:8420`). Put HTTPS in front of it, such as a Kubernetes ingress:
+
+```sh
+cp octave-web-TAG.tar.gz web/release/
+docker build --build-arg ARCHIVE=octave-web-TAG.tar.gz -t octave-web web/release
+docker run -p 8080:8080 -e JELLYSCALE_ADDRESS=http://jellyscale:8420 octave-web
+```
+
 ## Security rules
 
 - `security-policy.ts` is the Content-Security-Policy. Whatever serves a release must send it as a header; `pnpm preview` does.

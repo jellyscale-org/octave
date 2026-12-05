@@ -1,0 +1,21 @@
+# Octave Web at every path outside /api, and /api passed to jellyscale unchanged.
+server {
+    listen 8080;
+    server_tokens off;
+    root /srv/octave-web/site;
+
+    location /api {
+        # No address after the host: the request's path and query go on as they came.
+        proxy_pass ${JELLYSCALE_ADDRESS};
+        proxy_http_version 1.1;
+        # Media is streamed and seeked with Range; nothing under /api is held or cached here.
+        proxy_buffering off;
+        proxy_request_buffering off;
+    }
+
+    location / {
+        include /etc/nginx/octave-headers.conf;
+        # /tv and every other app address answer index.html, with the same headers.
+        try_files $uri /index.html;
+    }
+}
