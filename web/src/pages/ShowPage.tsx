@@ -133,8 +133,11 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(`${details.id}/episode/${clamped}`)}"]`)?.focus();
   }
 
+  // A sample plays its own episode; a server plays the episode itself, by its id.
   function playNext() {
-    if (!sample || !playAt) return;
+    if (!toPlay) return;
+    if (!sample) return navigate(`/watch/${toPlay.episode.id}`);
+    if (!playAt) return;
     const search = new URLSearchParams({ season: String(playAt.season.number ?? "specials"), episode: String(playAt.episode.number) });
     navigate({ pathname: `/watch/${sample.id}`, search: `?${search}` });
   }
@@ -142,7 +145,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
   function action() {
     if (!toPlay) return undefined;
     if (!toPlay.episode.ready) return <p className="title-page__not-ready" role="status">{episodeNotReady(toPlay.episode)}</p>;
-    if (!sample || !playAt) return undefined;
+    if (sample && !playAt) return undefined;
     const otherSeason = season === toPlay.season ? undefined : toPlay.season;
     return (
       <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>

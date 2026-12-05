@@ -45,6 +45,8 @@ function hlsRendition(folder: string, inputs: string[], codec: string[]) {
 function makeFile() {
   mkdirSync(join(out, "file"), { recursive: true });
   ffmpeg([...picture, ...tone(440), "-map", "0:v", "-map", "1:a", ...vp9, ...opus, "film.webm"], join(out, "file"));
+  // The same picture and sound in MP4, as the fake server sends a film as it is.
+  ffmpeg(["-i", "film.webm", "-c", "copy", "-movflags", "+faststart", "film.mp4"], join(out, "file"));
   for (const language of languages) writeFileSync(join(out, "file", `${language.code}.vtt`), subtitles(language));
 }
 
@@ -70,7 +72,8 @@ function makeStream() {
   ].join("\n"));
 }
 
-if (existsSync(join(out, "hls", "master.m3u8")) && !process.argv.includes("--force")) process.exit(0);
+const made = [join(out, "hls", "master.m3u8"), join(out, "file", "film.mp4")].every((path) => existsSync(path));
+if (made && !process.argv.includes("--force")) process.exit(0);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 makeFile();

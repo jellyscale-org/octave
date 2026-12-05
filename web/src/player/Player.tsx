@@ -8,7 +8,7 @@ import { actionFor, type PlayerAction } from "./keys.ts";
 import { ShortcutList } from "./ShortcutList.tsx";
 import { useBand } from "./useBand.ts";
 import { useControls, type Controls } from "./useControls.ts";
-import { useEngine, type EngineHandle } from "./useEngine.ts";
+import { useEngine, type EngineHandle, type ErrorTaker } from "./useEngine.ts";
 import { useVideoState } from "./useVideoState.ts";
 import { useWatchdog } from "./useWatchdog.ts";
 
@@ -18,8 +18,12 @@ export interface PlayerProps {
   kind: string;
   back: { to: string; word: string };
   source: PlayerSource;
-  // Where to wait, paused, after the question came back and the same person was chosen.
-  startAt?: number;
+  // Told of the <video> once it is there, for a caller that reports on it.
+  onVideo?: (video: HTMLVideoElement | null) => void;
+  // Takes a media error first; see useEngine.
+  takeError?: ErrorTaker;
+  // Try again, when the caller starts the source again itself.
+  onRetry?: () => void;
 }
 
 function toggleSubtitles(engine: EngineHandle, lastChosen: string | undefined) {
@@ -50,7 +54,7 @@ function useBandSize(band: HTMLElement | null, container: HTMLElement | null) {
   }, [band, container]);
 }
 
-export function Player({ title, episode, kind, back, source, startAt }: PlayerProps) {
+export function Player({ title, episode, kind, back, source, onVideo, takeError, onRetry }: PlayerProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [bandBox, setBandBox] = useState<HTMLDivElement | null>(null);
@@ -64,7 +68,7 @@ export function Player({ title, episode, kind, back, source, startAt }: PlayerPr
 
   const state = useVideoState(video);
   const controls = useControls(video, container, skipStep);
-  const engine = useEngine(video, source, startAt);
+  const engine = useEngine(video, source, takeError);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
   const band = useBand(state.paused || menu !== undefined || bandHeld);
   useBandSize(bandBox, container);
@@ -73,6 +77,8 @@ export function Player({ title, episode, kind, back, source, startAt }: PlayerPr
     if (id !== undefined) lastSubtitle.current = id;
     engine.chooseSubtitles(id);
   };
+
+  useEffect(() => onVideo?.(video), [video, onVideo]);
 
   // The question is coming back: pause first, as any pause does, and keep the place for this person.
   useEffect(() => {
@@ -128,7 +134,7 @@ export function Player({ title, episode, kind, back, source, startAt }: PlayerPr
           if (pointer.current !== "touch") controls.toggleFullScreen();
         }}
       />
-      {engine.failed && <CantPlay kind={kind} back={back} onRetry={engine.retry} />}
+      {engine.failed && <CantPlay kind={kind} back={back} onRetry={onRetry ?? engine.retry} />}
       {!engine.failed && (
         <div
           ref={setBandBox}

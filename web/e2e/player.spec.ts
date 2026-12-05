@@ -582,9 +582,9 @@ test("document.open and right-clicking a media link cannot open the private addr
   expect(asked()).toBe(before);
 });
 
-test("a release build has nothing to play yet and says so", async ({ page, request }) => {
+test("a release build asked to play a title its server doesn't have says so", async ({ page, request }) => {
   await seedSignIn(page, request);
   await page.goto(`${fakeServerAddress}#/watch/glasshouse`);
-  await expect(page.getByRole("alert")).toContainText(words["reason.server.nothing-to-play.title"]({ kind: "other" }));
+  await expect(page.getByRole("alert")).toContainText(words["reason.server.title-not-found.title"]({ kind: "other" }));
   await expect(page.locator("video")).toHaveCount(0);
 });

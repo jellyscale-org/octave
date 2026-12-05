@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { noTracks, startEngine, type Engine, type EngineFacts, type PlayerSource, type Tracks } from "./engine.ts";
+import { noTracks, startEngine, type Engine, type EngineFacts, type PlayerSource, type PlayerStart, type Tracks } from "./engine.ts";
 import { guardNavigation, mediaScope } from "./linkGuard.ts";
 
 export interface EngineHandle {
@@ -12,16 +12,23 @@ export interface EngineHandle {
   facts(): EngineFacts;
 }
 
-// Starts the engine for the source, holds the navigation guard while it runs, and starts again on retry.
-// Given a place to start at, it waits there, paused.
-export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, startAt?: number): EngineHandle {
+// Told of a media element's error first; true when it handles the error itself, so the player shows no failure.
+export type ErrorTaker = (code: number | undefined) => boolean;
+
+const fromTheStart: PlayerStart = { at: 0, paused: false };
+
+// Starts the engine for the source where the source says, holds the navigation guard while it runs, and starts
+// again on retry from where it was. A new source clears an earlier failure.
+export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, takeError?: ErrorTaker): EngineHandle {
   const [tracks, setTracks] = useState(noTracks);
-  const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [failure, setFailure] = useState<{ source: PlayerSource; attempt: number }>();
   const engine = useRef<Engine | undefined>(undefined);
   const startup = useRef<AbortController | undefined>(undefined);
-  const resumeAt = useRef(startAt ?? 0);
-  const waitPaused = useRef(startAt !== undefined);
+  const retried = useRef<{ source: PlayerSource; start: PlayerStart }>(undefined);
+  const errorTaker = useRef(takeError);
+  errorTaker.current = takeError;
+  const failed = failure?.source === source && failure.attempt === attempt;
 
   useEffect(() => {
     if (!video) return;
@@ -30,22 +37,24 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
     startup.current = controller;
     const scope = mediaScope(source.link);
     const unguard = scope ? guardNavigation(scope) : () => undefined;
+    const start = retried.current?.source === source ? retried.current.start : source.start ?? fromTheStart;
     const listener = {
       tracks: (next: Tracks) => {
         if (!cancelled) setTracks(next);
       },
-      failed: () => {
+      failed: (code?: number) => {
         if (cancelled) return;
         controller.abort();
         video.pause();
-        setFailed(true);
+        if (errorTaker.current?.(code)) return;
+        setFailure({ source, attempt });
       },
     };
-    startEngine(video, source, resumeAt.current, listener, controller.signal).then(
+    startEngine(video, source, start.at, listener, controller.signal).then(
       (started) => {
         if (cancelled || controller.signal.aborted) return started.destroy();
         engine.current = started;
-        if (waitPaused.current) return;
+        if (start.paused) return;
         video.play().catch(() => undefined);
       },
       () => {
@@ -65,16 +74,14 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
   const fail = useCallback(() => {
     startup.current?.abort();
     video?.pause();
-    setFailed(true);
-  }, [video]);
+    setFailure({ source, attempt });
+  }, [video, source, attempt]);
 
   const retry = useCallback(() => {
-    resumeAt.current = video?.currentTime ?? 0;
-    waitPaused.current = false;
+    retried.current = { source, start: { at: video?.currentTime ?? 0, paused: false } };
     setTracks(noTracks);
-    setFailed(false);
     setAttempt((count) => count + 1);
-  }, [video]);
+  }, [video, source]);
 
   return {
     tracks,

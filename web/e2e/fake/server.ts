@@ -155,7 +155,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
-  if (text.length > 4096) return null;
+  if (text.length > 16_384) return null;
   try {
     return JSON.parse(text);
   } catch {
@@ -439,6 +439,188 @@ function getTitle(request: IncomingMessage, response: ServerResponse, id: string
   json(response, 200, details);
 }
 
+// Play, as the contract describes it: the fake has one film, VP9 and Opus in MP4, which any title that plays sends
+// as it is to a device that states it plays them. Tests steer it per browser with cookies: `fake-play` refuses with
+// that reason (or with an action no app knows), `fake-film=broken` sends bytes no player decodes, and
+// `fake-report-every` and `fake-silence` set the answer's times.
+interface FakePlayback {
+  id: string;
+  session: string;
+  versionId: string;
+  file: "film" | "broken";
+  ended: boolean;
+}
+
+const playbacks = new Map<string, FakePlayback>();
+const playbackLinks = new Map<string, FakePlayback>();
+const filmPath = fileURLToPath(new URL("../films/out/file/film.mp4", import.meta.url));
+const brokenFilm = Buffer.alloc(64 * 1024, 7);
+const filmLengthMs = 30_000;
+
+interface Statement {
+  file?: { containers?: unknown };
+  video?: { codec?: unknown; profiles?: unknown; maxWidth?: unknown; maxHeight?: unknown }[];
+  audio?: { codec?: unknown; maxChannels?: unknown }[];
+  cannotPlay?: { versionId?: unknown; trackId?: unknown }[];
+}
+
+function list(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function playsTheFilm(device: Statement): boolean {
+  const containers = list(device.file?.containers);
+  const video = list(device.video) as NonNullable<Statement["video"]>;
+  const audio = list(device.audio) as NonNullable<Statement["audio"]>;
+  return containers.includes("mp4")
+    && video.some((entry) => entry.codec === "vp9" && list(entry.profiles).includes("profile-0") && Number(entry.maxWidth) >= 320 && Number(entry.maxHeight) >= 180)
+    && audio.some((entry) => entry.codec === "opus" && Number(entry.maxChannels) >= 2);
+}
+
+function versionsOf(details: Shaped): Shaped[] {
+  return list(details.versions) as Shaped[];
+}
+
+function trackDeliveries(version: Shaped, kind: "audio" | "subtitle") {
+  const tracks = (list(version.tracks) as Shaped[]).filter((track) => track.kind === kind);
+  return tracks.map((track, index) => {
+    if (kind === "audio" && (track.default || index === 0)) return { trackId: track.id, delivery: "in-file", fileOrder: index, reason: null };
+    const reason = kind === "audio" ? "player-plays-default-audio-only" : "player-cannot-show";
+    return { trackId: track.id, delivery: "unavailable", fileOrder: index, reason };
+  });
+}
+
+function cookieNumber(request: IncomingMessage, name: string, fallback: number): number {
+  const value = Number(cookies(request).get(name));
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
+async function startPlayback(request: IncomingMessage, response: ServerResponse) {
+  const session = signedIn(request);
+  if (!session) return refuse(response, "not-signed-in");
+  const body = await readBody(request) as { titleId?: unknown; versionId?: unknown; startMs?: unknown; device?: Statement } | null;
+  if (!body || typeof body.titleId !== "string" || typeof body.device !== "object" || body.device === null) return refuse(response, "invalid-request");
+  if (body.startMs !== undefined && (!Number.isInteger(body.startMs) || Number(body.startMs) < 0)) return refuse(response, "invalid-request");
+  const outcome = cookies(request).get("fake-play");
+  if (outcome === "unknown-action") return json(response, 422, { service: "jellyscale", reason: "made-up-reason", action: "made-up-action" });
+  if (outcome) return refuse(response, outcome);
+  const details = titleDetails.get(body.titleId.toLowerCase()) ?? titleDetails.get(body.titleId);
+  if (!details) return refuse(response, "title-not-found");
+  if (details.kind !== "film" && details.kind !== "episode") return refuse(response, "invalid-request");
+  const ready = versionsOf(details).filter((version) => version.state === "ready");
+  const asked = body.versionId === undefined ? undefined : versionsOf(details).find((version) => version.id === body.versionId);
+  if (body.versionId !== undefined && !asked) return refuse(response, "version-not-found");
+  const failed = new Set(list(body.device.cannotPlay).map((entry) => (entry as { versionId?: unknown }).versionId));
+  const candidates = [...(asked?.state === "ready" ? [asked] : []), ...ready].filter((version) => !failed.has(version.id));
+  const version = candidates[0];
+  if (!version) return refuse(response, ready.length === 0 ? "not-ready" : "device-cannot-play");
+  if (!playsTheFilm(body.device)) return refuse(response, "device-cannot-play");
+  const playback: FakePlayback = {
+    id: randomUUID(),
+    session,
+    versionId: String(version.id),
+    file: cookies(request).get("fake-film") === "broken" ? "broken" : "film",
+    ended: false,
+  };
+  const secret = random();
+  playbacks.set(playback.id, playback);
+  playbackLinks.set(secret, playback);
+  const startMs = typeof body.startMs === "number" ? Math.min(body.startMs, filmLengthMs) : 0;
+  json(response, 201, {
+    id: playback.id,
+    titleId: details.id,
+    versionId: version.id,
+    chosen: asked && asked !== version ? { asked: asked.id, because: "device-cannot-play" } : null,
+    delivery: "file",
+    link: `/api/stream/v1/playbacks/${secret}/film.mp4`,
+    mimeType: "video/mp4",
+    lengthMs: filmLengthMs,
+    fileStartMs: 0,
+    startMs,
+    how: { as: "as-it-is", picture: { sent: "as-it-is", codec: "vp9", width: 320, height: 180, hdr: "sdr", shown: "sdr" }, sound: { sent: "as-it-is" }, container: { sent: "as-it-is" }, why: [] },
+    audio: trackDeliveries(version, "audio"),
+    subtitles: trackDeliveries(version, "subtitle"),
+    reportEveryMs: cookieNumber(request, "fake-report-every", 10_000),
+    endsAfterSilenceMs: cookieNumber(request, "fake-silence", 120_000),
+  });
+}
+
+function ownPlayback(request: IncomingMessage, id: string): FakePlayback | undefined {
+  const playback = playbacks.get(id.toLowerCase());
+  return playback && playback.session === signedIn(request) ? playback : undefined;
+}
+
+async function reportPlayback(request: IncomingMessage, response: ServerResponse, id: string) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const body = await readBody(request) as { positionMs?: unknown; paused?: unknown } | null;
+  if (!body || !Number.isInteger(body.positionMs) || Number(body.positionMs) < 0) return refuse(response, "invalid-request");
+  if (body.paused !== undefined && typeof body.paused !== "boolean") return refuse(response, "invalid-request");
+  const playback = ownPlayback(request, id);
+  if (!playback || playback.ended) return refuse(response, "playback-ended");
+  response.writeHead(204, noStore);
+  response.end();
+}
+
+function endPlayback(request: IncomingMessage, response: ServerResponse, id: string) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const playback = ownPlayback(request, id);
+  if (playback) playback.ended = true;
+  response.writeHead(204, noStore);
+  response.end();
+}
+
+// The link is the permission: no cookie or key is read. Ranges as RFC 9110 says, one at a time.
+function sendFilm(request: IncomingMessage, response: ServerResponse, secret: string, name: string) {
+  const playback = playbackLinks.get(secret);
+  if (!playback || playback.ended || name !== "film.mp4") return refuse(response, "playback-ended");
+  const film = playback.file === "broken" ? brokenFilm : readFileSync(filmPath);
+  const headers = { "Accept-Ranges": "bytes", "Content-Type": "video/mp4", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
+  if (!range) {
+    response.writeHead(200, { ...headers, "Content-Length": film.length });
+    return response.end(request.method === "HEAD" ? undefined : film);
+  }
+  const first = range[1] === "" ? Math.max(0, film.length - Number(range[2])) : Number(range[1]);
+  const last = range[1] === "" || range[2] === "" ? film.length - 1 : Math.min(Number(range[2]), film.length - 1);
+  if (first >= film.length || first > last) return refuse(response, "invalid-range", { "Content-Range": `bytes */${film.length}` });
+  const part = film.subarray(first, last + 1);
+  response.writeHead(206, { ...headers, "Content-Length": part.length, "Content-Range": `bytes ${first}-${last}/${film.length}` });
+  response.end(request.method === "HEAD" ? undefined : part);
+}
+
+async function playbackRoutes(request: IncomingMessage, response: ServerResponse, address: URL): Promise<boolean> {
+  const route = `${request.method} ${address.pathname}`;
+  if (route === "POST /api/v1/playbacks") {
+    await startPlayback(request, response);
+    return true;
+  }
+  const reports = /^\/api\/v1\/playbacks\/([^/]+)\/reports$/.exec(address.pathname);
+  if (request.method === "POST" && reports?.[1]) {
+    await reportPlayback(request, response, decodeURIComponent(reports[1]));
+    return true;
+  }
+  const one = /^\/api\/v1\/playbacks\/([^/]+)$/.exec(address.pathname);
+  if (request.method === "DELETE" && one?.[1]) {
+    endPlayback(request, response, decodeURIComponent(one[1]));
+    return true;
+  }
+  const stream = /^\/api\/stream\/v1\/playbacks\/([A-Za-z0-9_-]{43})\/([^/]+)$/.exec(address.pathname);
+  if ((request.method === "GET" || request.method === "HEAD") && stream?.[1] && stream[2]) {
+    sendFilm(request, response, stream[1], stream[2]);
+    return true;
+  }
+  // For tests: the server ends a session's playbacks, as when they fall silent.
+  if (route === "POST /fake/end-playbacks") {
+    const session = address.searchParams.get("session");
+    playbacks.forEach((playback) => {
+      if (playback.session === session) playback.ended = true;
+    });
+    json(response, 200, {});
+    return true;
+  }
+  return false;
+}
+
 function serveFile(response: ServerResponse, pathname: string) {
   const relative = pathname === "/" ? "index.html" : normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
   if (relative.startsWith("..")) return refuse(response, "unknown-address");
@@ -501,6 +683,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     case "GET /fake/provider/done":
       return providerDone(response, query);
   }
+  if (await playbackRoutes(request, response, address)) return;
   const titlePath = /^\/api\/v1\/titles\/([^/]+)$/.exec(address.pathname);
   if (request.method === "GET" && titlePath?.[1]) return getTitle(request, response, decodeURIComponent(titlePath[1]));
   if (address.pathname.startsWith("/api")) return refuse(response, "not-offered");

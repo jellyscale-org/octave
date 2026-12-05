@@ -95,7 +95,7 @@ export async function startFile(
   };
 
   // Only the code is read: an error's message can carry the link.
-  const onError = () => listener.failed();
+  const onError = () => listener.failed(video.error?.code);
   const onMetadata = () => {
     if (startAt > 0) video.currentTime = startAt;
   };

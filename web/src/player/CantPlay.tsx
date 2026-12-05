@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
+import { refusalWords } from "../components/ListStates.tsx";
 import { words } from "../words.ts";
 
 function Message({ heading, body, children }: { heading: string; body: string; children: ReactNode }) {
@@ -13,15 +14,44 @@ function Message({ heading, body, children }: { heading: string; body: string; c
   );
 }
 
+export interface Refusal {
+  reason: string;
+  action: string;
+}
+
+// A refusal's words: one that can't play here on this device says so, any other has its reason's words, and an
+// unknown reason the general ones.
+function refusalMessage(refusal: Refusal, kind: string): { heading: string; body: string } {
+  if (refusal.reason === "title-not-found") {
+    return { heading: words["reason.server.title-not-found.title"]({ kind }), body: words["reason.server.title-not-found.body"]() };
+  }
+  if (refusal.action === "choose-another") {
+    return { heading: words["reason.octave.player-failed.title"]({ kind }), body: words["reason.server.nothing-to-play.body"]({ kind: "other" }) };
+  }
+  const { title, body } = refusalWords(refusal.reason, refusal.action);
+  return { heading: title, body };
+}
+
 // The reason's words on the dark ground, with its action focused; the screen never goes blank.
-export function CantPlay({ kind, back, onRetry }: {
+export function CantPlay({ kind, back, onRetry, refusal }: {
   kind: string;
   back: { to: string; word: string };
   onRetry?: () => void;
+  refusal?: Refusal;
 }) {
   const retry = useRef<HTMLButtonElement>(null);
   const leave = useRef<HTMLAnchorElement>(null);
   useEffect(() => (retry.current ?? leave.current)?.focus(), []);
+
+  if (refusal) {
+    const { heading, body } = refusalMessage(refusal, kind);
+    return (
+      <Message heading={heading} body={body}>
+        {onRetry && <button ref={retry} className="button button--primary" type="button" onClick={onRetry}>{words["action.tryAgain"]()}</button>}
+        <Link ref={leave} className={onRetry ? "button button--quiet" : "button button--primary"} to={back.to}>{back.word}</Link>
+      </Message>
+    );
+  }
 
   if (!onRetry) {
     return (

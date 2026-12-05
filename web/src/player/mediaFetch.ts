@@ -13,6 +13,17 @@ export function mediaRequest(scope: MediaScope, address: string, init: RequestIn
   });
 }
 
+// Whether the link itself answers with its file: a HEAD, with nothing of the account sent.
+export async function linkAnswers(scope: MediaScope): Promise<boolean> {
+  const request = mediaRequest(scope, scope.link, { method: "HEAD" });
+  if (!request) return false;
+  try {
+    return (await fetch(request)).ok;
+  } catch {
+    return false;
+  }
+}
+
 // The body as text, or undefined when the server answers without it. Rejects on a refused address,
 // a redirect, an abort or a lost connection; the error never carries the address.
 export async function fetchMediaText(scope: MediaScope, address: string, signal?: AbortSignal): Promise<string | undefined> {
