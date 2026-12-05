@@ -85,13 +85,28 @@ class SignOutTest : SignInFixture() {
 
         try {
             assertThrows(IOException::class.java) { store.clear() }
+            assertNull(restart())
         } finally {
             context.noBackupFilesDir.setWritable(true)
         }
 
-        assertTrue(file.exists())
-        assertTrue(keys.held.isEmpty())
         assertNull(restart())
+        assertFalse(file.exists())
+        assertTrue(keys.held.isEmpty())
+    }
+
+    @Test
+    fun aSignOutCutShortBeforeTheDiskHeardOfItLeavesNothingReadable() {
+        store.save(signIn("https://films.example.com"))
+        val old = file.readBytes()
+        val cutShort = SignInStore(context, keys) { throw Error("the power goes here") }
+
+        assertThrows(Error::class.java) { cutShort.clear() }
+
+        // The removal never reached the disk, so the file comes back with the power.
+        file.writeBytes(old)
+        assertNull(restart())
+        assertTrue(keys.held.isEmpty())
     }
 
     @Test
@@ -126,7 +141,7 @@ class SignOutTest : SignInFixture() {
         store.save(signIn("https://films.example.com"))
 
         // Off a device the Keystore is missing, which Java reports as a security failure.
-        assertThrows(GeneralSecurityException::class.java) { SignInStore(context).clear() }
+        assertThrows(GeneralSecurityException::class.java) { SignInStore(context, KeystoreSealingKeys) {}.clear() }
 
         assertFalse(file.exists())
     }

@@ -69,7 +69,8 @@ class SignIns internal constructor(private val store: SignInStore?) {
 
     // A sign-in gone from memory must not stay readable on disk. When the rest cannot be saved without it, every
     // kept sign-in is made unreadable; the others last until the app ends, or are kept again by the next change.
-    private fun forget(gone: SignedInServer) {
+    // The lock covers the clear too, so a sign-in kept meanwhile is not wiped with the rest.
+    private fun forget(gone: SignedInServer): Unit = synchronized(this) {
         if (change { it - gone }) return
         try {
             store?.clear()
@@ -127,10 +128,14 @@ class SignedInServer internal constructor(
     // What the store keeps for this sign-in, or null once signed out.
     internal val kept: SignIn? get() = credential?.let { SignIn(server, it) }
 
-    // The base client refuses any other origin before this adds the credential.
-    private val http = serverClient(server, resolver).newBuilder()
+    // Refuses any other origin; only sign-out sets the credential itself.
+    private val bare = serverClient(server, resolver).newBuilder()
         .readTimeout(ANSWER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .callTimeout(CALL_LIMIT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
+    // The base client refuses any other origin before this adds the credential.
+    private val http = bare.newBuilder()
         .addInterceptor(Interceptor { chain -> chain.proceed(withCredential(chain.request())) })
         .build()
 
@@ -157,12 +162,14 @@ class SignedInServer internal constructor(
     /**
      * Ends this sign-in on the server and forgets it here, in memory and on disk, whatever the server answers:
      * nothing is sent with it again. [Answered.Ok] means the server has ended it, or had already; otherwise it may
-     * still be in the person's list of devices, where they can sign it out.
+     * still be in the person's list of devices, where they can sign it out. A second call sends nothing and fails.
      */
     fun signOut(): Answered<Unit> {
-        val reply = http.exchangeNow(postRequest(server.at(SIGN_OUT_PATH), "{}"))
-        credential = null
+        val taken = synchronized(this) { credential.also { credential = null } } ?: return Answered.Failed
+        // Forgotten before the server is asked, which can take a minute: a restart meanwhile must not bring it back.
         forget(this)
+        val request = postRequest(server.at(SIGN_OUT_PATH), "{}").newBuilder().header("Authorization", "Bearer $taken").build()
+        val reply = bare.exchangeNow(request)
         if (reply?.status == 204) return Answered.Ok(Unit)
         val failure = failureOf(reply)
         if (failure is Answered.Refused && failure.reason == NOT_SIGNED_IN) return Answered.Ok(Unit)
