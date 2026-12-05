@@ -6,6 +6,10 @@ const signInName = "octave.web.sign-in";
 const markName = "octave.web.sign-in.mark";
 const pendingName = "octave.web.sign-in.pending";
 const noticeName = "octave.web.sign-in.notice";
+// A TV's code waiting to be approved, and a trip to prove who the person is for one, in this tab only.
+const tvCodeName = "octave.web.sign-in.tv-code";
+const proofName = "octave.web.sign-in.proof";
+const tvOutcomeName = "octave.web.sign-in.tv-outcome";
 
 const minute = 60_000;
 // The server's pending sign-in lasts ten minutes; a mark or a pending sign-in older than that is over.
@@ -136,6 +140,7 @@ export function forgetSignIn(): void {
   removeOwnMark();
   removeLocal(signInName);
   removeSession(pendingName);
+  removeSession(proofName);
 }
 
 // Hashing needs a secure context; without it no sign-in can start.
@@ -237,6 +242,106 @@ export function takeNotice(): Notice | null {
   const text = readSession(noticeName);
   removeSession(noticeName);
   return notices.find((notice) => notice === text) ?? null;
+}
+
+function writeSession(name: string, value: unknown): boolean {
+  try {
+    sessionStorage.setItem(name, JSON.stringify(value));
+    return true;
+  } catch {
+    removeSession(name);
+    return false;
+  }
+}
+
+// A TV's code lives ten minutes at the server; it is kept no longer here, and only in this tab.
+const tvCodePattern = /^[A-Z]{4}-[A-Z]{4}$/;
+
+// A new code starts a new approval, so how the last one ended goes.
+export function keepTvCode(code: string): void {
+  if (!tvCodePattern.test(code)) return;
+  removeSession(tvOutcomeName);
+  writeSession(tvCodeName, { code, at: Date.now() });
+}
+
+export function readTvCode(): string | null {
+  const kept = parse(readSession(tvCodeName));
+  const at = time(kept?.["at"]);
+  const code = kept?.["code"];
+  if (typeof code !== "string" || !tvCodePattern.test(code) || at === null || Date.now() - at > pendingLife) return null;
+  return code;
+}
+
+export function forgetTvCode(): void {
+  removeSession(tvCodeName);
+  removeSession(tvOutcomeName);
+}
+
+// How the last approval in this tab ended, so a reload shows it again without repeating anything.
+export interface TvOutcome {
+  outcome: string;
+  code: string;
+  app: string;
+  name: string | null;
+}
+
+export function keepTvOutcome(kept: TvOutcome): void {
+  writeSession(tvOutcomeName, { ...kept, at: Date.now() });
+}
+
+export function readTvOutcome(): TvOutcome | null {
+  const kept = parse(readSession(tvOutcomeName));
+  if (!kept) return null;
+  const { outcome, code, app, name } = kept;
+  const at = time(kept["at"]);
+  if (typeof outcome !== "string" || typeof code !== "string" || !tvCodePattern.test(code) || typeof app !== "string") return null;
+  if ((name !== null && typeof name !== "string") || at === null || Date.now() - at > pendingLife) return null;
+  return { outcome, code, app, name };
+}
+
+export function forgetTvOutcome(): void {
+  removeSession(tvOutcomeName);
+}
+
+// What the page needs again when the person comes back from proving who they are.
+export interface PendingProof {
+  state: string;
+  code: string;
+  // The device as the TV named it, to say which one was or wasn't approved.
+  app: string;
+  name: string | null;
+  // "Is this your own device?" waits until the approval's outcome.
+  askDevice: boolean;
+  startedAt: number;
+}
+
+function readProof(): PendingProof | null {
+  const proof = parse(readSession(proofName));
+  if (!proof) return null;
+  const { state, code, app, name, askDevice } = proof;
+  const startedAt = time(proof["startedAt"]);
+  if (typeof state !== "string" || !statePattern.test(state) || typeof code !== "string" || !tvCodePattern.test(code)) return null;
+  if (typeof app !== "string" || (name !== null && typeof name !== "string") || typeof askDevice !== "boolean") return null;
+  if (startedAt === null || Date.now() - startedAt > pendingLife) return null;
+  return { state, code, app, name, askDevice, startedAt };
+}
+
+// The proof is bound to the page key this browser is signed in with, so its challenge comes from that key.
+// Null when nothing is signed in here or the browser won't store the trip.
+export async function beginProof(code: string, device: { app: string; name: string | null }, askDevice: boolean): Promise<{ state: string; challenge: string } | null> {
+  const key = readKey();
+  if (key === null || !tvCodePattern.test(code)) return null;
+  const proof: PendingProof = { state: randomText(), code, app: device.app, name: device.name, askDevice, startedAt: Date.now() };
+  if (!writeSession(proofName, proof)) return null;
+  return { state: proof.state, challenge: await challengeOf(key) };
+}
+
+// This tab's trip, taken once and only by its own state, or by none when the server refused to start it.
+export function takeProof(state: string | null): PendingProof | null {
+  const proof = readProof();
+  if (!proof || (state !== null && proof.state !== state)) return null;
+  removeSession(proofName);
+  return proof;
 }
 
 // Another tab signed in, signed out or started signing in.

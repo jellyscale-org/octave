@@ -1,10 +1,12 @@
 import { lazy, Suspense, useRef } from "react";
-import { HashRouter, Navigate, Route, Routes } from "react-router";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { ViewerProvider } from "./data/viewer.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { SignInGate } from "./components/SignIn.tsx";
 import { WhoGate } from "./components/WhoGate.tsx";
+import { approvalRoute } from "./signIn/arrival.ts";
 import { WhosWatching } from "./components/WhosWatching.tsx";
+import { ApproveTv } from "./pages/ApproveTv.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Browse } from "./pages/Browse.tsx";
 import { Search } from "./pages/Search.tsx";
@@ -33,15 +35,25 @@ function Screens() {
   );
 }
 
+// Approving a TV shows nothing of anyone's library, so it needs no choice of who's watching.
+function Gates() {
+  const approving = useLocation().pathname === approvalRoute;
+  return (
+    <SignInGate>
+      {approving ? <ApproveTv /> : (
+        <WhoGate question={<WhosWatching />}>
+          <Screens />
+        </WhoGate>
+      )}
+    </SignInGate>
+  );
+}
+
 export function App() {
   return (
     <HashRouter>
       <ViewerProvider>
-        <SignInGate>
-          <WhoGate question={<WhosWatching />}>
-            <Screens />
-          </WhoGate>
-        </SignInGate>
+        <Gates />
       </ViewerProvider>
     </HashRouter>
   );

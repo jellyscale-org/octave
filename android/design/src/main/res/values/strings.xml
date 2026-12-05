@@ -375,6 +375,7 @@
   <string name="devices_this_device">This device</string>
   <string name="devices_web_name">{browser} on {system}</string>
   <string name="devices_last_used">Last used {when}</string>
+  <string name="devices_kind_android_tv">Android TV</string>
   <string name="action_sign_out_device">Sign out this device</string>
   <string name="approve_title">Approve a TV?</string>
   <string name="approve_device">Device</string>
@@ -389,6 +390,8 @@
   <string name="approve_proof_next">After Approve, you may be asked to prove it’s you.</string>
   <string name="approve_not_done_title">{device} wasn’t approved</string>
   <string name="approve_not_done_body">Nothing was signed in. To approve it, prove it’s you on the sign-in page, as {accountName}. {serverNamed, select, yes {If this keeps happening, tell whoever runs {serverName}.} other {If this keeps happening, tell whoever runs the server.}}</string>
+  <string name="approve_warn_this_account">Approving signs this TV in as this account. If you can’t see this code on a TV in front of you, or someone sent it to you, choose Decline.</string>
+  <string name="approve_not_done_body_this_account">Nothing was signed in. To approve it, prove it’s you on the sign-in page, as this account. {serverNamed, select, yes {If this keeps happening, tell whoever runs {serverName}.} other {If this keeps happening, tell whoever runs the server.}}</string>
   <string name="approve_provider_down_body">The sign-in service isn’t answering, so nothing was approved.</string>
   <string name="approve_code_ran_out_title">That code has run out</string>
   <string name="approve_code_ran_out_body">Nothing was approved. Scan or type the code the TV shows now.</string>

@@ -24,6 +24,8 @@ const operations = {
   startPlayback: { method: "POST", path: "/api/v1/playbacks" },
   reportPlayback: { method: "POST", path: "/api/v1/playbacks/{playbackId}/reports" },
   endPlayback: { method: "DELETE", path: "/api/v1/playbacks/{playbackId}" },
+  findTvApproval: { method: "GET", path: "/api/v1/tv-approvals/{code}" },
+  approveTvSignIn: { method: "POST", path: "/api/v1/tv-approvals/{code}" },
 } as const;
 
 export type Operation = keyof typeof operations;
@@ -42,6 +44,8 @@ export interface CallOptions {
   titleId?: string;
   // The id of the playback reported or ended, as it is: it is escaped here.
   playbackId?: string;
+  // A TV's code, as it is: it is escaped here.
+  code?: string;
   // Lets the request finish after the page is left.
   keepalive?: boolean;
 }
@@ -79,7 +83,8 @@ function fill(path: string, name: string, id: string | undefined): string | null
 
 function operationPath(path: string, options: CallOptions): string | null {
   const withTitle = fill(path, "titleId", options.titleId);
-  return withTitle === null ? null : fill(withTitle, "playbackId", options.playbackId);
+  const withPlayback = withTitle === null ? null : fill(withTitle, "playbackId", options.playbackId);
+  return withPlayback === null ? null : fill(withPlayback, "code", options.code);
 }
 
 async function readBody(response: Response): Promise<unknown> {
@@ -155,10 +160,13 @@ export async function callServer(operation: Operation, options: CallOptions = {}
 }
 
 // Signing in starts as a navigation of this tab, never a request or a frame. Only what the contract names goes in it.
-export function leaveForSignIn(challenge: string, state: string, returnTo: string): boolean {
+// With a TV's code it is a trip to prove who the person is for approving that TV, not a sign-in.
+export function leaveForSignIn(challenge: string, state: string, returnTo: string, approve?: string): boolean {
   const address = ownAddress("/api/v1/sign-in/web");
   if (!address) return false;
-  address.search = new URLSearchParams({ challenge, state, return: returnTo }).toString();
+  const query = new URLSearchParams({ challenge, state, return: returnTo });
+  if (approve !== undefined) query.set("approve", approve);
+  address.search = query.toString();
   window.location.assign(address.href);
   return true;
 }

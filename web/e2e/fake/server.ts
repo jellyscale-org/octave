@@ -37,6 +37,9 @@ interface Pending {
   code: string | null;
   codeAt: number;
   used: boolean;
+  // A trip to prove who the person is for approving this TV's code, instead of a sign-in.
+  approve: string | null;
+  proof: string | null;
 }
 
 const pendings = new Map<string, Pending>();
@@ -143,8 +146,10 @@ function startWebSignIn(request: IncomingMessage, response: ServerResponse, quer
     const action = reasons[outcome]?.action ?? "retry";
     return redirect(response, `${returnTo}#state=${state}&reason=${outcome}&action=${action}`);
   }
+  const approve = query.get("approve");
+  if (approve !== null) return startProof(request, response, { challenge, state, returnTo, approve });
   const id = random();
-  const pending: Pending = { challenge, state, returnTo, code: null, codeAt: 0, used: false };
+  const pending: Pending = { challenge, state, returnTo, code: null, codeAt: 0, used: false, approve: null, proof: null };
   pendings.set(id, pending);
   const cookie = `${pendingCookie}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`;
   if (outcome === "provider") return redirect(response, `/fake/provider?pending=${id}`, { "Set-Cookie": cookie });
@@ -645,8 +650,121 @@ async function playbackRoutes(request: IncomingMessage, response: ServerResponse
   return false;
 }
 
+
+// TV sign-in, as the contract describes approving one from a browser. Tests make a waiting TV with `/fake/tv`,
+// steer the proof trip per browser with a `fake-proof` cookie (a refusal reason, or `other-person`) and a lookup with
+// `fake-find` (a refusal reason), and read what became of a code from `/fake/tv/state`.
+interface WaitingTv {
+  code: string;
+  app: string;
+  name: string | null;
+  expiresAt: number;
+  approvedBy: string | null;
+}
+
+const tvs = new Map<string, WaitingTv>();
+const tvLetters = "BCDFGHJKLMNPQRSTVWXZ";
+const tvLife = 10 * 60_000;
+const proofLife = 60_000;
+
+function tvCodeOf(typed: string): string | null {
+  const letters = typed.replace(/[\s-]/g, "").toUpperCase();
+  if (letters.length !== 8 || [...letters].some((letter) => !tvLetters.includes(letter))) return null;
+  return `${letters.slice(0, 4)}-${letters.slice(4)}`;
+}
+
+function newTvCode(): string {
+  const letters = Array.from(randomBytes(8), (byte) => tvLetters[byte % tvLetters.length]).join("");
+  return `${letters.slice(0, 4)}-${letters.slice(4)}`;
+}
+
+function waitingTv(typed: string): WaitingTv | null {
+  const code = tvCodeOf(typed);
+  const tv = code === null ? undefined : tvs.get(code);
+  if (!tv || tv.approvedBy !== null || Date.now() > tv.expiresAt) return null;
+  return tv;
+}
+
+function startProof(request: IncomingMessage, response: ServerResponse, trip: { challenge: string; state: string; returnTo: string; approve: string }) {
+  if (tvCodeOf(trip.approve) === null) return redirect(response, "/?reason=invalid-request&action=update-app");
+  const refused = cookies(request).get("fake-proof");
+  if (refused && refused !== "other-person") {
+    const action = reasons[refused]?.action ?? "retry";
+    return redirect(response, `${trip.returnTo}#state=${trip.state}&reason=${refused}&action=${action}`);
+  }
+  const id = random();
+  const pending: Pending = { ...trip, code: null, codeAt: Date.now(), used: false, approve: tvCodeOf(trip.approve), proof: random() };
+  pendings.set(id, pending);
+  const cookie = `${pendingCookie}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`;
+  redirect(response, `${trip.returnTo}#state=${trip.state}&proof=${pending.proof}`, { "Set-Cookie": cookie });
+}
+
+function findTvApproval(request: IncomingMessage, response: ServerResponse, typed: string) {
+  if (!signedIn(request)) return refuse(response, "not-signed-in");
+  const forced = cookies(request).get("fake-find");
+  if (forced) return refuse(response, forced, forced === "too-many-codes" ? { "Retry-After": "420" } : {});
+  const tv = waitingTv(typed);
+  if (!tv) return refuse(response, "code-ended");
+  json(response, 200, { app: tv.app, code: tv.code, expiresAt: new Date(tv.expiresAt).toISOString(), name: tv.name });
+}
+
+async function approveTvSignIn(request: IncomingMessage, response: ServerResponse, typed: string) {
+  const session = signedIn(request);
+  if (!session) return refuse(response, "not-signed-in");
+  const body = await readBody(request) as { proof?: unknown } | null;
+  if (!body) return refuse(response, "invalid-request");
+  const code = tvCodeOf(typed);
+  if (code === null) return refuse(response, "code-ended");
+  const pending = pendings.get(cookies(request).get(pendingCookie) ?? "");
+  const key = request.headers["jellyscale-page-key"];
+  const matches = pending && !pending.used && pending.proof !== null && pending.proof === body.proof && pending.approve === code
+    && Date.now() - pending.codeAt < proofLife && typeof key === "string" && challengeOf(key) === pending.challenge;
+  if (!matches) return refuse(response, "sign-in-ended");
+  pending.used = true;
+  if (cookies(request).get("fake-proof") === "other-person") return refuse(response, "proof-other-person");
+  const tv = waitingTv(code);
+  if (!tv) return refuse(response, "code-ended");
+  tv.approvedBy = session;
+  response.writeHead(204, noStore);
+  response.end();
+}
+
+async function tvRoutes(request: IncomingMessage, response: ServerResponse, address: URL): Promise<boolean> {
+  const approval = /^\/api\/v1\/tv-approvals\/([^/]+)$/.exec(address.pathname);
+  if (approval?.[1] && request.method === "GET") {
+    findTvApproval(request, response, decodeURIComponent(approval[1]));
+    return true;
+  }
+  if (approval?.[1] && request.method === "POST") {
+    await approveTvSignIn(request, response, decodeURIComponent(approval[1]));
+    return true;
+  }
+  if (`${request.method} ${address.pathname}` === "POST /fake/tv") {
+    const name = address.searchParams.get("name");
+    const tv: WaitingTv = { code: newTvCode(), app: address.searchParams.get("app") ?? "android-tv", name, expiresAt: Date.now() + tvLife, approvedBy: null };
+    if (address.searchParams.get("ended") === "true") tv.expiresAt = Date.now() - 1;
+    tvs.set(tv.code, tv);
+    json(response, 200, { code: tv.code });
+    return true;
+  }
+  if (`${request.method} ${address.pathname}` === "POST /fake/tv/end") {
+    const tv = tvs.get(address.searchParams.get("code") ?? "");
+    if (tv) tv.expiresAt = Date.now() - 1;
+    json(response, 200, {});
+    return true;
+  }
+  if (`${request.method} ${address.pathname}` === "GET /fake/tv/state") {
+    const tv = tvs.get(address.searchParams.get("code") ?? "");
+    json(response, 200, { approvedBy: tv?.approvedBy ?? null });
+    return true;
+  }
+  return false;
+}
+
+// The page a TV names is the app itself, as whatever serves Octave Web must answer it.
 function serveFile(response: ServerResponse, pathname: string) {
-  const relative = pathname === "/" ? "index.html" : normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
+  const page = pathname === "/" || pathname === "/tv";
+  const relative = page ? "index.html" : normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
   if (relative.startsWith("..")) return refuse(response, "unknown-address");
   try {
     const file = readFileSync(join(root, relative));
@@ -708,6 +826,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       return providerDone(response, query);
   }
   if (await playbackRoutes(request, response, address)) return;
+  if (await tvRoutes(request, response, address)) return;
   const titlePath = /^\/api\/v1\/titles\/([^/]+)$/.exec(address.pathname);
   if (request.method === "GET" && titlePath?.[1]) return getTitle(request, response, decodeURIComponent(titlePath[1]));
   if (address.pathname.startsWith("/api")) return refuse(response, "not-offered");
