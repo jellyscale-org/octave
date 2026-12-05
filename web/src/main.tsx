@@ -22,6 +22,7 @@ import "./menu.css";
 import "./settings.css";
 import "./who.css";
 import "./signin.css";
+import "./approve.css";
 
 revealKeyboardFocus();
 

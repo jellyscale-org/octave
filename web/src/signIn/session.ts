@@ -10,6 +10,7 @@ import {
   canHash,
   clearOwnMark,
   forgetSignIn,
+  forgetTvCode,
   isRoute,
   keepSignIn,
   leaveNotice,
@@ -114,6 +115,7 @@ function replaceWholePage(notice: Notice) {
 // The key, both times and the device's answer go; nothing else of the person is stored.
 function end(notice: Notice) {
   forgetSignIn();
+  forgetTvCode();
   forgetGoingStraight();
   if (held) {
     replaceWholePage(notice);
@@ -148,7 +150,17 @@ async function verify() {
     set({ status: "unreachable", notice: { kind: "foreign" } });
     return;
   }
-  set({ status: "signed-in", notice: null, otherTab: false });
+  set({ status: "signed-in", notice: null, otherTab: false, askDevice: state.askDevice || askedAfterApproval() });
+}
+
+// A sign-in started to approve a TV asks whose device this is after the approval's outcome, which comes back
+// from proving who the person is in a new page load. Only the page load's first check asks.
+let askAfterApproval = arrival.kind === "proof" || arrival.kind === "proof-refused" ? arrival.trip.askDevice : false;
+
+function askedAfterApproval(): boolean {
+  const asked = askAfterApproval && canKeepAnswer();
+  askAfterApproval = false;
+  return asked;
 }
 
 function signedInAtOf(body: unknown): number | null {
@@ -216,6 +228,20 @@ export async function startSignIn(): Promise<void> {
     return;
   }
   if (!leaveForSignIn(pending.challenge, pending.state, returnAddress(window.location.pathname, window.location.search))) fail({ kind: "failed" });
+}
+
+// The person's own proof said they are no longer let in, or their account is off: Sign in asks who they are
+// again, as a new sign-in that comes back to the TV's approval. Leaving replaces the page; if it can't leave,
+// the sign-in ends here as any other does.
+export async function signInAfresh(): Promise<void> {
+  if (state.status !== "signed-in") return;
+  set({ status: "leaving", notice: null });
+  await callServer("signOut");
+  forgetSignIn();
+  forgetGoingStraight();
+  const pending = canHash() ? await beginPending(currentRoute()) : null;
+  if (pending && leaveForSignIn(pending.challenge, pending.state, returnAddress(window.location.pathname, window.location.search))) return;
+  end("signed-out");
 }
 
 // Signs out at the server, then forgets everything here whatever it answered.

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { useLocation } from "react-router";
+import { approvalRoute } from "../signIn/arrival.ts";
 import { noticeWords } from "../signIn/noticeWords.ts";
 import { checkAfterRestore, hideForCache, startSignIn, tryAgain, useSession, type SessionState } from "../signIn/session.ts";
 import { words } from "../words.ts";
@@ -21,7 +23,7 @@ function useCheckOnRestore() {
   }, []);
 }
 
-function Frame({ children }: { children?: ReactNode }) {
+export function Frame({ children }: { children?: ReactNode }) {
   return (
     <div className="who sign-in">
       <span className="who__brand" role="img" aria-label="Octave" />
@@ -31,7 +33,8 @@ function Frame({ children }: { children?: ReactNode }) {
 }
 
 // "Sign in", the address the page came from, what happened last, and the one button. Only a press leaves.
-function SignInScreen({ session }: { session: SessionState }) {
+// Opened to approve a TV, it says so, and comes back to the approval.
+function SignInScreen({ session, approving }: { session: SessionState; approving: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const busy = session.status === "leaving" || session.status === "finishing";
   const notice = session.notice ? noticeWords(session.notice) : null;
@@ -45,7 +48,7 @@ function SignInScreen({ session }: { session: SessionState }) {
   return (
     <Frame>
       <main className="sign-in__main" id="content">
-        <h1 className="who__title">{words["signIn.headingUnnamed"]()}</h1>
+        <h1 className="who__title">{approving ? words["approve.signInFirst"]() : words["signIn.headingUnnamed"]()}</h1>
         <p className="sign-in__address" dir="ltr">{window.location.host}</p>
         <div className="sign-in__notes" role="status">
           {notice && (
@@ -74,6 +77,7 @@ function SignInScreen({ session }: { session: SessionState }) {
           {busy ? words["state.signingIn"]() : words["action.signIn"]()}
         </button>
         <p className="sign-in__hint">{words["signIn.onSignInPage"]()}</p>
+        {approving && <p className="sign-in__hint">{words["approve.comeBack"]()}</p>}
       </main>
     </Frame>
   );
@@ -102,13 +106,15 @@ function CantCheck({ session }: { session: SessionState }) {
 }
 
 // Nothing of anyone's shows until this browser is signed in, and asked whose device it is right after.
+// Approving a TV shows nothing of the person, and asks whose device this is after its outcome.
 export function SignInGate({ children }: { children: ReactNode }) {
   const session = useSession();
+  const approving = useLocation().pathname === approvalRoute;
   useCheckOnRestore();
 
   if (session.status === "sample") return children;
-  if (session.status === "signed-in") return session.askDevice ? <DeviceQuestion /> : children;
+  if (session.status === "signed-in") return session.askDevice && !approving ? <DeviceQuestion /> : children;
   if (session.status === "checking") return <Frame />;
   if (session.status === "unreachable") return <CantCheck session={session} />;
-  return <SignInScreen session={session} />;
+  return <SignInScreen session={session} approving={approving} />;
 }

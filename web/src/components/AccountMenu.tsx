@@ -5,6 +5,7 @@ import type { Profile } from "../data/people.ts";
 import { personWords } from "../data/personWords.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { askEachTime, goStraight, historyOf, setShown, switchProfile, useWho, type WhoState } from "../data/who.ts";
+import { approvalRoute } from "../signIn/arrival.ts";
 import { signOut, useSession } from "../signIn/session.ts";
 import { words } from "../words.ts";
 import { GoStraightConfirm } from "./GoStraightConfirm.tsx";
@@ -27,6 +28,7 @@ interface Actions {
   hide: () => void;
   show: () => void;
   settings: () => void;
+  approveTv: () => void;
   confirmGoingStraight: () => void;
   askEachTime: () => void;
   // Only a browser signed in through the server can sign out; a sample build's people can't.
@@ -43,12 +45,13 @@ function accountItems(who: WhoState, person: Profile, actions: Actions): Profile
   const settings = { id: "settings", label: words["nav.settings"](), onSelect: actions.settings };
   const asking = { id: "ask-each-time", label: words["who.askEachTime"](), onSelect: actions.askEachTime };
   const straight = { id: "go-straight", label: `${said.goStraight}…`, help: said.goStraightHelp, onSelect: actions.confirmGoingStraight };
+  const approving = { id: "approve-tv", label: words["action.approveTv"](), onSelect: actions.approveTv };
 
   const signingOut = actions.confirmSignOut ? [{ id: "sign-out", label: words["action.signOut"](), onSelect: actions.confirmSignOut }] : [];
-  if (who.straight) return [...(hidden ? [settings, show, asking] : [hide, settings, asking]), ...signingOut];
+  if (who.straight) return [...(hidden ? [settings, show, asking] : [hide, settings, asking]), approving, ...signingOut];
   const items = hidden ? [switching, show, settings] : [hide, switching, settings];
   if (who.people.length === 1) items.push(straight);
-  return [...items, ...signingOut];
+  return [...items, approving, ...signingOut];
 }
 
 interface AccountMenuState {
@@ -118,6 +121,10 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
     settings: () => {
       setMenu(null);
       navigate("/settings");
+    },
+    approveTv: () => {
+      setMenu(null);
+      navigate(approvalRoute);
     },
     confirmGoingStraight: () => {
       setMenu(null);

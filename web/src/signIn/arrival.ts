@@ -1,19 +1,33 @@
-import { clearOwnMark, isRoute, takePending, type PendingSignIn } from "./pageKey.ts";
+import { clearOwnMark, isRoute, keepTvCode, takePending, takeProof, type PendingProof, type PendingSignIn } from "./pageKey.ts";
+import { normalizeTvCode } from "./tvCode.ts";
 
 // Imported first by main.tsx, so it runs before the router or anything else reads the address.
-// The server returns from sign-in with `#state=…&code=…` or `#state=…&reason=…&action=…`; those leave the
-// address at once. Only a state this tab is waiting for is acted on, and its code is used once.
+// The server returns from sign-in with `#state=…&code=…` or `#state=…&reason=…&action=…`, and from proving who
+// the person is for a TV with `#state=…&proof=…`; those leave the address at once. Only a state this tab is
+// waiting for is acted on, and its code or proof is used once. The TV's own link, `…/tv#code=XXXX-XXXX` or
+// `…/tv?code=XXXX-XXXX`, leaves its code in this tab's storage and the address at once, for the approval page.
 
 export type Arrival =
   | { kind: "none" }
   | { kind: "code"; code: string; pending: PendingSignIn }
   | { kind: "refused"; reason: string; action: string }
-  | { kind: "failed" };
+  | { kind: "failed" }
+  | { kind: "proof"; proof: string; trip: PendingProof }
+  | { kind: "proof-refused"; reason: string; trip: PendingProof };
 
-const returnNames = ["state", "code", "reason", "action"];
-const codePattern = /^[A-Za-z0-9_-]{43}$/;
+interface Settled {
+  arrival: Arrival;
+  // The app's route to show; null when the arrival names none.
+  route: string | null;
+}
+
+const returnNames = ["state", "code", "proof", "reason", "action"];
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 // A reason in the query, without a state, is shown only for these, and never starts a sign-in.
 const queryReasons = ["invalid-request", "wrong-origin"];
+// The address a TV shows: the app's own folder, then "tv". The app shows it at its route of the same name.
+const approvalPath = /\/tv$/;
+export const approvalRoute = "/tv";
 
 // One value, or nothing when it is missing or repeated.
 function single(params: URLSearchParams, name: string): string | null {
@@ -28,40 +42,76 @@ function returnFragment(): URLSearchParams | null {
   return returnNames.some((name) => params.has(name)) ? params : null;
 }
 
-function fromFragment(params: URLSearchParams): { arrival: Arrival; route: string } {
+function fromProof(params: URLSearchParams, trip: PendingProof): Settled {
+  const reason = single(params, "reason");
+  const proof = single(params, "proof");
+  if (reason !== null) return { arrival: { kind: "proof-refused", reason, trip }, route: approvalRoute };
+  if (proof === null || !tokenPattern.test(proof)) return { arrival: { kind: "proof-refused", reason: "failed", trip }, route: approvalRoute };
+  return { arrival: { kind: "proof", proof, trip }, route: approvalRoute };
+}
+
+function fromFragment(params: URLSearchParams): Settled {
   const state = single(params, "state");
-  const pending = state === null ? null : takePending(state);
-  if (!pending) return { arrival: { kind: "none" }, route: "/" };
+  if (state === null) return { arrival: { kind: "none" }, route: null };
+  const trip = takeProof(state);
+  if (trip) return fromProof(params, trip);
+  const pending = takePending(state);
+  if (!pending) return { arrival: { kind: "none" }, route: null };
   const route = isRoute(pending.route) ? pending.route : "/";
   const reason = single(params, "reason");
   if (reason !== null) return { arrival: { kind: "refused", reason, action: single(params, "action") ?? "retry" }, route };
   const code = single(params, "code");
-  if (code === null || !codePattern.test(code)) return { arrival: { kind: "failed" }, route };
+  if (code === null || !tokenPattern.test(code)) return { arrival: { kind: "failed" }, route };
   return { arrival: { kind: "code", code, pending }, route };
 }
 
-function fromQuery(query: URLSearchParams): Arrival {
-  if (query.has("state")) return { kind: "none" };
+function fromQuery(query: URLSearchParams): Settled {
+  if (query.has("state")) return { arrival: { kind: "none" }, route: null };
   const reason = single(query, "reason");
-  if (reason === null || !queryReasons.includes(reason)) return { kind: "none" };
-  // The server refused to start this tab's sign-in.
+  if (reason === null || !queryReasons.includes(reason)) return { arrival: { kind: "none" }, route: null };
+  // The server refused to start this tab's trip: a proof's, when one is under way, or else a sign-in's.
+  const trip = takeProof(null);
+  if (trip) return { arrival: { kind: "proof-refused", reason, trip }, route: approvalRoute };
   clearOwnMark();
-  return { kind: "refused", reason, action: single(query, "action") ?? "retry" };
+  return { arrival: { kind: "refused", reason, action: single(query, "action") ?? "retry" }, route: null };
+}
+
+// The code from the TV's link: in the fragment without a state, or in the query.
+function keepCodeFrom(query: URLSearchParams, fragment: URLSearchParams | null) {
+  const fromFragment = fragment && !fragment.has("state") ? single(fragment, "code") : null;
+  const typed = fromFragment ?? single(query, "code");
+  const code = typed === null ? null : normalizeTvCode(typed);
+  if (code !== null) keepTvCode(code);
+}
+
+function settle(query: URLSearchParams, fragment: URLSearchParams | null): Settled {
+  if (fragment) return fromFragment(fragment);
+  return fromQuery(query);
+}
+
+// The approval page at its own address; else the route in the address, unless a return's fragment took its place.
+function fallbackRoute(atApproval: boolean, hadFragment: boolean): string {
+  if (atApproval) return approvalRoute;
+  if (hadFragment) return "/";
+  return window.location.hash.slice(1) || "/";
 }
 
 function arrive(): Arrival {
   const query = new URLSearchParams(window.location.search);
   const fragment = returnFragment();
+  const atApproval = approvalPath.test(window.location.pathname);
   const hadQueryReason = query.has("reason") || query.has("action");
-  if (!fragment && !hadQueryReason) return { kind: "none" };
+  if (!fragment && !hadQueryReason && !atApproval) return { kind: "none" };
 
-  const { arrival, route } = fragment
-    ? fromFragment(fragment)
-    : { arrival: fromQuery(query), route: window.location.hash.slice(1) || "/" };
+  if (atApproval) keepCodeFrom(query, fragment);
+  const { arrival, route } = settle(query, fragment);
   query.delete("reason");
   query.delete("action");
+  if (atApproval) query.delete("code");
   const search = query.size > 0 ? `?${query}` : "";
-  window.history.replaceState(null, "", `${window.location.pathname}${search}#${route}`);
+  const path = atApproval ? window.location.pathname.replace(approvalPath, "/") : window.location.pathname;
+  const fallback = fallbackRoute(atApproval, fragment !== null);
+  window.history.replaceState(null, "", `${path}${search}#${route ?? fallback}`);
   return arrival;
 }
 
