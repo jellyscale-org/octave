@@ -26,6 +26,10 @@
         },
         "strong": {
           "$value": "{ref.color.warm.500}"
+        },
+        "hairline": {
+          "$description": "The edge of the play button and the web's control-tone buttons, whose words name them.",
+          "$value": "{ref.color.veil.hairline}"
         }
       },
       "text": {
@@ -126,6 +130,18 @@
         "band": {
           "$value": "{ref.color.veil.band}"
         },
+        "panel": {
+          "$description": "The web player's panel: the title's ground at 63%, over its picture.",
+          "$value": "{ref.color.ambient.neutral.panel}"
+        },
+        "edge": {
+          "$description": "The halo round the web player's words and the solid edge round its icons and timeline: the title's ground at 90%.",
+          "$value": "{ref.color.ambient.neutral.edge}"
+        },
+        "sheet": {
+          "$description": "The web player's sheets and dialogs: the title's raised tone at 97%.",
+          "$value": "{ref.color.ambient.neutral.sheet}"
+        },
         "text": {
           "primary": {
             "$value": "{ref.color.warm.50}"
@@ -139,6 +155,14 @@
         },
         "buffered": {
           "$value": "{ref.color.warm.300}"
+        },
+        "line-rest": {
+          "$description": "The rest of the web player's timeline and its volume's rest.",
+          "$value": "{ref.color.warm.100}"
+        },
+        "line-buffered": {
+          "$description": "What the web player's timeline has already loaded.",
+          "$value": "{ref.color.warm.50}"
         },
         "fill": {
           "$value": "{ref.color.rose.300}"

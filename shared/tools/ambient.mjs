@@ -18,9 +18,13 @@ const solidRoles = [
 ];
 
 const seeThroughRoles = [
-  { role: "stage", alpha: 0.94 },
-  { role: "scrim", alpha: 0.72 },
-  { role: "band", alpha: 0.94 },
+  { role: "stage", from: "ground", alpha: 0.94 },
+  { role: "scrim", from: "ground", alpha: 0.72 },
+  { role: "band", from: "ground", alpha: 0.94 },
+  // The web player's panel stays at 63% until rendering shows its words' halo fills every letter's counters.
+  { role: "panel", from: "ground", alpha: 0.63 },
+  { role: "edge", from: "ground", alpha: 0.9 },
+  { role: "sheet", from: "raised", alpha: 0.97 },
 ];
 
 // The system roles each ambient role replaces wherever a title is the screen's subject.
@@ -31,6 +35,9 @@ const systemRoles = {
   stage: ["sys.color.stage.scrim"],
   scrim: ["sys.color.scrim"],
   band: ["sys.color.player.band"],
+  panel: ["sys.color.player.panel"],
+  edge: ["sys.color.player.edge"],
+  sheet: ["sys.color.player.sheet"],
 };
 
 const typeCardTones = [
@@ -74,7 +81,7 @@ function neutralTones() {
 }
 
 function withSeeThrough(solid) {
-  const seeThrough = seeThroughRoles.map(({ role, alpha }) => [role, { ...solid.ground, alpha }]);
+  const seeThrough = seeThroughRoles.map(({ role, from, alpha }) => [role, { ...solid[from], alpha }]);
   return { ...solid, ...Object.fromEntries(seeThrough) };
 }
 

@@ -268,7 +268,7 @@
         }
       },
       "veil": {
-        "$description": "See-through colours: the scrim between a sheet and the page, the player's band over video, and the play mark's disc over a picture.",
+        "$description": "See-through colours: the scrim between a sheet and the page, the player's band over video, the play mark's disc over a picture, and the hairline edge of the play button and control-tone buttons.",
         "scrim": {
           "$value": {
             "colorSpace": "oklch",
@@ -303,6 +303,19 @@
             ],
             "hex": "#000000",
             "alpha": 0.72
+          }
+        },
+        "hairline": {
+          "$description": "Primary text at 20%: a hairline of light.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.932,
+              0.01,
+              82
+            ],
+            "hex": "#ece8e1",
+            "alpha": 0.2
           }
         }
       }
