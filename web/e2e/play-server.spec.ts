@@ -3,6 +3,7 @@ import { words } from "../src/words.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { seedSignIn } from "./signIn.ts";
 import { watchPolicy } from "./violations.ts";
+import { putTabAway, question } from "./who.ts";
 
 // A release build signed in to the local fake of jellyscale, which plays the contract's example film as it is to a
 // browser that says it plays VP9 and Opus in MP4.
@@ -136,11 +137,45 @@ test("after the server ends a playback, the film plays again from where the view
   await expect.poll(() => currentTime(page)).toBeGreaterThan((body.startMs ?? 0) / 1000);
 });
 
-test("leaving the page ends the playback, and coming back to it from history plays again where it was", async ({ page }) => {
+const isPaused = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => element.paused);
+
+async function chooseTheOnePerson(page: Page) {
+  await expect(question(page)).toBeVisible();
+  await page.getByRole("list", { name: "Who’s watching?" }).getByRole("button").first().click();
+}
+
+test("putting the tab away pauses a server film; the same person chosen again finds it paused at that place", async ({ page }) => {
+  await seedSignIn(page, page.request, { goStraight: false });
+  await page.goto(fakeServerAddress);
+  await chooseTheOnePerson(page);
+  await page.goto(`${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(1);
+
+  const pausedReport = page.waitForRequest((request) => isReport(request, true));
+  const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
+  const away = await putTabAway(page);
+  expect(away).toMatchObject({ videos: 0, paused: true });
+  // The page is cleared at once, so where it paused is what the pause reported.
+  const pausedAt = ((await pausedReport).postDataJSON() as { positionMs: number }).positionMs / 1000;
+  expect(pausedAt).toBeGreaterThan(1);
+  await ended;
+
+  const again = page.waitForRequest(isPlay);
+  await chooseTheOnePerson(page);
+  await again;
+  await expect.poll(async () => Math.abs((await currentTime(page)) - pausedAt)).toBeLessThan(1);
+  expect(await isPaused(page)).toBe(true);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("a browser that goes straight pauses a server film as the page is put away, and the page drawn again waits at that place", async ({ page }) => {
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
   await startPlaying(page);
   await expect.poll(() => currentTime(page)).toBeGreaterThan(1);
 
+  const away = await putTabAway(page);
+  expect(away.paused).toBe(true);
   const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
   await ended;
@@ -148,8 +183,8 @@ test("leaving the page ends the playback, and coming back to it from history pla
   const again = page.waitForRequest(isPlay);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await again;
-  // A new playback, from where the film was.
-  await expect.poll(() => currentTime(page)).toBeGreaterThan(1);
+  await expect.poll(async () => Math.abs((await currentTime(page)) - (away.time ?? 0))).toBeLessThan(1);
+  expect(await isPaused(page)).toBe(true);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 

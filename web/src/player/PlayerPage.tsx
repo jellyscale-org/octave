@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { episodeName, placeEpisode, type DisplayTitle, type Episode, type Season } from "../data/display.ts";
 import { sampleSource } from "../data/films.ts";
 import { findTitle } from "../data/home.ts";
@@ -40,7 +40,8 @@ function episodeLine(title: DisplayTitle, search: URLSearchParams): string | und
 export default function PlayerPage() {
   const { titleId = "" } = useParams();
   const [search] = useSearchParams();
-  const [startAt] = useState(takePlayerStart);
+  const { pathname, search: query } = useLocation();
+  const [startAt] = useState(() => takePlayerStart(`${pathname}${query}`));
   if (listsFromServer) return <ServerPlayer titleId={titleId} versionId={search.get("version") ?? undefined} resumeAt={startAt} />;
   return <SamplePlayer titleId={titleId} search={search} startAt={startAt} />;
 }

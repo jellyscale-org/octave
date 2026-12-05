@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useViewer } from "../data/viewer.tsx";
-import { beforeAsk, notePlayerTime } from "../data/who.ts";
+import { beforeAsk, forgetPlayerStart, notePlayerTime } from "../data/who.ts";
 import { Band, type PlayerMenu } from "./Band.tsx";
 import { CantPlay } from "./CantPlay.tsx";
 import type { PlayerSource } from "./engine.ts";
@@ -83,10 +83,15 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
   // The question is coming back: pause first, as any pause does, and keep the place for this person.
   useEffect(() => {
     if (!video) return;
-    return beforeAsk(() => {
+    const stopAsking = beforeAsk(() => {
       video.pause();
       notePlayerTime(video.currentTime);
     });
+    video.addEventListener("play", forgetPlayerStart);
+    return () => {
+      stopAsking();
+      video.removeEventListener("play", forgetPlayerStart);
+    };
   }, [video]);
 
   useEffect(() => {
