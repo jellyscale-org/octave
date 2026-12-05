@@ -63,14 +63,17 @@ internal class Remote(private val automation: UiAutomation) {
         return Focused(named?.spoken()?.toString(), bounds, node.isVisibleToUser, content)
     }
 
-    // What a screen reader would say comes from the description, else the words. Compose reports the name of a
-    // control with children on a child node of its own.
+    // What a screen reader would say comes from the description, else the words; a field is named by its hint, its
+    // label, whatever is typed in it. Compose reports the name of a control with children on a child node of its own.
     private fun AccessibilityNodeInfo.namer(): AccessibilityNodeInfo? {
         if (spoken() != null) return this
         return (0 until childCount).firstNotNullOfOrNull { index -> getChild(index)?.takeIf { it.spoken() != null } }
     }
 
-    private fun AccessibilityNodeInfo.spoken(): CharSequence? = contentDescription ?: text
+    private fun AccessibilityNodeInfo.spoken(): CharSequence? {
+        if (isEditable && hintText != null) return hintText
+        return contentDescription ?: text
+    }
 
     private fun AccessibilityNodeInfo.deepestFocused(): AccessibilityNodeInfo? {
         val below = (0 until childCount).firstNotNullOfOrNull { getChild(it)?.deepestFocused() }

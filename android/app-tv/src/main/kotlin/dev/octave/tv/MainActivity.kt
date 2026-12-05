@@ -52,6 +52,9 @@ import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsPanel
 import dev.octave.tv.settings.SettingsState
+import dev.octave.tv.signin.SignInScreen
+import dev.octave.tv.signin.TvSignIn
+import dev.octave.tv.signin.buildSignIn
 import dev.octave.tv.title.LoadingPage
 import dev.octave.tv.title.MessagePage
 import dev.octave.tv.title.TitlePage
@@ -74,9 +77,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val keyGate = KeyGate()
         val library = (application as? LibraryOwner)?.library ?: buildLibrary(this, intent)
+        val signIn = (application as? SignInOwner)?.signIn ?: buildSignIn(intent)
         val content = ComposeView(this).apply {
             setContent {
-                CompositionLocalProvider(LocalKeyGate provides keyGate) { DeviceOctaveTheme { AppShell(library) } }
+                CompositionLocalProvider(LocalKeyGate provides keyGate) {
+                    DeviceOctaveTheme { Octave(library, signIn) }
+                }
             }
         }
         setContentView(KeyGateLayout(this).apply {
@@ -101,6 +107,23 @@ internal class KeyGateLayout @JvmOverloads constructor(context: Context, attribu
 // An application that names the library, as the tests' does. Otherwise the build chooses (BuildLibrary).
 internal interface LibraryOwner {
     val library: Library
+}
+
+// An application that names the sign-in, as the tests' does. Otherwise the build chooses (BuildSignIn): none, but in
+// a debug build opened to sign in.
+internal interface SignInOwner {
+    val signIn: TvSignIn
+}
+
+// Sign-in first, where the build has one, then the app.
+@Composable
+private fun Octave(library: Library, signIn: TvSignIn?) {
+    var signingIn by rememberSaveable { mutableStateOf(signIn != null) }
+    if (signIn != null && signingIn) {
+        SignInScreen(signIn, signedIn = { signingIn = false })
+        return
+    }
+    AppShell(library)
 }
 
 @Composable
