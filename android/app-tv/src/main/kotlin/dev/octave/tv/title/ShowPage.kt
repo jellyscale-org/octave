@@ -64,7 +64,7 @@ internal fun ShowPage(state: ShowPageState) {
     ChoiceMenuLayer(state.menus, MENU_WIDTH) { choiceValues(state.source, it.kind) }
     NoteSheet(state)
     EpisodeMenuSheet(state)
-    ToastLayer(state.toast)
+    ToastLayer(state.toast, aboveRow = !large && state.pageMovedUp)
 }
 
 // An episode's page takes its opening focus once drawn; Back from it returns to its row once the show's page is

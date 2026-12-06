@@ -117,6 +117,9 @@ class EpisodeMenuTest {
         assertEquals("Mark as not watched", compose.focusedName())
         compose.press(KEYCODE_BACK)
         assertTrue(compose.focusedName(), compose.focusedName().startsWith("6, Last Request, Watched"))
+        // The line saying so stays above the row of cards, clear of the focused one.
+        val said = compose.onNode(hasText("Marked as watched.")).fetchSemanticsNode().boundsInRoot
+        assertTrue("the line covers the cards: $said", said.bottom < compose.focusedBounds().top)
     }
 
     // The episode under way offers Resume first, then Mark as watched and Start over, then Episode page; actions the
