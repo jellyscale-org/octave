@@ -6,6 +6,7 @@ import { noticeWords } from "../signIn/noticeWords.ts";
 import { checkAfterRestore, hideForCache, startSignIn, tryAgain, useSession, type SessionState } from "../signIn/session.ts";
 import { words } from "../words.ts";
 import { DeviceQuestion } from "./DeviceQuestion.tsx";
+import { NobodyWatching } from "./NobodyWatching.tsx";
 
 // The browser's back-forward cache keeps a picture of the page: it is cleared before, and checked with the server after.
 function useCheckOnRestore() {
@@ -32,9 +33,9 @@ export function Frame({ children }: { children?: ReactNode }) {
   );
 }
 
-// "Sign in", the address the page came from, what happened last, and the one button. Only a press leaves.
-// Opened to approve a TV, it says so, and comes back to the approval.
-function SignInScreen({ session, approving }: { session: SessionState; approving: boolean }) {
+// Signing in to approve a TV: the address the page came from, what happened last, and the one button. Only a press
+// leaves, and it comes back to the approval.
+function SignInScreen({ session }: { session: SessionState }) {
   const button = useRef<HTMLButtonElement>(null);
   const busy = session.status === "leaving" || session.status === "finishing";
   const notice = session.notice ? noticeWords(session.notice) : null;
@@ -48,7 +49,7 @@ function SignInScreen({ session, approving }: { session: SessionState; approving
   return (
     <Frame>
       <main className="sign-in__main" id="content">
-        <h1 className="who__title">{approving ? words["approve.signInFirst"]() : words["signIn.headingUnnamed"]()}</h1>
+        <h1 className="who__title">{words["approve.signInFirst"]()}</h1>
         <p className="sign-in__address" dir="ltr">{window.location.host}</p>
         <div className="sign-in__notes" role="status">
           {notice && (
@@ -77,7 +78,7 @@ function SignInScreen({ session, approving }: { session: SessionState; approving
           {busy ? words["state.signingIn"]() : words["action.signIn"]()}
         </button>
         <p className="sign-in__hint">{words["signIn.onSignInPage"]()}</p>
-        {approving && <p className="sign-in__hint">{words["approve.comeBack"]()}</p>}
+        <p className="sign-in__hint">{words["approve.comeBack"]()}</p>
       </main>
     </Frame>
   );
@@ -116,5 +117,6 @@ export function SignInGate({ children }: { children: ReactNode }) {
   if (session.status === "signed-in") return session.askDevice && !approving ? <DeviceQuestion /> : children;
   if (session.status === "checking") return <Frame />;
   if (session.status === "unreachable") return <CantCheck session={session} />;
-  return <SignInScreen session={session} approving={approving} />;
+  if (approving) return <SignInScreen session={session} />;
+  return <NobodyWatching session={session} />;
 }

@@ -140,6 +140,15 @@
   color: var(--sys-color-text-primary);
 }
 
+.who-person__initial .icon {
+  inline-size: calc(var(--sys-size-icon) * 1.75);
+  block-size: calc(var(--sys-size-icon) * 1.75);
+}
+
+.who__address {
+  overflow-wrap: anywhere;
+}
+
 /* A narrow window or large text: each person takes the whole width, one a row. */
 @container who (max-width: 44rem) {
   .who__main {
