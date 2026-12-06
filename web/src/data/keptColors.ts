@@ -1,11 +1,11 @@
 import type { HueBin } from "./ambientHue.ts";
 
-// Each poster's colour, kept so it is worked out once: by the signed-in server's origin and the poster's link
+// Each poster's color, kept so it is worked out once: by the signed-in server's origin and the poster's link
 // together, since two servers can give the same link. The links show which titles were browsed here, so they are
 // cleared whenever who is watching may have changed, in every tab, and never hold more than a fixed number.
 export const keptAtMost = 2_000;
 
-const storageKey = "octave.web.colours";
+const storageKey = "octave.web.colors";
 // A link is a path on its server; anything longer isn't one Octave made.
 const longestKey = 4_096;
 
@@ -15,7 +15,7 @@ export interface StorageArea {
   removeItem(key: string): void;
 }
 
-export interface ColourStore {
+export interface ColorStore {
   kept(server: string, link: string): HueBin | undefined;
   keep(server: string, link: string, bin: HueBin): void;
   clear(): void;
@@ -57,14 +57,14 @@ function attempt(write: () => void): void {
   try {
     write();
   } catch {
-    // Storage that can't be written keeps colours for this page only.
+    // Storage that can't be written keeps colors for this page only.
   }
 }
 
 // One page's store over the origin's own storage, least recently used first out.
-export function colourStore(storage: StorageArea | null, schedule: (write: () => void) => void): ColourStore {
+export function colorStore(storage: StorageArea | null, schedule: (write: () => void) => void): ColorStore {
   let held: Map<string, HueBin> | null = null;
-  // Whether colours kept since the last write still wait for one. A clear drops the wait, so a write already
+  // Whether colors kept since the last write still wait for one. A clear drops the wait, so a write already
   // scheduled finds nothing to bring back.
   let waiting = false;
 
@@ -128,18 +128,18 @@ function originStorage(): StorageArea | null {
 }
 
 const writeAfter = 2_000;
-const store = colourStore(originStorage(), (write) => setTimeout(write, writeAfter));
+const store = colorStore(originStorage(), (write) => setTimeout(write, writeAfter));
 
-export function keptColour(server: string, link: string): HueBin | undefined {
+export function keptColor(server: string, link: string): HueBin | undefined {
   return store.kept(server, link);
 }
 
-export function keepColour(server: string, link: string, bin: HueBin): void {
+export function keepColor(server: string, link: string, bin: HueBin): void {
   store.keep(server, link, bin);
 }
 
 // In this page and its storage; other tabs hear the storage go and forget theirs.
-export function clearKeptColours(): void {
+export function clearKeptColors(): void {
   store.clear();
 }
 

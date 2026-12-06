@@ -2,7 +2,7 @@
   "ref": {
     "color": {
       "$type": "color",
-      "$description": "Dark room: a neutral near-black ground, warm off-white text, rose and three state colours. Every value is OKLCH with an sRGB hex fallback.",
+      "$description": "Dark room: a neutral near-black ground, warm off-white text, rose and three state colors. Every value is OKLCH with an sRGB hex fallback.",
       "neutral": {
         "800": {
           "$description": "The second raised tone: controls and the current row.",
@@ -128,7 +128,7 @@
           }
         },
         "950": {
-          "$description": "Words on a fill in the primary text colour: the primary action.",
+          "$description": "Words on a fill in the primary text color: the primary action.",
           "$value": {
             "colorSpace": "oklch",
             "components": [
@@ -139,7 +139,7 @@
             "hex": "#1d1a17"
           }
         },
-        "$description": "Warm greys for text and lines, from the palest down."
+        "$description": "Warm grays for text and lines, from the palest down."
       },
       "rose": {
         "300": {
@@ -268,7 +268,7 @@
         }
       },
       "veil": {
-        "$description": "See-through colours: the scrim between a sheet and the page, the player's band over video, the play mark's disc over a picture, and the hairline edge of the play button and control-tone buttons.",
+        "$description": "See-through colors: the scrim between a sheet and the page, the player's band over video, the play mark's disc over a picture, and the hairline edge of the play button and control-tone buttons.",
         "scrim": {
           "$value": {
             "colorSpace": "oklch",

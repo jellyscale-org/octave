@@ -31,7 +31,7 @@ export function contrastRatio(foregroundHex, backgroundHex) {
 function colorAt(tokens, path) {
   const value = tokens.get(path);
   if (!value || typeof value.hex !== "string") {
-    throw new Error(`Token ${path} is not a colour`);
+    throw new Error(`Token ${path} is not a color`);
   }
   return { hex: value.hex, alpha: value.alpha ?? 1 };
 }

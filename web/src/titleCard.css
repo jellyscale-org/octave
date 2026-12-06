@@ -70,7 +70,7 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  /* Kept to its upper third, favouring its trailing side where the stage is narrower than the picture. */
+  /* Kept to its upper third, favoring its trailing side where the stage is narrower than the picture. */
   object-position: 66% 35%;
 }
 
@@ -128,7 +128,7 @@
 }
 
 /*
- * Only a poster: no scrim; every word is on the title's colour, which runs edge to edge, and the poster stands whole
+ * Only a poster: no scrim; every word is on the title's color, which runs edge to edge, and the poster stands whole
  * in a 2:3 place against the trailing edge, as tall as the first screen. Where that would leave the words less than
  * their least column and a gutter, the place is shorter, never under half; past that the words' column narrows.
  */
@@ -153,7 +153,7 @@
   aspect-ratio: 2 / 3;
 }
 
-/* A poster of another shape is fitted whole against the trailing edge and the top; the title's colour fills the rest. */
+/* A poster of another shape is fitted whole against the trailing edge and the top; the title's color fills the rest. */
 .title-card__poster .picture {
   block-size: 100%;
   border-radius: var(--ref-space-0);
@@ -375,7 +375,7 @@
   flex: none;
   align-items: center;
   gap: var(--sys-space-s);
-  /* Centres the icon in the circle at the end the button keeps at rest. */
+  /* Centers the icon in the circle at the end the button keeps at rest. */
   padding-inline: calc((var(--circle) - var(--sys-size-icon)) / 2) var(--sys-space-m);
   border: var(--ref-space-0);
   border-radius: var(--ref-radius-full);

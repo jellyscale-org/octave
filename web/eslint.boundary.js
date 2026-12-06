@@ -4,7 +4,7 @@
 // Each file allowed past one ban gets its own narrow exception in eslint.config.js.
 
 const network = "Only the one client may use the network (same origin, redirect: 'error').";
-const storage = "Only the preferences module may store its fixed non-secret preferences, the kept-colours module posters' colours, and only the page-key module a sign-in.";
+const storage = "Only the preferences module may store its fixed non-secret preferences, the kept-colors module posters' colors, and only the page-key module a sign-in.";
 const keyNames = "Only the page-key module names where a sign-in is kept.";
 const markup = "No string becomes markup or code.";
 const documentOpen = "document.open rewrites the page or opens a window past the link guard.";
@@ -115,8 +115,8 @@ export const boundaryRules = rulesWithout();
 // The preferences module: the one place that stores the fixed, non-secret preferences.
 export const preferenceStorageRules = rulesWithout({ allowedGlobals: ["localStorage"] });
 
-// The kept-colours module: posters' links and their colours, cleared whenever who is watching may have changed.
-export const keptColourStorageRules = rulesWithout({ allowedGlobals: ["localStorage"] });
+// The kept-colors module: posters' links and their colors, cleared whenever who is watching may have changed.
+export const keptColorStorageRules = rulesWithout({ allowedGlobals: ["localStorage"] });
 
 // The page-key module: the one place a sign-in is kept, in this origin's own storage.
 export const pageKeyStorageRules = rulesWithout({ allowedGlobals: ["localStorage", "sessionStorage"], allowKeyNames: true });

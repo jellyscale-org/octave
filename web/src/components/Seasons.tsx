@@ -8,7 +8,7 @@ import { Icon } from "./Icons.tsx";
 // More than this many seasons use a Season menu instead of tabs.
 const mostTabs = 5;
 
-// Whether the seasons show as tabs, each tab labelling the episodes beneath it.
+// Whether the seasons show as tabs, each tab labeling the episodes beneath it.
 export function seasonsAsTabs(seasons: readonly Season[]): boolean {
   return seasons.length > 1 && seasons.length <= mostTabs;
 }

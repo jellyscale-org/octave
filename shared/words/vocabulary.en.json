@@ -1,5 +1,5 @@
 {
-  "$description": "Every word Octave's interface says outside the reason messages, in ICU MessageFormat. Keys are shared by every client; platforms generate their string files from this catalogue. Apostrophes and quotation marks are typographic, so no ICU quoting is ever needed.",
+  "$description": "Every word Octave's interface says outside the reason messages, in ICU MessageFormat. Keys are shared by every client; platforms generate their string files from this catalog. Apostrophes and quotation marks are typographic, so no ICU quoting is ever needed.",
   "locale": "en",
   "designReview": {
     "$description": "Words in use that no approved design has drawn yet; design approves or replaces each. The server gives the web no account name, so the 'ThisAccount' words speak of the one sign-in as 'this account'.",

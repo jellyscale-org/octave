@@ -94,7 +94,7 @@ function interrupts(result: ReportResult): result is Refused {
   return result.kind === "refused" && result.action !== "retry" && result.reason !== "invalid-request";
 }
 
-// Whether the promise settles within the time; it is never cancelled.
+// Whether the promise settles within the time; it is never canceled.
 function settlesWithin(promise: Promise<unknown>, limitMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(false), limitMs);

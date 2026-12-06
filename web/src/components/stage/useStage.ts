@@ -92,7 +92,7 @@ export function useStage(form: StageForm) {
         under: brightestUnder(current, place, shifted(mark.box, art.left, art.top), tones.backdrop),
         // A see-through fill takes the title's control tone, which may arrive later: taken at its brightest, so the
         // scrim holds whenever it does.
-        fill: mark.fill && { ...mark.fill, colour: brighter(mark.fill.colour, tones.control) },
+        fill: mark.fill && { ...mark.fill, color: brighter(mark.fill.color, tones.control) },
       }));
       scrimStrength.set(leastStrength(needs, tones.scrim, stageLeast, safe), afterResize);
     };

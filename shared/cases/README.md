@@ -39,9 +39,9 @@ For apps that read jellyscale's contract, pinned in `../contract/contract.json`.
 4. Body field names match in any capitals, nested ones too. An answer that carries a field the client reads twice, in different capitals, is not trusted. Unknown fields are ignored however they are written.
 5. An answer is jellyscale's only when its body is an object whose `service` is exactly `jellyscale`. Decoders reject any other.
 
-## A title's colour
+## A title's color
 
-For apps that colour a title's screens. Cases: `ambient-hue.json`, generated with the tone table by `shared/tools/generate.mjs`.
+For apps that color a title's screens. Cases: `ambient-hue.json`, generated with the tone table by `shared/tools/generate.mjs`.
 
 1. Decode the title's poster (an episode: its show's) at 24 by 36 pixels in sRGB.
 2. Skip each pixel whose OKLCH chroma is under 0.04, or lightness under 0.12 or over 0.95. Add each other pixel's chroma, at most 0.2, to the bin of its hue: floor(hue ÷ 15), from 0 to 23.

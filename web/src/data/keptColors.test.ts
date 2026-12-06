@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { colourStore, keptAtMost, type StorageArea } from "./keptColours.ts";
+import { colorStore, keptAtMost, type StorageArea } from "./keptColors.ts";
 
 const server = "https://films.example";
 
@@ -17,20 +17,20 @@ function storage(): StorageArea & { stored: Map<string, string> } {
 // Writes wait until the test lets them through, as a page's do until its posters have loaded.
 function pageOver(area: StorageArea) {
   const pending: Array<() => void> = [];
-  const store = colourStore(area, (write) => pending.push(write));
+  const store = colorStore(area, (write) => pending.push(write));
   return { store, flush: () => pending.splice(0).forEach((write) => write()) };
 }
 
-test("a poster's colour is kept for its server and link, and a later page load reads it back", () => {
+test("a poster's color is kept for its server and link, and a later page load reads it back", () => {
   const area = storage();
   const first = pageOver(area);
   first.store.keep(server, "/posters/heat.jpg", 11);
-  first.store.keep(server, "/posters/grey.jpg", "neutral");
+  first.store.keep(server, "/posters/gray.jpg", "neutral");
   first.flush();
 
   const later = pageOver(area).store;
   assert.equal(later.kept(server, "/posters/heat.jpg"), 11);
-  assert.equal(later.kept(server, "/posters/grey.jpg"), "neutral");
+  assert.equal(later.kept(server, "/posters/gray.jpg"), "neutral");
   assert.equal(later.kept("https://other.example", "/posters/heat.jpg"), undefined);
 });
 
@@ -61,7 +61,7 @@ test("many posters loading together are written once, and a page going away writ
   assert.equal(pageOver(area).store.kept(server, "/posters/last"), 3);
 });
 
-test("clearing forgets every colour in the page and in storage, and a write still waiting brings none back", () => {
+test("clearing forgets every color in the page and in storage, and a write still waiting brings none back", () => {
   const area = storage();
   const { store, flush } = pageOver(area);
   store.keep(server, "/posters/heat.jpg", 11);
@@ -76,7 +76,7 @@ test("clearing forgets every colour in the page and in storage, and a write stil
 
 test("stored entries that aren't a link and a bin are ignored", () => {
   const area = storage();
-  area.setItem("octave.web.colours", JSON.stringify([
+  area.setItem("octave.web.colors", JSON.stringify([
     [`${server} /posters/a`, 30],
     [`${server} /posters/b`, "red"],
     [`${server} /posters/c`, 2.5],
@@ -89,6 +89,6 @@ test("stored entries that aren't a link and a bin are ignored", () => {
   assert.equal(store.kept(server, "/posters/c"), undefined);
   assert.equal(store.kept(server, "/posters/d"), 7);
 
-  area.setItem("octave.web.colours", "{not json");
+  area.setItem("octave.web.colors", "{not json");
   assert.equal(pageOver(area).store.kept(server, "/posters/d"), undefined);
 });

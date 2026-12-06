@@ -33,7 +33,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
 
   useEffect(() => {
     if (!video) return;
-    let cancelled = false;
+    let canceled = false;
     const controller = new AbortController();
     startup.current = controller;
     const scope = mediaScope(source.link);
@@ -41,10 +41,10 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
     const start = retried.current?.source === source ? retried.current.start : source.start ?? fromTheStart;
     const listener = {
       tracks: (next: Tracks) => {
-        if (!cancelled) setTracks(next);
+        if (!canceled) setTracks(next);
       },
       failed: (code?: number) => {
-        if (cancelled) return;
+        if (canceled) return;
         controller.abort();
         video.pause();
         if (errorTaker.current?.(code)) return;
@@ -53,7 +53,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
     };
     startEngine(video, source, start.at, listener, controller.signal).then(
       (started) => {
-        if (cancelled || controller.signal.aborted) return started.destroy();
+        if (canceled || controller.signal.aborted) return started.destroy();
         engine.current = started;
         if (start.paused) return;
         video.play().catch(() => undefined);
@@ -63,7 +63,7 @@ export function useEngine(video: HTMLVideoElement | null, source: PlayerSource, 
       },
     );
     return () => {
-      cancelled = true;
+      canceled = true;
       controller.abort();
       if (startup.current === controller) startup.current = undefined;
       engine.current?.destroy();

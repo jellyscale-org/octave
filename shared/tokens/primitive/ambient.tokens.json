@@ -2,7 +2,7 @@
   "ref": {
     "color": {
       "$type": "color",
-      "$description": "Generated from ref.color.neutral by shared/tools/generate.mjs. Do not edit. A title's colour: one row per hue bin of 15°, and the neutral row.",
+      "$description": "Generated from ref.color.neutral by shared/tools/generate.mjs. Do not edit. A title's color: one row per hue bin of 15°, and the neutral row.",
       "ambient": {
         "0": {
           "ground": {

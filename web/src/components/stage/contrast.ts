@@ -1,19 +1,19 @@
 // The contrast of words, edges and focus rings over a picture, checked as WCAG checks text over a picture: against the
 // brightest pixel under each, never an average.
 
-// A colour in sRGB, each channel 0 to 255.
+// A color in sRGB, each channel 0 to 255.
 export type Rgb = readonly [number, number, number];
 
 // What one word, edge or ring needs from the scrim under it.
 export interface Need {
-  // The brightest colour under it, the picture already faded onto the ground as the stage draws it.
+  // The brightest color under it, the picture already faded onto the ground as the stage draws it.
   under: Rgb;
-  // Its own colour.
-  colour: Rgb;
+  // Its own color.
+  color: Rgb;
   // 4.5 for words, 3 for edges and focus rings.
   ratio: number;
   // A control's own see-through fill between it and the scrim, if it has one.
-  fill?: { colour: Rgb; share: number };
+  fill?: { color: Rgb; share: number };
 }
 
 // 5% to spare, for re-encoding and a sharpening filter's overshoot.
@@ -35,7 +35,7 @@ export function over(top: Rgb, under: Rgb, share: number): Rgb {
   return [blend(top[0], under[0]), blend(top[1], under[1]), blend(top[2], under[2])];
 }
 
-// Each channel at its brighter: at least as bright as either colour, whatever the weights.
+// Each channel at its brighter: at least as bright as either color, whatever the weights.
 export function brighter(first: Rgb, second: Rgb): Rgb {
   return [Math.max(first[0], second[0]), Math.max(first[1], second[1]), Math.max(first[2], second[2])];
 }
@@ -43,8 +43,8 @@ export function brighter(first: Rgb, second: Rgb): Rgb {
 // Light words on a dark scrim: what lies behind must stay darker than the word by the ratio, with the spare.
 function holds(need: Need, ground: Rgb, strength: number): boolean {
   const scrimmed = over(ground, need.under, strength);
-  const behind = need.fill ? over(need.fill.colour, scrimmed, need.fill.share) : scrimmed;
-  return luminance(need.colour) + 0.05 >= need.ratio * spare * (luminance(behind) + 0.05);
+  const behind = need.fill ? over(need.fill.color, scrimmed, need.fill.share) : scrimmed;
+  return luminance(need.color) + 0.05 >= need.ratio * spare * (luminance(behind) + 0.05);
 }
 
 // The least strength of the ground, to 0.01, at which every need holds; never under `least`, and `most` when even

@@ -28,7 +28,7 @@
   background: var(--sys-color-place-track);
 }
 
-/* A gap in the colour behind the line separates the rose fill from the track, which it doesn't reach 3:1 against. */
+/* A gap in the color behind the line separates the rose fill from the track, which it doesn't reach 3:1 against. */
 .place__bar::-webkit-progress-value {
   box-sizing: content-box;
   border-inline-end: var(--ref-border-heavy) solid var(--place-gap, var(--sys-color-ground));

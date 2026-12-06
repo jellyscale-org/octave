@@ -135,8 +135,8 @@ test("hiding history reaches every tab; showing it again changes only its own", 
   await expect(question(second)).toBeVisible();
 });
 
-test("posters' colours are kept once they load, and go from every tab when the question comes back", async ({ context }) => {
-  const keptColours = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("octave.web.colours") ?? "[]").length as number);
+test("posters' colors are kept once they load, and go from every tab when the question comes back", async ({ context }) => {
+  const keptColors = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("octave.web.colors") ?? "[]").length as number);
   const first = await context.newPage();
   const second = await context.newPage();
   for (const page of [first, second]) {
@@ -144,13 +144,13 @@ test("posters' colours are kept once they load, and go from every tab when the q
     await choose(page, "Robin");
     await screenReady(page, "Home");
   }
-  await expect.poll(() => keptColours(first)).toBeGreaterThan(0);
+  await expect.poll(() => keptColors(first)).toBeGreaterThan(0);
 
   const menu = await openAccountMenu(second);
   await menu.getByRole("menuitem", { name: /^Switch profile/ }).click();
   await expect(question(first)).toBeVisible();
   await expect(question(second)).toBeVisible();
-  expect(await keptColours(first)).toBe(0);
+  expect(await keptColors(first)).toBe(0);
 });
 
 test("a stored choice that can't be read, or more than one person signed in, means the browser asks", async ({ page }) => {

@@ -81,13 +81,13 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-function tileColour(map: BrightMap, row: number, column: number): Rgb {
+function tileColor(map: BrightMap, row: number, column: number): Rgb {
   const at = (row * map.columns + column) * 3;
   return [map.maxima[at] ?? 255, map.maxima[at + 1] ?? 255, map.maxima[at + 2] ?? 255];
 }
 
-// The brightest colour the stage can show in `box`: the tiles under it and the ring of tiles round it (a smoothing
-// filter scaling up blends in its neighbours), each faded onto `ground` as the foot fade does at the tile's top.
+// The brightest color the stage can show in `box`: the tiles under it and the ring of tiles round it (a smoothing
+// filter scaling up blends in its neighbors), each faded onto `ground` as the foot fade does at the tile's top.
 export function brightestUnder(map: BrightMap, place: Placement, box: Box, ground: Rgb): Rgb {
   if (box.top >= place.height || box.bottom <= 0) return ground;
   const drawn = Math.max(place.width / place.naturalWidth, place.height / place.naturalHeight);
@@ -105,7 +105,7 @@ export function brightestUnder(map: BrightMap, place: Placement, box: Box, groun
     const share = pictureShare(top + (row * tileSize) / reading, place.height);
     if (share === 0) continue;
     let rowBrightest: Rgb = [0, 0, 0];
-    for (let column = firstColumn; column <= lastColumn; column += 1) rowBrightest = brighter(rowBrightest, tileColour(map, row, column));
+    for (let column = firstColumn; column <= lastColumn; column += 1) rowBrightest = brighter(rowBrightest, tileColor(map, row, column));
     brightest = brighter(brightest, over(rowBrightest, ground, share));
   }
   return brightest;

@@ -116,7 +116,7 @@
       "direction": "ltr"
     },
     {
-      "case": "a combining accent is normalised",
+      "case": "a combining accent is normalized",
       "input": "Café Cinema",
       "cleaned": "Café Cinema",
       "usable": true,

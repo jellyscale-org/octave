@@ -89,7 +89,7 @@ export function LetterIndex({ available, current, onChoose }: LetterIndexProps) 
     if (next) step(next, false);
   }
 
-  // Left and Right go to the same row of the neighbouring column, and stop at the outer columns.
+  // Left and Right go to the same row of the neighboring column, and stop at the outer columns.
   function leftOrRight(direction: number) {
     const origin = letters.indexOf(current ?? available[0] ?? letters[0]);
     const target = origin + direction * rows;

@@ -84,7 +84,7 @@
 
 /* One control down the window's right edge, 48 px wide, its letters drawn small. Its size and place come from the
    window with its browser bars shown (svh) and from where the grid starts at the top of the page, so scrolling never
-   grows, shrinks or moves it under a dragging finger. It is centred in the window where that keeps it below the line
+   grows, shrinks or moves it under a dragging finger. It is centered in the window where that keeps it below the line
    of controls, and otherwise starts level with the grid; in a short window it rises beside the line of controls,
    which ends short of it. */
 .letter-strip {

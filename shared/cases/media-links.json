@@ -27,7 +27,7 @@
       { "address": "https://MEDIA.example.test/media/abc/x.m4s", "allowed": true, "why": "host names ignore case" },
       { "address": "https://media.example.test/media/abc/x.m4s#frag", "allowed": true, "why": "a fragment is never sent" },
       { "address": "https://media.example.test/media/abc/%61.m4s", "allowed": true, "why": "other escapes stay in the folder" },
-      { "address": "https://media．example.test/media/abc/x.m4s", "allowed": true, "why": "judged as dialled: a full-width dot is a dot" },
+      { "address": "https://media．example.test/media/abc/x.m4s", "allowed": true, "why": "judged as dialed: a full-width dot is a dot" },
       { "address": "https://media.example.test/media/abcd/x.m4s", "allowed": false, "why": "a sibling folder sharing a prefix" },
       { "address": "https://media.example.test/media/x.m4s", "allowed": false, "why": "the parent folder" },
       { "address": "/media/other/x.m4s", "allowed": false, "why": "relative, outside the folder" },

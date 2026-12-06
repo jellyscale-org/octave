@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { nameBin } from "../data/ambientHue.ts";
 import { cardLetter, type DisplayTitle } from "../data/display.ts";
 import { words } from "../words.ts";
-import { notePosterColour } from "./pictureColour.ts";
+import { notePosterColor } from "./pictureColor.ts";
 import { usePictureSource } from "./usePictureSource.ts";
 
 interface PictureProps {
@@ -32,7 +32,7 @@ export function pictureName(title: DisplayTitle, shape: "wide" | "poster", name:
 }
 
 function TypeCard({ title, shape, initialOnly }: { title: DisplayTitle; shape: "wide" | "poster"; initialOnly: boolean }) {
-  // The centre of the title's colour bin, so its type card and its page agree.
+  // The center of the title's color bin, so its type card and its page agree.
   const hue = { "--type-card-hue": nameBin(title.name) * 15 + 7.5 } as CSSProperties;
   // The words are drawn, not text: the card's caption and its name already say them.
   return (
@@ -48,7 +48,7 @@ export function Picture({ title, shape, priority = false, initialOnly = false }:
   const art = title.art ?? {};
   const wideSource = shape === "wide" ? art.wide : undefined;
   const given = wideSource ?? art.poster;
-  // A poster in a 16:9 slot keeps its own shape, centred on the placeholder tone.
+  // A poster in a 16:9 slot keeps its own shape, centered on the placeholder tone.
   const drawn = wideSource === undefined ? "poster" : shape;
   const { source, onError } = usePictureSource(title.id, given);
 
@@ -68,8 +68,8 @@ export function Picture({ title, shape, priority = false, initialOnly = false }:
         fetchPriority={priority ? "high" : "auto"}
         onError={onError}
         onLoad={(event) => {
-          // shortcut: only posters give a colour, as jellyscale serves no wide pictures; decode a wide one for a title without a poster once it does.
-          if (drawn === "poster") notePosterColour(source.address, event.currentTarget);
+          // shortcut: only posters give a color, as jellyscale serves no wide pictures; decode a wide one for a title without a poster once it does.
+          if (drawn === "poster") notePosterColor(source.address, event.currentTarget);
         }}
       />
     </span>

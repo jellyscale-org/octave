@@ -26,7 +26,7 @@ const supportedKeywords = {
 
 // A string's enum stays a plain string: the contract's sets of values are open.
 // The contract marks a field that may be null as ["string", "null"], ["integer", "null"] or
-// ["array", "null"]; no other union is modelled.
+// ["array", "null"]; no other union is modeled.
 function schemaType(schema, name) {
   if (!Array.isArray(schema.type)) return schema.type;
   const union = [...schema.type].sort().join();

@@ -1,4 +1,4 @@
-// A title's colour, as a bin of 15° of hue or neutral: the rule every client runs on a 24 by 36 decode of its poster.
+// A title's color, as a bin of 15° of hue or neutral: the rule every client runs on a 24 by 36 decode of its poster.
 // The answers for shared/cases/ambient-hue.json hold here.
 export type HueBin = number | "neutral";
 
@@ -27,8 +27,8 @@ function oklch(red: number, green: number, blue: number): [number, number, numbe
   return [lightness, Math.hypot(axisA, axisB), (degrees + 360) % 360];
 }
 
-// Pixels as a canvas gives them: red, green, blue and alpha, row by row. Greys, black, white and lettering say
-// nothing about the title, so only colourful pixels count, each by its chroma up to 0.2.
+// Pixels as a canvas gives them: red, green, blue and alpha, row by row. Grays, black, white and lettering say
+// nothing about the title, so only colorful pixels count, each by its chroma up to 0.2.
 export function ambientBin(pixels: ArrayLike<number>): HueBin {
   const totals = new Array<number>(binCount).fill(0);
   let counted = 0;

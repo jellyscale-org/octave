@@ -138,8 +138,8 @@
   margin-inline-start: auto;
 }
 
-/* The four labelled buttons keep their words, on more lines where the window is narrow or the text large. */
-.player-band__labelled {
+/* The four labeled buttons keep their words, on more lines where the window is narrow or the text large. */
+.player-band__labeled {
   min-block-size: var(--sys-size-control);
   padding: var(--sys-space-xs) var(--sys-space-m);
   color: var(--sys-color-player-text-primary);
@@ -156,13 +156,13 @@
   transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-.player-band__labelled[aria-expanded="true"] {
+.player-band__labeled[aria-expanded="true"] {
   background: var(--sys-color-surface-highlight);
   border-color: var(--sys-color-player-text-primary);
 }
 
 @media (hover: hover) {
-  .player-band__labelled:hover {
+  .player-band__labeled:hover {
     border-color: var(--sys-color-player-text-primary);
   }
 }
@@ -315,13 +315,13 @@
 }
 
 @container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
-  /* The labelled buttons share a line with the window's, their words taking more lines. */
+  /* The labeled buttons share a line with the window's, their words taking more lines. */
   .player-band__menus {
     flex: 1 1 14rem;
     margin-inline-start: 0;
   }
 
-  .player-band__labelled {
+  .player-band__labeled {
     flex: 1 1 0;
     padding-inline: var(--sys-space-s);
   }
@@ -331,7 +331,7 @@
 
 @media (hover: none) {
   .player-icon,
-  .player-band__labelled {
+  .player-band__labeled {
     min-block-size: calc(var(--sys-size-target-min) * 2);
   }
 

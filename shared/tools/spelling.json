@@ -1,11 +1,54 @@
 {
   "$description": "The American English check's scope and exceptions. Every value in shared/words/*.en.json is always checked. 'sweptPaths' lists tracked paths whose code and documents a sweep has renamed; each sweep adds its own. Each exception says why it keeps its spelling.",
-  "sweptPaths": [],
+  "sweptPaths": [
+    "web/src",
+    "web/e2e",
+    "web/README.md",
+    "web/docs",
+    "shared",
+    "web/eslint.boundary.js",
+    "web/eslint.config.js"
+  ],
   "exceptions": [
-    { "path": "android/app-tv/src/main/assets/licences/", "reason": "Quoted text: third-party license texts, as published." },
-    { "path": "android/player/src/main/assets/ffmpeg/NOTICE.txt", "reason": "Quoted text: FFmpeg's notice, as published." },
-    { "path": "web/patches/", "reason": "Patches to vendored code keep that code's spelling." },
-    { "word": "settings.licences", "reason": "Published name: the word's key keeps its name because the Android TV app reads it." },
-    { "word": "settings_licences", "reason": "Published name: the Android resource generated from settings.licences, which the Android TV app reads." }
+    {
+      "path": "shared/contract/",
+      "reason": "Quoted text: jellyscale's published contract, as published."
+    },
+    {
+      "path": "shared/tools/spelling",
+      "reason": "The check's own word list and tests must name the British spellings."
+    },
+    {
+      "word": "Harbour",
+      "reason": "Fixture title: the sample film is named The Harbour in test data shared with the Android clients."
+    },
+    {
+      "word": "harbour",
+      "reason": "Fixture title: identifiers and ids derived from the sample film The Harbour."
+    },
+    {
+      "path": "android/app-tv/src/main/assets/licences/",
+      "reason": "Quoted text: third-party license texts, as published."
+    },
+    {
+      "path": "android/player/src/main/assets/ffmpeg/NOTICE.txt",
+      "reason": "Quoted text: FFmpeg's notice, as published."
+    },
+    {
+      "path": "web/patches/",
+      "reason": "Patches to vendored code keep that code's spelling."
+    },
+    {
+      "word": "settings.licences",
+      "reason": "Published name: the word's key keeps its name because the Android TV app reads it."
+    },
+    {
+      "word": "settings_licences",
+      "reason": "Published name: the Android resource generated from settings.licences, which the Android TV app reads."
+    },
+    {
+      "word": "ariaLabelledByElements",
+      "reason": "Published name: a browser API property."
+    }
   ]
 }

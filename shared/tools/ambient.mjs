@@ -134,7 +134,7 @@ export function renderAmbientTokens(table = buildAmbientTable()) {
       color: {
         $type: "color",
         $description:
-          "Generated from ref.color.neutral by shared/tools/generate.mjs. Do not edit. A title's colour: one row per hue bin of 15°, and the neutral row.",
+          "Generated from ref.color.neutral by shared/tools/generate.mjs. Do not edit. A title's color: one row per hue bin of 15°, and the neutral row.",
         ambient: Object.fromEntries(table.rows.map((row) => [row.name, tokenGroup(row)])),
         "type-card": Object.fromEntries(table.typeCards.map((card) => [card.name, tokenGroup(card)])),
       },

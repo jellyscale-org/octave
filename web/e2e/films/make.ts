@@ -53,9 +53,9 @@ function makeFile() {
 // A film whose own clock starts at 2 s, as some files do: red until 12 s on that clock, then blue, so a test can
 // tell which part shows. WebM, as Firefox plays an MP4 that starts late from the wrong place.
 function makeLateFile() {
-  const colours = `color=c=red:s=64x64:r=24:d=10[early];color=c=blue:s=64x64:r=24:d=${seconds - 10}[late];[early][late]concat=n=2:v=1:a=0,format=yuv420p[picture]`;
+  const colors = `color=c=red:s=64x64:r=24:d=10[early];color=c=blue:s=64x64:r=24:d=${seconds - 10}[late];[early][late]concat=n=2:v=1:a=0,format=yuv420p[picture]`;
   ffmpeg([
-    "-filter_complex", colours, ...tone(440), "-map", "[picture]", "-map", "0:a", ...vp9, ...opus,
+    "-filter_complex", colors, ...tone(440), "-map", "[picture]", "-map", "0:a", ...vp9, ...opus,
     "-output_ts_offset", "2", "late.webm",
   ], join(out, "file"));
 }

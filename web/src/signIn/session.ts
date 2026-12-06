@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { decodeIdentity, decodeMe, decodeWebDevice } from "../contract/answers.ts";
 import { clearKeptAnswers } from "../data/keptAnswers.ts";
-import { clearKeptColours } from "../data/keptColours.ts";
+import { clearKeptColors } from "../data/keptColors.ts";
 import { forgetGoingStraight, loadPreferences, savePreferences } from "../data/preferences.ts";
 import { approvalRoute, arrival } from "./arrival.ts";
 import { callServer, leaveForSignIn, onSignInEnded, type Answer } from "./client.ts";
@@ -124,7 +124,7 @@ function end(notice: Notice) {
   if (notice === "signed-out") forgetTvCode();
   else forgetTvOutcome();
   forgetGoingStraight();
-  clearKeptColours();
+  clearKeptColors();
   clearKeptAnswers();
   if (held) {
     replaceWholePage(notice);
@@ -198,7 +198,7 @@ async function finish(code: string, pending: PendingSignIn) {
   }
   // A new sign-in, perhaps to another server, never inherits an earlier person's answer or what they browsed.
   forgetGoingStraight();
-  clearKeptColours();
+  clearKeptColors();
   clearKeptAnswers();
   set({ status: "signed-in", notice: null, otherTab: false, askDevice: canKeepAnswer() });
 }
@@ -264,7 +264,7 @@ export async function signInAfresh(tvCode: string): Promise<void> {
   await callServer("signOut");
   forgetSignIn();
   forgetGoingStraight();
-  clearKeptColours();
+  clearKeptColors();
   clearKeptAnswers();
   if (await leave(tvCode)) return;
   end("signed-out");

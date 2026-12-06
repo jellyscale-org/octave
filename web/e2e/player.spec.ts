@@ -443,7 +443,7 @@ test("the player has no serious or critical accessibility finding", async ({ pag
   expect(results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""))).toEqual([]);
 });
 
-test("a subtitle request that never answers is cancelled at 10 s, before the stall watchdog", async ({ page }) => {
+test("a subtitle request that never answers is canceled at 10 s, before the stall watchdog", async ({ page }) => {
   const aborted: string[] = [];
   page.on("requestfailed", (request) => aborted.push(request.url()));
   const subtitleAborted = () => aborted.some((address) => address.endsWith("/films/file/en.vtt"));
