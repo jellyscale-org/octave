@@ -156,7 +156,7 @@ private fun Notice(notice: NobodyNotice) {
     }
 }
 
-// Add a person (components, Person plate): the square outlined, a plus in it, its name centred beneath. Focus is the
+// Add a person (components, Person plate): the square outlined, a plus in it, its name centered beneath. Focus is the
 // ring on the square, as on a card. `described` is read after its name.
 @Composable
 private fun AddPerson(requester: FocusRequester, size: DpSize, described: String, onClick: () -> Unit) {
