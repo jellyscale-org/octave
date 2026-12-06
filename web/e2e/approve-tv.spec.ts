@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { screenReady } from "./ready.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
-import { endAtServer, recordRequests, seedSignIn, signInButton, type Sent } from "./signIn.ts";
+import { addPersonButton, endAtServer, recordRequests, seedSignIn, signInButton, type Sent } from "./signIn.ts";
 import { watchPolicy } from "./violations.ts";
 
 // Approving a TV from a phone or computer, against the fake server's operations built from the contract.
@@ -288,7 +288,7 @@ test("a second person inherits nothing when the first person's sign-in ends with
   await endAtServer(request, first);
   // Try again looks the code up again, finds the sign-in ended, and the page is replaced.
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(signInButton(page)).toBeVisible();
+  await expect(addPersonButton(page)).toBeVisible();
   await page.goto(`${fakeServerAddress}#/tv`);
   await signInButton(page).click();
   await expect(codeField(page)).toHaveValue("");
