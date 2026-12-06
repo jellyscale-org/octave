@@ -53,6 +53,13 @@ For apps that colour a title's screens. Cases: `ambient-hue.json`, generated wit
 
 For apps that show a letter on a card with no picture. Cases: `card-letters.json`.
 
-1. Leave out a leading article, as name order and the letter index do: `the`, `a` or `an`, in any capitals, then one or more whitespace characters. Only whitespace ends the article, so `Theodora`, `A.I.` and `The-End` keep their first letter.
-2. A name that is only an article, with or without whitespace after it, keeps it.
-3. The card shows the first character (code point) of what is left, as written: its capitals, its accent, a digit, punctuation or another script's letter.
+1. Leave out a leading article, as name order and the letter index do: `the`, `a` or `an`, then one or more whitespace characters. Only whitespace ends the article, so `Theodora`, `A.I.` and `The-End` keep their first letter.
+2. Match the article's ASCII letters in either case, letter by letter (`[Tt][Hh][Ee]`, `[Aa][Nn]?`); never lower-case the name first, so no locale or case folding matches another character.
+3. Whitespace is every character with the Unicode `White_Space` property, no-break space included: `\p{White_Space}` with the `u` flag in JavaScript, `\p{IsWhite_Space}` in Kotlin (or `\s` with `UNICODE_CHARACTER_CLASS`).
+4. A name that is only an article, with or without whitespace after it, keeps it.
+5. The card shows the first code point of what is left, as written, never half of a UTF-16 pair. Apply no Unicode normalisation: a digit, punctuation, an accent and another script's letter stay as they are, and a decomposed accent shows its base letter. The index's `#` and `other` groups are not used.
+6. An empty name shows no letter: the empty string.
+
+Not confirmed against the server: that the articles are English `the`, `a` and `an` only, and that a tab, a no-break space or a bare `A ` count as the contract's name order counts them. The cases mark these in `why`.
+
+Octave's decision, to confirm with Octave's Product Owner, not jellyscale's rule: rule 5, that the card shows the title's own character rather than the index's group, because a placeholder is meant to look like the title.

@@ -88,12 +88,13 @@ export interface HomeRow {
 
 // Name order leaves out a leading article, as the server's does; a name that is only an article keeps it.
 export function withoutArticle(name: string): string {
-  return name.replace(/^(the|a|an)\s+/i, "") || name;
+  // ASCII letters spelled out, so no locale or case folding can match another character.
+  return name.replace(/^(?:[Tt][Hh][Ee]|[Aa][Nn]?)\p{White_Space}+/u, "") || name;
 }
 
-// The letter a card without a picture shows: the one the title is filed under.
-export function cardLetter(name: string): string | undefined {
-  return Array.from(withoutArticle(name))[0];
+// The letter a card without a picture shows: the first code point after a leading article, as written.
+export function cardLetter(name: string): string {
+  return Array.from(withoutArticle(name))[0] ?? "";
 }
 
 export function timeLeft(place: Place): string {
