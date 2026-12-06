@@ -102,7 +102,7 @@ class NoSignInHeldTest {
     }
 }
 
-// Opens Octave on the code screen for a server it signed in to before, and has the server approve it.
+// Opens Octave for a server it signed in to before, adds a person, and has the server approve the code.
 internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>.openSignedIn(
     signIn: ScriptedSignIn,
     code: String,
@@ -112,7 +112,15 @@ internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActi
         RememberedServer.of(ApplicationProvider.getApplicationContext()).keep(address)
     }
     openWithRemote(activityRule.scenario)
+    addAPerson()
     approve(signIn, code)
+}
+
+// With a server kept and nobody signed in, Octave opens on Who's watching? with Add a person focused (screen 09, N3);
+// Select opens the code screen.
+internal fun AndroidComposeTestRule<*, MainActivity>.addAPerson() {
+    waitForFocus("Add a person")
+    press(KEYCODE_DPAD_CENTER)
 }
 
 // Shows `code`, checks the code screen, then approves it and waits out "You're signed in".

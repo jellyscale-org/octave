@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -30,10 +31,12 @@ class SignInKeptTest {
             RememberedServer.of(ApplicationProvider.getApplicationContext()).keep(address)
         }
         compose.openWithRemote(compose.activityRule.scenario)
-        ApplicationProvider.getApplicationContext<KeptSignInApp>().signIn.send(waiting())
-        compose.waitForIdle()
 
-        assertEquals("New code", compose.focusedName())
+        compose.waitForFocus("Add a person")
+        assertEquals(0, compose.onAllNodes(hasText("Approve this TV again")).fetchSemanticsNodes().size)
+        compose.press(KEYCODE_DPAD_CENTER)
+        ApplicationProvider.getApplicationContext<KeptSignInApp>().signIn.send(waiting())
+        compose.waitForFocus("New code")
         assertEquals(0, compose.onAllNodes(hasText("Approve this TV again")).fetchSemanticsNodes().size)
     }
 }
