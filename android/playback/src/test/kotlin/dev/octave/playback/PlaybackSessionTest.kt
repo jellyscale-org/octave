@@ -13,6 +13,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -213,6 +214,26 @@ class PlaybackSessionTest {
         }
         assertTrue(server.ended.isEmpty())
         assertTrue(server.reportCalls.isEmpty())
+    }
+
+    @Test
+    fun everyPublishedPlaybackTheTvTakesPlaysItsLinkFromItsPlace() {
+        // The TV asks only for a whole file and does not handle an HLS stream yet.
+        val notHandledYet = setOf("hls")
+        val playbacks = Published.playbacks().filterKeys { it !in notHandledYet }
+        assertTrue(playbacks.isNotEmpty())
+        playbacks.forEach { (name, published) ->
+            states.clear()
+            server.startAnswer = { _, _ -> ServerAnswer.Answer(201, published.toString()) }
+            session().start()
+
+            val started = playing().playback
+            val link = published.getValue("link").jsonPrimitive.content
+            assertEquals(name, "https://films.example$link", started.link.url)
+            val fromMs = published.getValue("startMs").jsonPrimitive.long - published.getValue("fileStartMs").jsonPrimitive.long
+            assertEquals(name, fromMs, started.playerStartMs)
+        }
+        assertTrue(server.ended.isEmpty())
     }
 
     @Test
