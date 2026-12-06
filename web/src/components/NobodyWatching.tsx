@@ -10,6 +10,9 @@ export function NobodyWatching({ session }: { session: SessionState }) {
   const addPerson = useRef<HTMLButtonElement>(null);
   const busy = session.status === "leaving" || session.status === "finishing";
   const notice = session.notice ? noticeWords(session.notice) : null;
+  // What happened last and any warning are read with Add a person too: on a page that opens with them, focus lands
+  // on it before a live region would speak.
+  const describedBy = [notice && "who-notice", !window.isSecureContext && "who-plain-http", "who-nobody"].filter(Boolean).join(" ");
 
   // The one page that focuses a control as it opens, so Enter is enough: a stray press only starts signing in.
   useLayoutEffect(() => {
@@ -24,7 +27,7 @@ export function NobodyWatching({ session }: { session: SessionState }) {
         <h1 className="who__title" id="who-title">{words["who.title"]()}</h1>
         <div className="sign-in__notes" role="status">
           {notice && (
-            <div className="sign-in__message">
+            <div className="sign-in__message" id="who-notice">
               <h2 className="sign-in__message-title">{notice.title}</h2>
               <p>{notice.body}</p>
             </div>
@@ -32,19 +35,19 @@ export function NobodyWatching({ session }: { session: SessionState }) {
           {session.otherTab && !busy && <p className="sign-in__message">{words["signIn.otherTab"]()}</p>}
         </div>
         {!window.isSecureContext && (
-          <div className="sign-in__message sign-in__message--warning">
+          <div className="sign-in__message sign-in__message--warning" id="who-plain-http">
             <h2 className="sign-in__message-title">{words["signIn.plainHttpTitle"]()}</h2>
             <p>{words["signIn.plainHttpBody"]()}</p>
           </div>
         )}
         <ul className="who__people" aria-labelledby="who-title">
-          <li className="who-person">
+          <li className="who-person who-person--add">
             <button
               className="who-person__choose"
               type="button"
               ref={addPerson}
               aria-disabled={busy}
-              aria-describedby="who-nobody"
+              aria-describedby={describedBy}
               onClick={() => {
                 if (!busy) void startSignIn();
               }}

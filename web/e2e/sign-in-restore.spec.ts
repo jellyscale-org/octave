@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { screenReady } from "./ready.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
-import { chooseOutcome, endAtServer, seedSignIn, addPersonButton, nobodyHeading, storedSignIn } from "./signIn.ts";
+import { chooseOutcome, endAtServer, seedSignIn, addPersonButton, storedSignIn } from "./signIn.ts";
 
 // Playwright turns Chrome's back-forward cache off by default; its Firefox never restores from it (tried 2026-12-02).
 test.use({ storageState: emptyBrowser, launchOptions: { ignoreDefaultArgs: ["--disable-back-forward-cache"] } });
@@ -20,7 +20,7 @@ test("a page restored from the back-forward cache kept no picture of the person'
   await endAtServer(request, seed);
   // Playwright's own goBack waits for a request a cached page never makes.
   await page.evaluate(() => history.back());
-  await expect(nobodyHeading(page)).toBeVisible();
+  await expect(addPersonButton(page)).toBeVisible();
   const restoredWith = await page.evaluate(() => sessionStorage.getItem("restored-with"));
   expect(restoredWith).not.toBeNull();
   expect(restoredWith).not.toContain("Films");

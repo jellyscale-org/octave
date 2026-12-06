@@ -9,13 +9,9 @@ export function signInButton(page: Page) {
   return page.getByRole("button", { name: "Sign in", exact: true });
 }
 
-// Who's watching? with nobody signed in, and its one control, which starts signing in.
+// Who's watching? with nobody signed in: its one control, which starts signing in, and shows only then.
 export function addPersonButton(page: Page) {
   return page.getByRole("button", { name: "Add a person", exact: true });
-}
-
-export function nobodyHeading(page: Page) {
-  return page.getByRole("heading", { level: 1, name: "Who’s watching?", exact: true });
 }
 
 // What the page sent to the fake server, with the page key header if any.
