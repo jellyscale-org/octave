@@ -191,19 +191,27 @@ function EmptyLibrary() {
   );
 }
 
-function Rows({ rows, continueRow }: { rows: readonly Row[]; continueRow: ContinueProps }) {
+interface RowsProps {
+  rows: readonly Row[];
+  continueRow: ContinueProps;
+  // Every list was asked at once (Home opening, or Home's own Try again), and no single row has been asked again since.
+  askedTogether: boolean;
+  onRetryAll: () => void;
+}
+
+function Rows({ rows, continueRow, askedTogether, onRetryAll }: RowsProps) {
   const shelves = rows.map((row) => row.shelf);
   const problems = shelves.filter(isProblem);
   if (problems.length === rows.length && isProblem(continueRow.shelf)) {
-    const retryAll = () => [continueRow, ...rows].forEach((row) => row.onRetry());
-    return <HomeProblem problems={[continueRow.shelf, ...problems]} onRetry={retryAll} />;
+    return <HomeProblem problems={[continueRow.shelf, ...problems]} onRetry={onRetryAll} />;
   }
   // The rows wait for the first answer about the lead, which would otherwise push them down as it arrives.
   const leadPending = continueRow.shelf.status === "loading" && !continueRow.retried;
-  // A row's problem waits while another list is still answering: if every list fails, Home gives one message instead.
-  const anyLoading = [continueRow.shelf, ...shelves].some((shelf) => shelf.status === "loading");
+  // While lists asked together are still answering, a row's problem waits: if every list fails, Home gives one
+  // message instead. A list that never answers fails when the client stops waiting, which ends the wait.
+  const holding = askedTogether && [continueRow.shelf, ...shelves].some((shelf) => shelf.status === "loading");
   function holdProblem<Shelf extends NewestShelf | ContinueShelf>(shelf: Shelf): Shelf | { status: "loading" } {
-    if (anyLoading && isProblem(shelf)) return { status: "loading" };
+    if (holding && isProblem(shelf)) return { status: "loading" };
     return shelf;
   }
   const empty = shelves.every((shelf) => shelf.status === "ready" && shelf.titles.length === 0);
@@ -232,21 +240,30 @@ export function ServerHome() {
   const [continueAttempt, setContinueAttempt] = useState(0);
   const [filmAttempt, setFilmAttempt] = useState(0);
   const [showAttempt, setShowAttempt] = useState(0);
+  const [askedTogether, setAskedTogether] = useState(true);
+  const askAgain = (setAttempt: typeof setFilmAttempt) => () => {
+    setAskedTogether(false);
+    setAttempt((count) => count + 1);
+  };
+  const retryAll = () => {
+    for (const setAttempt of [setContinueAttempt, setFilmAttempt, setShowAttempt]) setAttempt((count) => count + 1);
+    setAskedTogether(true);
+  };
   const continueRow: ContinueProps = {
     shelf: useContinueWatching(viewer.historyOf, continueAttempt),
     retried: continueAttempt > 0,
-    onRetry: () => setContinueAttempt((count) => count + 1),
+    onRetry: askAgain(setContinueAttempt),
   };
   const rows: Row[] = [
-    { kind: "films", shelf: useNewest("films", filmAttempt), heading: "heading.films", onRetry: () => setFilmAttempt((count) => count + 1) },
-    { kind: "shows", shelf: useNewest("shows", showAttempt), heading: "heading.shows", onRetry: () => setShowAttempt((count) => count + 1) },
+    { kind: "films", shelf: useNewest("films", filmAttempt), heading: "heading.films", onRetry: askAgain(setFilmAttempt) },
+    { kind: "shows", shelf: useNewest("shows", showAttempt), heading: "heading.shows", onRetry: askAgain(setShowAttempt) },
   ];
 
   return (
     <div className="home">
       <h1 className="visually-hidden" tabIndex={-1} ref={heading}>{words["heading.home"]()}</h1>
       <StraightLine onClose={() => heading.current?.focus({ preventScroll: true })} />
-      <Rows rows={rows} continueRow={continueRow} />
+      <Rows rows={rows} continueRow={continueRow} askedTogether={askedTogether} onRetryAll={retryAll} />
     </div>
   );
 }

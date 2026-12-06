@@ -8,4 +8,4 @@
 
 Cause: when Continue watching and Films were refused before Shows answered, Home showed each row's error, then replaced them with its one whole-page message once Shows was refused too. A viewer saw the words jump and a screen reader announced more than one alert. A strict-mode violation in a Playwright assertion fails at once instead of retrying, so the test failed whenever it looked inside that moment.
 
-Fix: a row's error waits, as a placeholder, while any other list on Home is still answering. A test holds one list's answer to prove no row error shows in that time.
+Fix: while lists asked together (Home opening, or Home's own Try again) are still answering, a row's error waits as a placeholder. A single row's Try again ends the wait, so other rows' errors stay where they are. A list that never answers fails when the client stops waiting, which ends the wait. Tests hold one list's answer to prove each case.

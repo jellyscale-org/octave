@@ -131,6 +131,56 @@ test("a row's refusal waits for the other lists, so Home's one message is all a 
   await expect(page.getByRole("alert")).toBeFocused();
 });
 
+test("Try again on one failed row leaves the other row's error and Try again in place", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let filmAsks = 0;
+  await page.route(isList("shows"), refusal("unavailable", "retry", 503));
+  await page.route(isList("films"), async (route) => {
+    filmAsks += 1;
+    if (filmAsks > 1) await held;
+    await refusal("unavailable", "retry", 503)(route);
+  });
+  await openHome(page);
+  const films = row(page, "Films");
+  const shows = row(page, "Shows");
+  await expect(films.getByRole("alert")).toHaveCount(1);
+  await expect(shows.getByRole("alert")).toHaveCount(1);
+
+  await films.getByRole("button", { name: "Try again" }).click();
+  await expect(films.getByRole("alert")).toHaveCount(0);
+  await expect(shows.getByRole("alert")).toHaveCount(1);
+  await expect(shows.getByRole("button", { name: "Try again" })).toBeVisible();
+
+  release();
+  await expect(films.getByRole("alert")).toHaveCount(1);
+  await expect(shows.getByRole("alert")).toHaveCount(1);
+});
+
+test("when Home's Try again fails again, one list answering late still gives one message", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let showAsks = 0;
+  for (const kind of ["films", "continue-watching"] as const) await page.route(isList(kind), refusal("failed", "retry", 500));
+  await page.route(isList("shows"), async (route) => {
+    showAsks += 1;
+    if (showAsks > 1) await held;
+    await refusal("failed", "retry", 500)(route);
+  });
+  await openHome(page);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("[data-placeholders]")).not.toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  release();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveCount(1);
+});
+
 test("an empty library says so, and a kind with nothing in it has no row", async ({ page }) => {
   await page.route(isList("continue-watching"), (route) => route.fulfill({ json: { entries: [], next: null } }));
   await page.route(isList("films"), (route) => route.fulfill({ json: { films: [], next: null } }));
