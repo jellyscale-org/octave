@@ -351,6 +351,47 @@ test("too many codes at Approve: its own words, and Try again shows the question
   expect(await approvedBy(request, code)).not.toBeNull();
 });
 
+test("the question restored from the back-forward cache looks the code up again and says nothing was approved yet", async ({ page, request }) => {
+  const sent = recordRequests(page);
+  const { code } = await atQuestion(page, request);
+  await expect(page.getByText("Nothing was approved yet.")).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(approveQuestion(page)).toBeFocused();
+  await expect(page.getByText("Nothing was approved yet.")).toBeVisible();
+  expect(lookups(sent)).toHaveLength(2);
+  await approveButton(page).click();
+  await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeVisible();
+  expect(await approvedBy(request, code)).not.toBeNull();
+});
+
+for (const { how, press } of [
+  { how: "a double click on Approve", press: (page: Page) => approveButton(page).dblclick() },
+  {
+    how: "Enter held on Approve",
+    press: async (page: Page) => {
+      await approveButton(page).focus();
+      // Each further down while held is the key's own repeat.
+      for (let downs = 0; downs < 5; downs += 1) await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+    },
+  },
+]) {
+  test(`${how} sends one approval`, async ({ page, request }) => {
+    const sent = recordRequests(page);
+    const { code } = await atQuestion(page, request);
+    // A slow answer keeps the question on screen while the presses land.
+    await page.route("**/api/v1/tv-approvals/**", async (route) => {
+      if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
+    await press(page);
+    await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeVisible();
+    expect(approvals(sent)).toHaveLength(1);
+    expect(await approvedBy(request, code)).not.toBeNull();
+  });
+}
+
 test("no answer after Approve: Octave can't tell, says to look at the device, and a reload says the same", async ({ page, request, context }) => {
   const sent = recordRequests(page);
   await atQuestion(page, request);
@@ -555,6 +596,16 @@ test("a lookup the server refuses says why and tries again; nothing is approved"
   await context.clearCookies({ name: "fake-find" });
   await button(page, "Try again").click();
   await expect(approveQuestion(page)).toBeFocused();
+});
+
+test("at 320 px and 200% text, Decline stacks above Approve at the same width", async ({ page, request }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await atQuestion(page, request);
+  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+  const [declineBox, approveBox] = [await declineButton(page).boundingBox(), await approveButton(page).boundingBox()];
+  expect(approveBox?.y).toBeGreaterThanOrEqual((declineBox?.y ?? 0) + (declineBox?.height ?? 0));
+  expect(approveBox?.x).toBe(declineBox?.x);
+  expect(approveBox?.width).toBe(declineBox?.width);
 });
 
 test("the approval pages have no serious accessibility finding, and work by keyboard at phone width and 200% text", async ({ page, request, context }) => {
