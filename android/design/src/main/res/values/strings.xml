@@ -306,6 +306,9 @@
   <string name="who_title">Who’s watching?</string>
   <string name="who_watching_now">Watching now</string>
   <string name="who_add_person">Add a person</string>
+  <string name="who_nobody">Nobody is signed in here.</string>
+  <string name="who_nobody_next">Add a person to sign in to {serverName}.</string>
+  <string name="who_nobody_next_unnamed">Add a person to sign in.</string>
   <string name="who_sign_out_hint">Hold Select on a name to sign that person out.</string>
   <string name="who_sign_out_action">Sign out {name}</string>
   <string name="who_sign_out_title">Sign out {name}?</string>

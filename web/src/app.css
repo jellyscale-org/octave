@@ -408,6 +408,10 @@ a {
   --icon-source: url("../public/icons/account.svg");
 }
 
+.icon--add {
+  --icon-source: url("../public/icons/add.svg");
+}
+
 .icon--more {
   --icon-source: url("../public/icons/more.svg");
 }
