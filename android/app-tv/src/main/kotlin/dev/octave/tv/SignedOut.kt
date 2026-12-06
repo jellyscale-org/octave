@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -27,10 +26,9 @@ import dev.octave.tv.signin.SignInScreen
 import dev.octave.tv.title.MessagePage
 import dev.octave.tv.title.TitlePageState
 import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.tv.ui.theme.tvDp
 import dev.octave.tv.who.NobodyHere
 import dev.octave.tv.who.NobodyNotice
-import dev.octave.tv.ui.theme.tvDp
-import kotlinx.coroutines.launch
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
@@ -84,8 +82,6 @@ internal fun Octave(library: Library, signIn: TvSignIn?, signedIn: Boolean = fal
     // A build that can't keep a sign-in says so after a restart (the TV's sign-in, SI5).
     var notice by rememberSaveable { mutableStateOf(NobodyNotice.Restarted.takeUnless { signIn.keepsSignIn }) }
     val gate = LocalKeyGate.current
-    // Outlives the app's screens, so a sign-out the server is slow to hear still finishes.
-    val scope = rememberCoroutineScope()
 
     // Presses wait for the next screen's opening focus.
     fun moveTo(next: Stage) {
@@ -96,13 +92,13 @@ internal fun Octave(library: Library, signIn: TvSignIn?, signedIn: Boolean = fal
     // A TV holds one person: a new sign-in ends any it replaces.
     fun opened() {
         stage = Stage.App
-        account?.let { scope.launch { it.endAllButLatest() } }
+        account?.endAllButLatest()
     }
 
-    // The sign-in is forgotten here before the server is asked, so the screen changes at once.
+    // The screen changes at once; the account's own work signs out, and outlives this screen.
     fun signOut() {
         val held = account ?: return
-        scope.launch { held.signOut() }
+        held.signOut()
         notice = NobodyNotice.SignedOut
         moveTo(Stage.Nobody)
     }
