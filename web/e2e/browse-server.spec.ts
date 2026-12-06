@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
 
@@ -239,3 +239,54 @@ test("an answer that isn't jellyscale's says the films couldn't load", async ({ 
   await expect(page.getByText("Couldn’t load films.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
 });
+
+const windows = [
+  { name: "on a phone", viewport: { width: 390, height: 844 } },
+  { name: "in a wide window", viewport: { width: 1280, height: 720 } },
+];
+
+for (const { name, viewport } of windows) {
+  test(`${name}, the sort, the letters and the placeholders hold their places while the list loads, so nothing moves when it arrives`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route((address) => address.pathname === "/api/v1/films", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      // Where the letters are first drawn, read as React draws them, before any later measure could move them.
+      new MutationObserver((_, observer) => {
+        const letters = document.querySelector("#browse-letters");
+        if (!letters) return;
+        const box = letters.getBoundingClientRect();
+        document.documentElement.dataset.lettersFirstBox = [box.left, box.top, box.width, box.height].map(Math.round).join(",");
+        observer.disconnect();
+      }).observe(document, { subtree: true, childList: true });
+    });
+    await openSignedIn(page, films);
+    await expect(page.getByRole("button", { name: /^Sort: / })).toBeVisible();
+    const waiting = page.locator("[data-placeholders]");
+    await expect(waiting).toBeVisible();
+    // The first pictures, where the placeholders draw them and where the titles do.
+    const boxes = (pictures: Locator) => pictures.evaluateAll((items) => items.slice(0, 6).map((item) => {
+      const box = item.getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height].map(Math.round);
+    }));
+    const before = await boxes(waiting.locator(".picture"));
+
+    release();
+    const grid = page.getByRole("grid");
+    await expect(grid.getByRole("link").nth(5)).toBeVisible();
+    expect(await boxes(grid.locator(".picture"))).toEqual(before);
+    const letters = page.getByRole("navigation", { name: "Letters" });
+    await expect(letters).toBeVisible();
+    const box = await letters.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return [rect.left, rect.top, rect.width, rect.height].map(Math.round).join(",");
+    });
+    expect(await page.evaluate(() => document.documentElement.dataset.lettersFirstBox)).toBe(box);
+  });
+}

@@ -102,6 +102,8 @@ export function LetterStrip({ available, current, onPreview, onChoose, onBesideL
       element.style.setProperty("--strip-start", `${start}px`);
       onBesideLine(element.getBoundingClientRect().top < start - 1);
     };
+    // Before the first paint too, so the strip is never first drawn at its fallback place.
+    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     return () => observer.disconnect();

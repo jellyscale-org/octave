@@ -195,6 +195,21 @@
   transform: rotate(180deg);
 }
 
+/* Waiting for the episode's tracks: unseen until patience is over, then a value's place on the raised tone above the group's. */
+.choice--waiting:not([data-placeholders]) {
+  visibility: hidden;
+}
+
+.choice__placeholder {
+  display: inline-block;
+  inline-size: 7em;
+  max-inline-size: 100%;
+  block-size: 1em;
+  vertical-align: middle;
+  border-radius: var(--ref-radius-small);
+  background: var(--sys-color-surface-control);
+}
+
 .play-group__time {
   padding: var(--sys-space-s) var(--sys-space-s) var(--sys-space-xs);
   color: var(--sys-color-text-secondary);

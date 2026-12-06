@@ -153,6 +153,14 @@
 }
 
 
+/* A row waiting for its titles: its head and captions hold their room unseen, and its pictures wait for patience. */
+.shelf--waiting .shelf__head,
+.shelf--waiting .poster-card__title,
+.shelf--waiting .poster-card__meta,
+.shelf--waiting:not([data-placeholders]) .picture {
+  visibility: hidden;
+}
+
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .shelf__heading {
     flex-basis: 100%;

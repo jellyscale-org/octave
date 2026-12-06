@@ -90,6 +90,11 @@
   border-radius: var(--ref-radius-large);
 }
 
+/* Waiting for Continue watching: the picture's place, drawn once patience is over. */
+.lead--waiting:not([data-placeholders]) .picture {
+  visibility: hidden;
+}
+
 @media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
   .lead {
     column-gap: var(--sys-space-2xl);

@@ -24,6 +24,22 @@ interface ShellProps {
   mainRef: RefObject<HTMLElement | null>;
 }
 
+// The page keeps what has focus clear of the header, whose height changes as it wraps. It is measured as the header
+// is attached, which comes before the page's own layout effects, so a page that sizes itself by it, such as the
+// letter index, is right in its first frame.
+function measureHeader(element: HTMLElement | null) {
+  if (!element) return;
+  const root = document.documentElement;
+  const measure = () => root.style.setProperty("--header-block-size", `${element.getBoundingClientRect().height}px`);
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(element);
+  return () => {
+    observer.disconnect();
+    root.style.removeProperty("--header-block-size");
+  };
+}
+
 function browseAddress(kind: BrowseKind, preferences: Readonly<Preferences>) {
   return { pathname: `/${kind}`, search: stateSearch({ sort: preferences[`${kind}Sort`], filters: [] }) };
 }
@@ -35,7 +51,6 @@ export function Shell({ children, mainRef }: ShellProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutOpener = useRef<HTMLElement | null>(null);
   const shortcutDone = useRef<HTMLButtonElement>(null);
-  const header = useRef<HTMLElement>(null);
   let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
   if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
   if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
@@ -58,21 +73,6 @@ export function Shell({ children, mainRef }: ShellProps) {
   useLayoutEffect(() => {
     if (shortcutsOpen) shortcutDone.current?.focus();
   }, [shortcutsOpen]);
-
-  // The page keeps what has focus clear of the header, whose height changes as it wraps.
-  useLayoutEffect(() => {
-    const element = header.current;
-    if (!element) return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => {
-      root.style.setProperty("--header-block-size", `${element.getBoundingClientRect().height}px`);
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--header-block-size");
-    };
-  }, [onPlayer]);
 
   function closeShortcuts() {
     setShortcutsOpen(false);
@@ -132,7 +132,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           {words["nav.skipToLetters"]()}
         </a>
       )}
-      <header className="header" ref={header}>
+      <header className="header" ref={measureHeader}>
         <Link className="header__brand" to="/" aria-label="Octave" />
         <nav className="header__nav" aria-label={words["nav.main"]()}>
           <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>

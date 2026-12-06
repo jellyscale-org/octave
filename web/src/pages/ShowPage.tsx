@@ -29,7 +29,7 @@ import { Icon } from "../components/Icons.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
-import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows } from "../components/PlayGroup.tsx";
+import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows, TrackRowsWaiting } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
 import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
 import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
@@ -101,6 +101,10 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const playVersion = toPlay ? readyVersions(known.get(toPlay.episode.id)?.versions ?? [])[0] : undefined;
   const audio = namedTracks(playVersion, "audio");
   const subtitles = namedTracks(playVersion, "subtitle");
+  // Audio and subtitles come with the episode's own answer, after the show's.
+  const settling = Boolean(toPlay?.episode.ready) && !answered.has(toPlay?.episode.id ?? "");
+  // An episode's running time, too: until then its row keeps room for it.
+  const timePending = (episode: Episode) => episode.ready && !answered.has(episode.id);
 
   const playAt = toPlay ? own.get(toPlay.episode.id) : undefined;
   const playKey = sample && playAt ? episodeKey(sample, playAt.season, playAt.episode) : undefined;
@@ -213,8 +217,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
 
   if (wide) {
     const primary = action();
-    // Its audio and subtitles come with the episode's own answer and can wrap the action row, so the words wait for it.
-    const settling = Boolean(toPlay?.episode.ready) && !answered.has(toPlay?.episode.id ?? "");
+    // Its audio and subtitles can wrap the action row, so the words wait for them.
     return (
       <article className="title-page title-page--card">
         <TitleCard
@@ -291,7 +294,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
           action={action()}
           time={place && sample && <PlaceLine title={sample} place={place} endsAt={endsAt(now, place.leftMinutes)} />}
         >
-          {audio.length > 0 && (
+          {settling ? <TrackRowsWaiting /> : audio.length > 0 && (
             <TrackRows
               audio={audio}
               subtitles={subtitles}
@@ -326,6 +329,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
                     key={episode.id}
                     episode={episode}
                     minutes={minutesOf(episode.id)}
+                    timePending={timePending(episode)}
                     sample={sample && at ? { title: sample, at } : undefined}
                     showId={details.id}
                     index={index}
