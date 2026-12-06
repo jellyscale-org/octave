@@ -128,6 +128,11 @@ function allowedReturn(value: string): boolean {
   return cleaned !== "/api" && !cleaned.startsWith("/api/");
 }
 
+// The contract gives a proof no shape: `fake-proof-shape=long` issues one unlike the sign-in's codes.
+function newProof(request: IncomingMessage): string {
+  return cookies(request).get("fake-proof-shape") === "long" ? `${random()}.${random()}~` : random();
+}
+
 // The return: a sign-in's code, and with proveFor a proof for its TV's code too, which lasts from now.
 function issueCode(pending: Pending): string {
   pending.code = random();
@@ -160,7 +165,7 @@ function startWebSignIn(request: IncomingMessage, response: ServerResponse, quer
   const id = random();
   const pending: Pending = {
     challenge, state, returnTo, code: null, codeAt: 0, used: false,
-    approve: proofFor, proof: proofFor === null ? null : random(), proveFor: proofFor !== null, proofUsed: false,
+    approve: proofFor, proof: proofFor === null ? null : newProof(request), proveFor: proofFor !== null, proofUsed: false,
   };
   pendings.set(id, pending);
   const cookie = `${pendingCookie}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`;
@@ -801,7 +806,7 @@ function startProof(request: IncomingMessage, response: ServerResponse, trip: { 
   }
   const id = random();
   const pending: Pending = {
-    ...trip, code: null, codeAt: Date.now(), used: false, approve: tvCodeOf(trip.approve), proof: random(), proveFor: false, proofUsed: false,
+    ...trip, code: null, codeAt: Date.now(), used: false, approve: tvCodeOf(trip.approve), proof: newProof(request), proveFor: false, proofUsed: false,
   };
   pendings.set(id, pending);
   const cookie = `${pendingCookie}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`;

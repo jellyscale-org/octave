@@ -132,12 +132,6 @@ test("signed out, a device's link goes straight to the sign-in page, once, and A
   expect(proof).toMatch(/^[A-Za-z0-9_-]{43}$/);
   expect(sent.filter((each) => each.url.includes(proof))).toEqual([]);
   expect(await storedText(page)).not.toContain(proof);
-  // The return's address, with the proof, was replaced in the history, not kept behind this page.
-  await page.goBack();
-  await expect(page).not.toHaveURL(new RegExp(proof));
-  await page.goForward();
-  await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeVisible();
-  await expect(page).not.toHaveURL(new RegExp(proof));
   expectCodeOnlyInOperations(sent, code);
 
   await button(page, "Done").click();
@@ -157,7 +151,14 @@ test("signed in, the link proves who the person is in one trip; a reload shows t
   await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeFocused();
   expect(await approvedBy(request, code)).toBe(seed.session);
   expect(approvals(sent)[0]?.pageKey).toBe(seed.key);
-  expect(await storedText(page)).not.toContain(proofOf(sent));
+  const proof = proofOf(sent);
+  expect(await storedText(page)).not.toContain(proof);
+  // The return's address, with the proof, was replaced in the history, not kept behind this page.
+  await page.goBack();
+  await expect(page).not.toHaveURL(new RegExp(proof));
+  await page.goForward();
+  await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeVisible();
+  await expect(page).not.toHaveURL(new RegExp(proof));
 
   await page.reload();
   await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeVisible();
@@ -440,6 +441,16 @@ test("Approve a device from the account menu: an empty field, then Continue goes
   await expect(heading(page, `${isolated("Android TV")} is signed in`)).toBeVisible();
 });
 
+test("a proof of a shape the contract doesn't fix is taken, and approves", async ({ page, request, context }) => {
+  const sent = recordRequests(page);
+  await steer(context, "fake-proof-shape", "long");
+  const { code } = await atQuestion(page, request);
+  await approveButton(page).click();
+  await expect(heading(page, `${isolated("Shield TV")} is signed in`)).toBeVisible();
+  expect(proofOf(sent)).toContain(".");
+  expect(await approvedBy(request, code)).not.toBeNull();
+});
+
 test("Decline sends nothing and signs nothing in", async ({ page, request }) => {
   const sent = recordRequests(page);
   const { code } = await atQuestion(page, request);
@@ -472,14 +483,36 @@ test("a second person in the tab sees nothing of the first's approval, before or
   expect(await approvedBy(request, code)).toBeNull();
 });
 
-test("a proof is never used under another sign-in: one that took this browser's place meanwhile gets nothing of it", async ({ page, request, context }) => {
-  const sent = recordRequests(page);
-  const { code } = await atQuestion(page, request);
-  // Another person's sign-in takes this browser's place without this page hearing of it, as when it was kept in
-  // the back-forward cache.
+// Another person's sign-in takes this browser's place without this page hearing of it, as when it was kept in the
+// back-forward cache.
+async function anotherSignIn(page: Page, request: APIRequestContext, context: BrowserContext) {
   const other = await (await request.post(`${fakeServerAddress}fake/session`)).json();
   await context.addCookies([{ name: "jellyscale", value: other.session, url: fakeServerAddress, httpOnly: true, sameSite: "Strict" }]);
   await page.evaluate((key) => localStorage.setItem("octave.web.sign-in", JSON.stringify({ key, signedInAt: Date.now() + 1, lastAcceptedAt: Date.now() })), other.key);
+}
+
+test("the approval page shown again under another sign-in shows nothing of the first person's device", async ({ page, request, context }) => {
+  const sent = recordRequests(page);
+  const { code } = await atQuestion(page, request);
+  await anotherSignIn(page, request, context);
+  await page.evaluate(() => {
+    window.location.hash = "#/";
+  });
+  await screenReady(page, "Home");
+  await page.evaluate(() => {
+    window.location.hash = "#/tv";
+  });
+  await expect(fallbackHeading(page)).toBeFocused();
+  await expect(page.getByText("Shield TV")).toHaveCount(0);
+  await expect(page.getByText(code, { exact: true })).toHaveCount(0);
+  expect(lookups(sent)).toHaveLength(1);
+  expect(approvals(sent)).toEqual([]);
+});
+
+test("a proof is never used under another sign-in: one that took this browser's place meanwhile gets nothing of it", async ({ page, request, context }) => {
+  const sent = recordRequests(page);
+  const { code } = await atQuestion(page, request);
+  await anotherSignIn(page, request, context);
 
   await approveButton(page).click();
   await expect(heading(page, "Your sign-in for this approval expired")).toBeFocused();
@@ -487,13 +520,13 @@ test("a proof is never used under another sign-in: one that took this browser's 
   expect(await approvedBy(request, code)).toBeNull();
 });
 
-test("not let in at Approve: Sign in signs this browser out, then signs in afresh for the same device", async ({ page, request, context }) => {
+test("the account off at Approve: Sign in signs this browser out, then signs in afresh for the same device", async ({ page, request, context }) => {
   const sent = recordRequests(page);
   const { seed, code } = await atQuestion(page, request);
-  await steer(context, "fake-approve", "no-access");
+  await steer(context, "fake-approve", "account-off");
   await approveButton(page).click();
   await expect(heading(page, "Nothing was approved.")).toBeFocused();
-  await expect(page.getByText("You don’t have access to this server")).toBeVisible();
+  await expect(page.getByText("This account can’t sign in right now.")).toBeVisible();
   await context.clearCookies({ name: "fake-approve" });
 
   await button(page, "Sign in").click();
