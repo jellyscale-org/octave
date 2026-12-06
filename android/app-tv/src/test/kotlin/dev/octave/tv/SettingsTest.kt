@@ -243,7 +243,7 @@ class SettingsTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Licences", compose.focusedName())
+        assertEquals("Licenses", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
         compose.onNode(hasText("Settings, About Octave")).assertIsDisplayed()
 
@@ -275,7 +275,7 @@ class SettingsTest {
         compose.press(KEYCODE_BACK)
         assertTrue(compose.focusedName().startsWith("FFmpeg"))
         compose.press(KEYCODE_BACK)
-        assertEquals("Licences", compose.focusedName())
+        assertEquals("Licenses", compose.focusedName())
         compose.press(KEYCODE_BACK)
         assertEquals("About Octave", compose.focusedName())
     }

@@ -61,7 +61,7 @@ class SettingsTextSizeTest(private val textScale: Float) {
         compose.press(KEYCODE_DPAD_CENTER)
         assertFocusedWhole("Version, 0.1.0")
         compose.press(KEYCODE_DPAD_DOWN)
-        assertFocusedWhole("Licences")
+        assertFocusedWhole("Licenses")
         compose.press(KEYCODE_DPAD_CENTER)
         val licences = listOf(
             "Octave", "FFmpeg 7.1.6", "Android Jetpack", "Kotlin", "Guava", "OkHttp,", "Protocol Buffers",
