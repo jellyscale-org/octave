@@ -56,7 +56,7 @@ internal class SettingsOracle {
         // Its name wraps to two lines in a third of the screen.
         if (group == PLAYBACK) return Expected.Block("Skip back and forward by, $step seconds")
         if (setting == 0) return row("Version, ")
-        return row("Licences")
+        return row("Licenses")
     }
 
     // Answers whether the panel closed, onto the account button.
