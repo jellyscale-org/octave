@@ -233,6 +233,15 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const hasTitles = allTitles.length > 0;
   // The sort and the letters stay in place while the list loads, so the grid never moves when the titles arrive.
   const controlsShown = hasTitles || waiting;
+  // Sort can take focus while the list loads; if the list then comes back empty, the controls go and focus moves to
+  // the words saying so instead of being lost. A problem moves focus to its own message.
+  const controlsWereShown = useRef(controlsShown);
+  useLayoutEffect(() => {
+    const vanished = controlsWereShown.current && !controlsShown;
+    controlsWereShown.current = controlsShown;
+    if (!vanished || document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>("#browse-grid")?.focus();
+  }, [controlsShown]);
   const finish: FinishBy | undefined = offersFinish ? { chosen: finishBy, now, onPick: pickFinish } : undefined;
   const topTitle = shown.at(0);
   const topLetter = topTitle ? letterOf(topTitle) : undefined;

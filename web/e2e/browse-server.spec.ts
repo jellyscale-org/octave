@@ -290,3 +290,21 @@ for (const { name, viewport } of windows) {
     expect(await page.evaluate(() => document.documentElement.dataset.lettersFirstBox)).toBe(box);
   });
 }
+
+test("Sort chosen while the list loads hands focus to the words saying the list is empty, never losing it", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route((address) => address.pathname === "/api/v1/films", async (route) => {
+    await held;
+    await route.fulfill({ json: { films: [], next: null } });
+  });
+  await openSignedIn(page, films);
+  await page.getByRole("button", { name: /^Sort: / }).focus();
+
+  release();
+  await expect(page.getByText("No films here yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sort: / })).toHaveCount(0);
+  await expect(page.locator("#browse-grid")).toBeFocused();
+});
