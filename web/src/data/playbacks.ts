@@ -2,6 +2,7 @@ import { decodePlayback, nextAction } from "../contract/answers.ts";
 import type { Action, PlayRequest, Playback, PlaybackReport } from "../contract/models.ts";
 import { callServer } from "../signIn/client.ts";
 import { decoded, type CatalogResult } from "./catalog.ts";
+import { playbackEnds, playbackStarts } from "./titles.ts";
 
 // Play, its reports and its end, through the one client. The answer's link is secret: nothing here keeps or logs it.
 
@@ -11,8 +12,15 @@ export type ReportResult =
   // No answer, or one the contract does not describe: the next report tries again.
   | { kind: "failed" };
 
+// The titles each playback plays, so nothing of them is kept until it ends.
+const playing = new Map<string, readonly string[]>();
+
 export async function startPlayback(request: PlayRequest): Promise<CatalogResult<Playback>> {
-  return decoded(await callServer("startPlayback", { body: request }), decodePlayback);
+  const played = playbackStarts(request.titleId);
+  const answer = decoded(await callServer("startPlayback", { body: request }), decodePlayback);
+  if (answer.kind === "ok") playing.set(answer.value.id, played);
+  else playbackEnds(played);
+  return answer;
 }
 
 export async function reportPlayback(playbackId: string, report: PlaybackReport, keepalive = false): Promise<ReportResult> {
@@ -24,5 +32,7 @@ export async function reportPlayback(playbackId: string, report: PlaybackReport,
 
 // The answer changes nothing the app does next, so it is not read.
 export async function endPlayback(playbackId: string, keepalive = false): Promise<void> {
+  playbackEnds(playing.get(playbackId) ?? []);
+  playing.delete(playbackId);
   await callServer("endPlayback", { playbackId, keepalive });
 }

@@ -310,3 +310,29 @@ test("Back to Home shows its rows at once, at the card and place left, and askin
   const asked = sent.map((request) => new URL(request.url).pathname).filter((path) => /^\/api\/v1\/(films|shows|continue-watching)$/.test(path));
   expect(asked.toSorted()).toEqual(["/api/v1/continue-watching", "/api/v1/films", "/api/v1/shows"]);
 });
+
+// Opens a title from Home, so Home's rows are kept, and leaves the films list to `answer` on the way back.
+async function backToHome(page: Page, answer: (route: Route) => Promise<void>) {
+  await openHome(page);
+  await row(page, "Shows").getByRole("link", { name: "Atlas 2019, no picture" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Atlas" })).toBeVisible();
+  const asked = page.waitForRequest((request) => isList("films")(new URL(request.url())));
+  await page.route(isList("films"), answer);
+  await page.goBack();
+  await asked;
+}
+
+test("a Home row the server refuses on asking again goes, and its words show", async ({ page }) => {
+  await backToHome(page, refusal("invalid-request", "update-app", 400));
+  const films = row(page, "Films");
+  await expect(films.getByRole("alert")).toBeVisible();
+  await expect(films.getByText("Updating Octave may fix it.")).toBeVisible();
+  await expect(films.locator(".poster-card")).toHaveCount(0);
+});
+
+test("a Home row that can't be reached on asking again stays as shown, and says nothing", async ({ page }) => {
+  await backToHome(page, (route) => route.abort());
+  await page.waitForTimeout(300);
+  await expect(row(page, "Films").locator(".poster-card")).toHaveCount(20);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

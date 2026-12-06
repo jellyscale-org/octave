@@ -234,6 +234,63 @@ test("a title kept for one viewer never shows at once once who is watching chang
   await expect(heading).toBeVisible();
 });
 
+// Opens 12 Rooms from Films, so its details are kept, and goes back to Films.
+async function keepRooms(page: Page) {
+  await openSignedIn(page, `${fakeServerAddress}#/films`);
+  await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
+}
+
+test("a title played is asked for again before it shows, never shown as kept", async ({ page }) => {
+  await keepRooms(page);
+  const play = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/playbacks");
+  await page.getByRole("button", { name: "12 Rooms, Play", exact: true }).click();
+  await play;
+
+  const release = await holdTitles(page);
+  await page.goBack();
+  await expect(page.getByRole("status")).toHaveText("Loading…");
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toHaveCount(0);
+  release();
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+});
+
+test("a title the server refuses on asking again goes, and its words show", async ({ page }) => {
+  await keepRooms(page);
+  await page.goBack();
+  await page.route("**/api/v1/titles/**", (route: Route) => route.fulfill({ status: 404, json: { service: "jellyscale", reason: "title-not-found", action: "reload" } }));
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "This isn’t available any more." })).toBeVisible();
+});
+
+test("a title that can't be reached on asking again stays as shown, and says nothing", async ({ page }) => {
+  await keepRooms(page);
+  await page.goBack();
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/v1/titles/film-rooms");
+  await page.route("**/api/v1/titles/**", (route: Route) => route.abort());
+  await page.goForward();
+  await asked;
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("after signing out, a title opened before never shows from memory", async ({ page }) => {
+  await keepRooms(page);
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+
+  const release = await holdTitles(page);
+  await openSignedIn(page, titleAddress("film-rooms"));
+  await expect(page.getByRole("status")).toHaveText("Loading…");
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toHaveCount(0);
+  release();
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+});
+
 test("a film's page works from the keyboard alone, and its choices close on Tab unchanged", async ({ page }) => {
   await openSignedIn(page, titleAddress("film-rooms"));
   await page.getByRole("heading", { level: 1, name: "12 Rooms" }).focus();

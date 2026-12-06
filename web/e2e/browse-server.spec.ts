@@ -352,3 +352,27 @@ test("Back to Films shows every title loaded at once, at the card and place left
   expect(listRequests(sent, "/api/v1/films")).toHaveLength(4);
   expect(listRequests(sent, "/api/v1/films/letters")).toHaveLength(1);
 });
+
+// Opens a film from Films, so the list is kept, and leaves the list to `answer` on the way back.
+async function backToFilms(page: Page, answer: (route: Route) => Promise<void>) {
+  await openSignedIn(page, films);
+  await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/v1/films");
+  await page.route((address) => address.pathname === "/api/v1/films", answer);
+  await page.goBack();
+  await asked;
+}
+
+test("a list the server refuses on asking again goes, and its words show", async ({ page }) => {
+  await backToFilms(page, refusal("invalid-request", "update-app", 400));
+  await expect(page.getByText("Updating Octave may fix it.")).toBeVisible();
+  await expect(page.getByRole("grid")).toHaveCount(0);
+});
+
+test("a list that can't be reached on asking again stays as shown, and says nothing", async ({ page }) => {
+  await backToFilms(page, (route) => route.abort());
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

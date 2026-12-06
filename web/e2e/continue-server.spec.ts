@@ -233,3 +233,54 @@ test("Home with Continue watching has no serious accessibility finding", async (
   const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
 });
+
+test("after playing, Back to Home waits for Continue watching's new answer instead of showing the one kept", async ({ page }) => {
+  await openHome(page);
+  const play = page.waitForRequest(isPlay);
+  await lead(page).getByRole("button", { name: "Resume The Harbour" }).click();
+  await play;
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(isContinue, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
+  await page.waitForTimeout(300);
+  await expect(lead(page)).toHaveCount(0);
+  await expect(continueRow(page)).toHaveCount(0);
+  release();
+  await expect(lead(page).getByRole("button", { name: "Resume The Harbour" })).toBeVisible();
+});
+
+test("a Continue watching the server refuses on asking again goes, and its words show", async ({ page }) => {
+  await openHome(page);
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+  await continueRow(page).getByRole("link", { name: "Atlas", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Atlas" })).toBeVisible();
+
+  await page.route(isContinue, (route) => route.fulfill({ status: 400, json: { service: "jellyscale", reason: "invalid-request", action: "update-app" } }));
+  await page.goBack();
+  await expect(continueRow(page).getByRole("alert")).toBeVisible();
+  await expect(continueRow(page).getByText("Updating Octave may fix it.")).toBeVisible();
+  await expect(lead(page)).toHaveCount(0);
+});
+
+test("a Continue watching that can't be reached on asking again stays as shown, and says nothing", async ({ page }) => {
+  await openHome(page);
+  await continueRow(page).getByRole("link", { name: "Atlas", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Atlas" })).toBeVisible();
+
+  const asked = page.waitForRequest((request) => isContinue(new URL(request.url())));
+  await page.route(isContinue, (route) => route.abort());
+  await page.goBack();
+  await asked;
+  await page.waitForTimeout(300);
+  await expect(lead(page).getByRole("button", { name: "Resume The Harbour" })).toBeVisible();
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

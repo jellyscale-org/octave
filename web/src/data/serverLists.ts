@@ -3,7 +3,7 @@ import type { Action, Film, LetterListLetter, Show } from "../contract/models.ts
 import { filmLetters, filmPage, showLetters, showPage, type CatalogOrder, type CatalogRequest, type CatalogResult } from "./catalog.ts";
 import { letterOf, type BrowseKind, type SortId } from "./browse.ts";
 import type { DisplayTitle } from "./display.ts";
-import { answersEra, keptAnswers } from "./keptAnswers.ts";
+import { answersEra, keptAnswers, leavesKept } from "./keptAnswers.ts";
 import { posterArt } from "./posters.ts";
 
 // Vite replaces this at build time: sample builds keep their invented library, every other build asks the server.
@@ -141,7 +141,8 @@ export class ListLoader {
   }
 
   // Asks again for every page shown, from where the list starts, and puts the answers in place of what is shown
-  // only once they hold as many titles, so nothing on screen moves for it. A problem leaves what is shown.
+  // only once they hold as many titles, so nothing on screen moves for it. A problem leaves what is shown, unless the
+  // server decided it: then the titles go and the problem takes the grid's place.
   async refresh() {
     if (this.loading || this.snapshot.status !== "ready") return;
     const generation = this.generation;
@@ -156,7 +157,7 @@ export class ListLoader {
       if (from !== undefined) asked.add(from);
       const answer = await listPage(this.kind, { ...serverOrder[this.sort], from, limit: pageSize });
       if (generation !== this.generation) return;
-      if (answer.kind !== "ok") return this.endRefresh();
+      if (answer.kind !== "ok") return this.endRefresh(problemOf(answer));
       fresh.push(...answer.value.titles);
       next = answer.value.next !== null && asked.has(answer.value.next) ? null : answer.value.next;
       from = next ?? undefined;
@@ -172,8 +173,15 @@ export class ListLoader {
     this.endRefresh();
   }
 
-  private endRefresh() {
+  private endRefresh(problem?: ListProblem) {
     this.loading = false;
+    if (problem && !leavesKept(problem)) {
+      // A list showing a problem is never shown again from memory.
+      this.titles = [];
+      this.next = null;
+      this.problem = problem;
+      return this.publish();
+    }
     this.check();
   }
 

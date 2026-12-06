@@ -4,7 +4,7 @@ import type { ContinueWatchingEntry, Episode } from "../contract/models.ts";
 import { callServer } from "../signIn/client.ts";
 import { decoded } from "./catalog.ts";
 import type { DisplayTitle, Place } from "./display.ts";
-import { answersEra, keptAnswers } from "./keptAnswers.ts";
+import { answersEra, keptAnswers, leavesKept } from "./keptAnswers.ts";
 import { displayed, problemOf, type ListProblem } from "./serverLists.ts";
 import { episodeNumbers, episodeTitle, spansNumbers } from "./titleDetails.ts";
 import { untrusted } from "./untrusted.ts";
@@ -100,6 +100,11 @@ function keptShelf(person: string, attempt: number): ReadyShelf | undefined {
   return attempt === 0 ? keptShelves.kept(person) : undefined;
 }
 
+// A title played moves on the list, or off it.
+export function forgetKeptContinue(): void {
+  keptShelves.clear();
+}
+
 // Nothing is asked while no one's history may show. `attempt` changes to ask again. A list asked for again in
 // place of one shown changes only once every page is in, so the row never shrinks and grows back.
 export function useContinueWatching(historyOf: string | null, attempt: number): ContinueShelf {
@@ -116,8 +121,11 @@ export function useContinueWatching(historyOf: string | null, attempt: number): 
       if (!showingKept) setAnswer({ person: historyOf, attempt, shelf });
     };
     void loadContinueWatching(show, () => current).then(() => {
-      if (!current || latest?.status !== "ready") return;
-      keptShelves.keep(historyOf, latest, era);
+      if (!current || latest === undefined || latest.status === "loading") return;
+      // A problem is already shown, or leaves the kept list shown.
+      if (latest.status !== "ready" && (!showingKept || leavesKept(latest))) return;
+      if (latest.status === "ready") keptShelves.keep(historyOf, latest, era);
+      else keptShelves.forget(historyOf);
       if (showingKept) setAnswer({ person: historyOf, attempt, shelf: latest });
     });
     return () => {
