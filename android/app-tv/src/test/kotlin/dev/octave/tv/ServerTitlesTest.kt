@@ -92,6 +92,29 @@ class ServerTitlesTest {
     }
 }
 
+// A film whose running time the server doesn't know: Play has no second line, since when it ends can't be known, and
+// the fact line gives only the year.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = TV_1080P, application = NoRunningTimeApp::class)
+class NoRunningTimeTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun open() = compose.openWithRemote(compose.activityRule.scenario)
+
+    @Test
+    fun playHasNoSecondLine() {
+        compose.waitForCard("The Quiet Coast")
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
+
+        compose.onNode(hasText("Ends at", substring = true)).assertDoesNotExist()
+        compose.onNode(hasText("1961")).assertExists()
+    }
+}
+
 // The server refuses at first: the reason's words show in place of the titles, with Try again focused.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

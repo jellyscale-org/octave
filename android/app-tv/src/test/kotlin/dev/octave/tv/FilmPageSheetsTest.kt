@@ -77,8 +77,8 @@ class FilmPageSheetsTest {
         compose.onNode(hasText("Marked as not watched.")).assertDoesNotExist()
     }
 
-    // More opens a side sheet on Start over, its one action until the server has place actions; Back closes it on
-    // More, and the page behind never moves. Start over plays from the start (4 presses from Resume).
+    // More opens a side sheet on Start over, its one action until the server has place actions, with the film's
+    // running time and when it ends if started now; Back closes it on More, and the page behind never moves. Start over plays from the start (4 presses from Resume).
     @Test
     fun moreOpensASideSheetAndNothingMoves() {
         compose.openNineWintersNorth()
@@ -87,11 +87,12 @@ class FilmPageSheetsTest {
         compose.press(KEYCODE_DPAD_RIGHT)
 
         compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Start over", compose.focusedName())
+        assertEquals(START_OVER, compose.focusedName())
+        compose.onNode(hasText("2 h 28 min, ends at 00:08")).assertIsDisplayed()
         compose.assertRingAroundControl()
         compose.assertFocusedInsideTheSafeArea("Start over")
         compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Start over", compose.focusedName())
+        assertEquals(START_OVER, compose.focusedName())
         listOf("Remove from Continue watching", "Clear your place").forEach {
             compose.onNode(hasText(it)).assertDoesNotExist()
         }
@@ -202,6 +203,7 @@ class FilmPageSheetsTest {
 
     private companion object {
         const val RESUME = "Resume, 1 hour 12 minutes left, ends at 22:52"
+        const val START_OVER = "Start over, 2 hours 28 minutes, ends at 00:08"
         const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         const val LINGER = 4_500L
         const val SETTLE = 1_000L

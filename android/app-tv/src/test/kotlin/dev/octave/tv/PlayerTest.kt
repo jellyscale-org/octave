@@ -500,7 +500,7 @@ class PlayerTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Start over", compose.focusedName())
+        assertTrue(compose.focusedName().startsWith("Start over, "))
         compose.press(KEYCODE_DPAD_CENTER)
 
         assertEquals(0L, player.media?.startPositionMs)

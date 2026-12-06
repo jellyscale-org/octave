@@ -29,6 +29,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import dev.octave.tv.KeyGate
 import dev.octave.tv.rememberOpenGate
@@ -57,6 +59,10 @@ internal enum class SheetAction(@StringRes val words: Int) {
     StartOver(SharedR.string.action_start_over),
     EpisodePage(SharedR.string.action_episode_page),
 }
+
+// A second line under an action, such as Start over's "2 h 28 min, ends at 00:08", with its words in full for a
+// screen reader.
+internal class SheetDetail(val words: String, val spoken: String)
 
 // A side sheet of actions: closed while it offers none. It is drawn once opened, and presses wait until the action
 // it opens on has focus. Up and Down move along it and stop at its ends.
@@ -120,6 +126,7 @@ internal fun ActionSheetLayer(
     width: Int = Tokens.sysSizeSheetWidth,
     underHeading: String? = null,
     header: @Composable ColumnScope.() -> Unit = {},
+    detail: @Composable (SheetAction) -> SheetDetail? = { null },
     onAction: (SheetAction) -> Unit,
 ) {
     val openGate = rememberOpenGate()
@@ -148,20 +155,21 @@ internal fun ActionSheetLayer(
                 header()
                 // Wide enough apart that no action's 48 dp touch target reaches its neighbour's.
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
-                    sheet.actions.forEach { action -> SheetActionRow(sheet, action) { onAction(action) } }
+                    sheet.actions.forEach { action -> SheetActionRow(sheet, action, detail(action)) { onAction(action) } }
                 }
             }
         }
     }
 }
 
+// The action's words, and under them its detail where it has one; a screen reader hears both.
 @Composable
-private fun SheetActionRow(sheet: ActionSheet, action: SheetAction, onClick: () -> Unit) {
+private fun SheetActionRow(sheet: ActionSheet, action: SheetAction, detail: SheetDetail?, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val height = if (isLargeText()) Tokens.sysLargeTextControl else Tokens.sysSizeTargetMin
-    OctaveText(
-        stringResource(action.words),
-        OctaveType.label,
+    val words = stringResource(action.words)
+    val spoken = detail?.let { twoFacts(words, it.spoken) }
+    Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = height.tvDp)
@@ -171,9 +179,13 @@ private fun SheetActionRow(sheet: ActionSheet, action: SheetAction, onClick: () 
                 focused = it.isFocused
                 if (it.isFocused) sheet.focused(action)
             }
+            .semantics { spoken?.let { contentDescription = it } }
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .focusRing(focused, OctaveColors.focusRing)
             .wrapContentHeight()
             .padding(horizontal = ACTION_PADDING_X),
-    )
+    ) {
+        OctaveText(words, OctaveType.label)
+        detail?.let { OctaveText(it.words, OctaveType.time, color = OctaveColors.textSecondary) }
+    }
 }

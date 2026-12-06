@@ -51,7 +51,7 @@ internal fun FilmPage(state: FilmPageState) {
     if (large) FilmLargePage(state) else FilmColumns(state)
     ChoiceMenuLayer(state.menus, MENU_WIDTH) { choiceValues(state.source, it.kind) }
     AboutSheet(state)
-    ActionSheetLayer(state.more, state.page.film.title, onAction = state::act)
+    ActionSheetLayer(state.more, state.page.film.title, detail = { startOverDetail(state, it) }, onAction = state::act)
     ToastLayer(state.toast)
 }
 

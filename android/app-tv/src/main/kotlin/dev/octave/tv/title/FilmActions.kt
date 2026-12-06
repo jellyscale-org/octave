@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.octave.tv.grid.Icon
+import dev.octave.tv.home.runningTime
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -89,6 +90,15 @@ private fun UnderPlayButton(state: FilmPageState, button: FilmButton) {
             onClick = state::openMore,
         )
     }
+}
+
+// Start over in More gives the running time and when it ends from now: "2 h 28 min, ends at 00:08".
+@Composable
+internal fun startOverDetail(state: FilmPageState, action: SheetAction): SheetDetail? {
+    if (action != SheetAction.StartOver) return null
+    val minutes = state.page.film.minutes ?: return null
+    val now = currentMinute()
+    return SheetDetail(endsAt(runningTime(minutes), now, minutes), endsAt(spokenLength(minutes), now, minutes))
 }
 
 // "Mark watched", then "Watched" with its check in rose on the rose tint. For a screen reader it is a toggle named
