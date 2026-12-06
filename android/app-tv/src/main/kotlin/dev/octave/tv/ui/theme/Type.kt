@@ -39,6 +39,15 @@ private fun role(family: FontFamily, size: Int, lineHeight: Double, weight: Int,
 )
 
 object OctaveType {
+    // The title on a title's stage.
+    val display = role(
+        geistSerif,
+        Tokens.sysTypeDisplayFontSize,
+        Tokens.sysTypeDisplayLineHeight,
+        Tokens.sysTypeDisplayFontWeight,
+        Tokens.sysTypeDisplayLetterSpacing,
+    )
+
     // Only the title of a film or show set large.
     val title = role(
         geistSerif,

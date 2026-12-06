@@ -1,52 +1,39 @@
 package dev.octave.tv.title
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import dev.octave.tv.grid.Icon
 import dev.octave.tv.home.runningTime
-import dev.octave.tv.ui.theme.OctaveColors
-import dev.octave.tv.ui.theme.OctaveCorners
-import dev.octave.tv.ui.theme.OctaveText
-import dev.octave.tv.ui.theme.OctaveType
-import dev.octave.tv.ui.theme.cornerShape
-import dev.octave.tv.ui.theme.focusRing
-import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 private val BUTTONS_GAP = 16.tvDp
-private val BUTTON_PADDING_X = 28.tvDp
-private val ICON_GAP = 14.tvDp
-private const val ICON_SIZE = 32
 
-// Resume (or Play) on its own line, the play button carrying the place; under it the watched button and More,
-// wrapping at large text as buttons do. `fill` takes the column's width.
+// Resume (or Play), the play button carrying the place, then the watched button and More, on one row on the stage.
 @Composable
-internal fun FilmActions(state: FilmPageState, fill: Boolean, modifier: Modifier = Modifier) {
+internal fun StageActions(state: FilmPageState, modifier: Modifier = Modifier) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilmPlayButton(state, Modifier)
+        state.underPlay.forEach { button -> UnderPlayButton(state, button) }
+    }
+}
+
+// From 130%: Resume (or Play) on its own line; under it the watched button and More, wrapping as buttons do.
+@Composable
+internal fun FilmActions(state: FilmPageState, modifier: Modifier = Modifier) {
     Column(modifier) {
-        FilmPlayButton(state, if (fill) Modifier.fillMaxWidth() else Modifier)
+        FilmPlayButton(state, Modifier)
         FlowRow(
             Modifier.padding(top = BUTTONS_GAP).drawnOnlyWhole(),
             horizontalArrangement = Arrangement.spacedBy(BUTTONS_GAP),
@@ -77,18 +64,27 @@ private fun FilmPlayButton(state: FilmPageState, modifier: Modifier) {
     )
 }
 
+// The watched button reads "Mark watched", then "Watched" with its check in rose on the rose tint; for a screen
+// reader it is a toggle named "Watched", read as on or off. More opens its sheet.
 @Composable
 private fun UnderPlayButton(state: FilmPageState, button: FilmButton) {
     val onFocused = { state.focused(FilmSpot.Button(button)) }
+    val requester = state.buttonRequesters.getValue(button)
     when (button) {
         FilmButton.Primary -> Unit
-        FilmButton.Watched -> WatchedButton(state, onFocused)
-        FilmButton.More -> MoreButton(
-            stringResource(SharedR.string.action_more),
-            state.buttonRequesters.getValue(button),
-            onFocused = onFocused,
-            onClick = state::openMore,
+        FilmButton.Watched -> RoundButton(
+            SharedR.drawable.ic_check,
+            stringResource(if (state.watched) SharedR.string.state_watched else SharedR.string.action_mark_watched_short),
+            stringResource(SharedR.string.state_watched),
+            requester,
+            onFocused,
+            onClick = state::toggleWatched,
+            on = state.watched,
         )
+        FilmButton.More -> {
+            val more = stringResource(SharedR.string.action_more)
+            RoundButton(SharedR.drawable.ic_more, more, more, requester, onFocused, onClick = state::openMore)
+        }
     }
 }
 
@@ -101,36 +97,3 @@ internal fun startOverDetail(state: FilmPageState, action: SheetAction): SheetDe
     return SheetDetail(endsAt(runningTime(minutes), now, minutes), endsAt(spokenLength(minutes), now, minutes))
 }
 
-// "Mark watched", then "Watched" with its check in rose on the rose tint. For a screen reader it is a toggle named
-// "Watched", read as on or off.
-@Composable
-private fun WatchedButton(state: FilmPageState, onFocused: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val colors = OctaveColors
-    val on = state.watched
-    val named = stringResource(SharedR.string.state_watched)
-    val label = if (on) named else stringResource(SharedR.string.action_mark_watched_short)
-    val height = if (isLargeText()) Tokens.sysLargeTextControl else Tokens.sysSizeControl
-    Box(
-        Modifier
-            .heightIn(min = height.tvDp)
-            .focusRequester(state.buttonRequesters.getValue(FilmButton.Watched))
-            .onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocused()
-            }
-            .semantics { contentDescription = named }
-            .toggleable(on, interactionSource = null, indication = null, role = Role.Switch) {
-                state.toggleWatched()
-            }
-            .focusRing(focused, colors.focusRing)
-            .background(if (on) colors.accentTint else colors.surfaceControl, cornerShape(OctaveCorners.small))
-            .padding(horizontal = BUTTON_PADDING_X),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ICON_GAP), verticalAlignment = Alignment.CenterVertically) {
-            Icon(SharedR.drawable.ic_check, scaled(ICON_SIZE), if (on) colors.textAccent else colors.textPrimary)
-            OctaveText(label, OctaveType.label)
-        }
-    }
-}

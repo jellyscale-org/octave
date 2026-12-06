@@ -11,6 +11,10 @@ internal const val PAGE_BUTTON_HEIGHT = 36
 internal const val PLAY_BUTTON_HEIGHT = 48
 internal const val CHOICE_ROW_HEIGHT = 28
 
+// A choice on a stage: bare words in a focus room a control tall, the first hanging 8 dp into the margin.
+internal const val CHOICE_HEIGHT = 36
+internal const val CHOICE_HANG = 8
+
 internal sealed interface PageOracle {
     val expected: Expected
 
@@ -46,6 +50,8 @@ internal class ChoiceModel(val name: String, val values: List<String>, val expla
     val opens get() = values.size > 1
 
     fun expected() = Expected.Control("$name, ${values[chosen]}", height = CHOICE_ROW_HEIGHT)
+
+    fun stageExpected() = Expected.Control("$name, ${values[chosen]}", height = CHOICE_HEIGHT, hangs = CHOICE_HANG)
 
     fun valueExpected(index: Int): Expected {
         if (explained) return Expected.Block(values[index])
@@ -127,6 +133,9 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
                 ),
                 more = listOf(START_OVER),
                 about = "A surveyor sent to map",
+                // Quality wraps onto a line of its own.
+                choiceLines = listOf(3, 1),
+                cast = "Cast and crew. Ingrid Hale, Maren Voss",
             ),
         )
     },

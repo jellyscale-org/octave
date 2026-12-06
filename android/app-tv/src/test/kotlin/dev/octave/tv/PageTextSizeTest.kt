@@ -46,8 +46,11 @@ class PageTextSizeTest(private val textScale: Float) {
         val rows = listOf(
             "Audio, English 5.1, original", "Subtitles, Off", "Version, 4K HDR, original", "Quality, Automatic",
         )
+        // On the stage the round buttons sit beside Resume and the choices run Left and Right; from 130% each has
+        // its own line.
+        val along = if (large) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT
         assertFocusedWhole(RESUME)
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(along)
         assertFocusedWhole("Watched")
         compose.press(KEYCODE_DPAD_RIGHT)
         assertFocusedWhole("More")
@@ -55,11 +58,24 @@ class PageTextSizeTest(private val textScale: Float) {
         settle()
         assertFocusedWhole("Start over")
         compose.press(KEYCODE_BACK)
-        compose.press(KEYCODE_DPAD_LEFT)
-        rows.forEach { row ->
+        if (large) compose.press(KEYCODE_DPAD_LEFT)
+        rows.forEachIndexed { index, row ->
+            compose.press(if (index == 0) KEYCODE_DPAD_DOWN else along)
+            settle()
+            assertFocusedWhole(row, roomHangs = !large)
+        }
+
+        // Below the stage, Cast and crew as one item, which opens About; Up returns to the first choice.
+        if (!large) {
             compose.press(KEYCODE_DPAD_DOWN)
             settle()
-            assertFocusedWhole(row)
+            assertFocusedWhole("Cast and crew. Ingrid Hale, Maren Voss")
+            compose.press(KEYCODE_DPAD_CENTER)
+            assertAbout()
+            compose.press(KEYCODE_BACK)
+            compose.press(KEYCODE_DPAD_UP)
+            settle()
+            assertFocusedWhole(rows.first(), roomHangs = true)
         }
 
         // From 130% the people and facts follow the rows as a block, and open About.
@@ -76,7 +92,7 @@ class PageTextSizeTest(private val textScale: Float) {
         }
 
         // A menu shows every value whole, beside its row.
-        repeat(rows.size - 1) { compose.press(KEYCODE_DPAD_UP) }
+        if (large) repeat(rows.size - 1) { compose.press(KEYCODE_DPAD_UP) }
         compose.press(KEYCODE_DPAD_CENTER)
         listOf("English 5.1, original", "English stereo", "English, audio description", "French 5.1").forEachIndexed {
                 index, value ->
@@ -175,14 +191,14 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.assertFocusedInsideTheSafeArea(where)
     }
 
-    private fun assertFocusedWhole(name: String) {
+    private fun assertFocusedWhole(name: String, roomHangs: Boolean = false) {
         assertTrue("$name, focused ${compose.focusedName()}", compose.focusedName().startsWith(name))
-        assertWhole(name)
+        assertWhole(name, roomHangs)
     }
 
-    private fun assertWhole(name: String) {
+    private fun assertWhole(name: String, roomHangs: Boolean) {
         val where = "$name at ${textScale * 100}%, focused ${compose.focusedName()}"
-        compose.assertFocusedInsideTheSafeArea(where)
+        compose.assertFocusedInsideTheSafeArea(where, roomHangs)
         try {
             compose.assertRingAroundControl()
         } catch (unringed: AssertionError) {

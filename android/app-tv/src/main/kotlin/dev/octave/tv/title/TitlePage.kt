@@ -139,36 +139,6 @@ private fun buttonLook(primary: Boolean, filled: Boolean): ButtonLook {
     return ButtonLook(Color.Transparent, colors.lineStrong)
 }
 
-// A square button on the control tone with the More icon, named for what it is the More of.
-@Composable
-internal fun MoreButton(
-    spoken: String,
-    requester: FocusRequester,
-    modifier: Modifier = Modifier,
-    onFocused: () -> Unit,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val size = if (isLargeText()) Tokens.sysLargeTextControl.tvDp else Tokens.sysSizeControl.tvDp
-    val shape = cornerShape(OctaveCorners.small)
-    Box(
-        modifier
-            .size(size)
-            .focusRequester(requester)
-            .onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocused()
-            }
-            .semantics { contentDescription = spoken }
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
-            .focusRing(focused, OctaveColors.focusRing)
-            .background(OctaveColors.surfaceControl, shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(SharedR.drawable.ic_more, scaled(ICON_SIZE), OctaveColors.textPrimary)
-    }
-}
-
 // The size, in canvas pixels, that grows with the device's text size.
 @Composable
 internal fun scaled(pixels: Int): Dp = (pixels * LocalDensity.current.fontScale).toInt().tvDp

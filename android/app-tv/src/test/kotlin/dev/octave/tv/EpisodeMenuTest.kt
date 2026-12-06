@@ -180,13 +180,13 @@ class EpisodeMenuTest {
         listOf("Saltmarsh Radio, season 2, episode 6", "Last Request", "Ends at 22:31").forEach {
             compose.onNode(hasText(it)).assertIsDisplayed()
         }
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Watched", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
         listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEach { row ->
             assertEquals(row, compose.focusedName())
-            compose.press(KEYCODE_DPAD_DOWN)
+            compose.press(KEYCODE_DPAD_RIGHT)
         }
 
         compose.press(KEYCODE_BACK)

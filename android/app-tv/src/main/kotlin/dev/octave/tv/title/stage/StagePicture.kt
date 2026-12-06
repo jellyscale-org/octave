@@ -1,0 +1,94 @@
+package dev.octave.tv.title.stage
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
+import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import dev.octave.tv.pictures.Fetched
+import dev.octave.tv.pictures.LocalPictureSource
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+// Where a wide picture is kept when it covers a stage of another shape: towards its trailing side, and its upper third.
+private const val ACROSS = 0.66f
+private const val DOWN = 0.35f
+
+// The stage's wide picture, cropped to cover `width` by `height` pixels and decoded from that part alone, off the main
+// thread. Held by the page that shows it, never by the posters' cache, and let go when the page closes. Null while it
+// loads, and for a picture that can't be had.
+@Composable
+internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Boolean): ImageBitmap? {
+    val source = LocalPictureSource.current
+    val loaded = remember(name, width, height, rtl) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(name, width, height, rtl) {
+        val fetched = source.fetch(name) as? Fetched.Bytes ?: return@LaunchedEffect
+        val decoded = withContext(Dispatchers.Default) { decodeCovering(fetched.bytes, width, height, rtl) }
+        loaded.value = decoded?.asImageBitmap()
+    }
+    return loaded.value
+}
+
+// The part of the picture the stage shows, halved while still at least twice its drawn size, then scaled to it.
+// Right to left, the trailing side is the left.
+private fun decodeCovering(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): Bitmap? {
+    if (width <= 0 || height <= 0) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val across = if (rtl) 1 - ACROSS else ACROSS
+    val crop = coverCrop(bounds.outWidth, bounds.outHeight, width, height, across)
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(crop, width, height) }
+    val region = decodeRegion(bytes, crop, options) ?: return null
+    if (region.width == width && region.height == height) return region
+    val scaled = Bitmap.createScaledBitmap(region, width, height, true)
+    region.recycle()
+    return scaled
+}
+
+// The source's rectangle that covers the stage's shape, kept at `across` and DOWN.
+private fun coverCrop(sourceWidth: Int, sourceHeight: Int, width: Int, height: Int, across: Float): Rect {
+    val scale = max(width.toFloat() / sourceWidth, height.toFloat() / sourceHeight)
+    val cropWidth = (width / scale).roundToInt().coerceIn(1, sourceWidth)
+    val cropHeight = (height / scale).roundToInt().coerceIn(1, sourceHeight)
+    val left = ((sourceWidth - cropWidth) * across).roundToInt()
+    val top = ((sourceHeight - cropHeight) * DOWN).roundToInt()
+    return Rect(left, top, left + cropWidth, top + cropHeight)
+}
+
+private fun sampleSize(crop: Rect, width: Int, height: Int): Int {
+    var size = 1
+    while (crop.width() / (size * 2) >= width && crop.height() / (size * 2) >= height) {
+        size *= 2
+    }
+    return size
+}
+
+private fun decodeRegion(bytes: ByteArray, crop: Rect, options: BitmapFactory.Options): Bitmap? {
+    val decoder = try {
+        newDecoder(bytes)
+    } catch (unreadable: IOException) {
+        return null
+    }
+    try {
+        return decoder.decodeRegion(crop, options)
+    } finally {
+        decoder.recycle()
+    }
+}
+
+private fun newDecoder(bytes: ByteArray): BitmapRegionDecoder {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return BitmapRegionDecoder.newInstance(bytes, 0, bytes.size)
+    @Suppress("DEPRECATION")
+    return BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false)
+        ?: throw IOException("not a picture a region can be read from")
+}

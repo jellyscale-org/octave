@@ -24,8 +24,10 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
@@ -47,6 +49,7 @@ internal fun AboutSheet(state: FilmPageState) {
         if (!state.aboutOpen) return@LaunchedEffect
         state.about.requestFocus()
         withFrameNanos {}
+        if (state.aboutAtPeople) state.scrollAboutToPeople()
         openGate()
     }
     if (!state.aboutOpen) return
@@ -83,8 +86,13 @@ private fun ColumnScope.AboutColumn(
             .focusRequester(state.about)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            // Read as one block, in the order it is drawn.
-            .clearAndSetSemantics { contentDescription = spoken }
+            // Read as one block, in the order it is drawn, and how far it has scrolled.
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                verticalScrollAxisRange = ScrollAxisRange({ state.aboutScroll.value.toFloat() }, {
+                    state.aboutScroll.maxValue.toFloat()
+                })
+            }
             .focusRing(focused, OctaveColors.focusRing)
             .showsItemsIn(shown)
             .verticalScroll(state.aboutScroll, enabled = false)
