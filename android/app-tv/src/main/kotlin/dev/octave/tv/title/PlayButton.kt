@@ -31,8 +31,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.grid.Icon
@@ -143,7 +145,12 @@ private fun PlaceRing(watched: Float?, ring: Dp, stroke: Dp, disc: Dp, icon: Dp)
     val track = colors.progressTrack
     Box(Modifier.size(ring), contentAlignment = Alignment.Center) {
         if (watched != null) {
-            Canvas(Modifier.fillMaxSize()) { drawPlace(watched, stroke.toPx(), rose, track) }
+            // To assistive technology the ring is a progress bar with how far the viewer got.
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(watched.coerceIn(0f, 1f), 0f..1f) },
+            ) { drawPlace(watched, stroke.toPx(), rose, track) }
         }
         Box(Modifier.size(disc).background(colors.accentFill, CircleShape), contentAlignment = Alignment.Center) {
             Icon(SharedR.drawable.ic_play, icon, colors.textOnAccent)

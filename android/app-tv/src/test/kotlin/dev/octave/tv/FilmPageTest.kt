@@ -6,15 +6,20 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -46,7 +51,7 @@ class FilmPageTest {
     fun restore() = restoreTheClock()
 
     // Resume carries the place: its second line is the time left and when it ends, and a screen reader hears both
-    // lines. When it ends is on the button, not the fact line.
+    // lines and reads the ring as how far they got. When it ends is on the button, not the fact line.
     @Test
     fun aFilmWithAPlaceOpensOnResumeCarryingThatPlace() {
         compose.openNineWintersNorth()
@@ -54,6 +59,7 @@ class FilmPageTest {
         assertEquals(RESUME, compose.focusedName())
         compose.onNode(hasText("Resume")).assertIsDisplayed()
         compose.onNode(hasText("1 h 12 min left, ends at 22:52")).assertIsDisplayed()
+        assertEquals(0.51f, compose.focusedProgress()?.current)
         compose.assertRingAroundControl()
         compose.onNode(hasText("2021, 2 h 28 min")).assertIsDisplayed()
         compose.onNode(hasText("From 1:16:00", substring = true)).assertDoesNotExist()
@@ -222,6 +228,7 @@ class FilmPageTest {
 
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Play, Ends at 23:14", compose.focusedName())
+        assertNull("Play has no place to show", compose.focusedProgress())
         compose.onNode(hasText("Ends at 23:14")).assertIsDisplayed()
         compose.onNode(hasText("2021, 1 h 34 min")).assertIsDisplayed()
         listOf("Start over", "Cast and crew", "Genre", "Version", "Quality").forEach {
@@ -310,6 +317,10 @@ class FilmPageTest {
         compose.pressTogether(KEYCODE_BACK, KEYCODE_DPAD_LEFT)
         compose.assertFocused("Neon Allotment")
     }
+
+    // How far the viewer got, as the focused control gives it to assistive technology.
+    private fun AndroidComposeTestRule<*, *>.focusedProgress(): ProgressBarRangeInfo? =
+        onNode(isFocused()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
 
     private companion object {
         const val MINUTE = 60_000L

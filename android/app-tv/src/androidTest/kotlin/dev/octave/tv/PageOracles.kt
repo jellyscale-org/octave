@@ -79,7 +79,11 @@ internal class MenuModel(private val row: ChoiceModel) {
 internal class SheetModel(var actions: List<String>, var at: Int = 0) {
     val focused get() = actions[at]
 
-    fun expected() = Expected.Control(focused, height = PAGE_BUTTON_HEIGHT)
+    // Start over on a title's page goes on with its running time and when it ends, which depends on the clock.
+    fun expected(): Expected {
+        val named = if (focused == START_OVER) Naming.Start else Naming.Whole
+        return Expected.Control(focused, height = PAGE_BUTTON_HEIGHT, named = named)
+    }
 
     fun move(key: Int) {
         when (key) {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.octave.tv.R
 import dev.octave.tv.grid.MINUTE_MILLIS
@@ -36,6 +37,16 @@ internal fun currentMinute(): Long {
         }
     }
     return now
+}
+
+// A length in full words, for a screen reader: "2 hours 28 minutes".
+@Composable
+internal fun spokenLength(minutes: Int): String {
+    val inMinutes = pluralStringResource(R.plurals.a11y_minutes, minutes % 60, minutes % 60)
+    if (minutes < 60) return inMinutes
+    val hours = pluralStringResource(R.plurals.a11y_hours, minutes / 60, minutes / 60)
+    if (minutes % 60 == 0) return hours
+    return stringResource(R.string.a11y_hours_minutes_left, hours, inMinutes)
 }
 
 @Composable
