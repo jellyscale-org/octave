@@ -21,6 +21,7 @@ Octave is the client for jellyscale, built as native apps. Every agent in every 
 - Keep cognitive complexity low; prefer explicit over clever.
 - Keep control flow flat; return early instead of nesting.
 - Never use single-character names.
+- Write American English, spelled as Merriam-Webster gives first, in code, identifiers, comments, tests, documents and commit messages; keep quoted text, published names and proper nouns as they are.
 - **NEVER put task, issue, pull request, plan or decision IDs in code, comments or test names; say the reason in words.**
 
 ### Tests
