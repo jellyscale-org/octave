@@ -96,7 +96,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const selected = reachable.includes(activeEpisode) ? activeEpisode : reachable[0];
   const tabs = seasonsAsTabs(seasons);
 
-  const known = useEpisodeDetails([...(toPlay ? [toPlay.episode.id] : []), ...episodes.map((episode) => episode.id)], viewer.historyOf);
+  const { known, answered } = useEpisodeDetails([...(toPlay ? [toPlay.episode.id] : []), ...episodes.map((episode) => episode.id)], viewer.historyOf);
   const minutesOf = (id: string) => lengthMinutes(readyVersions(known.get(id)?.versions ?? [])[0]);
   const playVersion = toPlay ? readyVersions(known.get(toPlay.episode.id)?.versions ?? [])[0] : undefined;
   const audio = namedTracks(playVersion, "audio");
@@ -213,6 +213,8 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
 
   if (wide) {
     const primary = action();
+    // Its audio and subtitles come with the episode's own answer and can wrap the action row, so the words wait for it.
+    const settling = Boolean(toPlay?.episode.ready) && !answered.has(toPlay?.episode.id ?? "");
     return (
       <article className="title-page title-page--card">
         <TitleCard
@@ -223,6 +225,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
           description={sample?.note}
           note={place && toPlay ? dotted([episodeTitle(toPlay.episode)]) : undefined}
           people={sample?.people}
+          settling={settling}
           actions={(
             <>
               {primary}

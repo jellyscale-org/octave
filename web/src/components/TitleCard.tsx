@@ -86,6 +86,8 @@ interface TitleCardProps {
   rounds?: ReactNode;
   note?: string;
   people?: readonly Person[];
+  // Something still to come could change the words' height: they are drawn, and focusable, but not yet shown.
+  settling?: boolean;
 }
 
 // Whether the round buttons have wrapped to start a line of the action row: then they show their words, so the
@@ -142,7 +144,7 @@ function cardForm(title: DisplayTitle): "wide" | "poster" | "plain" {
 
 // A film's or show's page on the wide stage, edge to edge under the top bar: its wide picture behind the words, else
 // the poster whole against the trailing edge, else its type card; the words at the foot on the leading side.
-export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people }: TitleCardProps) {
+export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people, settling = false }: TitleCardProps) {
   const { row, wrapped } = useRoundsWrapped();
   const { stage, body, scrim } = useScrimSize();
   const form = cardForm(title);
@@ -159,7 +161,7 @@ export function TitleCard({ name, headingRef, title, label, facts, description, 
         </div>
       )}
       <div className="title-card__scrim" ref={scrim} aria-hidden="true" />
-      <div className="title-card__body" ref={body}>
+      <div className="title-card__body" ref={body} data-settling={settling || undefined}>
         <div className="title-card__intro">
           <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
           {label && <p className="title-card__label">{label}</p>}

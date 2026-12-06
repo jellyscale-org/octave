@@ -48,9 +48,15 @@ export function useTitle(id: string, historyOf: string | null, attempt: number):
 // At most this many episodes are asked for at once.
 const episodesAtOnce = 4;
 
+export interface EpisodesKnown {
+  known: ReadonlyMap<string, EpisodeDetails>;
+  // Every episode whose answer has come, whether it gave details or not.
+  answered: ReadonlySet<string>;
+}
+
 // A season's list gives no running times or tracks, so each episode wanted is asked for once, and shows when known.
-export function useEpisodeDetails(ids: readonly string[], historyOf: string | null): ReadonlyMap<string, EpisodeDetails> {
-  const [known, setKnown] = useState<ReadonlyMap<string, EpisodeDetails>>(new Map());
+export function useEpisodeDetails(ids: readonly string[], historyOf: string | null): EpisodesKnown {
+  const [episodes, setEpisodes] = useState<EpisodesKnown>({ known: new Map(), answered: new Set() });
   const [asked] = useState(() => new Set<string>());
   const wanted = ids.join("\n");
 
@@ -62,9 +68,11 @@ export function useEpisodeDetails(ids: readonly string[], historyOf: string | nu
     async function work() {
       for (let id = current ? queue.shift() : undefined; id !== undefined; id = current ? queue.shift() : undefined) {
         const state = await loadTitle(id, historyOf);
-        if (state.status !== "ok" || state.details.kind !== "episode") continue;
-        const details = state.details;
-        setKnown((before) => new Map(before).set(id, details));
+        const details = state.status === "ok" && state.details.kind === "episode" ? state.details : undefined;
+        setEpisodes((before) => ({
+          known: details ? new Map(before.known).set(id, details) : before.known,
+          answered: new Set(before.answered).add(id),
+        }));
       }
     }
     for (let worker = 0; worker < episodesAtOnce; worker += 1) void work();
@@ -74,5 +82,5 @@ export function useEpisodeDetails(ids: readonly string[], historyOf: string | nu
     };
   }, [wanted, historyOf, asked]);
 
-  return known;
+  return episodes;
 }

@@ -147,6 +147,11 @@
   min-inline-size: 0;
 }
 
+/* Until what could change their height has come, the words take their place unseen, so once seen they never move. */
+.title-card__body[data-settling] {
+  opacity: 0;
+}
+
 .title-card--poster .title-card__body {
   inline-size: min(100%, var(--sys-size-stage-words), calc(100cqi - var(--stage-inset) - var(--gutter) - var(--place-height) * 2 / 3));
 }
