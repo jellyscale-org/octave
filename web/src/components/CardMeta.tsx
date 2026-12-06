@@ -3,7 +3,7 @@
 export function CardMeta({ className, facts, label }: { className: string; facts: string; label?: string }) {
   if (!label) return <span className={className}>{facts}</span>;
   return (
-    <span className={`${className} card-meta--labelled`} title={label}>
+    <span className={`${className} card-meta--labeled`} title={label}>
       {facts && <span className="card-meta__facts">{facts}</span>}
       <span className="card-meta__label">
         {facts && " · "}

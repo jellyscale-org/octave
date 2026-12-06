@@ -204,7 +204,7 @@ test("an empty library says films appear as they are added", async ({ page }) =>
 const longLabel = "Extended Cut Restored from the Original Camera Negative";
 
 // Two cuts of one film, a part with no year, a long label, a blank one, one in Arabic and one carrying a direction override.
-const labelledFilms = [
+const labeledFilms = [
   { id: "film-rooms", name: "12 Rooms", year: 2004, label: null, poster: null },
   { id: "film-rooms-cut", name: "12 Rooms", year: 2004, label: "Director's Cut", poster: null },
   { id: "film-emile-part", name: "Émile", year: null, label: "Pt 2", poster: null },
@@ -216,7 +216,7 @@ const labelledFilms = [
 
 test("a film's label tells two cuts of one film apart, on the card and in its name, and only the label is cut", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: labelledFilms, next: null } }));
+  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: labeledFilms, next: null } }));
   await openSignedIn(page, films);
   const grid = page.getByRole("grid", { name: "Films" });
 
@@ -253,7 +253,7 @@ test("a film's label tells two cuts of one film apart, on the card and in its na
 });
 
 test("Home's newest films tell two cuts of one film apart by their labels", async ({ page }) => {
-  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: labelledFilms, next: null } }));
+  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: labeledFilms, next: null } }));
   await openSignedIn(page, fakeServerAddress);
   const row = page.getByRole("region", { name: "Films" });
   await expect(row.getByRole("link", { name: "12 Rooms 2004, no picture", exact: true })).toBeVisible();
