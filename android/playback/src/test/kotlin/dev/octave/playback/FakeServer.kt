@@ -32,7 +32,13 @@ object Published {
     fun statuses(path: String, method: String): List<String> =
         paths.getValue(path).jsonObject.getValue(method).jsonObject.getValue("responses").jsonObject.keys.toList()
 
-    val playback: JsonObject = Json.parseToJsonElement(example("/api/{version}/playbacks", "post", "201")).jsonObject
+    /** Every playback the contract publishes, by name. */
+    fun playbacks(): Map<String, JsonObject> =
+        examples("/api/{version}/playbacks", "post", "201").mapValues { it.value.jsonObject }
+
+    // shortcut: an older contract published one playback, named here by its status; drop "201" once the pinned
+    // contract names its playbacks.
+    val playback: JsonObject = playbacks().let { it["file"] ?: it.getValue("201") }
 }
 
 const val playbacksContract = "/api/{version}/playbacks"
