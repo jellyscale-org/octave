@@ -4,10 +4,12 @@ import dev.octave.session.TvSignIn
 import dev.octave.session.ServerCheck
 import dev.octave.session.SignInState
 import android.app.Application
+import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.compose.ui.test.performTextReplacement
 import dev.octave.session.ServerAddress
 import dev.octave.tv.signin.HostLookup
@@ -72,6 +74,14 @@ internal fun AndroidComposeTestRule<*, MainActivity>.typeAddress(address: String
 }
 
 private const val WAIT_MILLIS = 5_000L
+
+// Opens Octave holding a sign-in: Who's watching? asks first, and choosing the person opens Home.
+internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>.openAsThePerson() {
+    openWithRemote(activityRule.scenario)
+    waitForFocus("This account")
+    press(KEYCODE_DPAD_CENTER)
+    waitForCard("The Quiet Coast")
+}
 
 // Names resolve to these addresses, written as literals so nothing is looked up.
 internal fun namesResolveTo(vararg addresses: String) {
