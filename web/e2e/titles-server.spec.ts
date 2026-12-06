@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
-import { recordRequests, seedSignIn } from "./signIn.ts";
+import { addPersonButton, recordRequests, seedSignIn } from "./signIn.ts";
 
 // A release build signed in to the local fake of jellyscale, which answers getTitle with the contract's examples
 // and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
@@ -281,14 +281,22 @@ test("after signing out, a title opened before never shows from memory", async (
   await page.getByRole("button", { name: /^Account/ }).click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  const rooms = page.getByRole("heading", { level: 1, name: "12 Rooms" });
+  await expect(addPersonButton(page)).toBeVisible();
+  await expect(rooms).toHaveCount(0);
+  // Back leads to the page before the title, still signed out, with nothing of the title kept.
+  await page.goBack();
+  await expect(addPersonButton(page)).toBeVisible();
+  await expect(rooms).toHaveCount(0);
+  await expect(page.getByText("Director’s cut")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toHaveCount(0);
 
   const release = await holdTitles(page);
   await openSignedIn(page, titleAddress("film-rooms"));
   await expect(page.getByRole("status")).toHaveText("Loading…");
-  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toHaveCount(0);
+  await expect(rooms).toHaveCount(0);
   release();
-  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+  await expect(rooms).toBeVisible();
 });
 
 test("a film's page works from the keyboard alone, and its choices close on Tab unchanged", async ({ page }) => {
