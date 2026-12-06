@@ -313,20 +313,22 @@ export const browseTitles: readonly DisplayTitle[] = browseDrafts.map((draft, in
 });
 
 // The crowded collection's other cuts and parts of sample films, each with its label: one beside a film of the same
-// name and year, a 55-character label, a label in Arabic, and a cut and a part in one label.
-const labelledFilms: readonly DisplayTitle[] = [
+// name and year, a 55-character label, a label in Arabic, a cut and a part in one label, and a label with no year
+// (year 0, as a server title with no year has).
+const labeledFilms: readonly DisplayTitle[] = [
   { ...pictured(film("the-understudies-cut", "The Understudies", 2017, 131, 5), { poster: understudiesPoster }), label: "Director's Cut" },
   { ...pictured(film("velvet-static-restored", "Velvet Static", 2024, 96, 3), { poster: velvetStaticPoster }), label: "Extended Cut Restored from the Original Camera Negative" },
   { ...pictured(film("ironwood-extended", "Ironwood", 2020, 118, 1), { poster: ironwoodPoster }), label: "النسخة الممتدة" },
   { ...pictured(film("hum-part-two", "Hum", 2016, 128, 0), { poster: humPoster }), label: "Director's Cut Pt 2" },
+  { ...pictured(film("harbour-lights-workprint", "Harbour Lights", 0, 120, 0), { poster: harbourLightsPoster }), label: "Workprint" },
 ];
 
-// The design's crowded collection: `?crowd=12400` before the # adds that many invented films, and the labelled ones.
+// The design's crowded collection: `?crowd=12400` before the # adds that many invented films, and the labeled ones.
 export function crowdTitles(): readonly DisplayTitle[] {
   const requested = Number(new URLSearchParams(window.location.search).get("crowd") ?? 0);
   const size = Math.max(0, Math.min(12_400, Math.floor(requested) || 0));
   if (size === 0) return [];
-  return [...labelledFilms, ...crowdFilms(size)];
+  return [...labeledFilms, ...crowdFilms(size)];
 }
 
 function crowdFilms(size: number): DisplayTitle[] {

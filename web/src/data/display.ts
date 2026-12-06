@@ -190,7 +190,7 @@ export function placeEpisode(title: DisplayTitle): { season: Season; episode: Ep
 // A fact the server didn't report is left out.
 export function posterMeta(title: DisplayTitle): string {
   if (title.listOnly) return title.year ? String(title.year) : "";
-  if (title.kind === "film") return String(title.year);
+  if (title.kind === "film") return title.year ? String(title.year) : "";
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }
 
