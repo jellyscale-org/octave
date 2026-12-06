@@ -6,6 +6,9 @@ import android.view.KeyEvent
 // supplement's film page FP1 to FP13, show page SP1 to SP13 and episode page EP1 to EP3) with its own copy of the
 // pages the gate opens: it shares nothing with the app. Sizes are in dp.
 internal const val PAGE_BUTTON_HEIGHT = 36
+
+// Resume or Play, the play button: 96 px tall with one block of words.
+internal const val PLAY_BUTTON_HEIGHT = 48
 internal const val CHOICE_ROW_HEIGHT = 28
 
 internal sealed interface PageOracle {
@@ -110,7 +113,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
         FilmOracle(
             FilmModel(
                 title = "Nine Winters North",
-                primary = "Resume from 1 hour 16 minutes",
+                primary = "Resume, 1 hour 12 minutes left, ends at ",
                 descriptionCut = true,
                 rows = listOf(
                     audio("English 5.1, original", "English stereo", "English, audio description", "French 5.1"),
@@ -127,7 +130,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
         FilmOracle(
             FilmModel(
                 title = "The Long Quiet",
-                primary = "Play",
+                primary = "Play, Ends at ",
                 descriptionCut = false,
                 rows = listOf(audio("English 5.1, original", "English stereo"), subtitles("English", "French")),
                 more = emptyList(),
@@ -154,7 +157,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
                 nextSeason = 1,
                 nextEpisode = 3,
                 // The Night Ferry, 22 minutes left of 54.
-                resumeFrom = "Resume from 32 minutes",
+                resumeFrom = "Resume, 22 minutes left, ends at ",
                 watched = (0..5).map { 0 to it } + (0..2).map { 1 to it },
                 noteCut = true,
                 rows = { showTracks() + quality("1080p", "720p") },

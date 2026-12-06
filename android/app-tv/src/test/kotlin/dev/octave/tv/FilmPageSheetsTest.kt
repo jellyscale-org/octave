@@ -58,7 +58,7 @@ class FilmPageSheetsTest {
     @Test
     fun theWatchedButtonMarksAndUnmarksInPlace() {
         compose.openNineWintersNorth()
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.onNode(isFocused()).assertIsOff()
         compose.onNode(hasText("Mark watched")).assertIsDisplayed()
 
@@ -83,7 +83,8 @@ class FilmPageSheetsTest {
     fun moreOpensASideSheetAndNothingMoves() {
         compose.openNineWintersNorth()
         val resume = compose.focusedBounds()
-        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
 
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Start over", compose.focusedName())
@@ -160,15 +161,15 @@ class FilmPageSheetsTest {
         }
         // It scrolled at least a line before Down left it.
         assertTrue(downs > 1)
-        assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
+        assertEquals(RESUME, compose.focusedName())
         compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_CENTER)
         assertAbout()
         compose.press(KEYCODE_BACK)
         assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
         compose.press(KEYCODE_BACK)
-        assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
-        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals(RESUME, compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Watched", compose.focusedName())
         compose.assertFocusedInsideTheSafeArea("Watched")
 
@@ -186,7 +187,7 @@ class FilmPageSheetsTest {
         compose.assertFocusedInsideTheSafeArea("Quality")
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_BACK)
-        assertEquals("Resume from 1 hour 16 minutes", compose.focusedName())
+        assertEquals(RESUME, compose.focusedName())
         compose.press(KEYCODE_BACK)
         compose.assertFocused("Nine Winters North")
     }
@@ -200,6 +201,7 @@ class FilmPageSheetsTest {
     }
 
     private companion object {
+        const val RESUME = "Resume, 1 hour 12 minutes left, ends at 22:52"
         const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         const val LINGER = 4_500L
         const val SETTLE = 1_000L

@@ -77,7 +77,7 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
             episodeMenu?.let { return it.expected() }
             return when (val at = spot) {
                 ShowSpot.NoteMore -> Expected.Control("More", height = PAGE_BUTTON_HEIGHT)
-                ShowSpot.Action -> Expected.Control(actionName(), height = PAGE_BUTTON_HEIGHT, named = Naming.Start)
+                ShowSpot.Action -> Expected.Control(actionName(), height = PLAY_BUTTON_HEIGHT, named = Naming.Start)
                 is ShowSpot.Row -> rows[at.index].expected()
                 is ShowSpot.Season -> Expected.Block("Season ${at.season + 1}, ")
                 is ShowSpot.Episode -> Expected.Row(show.seasons[at.season][at.episode], ROW_LEAST)
@@ -240,7 +240,7 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
         val name = show.seasons[at.season][at.episode].substringAfter(", ")
         return FilmModel(
             title = name,
-            primary = if (underWay) show.resumeFrom.orEmpty() else "Play",
+            primary = if (underWay) show.resumeFrom.orEmpty() else "Play, Ends at ",
             descriptionCut = false,
             rows = show.rows(),
             more = if (underWay) listOf(START_OVER) else emptyList(),

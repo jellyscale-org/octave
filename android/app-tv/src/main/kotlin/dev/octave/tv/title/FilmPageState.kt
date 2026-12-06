@@ -14,7 +14,7 @@ import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.SampleFilmPage
 import dev.octave.design.R as SharedR
 
-// The actions in one row, left to right.
+// The actions: Resume (or Play) on its own line, then the watched button and More under it, left to right.
 internal enum class FilmButton { Primary, Watched, More }
 
 // Where focus is on a film's or an episode's page, outside an open menu or sheet.
@@ -64,12 +64,11 @@ internal class FilmPageState(
     // More holds Start over while there is a place, and shows only while it holds something. Trailer joins it once
     // jellyscale serves trailers, and the place actions once the server has them (SheetAction).
     val moreActions: List<SheetAction> = listOfNotNull(SheetAction.StartOver.takeIf { hasPlace })
-    val buttons: List<FilmButton> = listOfNotNull(
-        FilmButton.Primary,
+    val underPlay: List<FilmButton> = listOfNotNull(
         FilmButton.Watched,
         FilmButton.More.takeIf { moreActions.isNotEmpty() },
     )
-    val buttonRequesters = buttons.associateWith { FocusRequester() }
+    val buttonRequesters = (listOf(FilmButton.Primary) + underPlay).associateWith { FocusRequester() }
 
     val descriptionMore = FocusRequester()
     val description = FocusRequester()
@@ -167,14 +166,23 @@ internal class FilmPageState(
         }
     }
 
-    // Along the row of actions; Up to the description, Down to the choice rows.
+    // From Resume, Up to the description and Down to the watched button. Under it, along the watched button and
+    // More; Up to Resume, Down to the choice rows.
     private fun pressOnButton(button: FilmButton, key: Key) {
-        val index = buttons.indexOf(button)
+        if (button == FilmButton.Primary) return pressOnPlay(key)
+        val index = underPlay.indexOf(button)
+        when (key) {
+            Key.DirectionUp -> focusButton(FilmButton.Primary)
+            Key.DirectionDown -> focusBelowActions(last = false)
+            Key.DirectionLeft -> underPlay.getOrNull(index - 1)?.let(::focusButton)
+            Key.DirectionRight -> underPlay.getOrNull(index + 1)?.let(::focusButton)
+        }
+    }
+
+    private fun pressOnPlay(key: Key) {
         when (key) {
             Key.DirectionUp -> focusAboveActions()
-            Key.DirectionDown -> focusBelowActions(last = false)
-            Key.DirectionLeft -> buttons.getOrNull(index - 1)?.let(::focusButton)
-            Key.DirectionRight -> buttons.getOrNull(index + 1)?.let(::focusButton)
+            Key.DirectionDown -> focusButton(underPlay.first())
         }
     }
 
@@ -187,17 +195,17 @@ internal class FilmPageState(
         if (descriptionCut) descriptionMore.requestFocus()
     }
 
-    // The first choice row, or from the extras the last; with none, Resume.
+    // The first choice row, or from the extras the last; with none, the watched button.
     private fun focusBelowActions(last: Boolean) {
         val row = if (last) rows.lastOrNull() else rows.firstOrNull()
         if (row != null) return focusRow(row)
-        if (last) focusButton(FilmButton.Primary)
+        if (last) focusButton(underPlay.first())
     }
 
     private fun pressOnRow(kind: ChoiceKind, key: Key) {
         val index = rows.indexOf(kind)
         when (key) {
-            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: focusButton(FilmButton.Primary)
+            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: focusButton(underPlay.first())
             Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowRows()
         }
     }

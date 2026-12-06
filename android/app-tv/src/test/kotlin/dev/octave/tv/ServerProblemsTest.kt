@@ -93,7 +93,7 @@ class PageTryAgainTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.waitForFocus("Play")
         // The year, the running time and when it ends from now.
-        compose.onNode(hasText("1961, 1 h 35 min, ends at ", substring = true)).assertExists()
+        compose.onNode(hasText("1961, 1 h 35 min")).assertExists()
     }
 }
 
