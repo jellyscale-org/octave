@@ -119,6 +119,15 @@ internal class NoEpisodesApp : Application(), LibraryOwner {
     }
 }
 
+// The server doesn't know how long the film is.
+internal class NoRunningTimeApp : Application(), LibraryOwner {
+    override val library = libraryOf { path, query ->
+        val answer = examples.get(path, query)
+        if (!isTitle(path) || answer !is ServerAnswer.Answer) return@libraryOf answer
+        ServerAnswer.Answer(answer.status, answer.body.replace(Regex("\"lengthMs\":\\d+"), "\"lengthMs\":null"))
+    }
+}
+
 private const val NOT_SIGNED_IN = """{"action":"sign-in","reason":"not-signed-in","service":"jellyscale"}"""
 
 // Octave signs in first, then shows the server's titles until the test has the server end the TV's sign-in.
