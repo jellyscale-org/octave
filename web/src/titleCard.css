@@ -31,7 +31,7 @@
   /* Tall enough that the section beneath peeks above the fold, never under 540 px; it grows to hold its words. */
   --stage-height: max(540px, calc(100svh - var(--sys-size-nav-height) - var(--sys-size-stage-peek)));
   --scrim: var(--sys-color-ground);
-  --scrim-at: left bottom;
+  --scrim-towards: to right;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -41,7 +41,7 @@
 }
 
 .title-card:dir(rtl) {
-  --scrim-at: right bottom;
+  --scrim-towards: to left;
 }
 
 /*
@@ -79,24 +79,52 @@
 }
 
 /*
- * Under every word, ring and edge: an ellipse of the title's ground from the bottom leading corner, sized by script
- * so the words' far corner lies inside its solid 94% part; it fades to clear only beyond, where nothing is drawn.
- * Until it is sized, its 94% part covers the stage's leading half.
+ * Under every word, ring and edge: a soft corner of the title's ground from the bottom leading corner, at full
+ * strength to 1.5 rem past the words across and up, then easing to clear over the larger of 20 rem and 45% of its
+ * reach across, and of 15 rem and half its height upward. Two eased ramps multiplied, so the corner rounds itself and
+ * no edge shows. Script sizes it to the words (until then it covers the leading half) and sets its strength, as its
+ * opacity, to the least the picture under the words allows: 94% until it knows.
  */
 .title-card__scrim {
+  --across: calc(var(--words-across, 50%) + 1.5rem);
+  --tall: calc(var(--words-tall, 100%) + 1.5rem);
+  --fade-across: max(20rem, var(--across) * 0.45);
+  --fade-up: max(15rem, var(--tall) * 0.5);
   position: absolute;
   z-index: -1;
   inset: var(--ref-space-0);
   pointer-events: none;
-  background: radial-gradient(
-    calc(var(--pool-w, 50%) * 2.2) calc(var(--pool-h, 100%) * 1.7) at var(--scrim-at),
-    color-mix(in srgb, var(--scrim) 94%, transparent) 0%,
-    color-mix(in srgb, var(--scrim) 94%, transparent) 75%,
-    color-mix(in srgb, var(--scrim) 50%, transparent) 87%,
-    transparent 100%
-  );
-  /* It eases out in the stage's padding at its foot, under no word, so the page beneath meets it with no step. */
-  mask-image: linear-gradient(to top, transparent, #000 var(--sys-space-l));
+  background: var(--scrim);
+  opacity: 0.94;
+  mask-image:
+    linear-gradient(
+      var(--scrim-towards),
+      #000 var(--across),
+      rgb(0 0 0 / 93%) calc(var(--across) + var(--fade-across) * 0.15),
+      rgb(0 0 0 / 72%) calc(var(--across) + var(--fade-across) * 0.35),
+      rgb(0 0 0 / 45%) calc(var(--across) + var(--fade-across) * 0.55),
+      rgb(0 0 0 / 20%) calc(var(--across) + var(--fade-across) * 0.75),
+      rgb(0 0 0 / 6%) calc(var(--across) + var(--fade-across) * 0.9),
+      transparent calc(var(--across) + var(--fade-across))
+    ),
+    linear-gradient(
+      to top,
+      #000 var(--tall),
+      rgb(0 0 0 / 93%) calc(var(--tall) + var(--fade-up) * 0.15),
+      rgb(0 0 0 / 72%) calc(var(--tall) + var(--fade-up) * 0.35),
+      rgb(0 0 0 / 45%) calc(var(--tall) + var(--fade-up) * 0.55),
+      rgb(0 0 0 / 20%) calc(var(--tall) + var(--fade-up) * 0.75),
+      rgb(0 0 0 / 6%) calc(var(--tall) + var(--fade-up) * 0.9),
+      transparent calc(var(--tall) + var(--fade-up))
+    ),
+    /* It eases out in the stage's padding at its foot, under no word, so the page beneath meets it with no step. */
+    linear-gradient(to top, transparent, #000 var(--sys-space-l));
+  mask-composite: intersect;
+}
+
+/* Lighter only with an ease (at once with reduced motion, when the duration is zero); stronger at once. */
+.title-card__scrim[data-ease] {
+  transition: opacity var(--sys-motion-duration-crossfade) var(--sys-motion-easing-standard);
 }
 
 /*
