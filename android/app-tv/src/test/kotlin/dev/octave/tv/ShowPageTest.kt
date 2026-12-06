@@ -6,6 +6,8 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -14,8 +16,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -205,8 +209,8 @@ class ShowPageTest {
         compose.assertFocused("The Understudies")
         compose.press(KEYCODE_DPAD_CENTER)
 
-        assertEquals("Play episode 1", compose.focusedName())
-        compose.onNode(hasText("44 min, ends at 22:24")).assertIsDisplayed()
+        assertEquals("Play episode 1, Ends at 22:24", compose.focusedName())
+        compose.onNode(hasText("Ends at 22:24")).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("1, Episode 1, 44 min", compose.focusedName())
         compose.press(KEYCODE_DPAD_RIGHT)
@@ -278,11 +282,45 @@ class ShowPageTest {
         compose.assertFocusedInsideTheSafeArea("Quality")
     }
 
+    // At the largest text the action, naming its season while another is open, wraps inside the play button rather
+    // than being cut, and the button stays whole inside the safe area.
+    @Test
+    @Config(fontScale = 2f)
+    fun atTheLargestTextALongActionIsNeverCut() {
+        compose.openSaltmarshRadio(large = true)
+        repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Season 3")
+        compose.mainClock.advanceTimeBy(DWELL)
+        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
+        assertEquals("Quality, Automatic", compose.focusedName())
+
+        repeat(3) { compose.press(KEYCODE_DPAD_UP) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+
+        assertEquals("Resume season 2, episode 4, 22 minutes left, ends at 22:02", compose.focusedName())
+        compose.assertFocusedInsideTheSafeArea("Resume")
+        compose.assertRingAroundControl()
+        val button = compose.focusedBounds()
+        listOf("Resume season 2, episode 4", "22 min left, ends at 22:02").forEach { words ->
+            val node = compose.onNode(hasText(words), useUnmergedTree = true).fetchSemanticsNode()
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val layout = layouts.single()
+            assertFalse("$words is cut short", layout.isLineEllipsized(layout.lineCount - 1))
+            assertFalse("$words is cut at its foot", layout.didOverflowHeight)
+            assertTrue("$words is inside the button", button.contains(node.boundsInRoot.topLeft))
+            assertTrue("$words is inside the button", button.contains(node.boundsInRoot.bottomRight - Offset(1f, 1f)))
+        }
+    }
+
     private companion object {
         const val RESUME = "Resume episode 4, 22 minutes left, ends at 22:02"
 
         // The dwell, and a little more.
         const val DWELL = 300L
+        const val SETTLE = 1_000L
         const val NIGHT_FERRY_NOTE =
             "The night ferry hasn’t run in twenty years. Tonight someone is waiting for it on the slipway."
         const val NOTE_ENDING = "starts receiving calls from someone who should not be alive."

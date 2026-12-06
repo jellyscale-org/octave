@@ -7,7 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -43,9 +43,9 @@ class ServerTitlesTest {
         compose.assertFocused("The Quiet Coast")
 
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
+        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull()?.startsWith("Play, Ends at ") == true }
         // The year, the running time and when it ends from now.
-        compose.onNode(hasText("1961, 1 h 35 min, ends at ", substring = true)).assertExists()
+        compose.onNode(hasText("1961, 1 h 35 min")).assertExists()
         // What the server doesn't report is hidden, never "Unknown".
         compose.onNode(hasText("Unknown", substring = true)).assertDoesNotExist()
 
@@ -59,11 +59,11 @@ class ServerTitlesTest {
     fun playOnAServersFilmStaysOnThePage() {
         compose.waitForCard("The Quiet Coast")
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
+        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull()?.startsWith("Play, Ends at ") == true }
 
         compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Play", compose.focusedNameOrNull())
-        compose.onNode(hasText("1961, 1 h 35 min, ends at ", substring = true)).assertExists()
+        assertTrue(compose.focusedNameOrNull().orEmpty().startsWith("Play, Ends at "))
+        compose.onNode(hasText("1961, 1 h 35 min")).assertExists()
     }
 
     @Test
@@ -160,10 +160,10 @@ class NotReadyFilmTest {
     fun playStaysOnThePage() {
         compose.waitForCard("The Quiet Coast")
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull() == "Play" }
+        compose.waitUntil(TIMEOUT) { compose.focusedNameOrNull()?.startsWith("Play, Ends at ") == true }
 
         compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Play", compose.focusedNameOrNull())
+        assertTrue(compose.focusedNameOrNull().orEmpty().startsWith("Play, Ends at "))
     }
 }
 

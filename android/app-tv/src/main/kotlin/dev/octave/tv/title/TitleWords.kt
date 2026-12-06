@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.octave.tv.R
 import dev.octave.tv.grid.MINUTE_MILLIS
@@ -19,7 +18,6 @@ import dev.octave.tv.sample.SampleEpisodeFacts
 import dev.octave.tv.sample.SampleShowPage
 import dev.octave.tv.sharedWords
 import kotlinx.coroutines.delay
-import java.util.Locale
 import dev.octave.design.R as SharedR
 
 private fun minuteNow(): Long {
@@ -38,21 +36,6 @@ internal fun currentMinute(): Long {
         }
     }
     return now
-}
-
-// A place in a film: h:mm:ss, or m:ss under an hour.
-internal fun placeTime(minutes: Int): String {
-    if (minutes < 60) return String.format(Locale.getDefault(), "%d:00", minutes)
-    return String.format(Locale.getDefault(), "%d:%02d:00", minutes / 60, minutes % 60)
-}
-
-// The same place in full words, for a screen reader: "1 hour 16 minutes".
-@Composable
-internal fun spokenPlace(minutes: Int): String {
-    val inMinutes = pluralStringResource(R.plurals.a11y_minutes, minutes % 60, minutes % 60)
-    if (minutes < 60) return inMinutes
-    val hours = pluralStringResource(R.plurals.a11y_hours, minutes / 60, minutes / 60)
-    return stringResource(R.string.a11y_hours_minutes_left, hours, inMinutes)
 }
 
 @Composable
