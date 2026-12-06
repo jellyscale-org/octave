@@ -18,8 +18,8 @@
 }
 
 .main > .title-page--card {
-  /* The words' distance from the window's leading edge: the larger of the page inset and 3.75% of the width. */
-  --stage-inset: max(var(--sys-space-inset-x), 3.75cqi);
+  /* The words keep the page's leading edge. */
+  --stage-inset: var(--page-edge);
   display: block;
   margin-block-start: calc(-1 * var(--sys-space-l));
   margin-inline: var(--ref-space-0);
