@@ -248,6 +248,7 @@
   --meta-line: calc(var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height));
   --title-lines: 1;
   --meta-lines: 1;
+  --label-lines: 0;
   --place-lines: 1;
   --place-room: 0px;
   --column-gap: var(--sys-space-gutter);
@@ -262,6 +263,11 @@
 .browse__grid--ends {
   --meta-lines: 2;
   --place-lines: 2;
+}
+
+/* Films also keeps a line under the time for a film's label, so every label shows. */
+.browse__grid--labels {
+  --label-lines: 1;
 }
 
 /* A narrow window gives the letters the right gutter and a little more, so two posters still fit at 320 px. */
@@ -306,7 +312,8 @@
   align-content: start;
   gap: var(--sys-space-xs);
   block-size: calc(
-    var(--title-lines) * var(--title-line) + var(--meta-lines) * var(--meta-line) + var(--sys-space-xs) + var(--place-room)
+    var(--title-lines) * var(--title-line) + var(--meta-lines) * var(--meta-line) +
+    var(--label-lines) * (var(--meta-line) + var(--sys-space-xs)) + var(--sys-space-xs) + var(--place-room)
   );
 }
 
@@ -347,6 +354,11 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--meta-lines);
+}
+
+/* A labelled meta line is one line: the facts, then the label, which alone is cut (shelf.css). */
+.browse__item .poster-card__meta.card-meta--labelled {
+  display: flex;
 }
 
 /* The time goes under its line, which takes the card's width. */

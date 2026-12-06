@@ -201,6 +201,66 @@ test("an empty library says films appear as they are added", async ({ page }) =>
   await expect(page.getByText(/^0 films$/)).toBeVisible();
 });
 
+const longLabel = "Extended Cut Restored from the Original Camera Negative";
+
+// Two cuts of one film, a part with no year, a long label, a blank one, one in Arabic and one carrying a direction override.
+const labelledFilms = [
+  { id: "film-rooms", name: "12 Rooms", year: 2004, label: null, poster: null },
+  { id: "film-rooms-cut", name: "12 Rooms", year: 2004, label: "Director's Cut", poster: null },
+  { id: "film-emile-part", name: "Émile", year: null, label: "Pt 2", poster: null },
+  { id: "film-long-label", name: "Yew 1", year: 1999, label: longLabel, poster: null },
+  { id: "film-blank-label", name: "Yew 2", year: 2000, label: "  ", poster: null },
+  { id: "film-arabic-label", name: "Yew 3", year: 2001, label: "النسخة الممتدة", poster: null },
+  { id: "film-override-label", name: "Yew 4", year: 2002, label: "‮Extended‬", poster: null },
+];
+
+test("a film's label tells two cuts of one film apart, on the card and in its name, and only the label is cut", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: labelledFilms, next: null } }));
+  await openSignedIn(page, films);
+  const grid = page.getByRole("grid", { name: "Films" });
+
+  const theatrical = grid.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true });
+  const cut = grid.getByRole("link", { name: "12 Rooms, 2004, Director's Cut, no picture", exact: true });
+  await expect(theatrical).toBeVisible();
+  await expect(cut).toBeVisible();
+  await expect(cut.getByText("2004 · Director's Cut")).toBeVisible();
+  await expect(theatrical.getByText("2004", { exact: true })).toBeVisible();
+  await expect(theatrical.getByText("·")).toHaveCount(0);
+
+  // With no year, the label stands alone.
+  const part = grid.getByRole("link", { name: "Émile, Pt 2, no picture", exact: true });
+  await expect(part.locator(".poster-card__meta")).toHaveText("Pt 2");
+
+  // A long label is cut at its own end; the year stays whole, and the whole label is in the name and the tooltip.
+  const long = grid.getByRole("link", { name: `Yew 1, 1999, ${longLabel}, no picture`, exact: true });
+  await expect(long.getByText("1999", { exact: true })).toBeVisible();
+  const label = long.locator(".card-meta__label");
+  expect(await label.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await expect(long.locator(".poster-card__meta")).toHaveAttribute("title", longLabel);
+  expect(await long.locator(".card-meta__facts").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+  // A blank label is no label; a label's direction never reorders the words around it.
+  await expect(grid.getByRole("link", { name: "Yew 2, 2000, no picture", exact: true })).toBeVisible();
+  const arabic = grid.getByRole("link", { name: "Yew 3, 2001, النسخة الممتدة, no picture", exact: true });
+  await expect(arabic.locator("bdi")).toHaveText("النسخة الممتدة");
+  const override = grid.getByRole("link", { name: "Yew 4, 2002, Extended, no picture", exact: true });
+  await expect(override.locator("bdi")).toHaveText("Extended");
+
+  await cut.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${fakeServerAddress}#/title/film-rooms-cut`);
+});
+
+test("Home's newest films tell two cuts of one film apart by their labels", async ({ page }) => {
+  await page.route((address) => address.pathname === "/api/v1/films", (route) => route.fulfill({ json: { films: labelledFilms, next: null } }));
+  await openSignedIn(page, fakeServerAddress);
+  const row = page.getByRole("region", { name: "Films" });
+  await expect(row.getByRole("link", { name: "12 Rooms 2004, no picture", exact: true })).toBeVisible();
+  const cut = row.getByRole("link", { name: "12 Rooms 2004, Director's Cut, no picture", exact: true });
+  await expect(cut.getByText("2004 · Director's Cut")).toBeVisible();
+});
+
 test("a server that can't answer for now replaces the grid with its reason and Try again, which loads the list", async ({ page }) => {
   await page.route((address) => address.pathname === "/api/v1/films", refusal("unavailable", "retry", 503));
   await openSignedIn(page, films);

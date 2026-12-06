@@ -8,6 +8,7 @@ import { durationWord, placeKey, placeWatched, posterMeta, timeLeft } from "../d
 import { onContinue } from "../data/home.ts";
 import { useViewer, type ViewerValue } from "../data/viewer.tsx";
 import { words } from "../words.ts";
+import { CardLabelLine, CardMeta } from "./CardMeta.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
 import { Picture, pictureName } from "./Picture.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
@@ -55,6 +56,13 @@ function rowClass({ twoLines, place }: RowShape): string {
   if (twoLines) name += " browse__row--two-lines";
   if (place) name += " browse__row--place";
   return name;
+}
+
+// While Finish by is set, the meta line may take two lines; Films keeps a third for a film's label.
+function gridClass(kind: PosterKind, endsFrom: number | undefined): string {
+  if (endsFrom === undefined) return "browse__grid";
+  if (kind === "shows") return "browse__grid browse__grid--ends";
+  return "browse__grid browse__grid--ends browse__grid--labels";
 }
 
 export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange }: PosterGridProps) {
@@ -178,7 +186,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
 
   return (
     <div
-      className={endsFrom === undefined ? "browse__grid" : "browse__grid browse__grid--ends"}
+      className={gridClass(kind, endsFrom)}
       ref={grid}
       id="browse-grid"
       role="grid"
@@ -266,6 +274,7 @@ function caption(title: DisplayTitle, viewer: ViewerValue, started: boolean, end
 
 function cardName(title: DisplayTitle, started: boolean, { meta, placeEnds }: Caption): string {
   const parts = meta ? [title.name, meta] : [title.name];
+  if (title.label) parts.push(title.label);
   if (started && title.place) {
     const left = timeLeft(title.place);
     parts.push(placeEnds ? words["format.endsAt"]({ length: left, time: placeEnds }) : left);
@@ -277,6 +286,8 @@ function PosterCell({ title, kind, index, place, tabStop, endsFrom, onFocus, onK
   const viewer = useViewer();
   const started = isStarted(title, viewer);
   const lines = caption(title, viewer, started, endsFrom);
+  const besideMeta = endsFrom === undefined ? title.label : undefined;
+  const underMeta = endsFrom === undefined ? undefined : title.label;
   // shortcut: a server's title opens its page but has no title menu, since nothing of it plays or is marked yet;
   // give it the menu once the server serves playback or watched marks.
   if (title.listOnly) {
@@ -296,7 +307,8 @@ function PosterCell({ title, kind, index, place, tabStop, endsFrom, onFocus, onK
         <Picture title={title} shape="poster" />
         <span className="poster-card__caption">
           <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
-          <span className="poster-card__meta">{lines.meta}</span>
+          <CardMeta className="poster-card__meta" facts={lines.meta} label={besideMeta} />
+          {underMeta && <CardLabelLine label={underMeta} />}
         </span>
       </Link>
     );
@@ -327,7 +339,8 @@ function PosterCell({ title, kind, index, place, tabStop, endsFrom, onFocus, onK
         <Picture title={title} shape="poster" />
         <span className="poster-card__caption">
           <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
-          <span className="poster-card__meta">{lines.meta}</span>{" "}
+          <CardMeta className="poster-card__meta" facts={lines.meta} label={besideMeta} />
+          {underMeta && <CardLabelLine label={underMeta} />}{" "}
           {/* The card's name already says the time left. */}
           {place && title.place && (
             <span className="poster-card__place" aria-hidden="true">

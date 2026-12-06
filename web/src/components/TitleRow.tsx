@@ -5,6 +5,7 @@ import { cardName, placeKey, placeWatched, resumes, titleMeta, watchPath } from 
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
+import { CardMeta } from "./CardMeta.tsx";
 import { Icon } from "./Icons.tsx";
 import { Picture, pictureName } from "./Picture.tsx";
 import { PlaceLine } from "./PlaceLine.tsx";
@@ -239,7 +240,7 @@ function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding })
     <Link className="poster-card" to={`/title/${title.id}`} data-ask-ahead={title.id} aria-label={pictureName(title, "poster", cardName(title, hasPlace))} {...bind}>
       <Picture title={title} shape="poster" />
       <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
-      <span className="poster-card__meta">{titleMeta(title, hasPlace)}</span>
+      <CardMeta className="poster-card__meta" facts={titleMeta(title, hasPlace)} label={title.label} />
     </Link>
   );
 }
@@ -261,7 +262,7 @@ function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardB
           <span className="wide-card__title-words">{title.name}</span>
         </Link>
       </div>
-      <span className="wide-card__meta">{titleMeta(title, hasPlace)}</span>
+      <CardMeta className="wide-card__meta" facts={titleMeta(title, hasPlace)} label={title.label} />
     </div>
   );
 }
