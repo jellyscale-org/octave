@@ -1,6 +1,5 @@
 package dev.octave.tv.signin
 
-import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -208,16 +206,17 @@ private fun AddressField(
     continueButton: FocusRequester,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val view = LocalView.current
     var focused by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
     val label = sharedWords(SharedR.string.sign_in_address_label)
 
-    // Select is the remote's way to type: the field doesn't open the keyboard on focus, so it is asked for here.
+    // Focus alone doesn't open the keyboard; the first Select does. Compose connects a field to the keyboard only on
+    // focus or a touch, so Select lets it connect on focus, which opens the keyboard and gives the phone remote's
+    // keyboard a field to type into. Once connected, Compose's own Select reopens a closed keyboard and Enter continues.
     fun onKey(event: KeyEvent): Boolean {
-        if (event.type != KeyEventType.KeyDown) return event.key in SELECT_KEYS
-        if (event.key == Key.DirectionDown) return continueButton.requestFocus()
-        if (event.key !in SELECT_KEYS) return false
-        view.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(view, 0)
+        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) return continueButton.requestFocus()
+        if (event.key !in SELECT_KEYS || typing) return false
+        if (event.type == KeyEventType.KeyUp) typing = true
         return true
     }
 
@@ -227,7 +226,10 @@ private fun AddressField(
             state = model.typed,
             modifier = Modifier
                 .focusRequester(requester)
-                .onFocusChanged { focused = it.isFocused }
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (!it.isFocused) typing = false
+                }
                 .onPreviewKeyEvent(::onKey)
                 // An editable field is named by its hint: Compose gives a field's description to no one.
                 .semantics {
@@ -240,7 +242,7 @@ private fun AddressField(
                 autoCorrectEnabled = false,
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Go,
-                showKeyboardOnFocus = false,
+                showKeyboardOnFocus = typing,
             ),
             onKeyboardAction = {
                 keyboard?.hide()
