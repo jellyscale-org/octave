@@ -51,9 +51,10 @@ internal class PageToast {
 }
 
 // At the foot of the safe area, at the left; at large text, where the page's one column scrolls its controls to the
-// foot, at the right, clear of them. A screen reader reads it as it shows. It takes no focus.
+// foot, at the right, clear of them; while the page is moved up to a row of cards along the foot (`aboveRow`), at the
+// top right, over the picture. A screen reader reads it as it shows. It takes no focus.
 @Composable
-internal fun ToastLayer(toast: PageToast) {
+internal fun ToastLayer(toast: PageToast, aboveRow: Boolean = false) {
     LaunchedEffect(toast.shown) {
         delay(Tokens.sysMotionDurationLinger.toLong())
         toast.hide()
@@ -63,7 +64,7 @@ internal fun ToastLayer(toast: PageToast) {
         Modifier
             .fillMaxSize()
             .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
-        contentAlignment = if (isLargeText()) Alignment.BottomEnd else Alignment.BottomStart,
+        contentAlignment = toastPlace(aboveRow, isLargeText()),
     ) {
         OctaveText(
             stringResource(words),
@@ -74,4 +75,10 @@ internal fun ToastLayer(toast: PageToast) {
                 .padding(horizontal = TOAST_PADDING_X, vertical = TOAST_PADDING_Y),
         )
     }
+}
+
+private fun toastPlace(aboveRow: Boolean, largeText: Boolean): Alignment {
+    if (aboveRow) return Alignment.TopEnd
+    if (largeText) return Alignment.BottomEnd
+    return Alignment.BottomStart
 }
