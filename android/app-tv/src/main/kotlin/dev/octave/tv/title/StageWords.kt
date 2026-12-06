@@ -228,13 +228,13 @@ private fun DescriptionMore(state: FilmPageState) {
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
             .focusRing(focused, OctaveColors.focusRing)
             .heightIn(min = Tokens.sysSizeControl.tvDp)
-            .wrapContentHeightCentred()
+            .wrapContentHeightCentered()
             .padding(horizontal = Tokens.sysSpaceS.tvDp),
     )
 }
 
-// Words centred in a room taller than they are.
-private fun Modifier.wrapContentHeightCentred(): Modifier = layout { measurable, constraints ->
+// Words centered in a room taller than they are.
+private fun Modifier.wrapContentHeightCentered(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minHeight = 0))
     val height = max(placeable.height, constraints.minHeight)
     layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }

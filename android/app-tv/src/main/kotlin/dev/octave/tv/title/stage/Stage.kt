@@ -70,8 +70,8 @@ internal fun stageForm(art: SampleArt): StageForm = when {
 
 // The stage behind a title's words. `words` is where the words are, in canvas pixels from the stage's top left; the
 // scrim reaches past them. Decorative to a screen reader: the page's heading names the title.
-// shortcut: the scrim is fixed at the stage tone's 94% and in the neutral colours; it eases to what the picture
-// under the words needs, and takes the title's ground tone, once the picture is read and the title's colour is used.
+// shortcut: the scrim is fixed at the stage tone's 94% and in the neutral colors; it eases to what the picture
+// under the words needs, and takes the title's ground tone, once the picture is read and the title's color is used.
 @Composable
 internal fun Stage(title: String, art: SampleArt, words: Rect) {
     Box(

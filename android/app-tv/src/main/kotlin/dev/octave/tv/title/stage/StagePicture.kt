@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-// Where a wide picture is kept when it covers a stage of another shape: towards its trailing side, and its upper third.
+// Where a wide picture is kept when it covers a stage of another shape: toward its trailing side, and its upper third.
 private const val ACROSS = 0.66f
 private const val DOWN = 0.35f
 

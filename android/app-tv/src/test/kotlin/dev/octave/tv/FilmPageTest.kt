@@ -164,7 +164,7 @@ class FilmPageTest {
         assertEquals(title, titleBounds())
     }
 
-    // Resume, the watched button and More share one row: the round buttons sit beside Resume, centred on it, and
+    // Resume, the watched button and More share one row: the round buttons sit beside Resume, centered on it, and
     // name themselves in a caption only while focused. Focus moving along the row moves nothing.
     @Test
     fun resumeTheWatchedButtonAndMoreShareARow() {

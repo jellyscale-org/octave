@@ -134,7 +134,7 @@ class FilmPageSheetsTest {
     }
 
     // Below the stage, the first five of the eight people, in the server's order, as one item a screen reader hears
-    // whole; the facts are in About. Select on it opens About at its people, where Up scrolls back towards the
+    // whole; the facts are in About. Select on it opens About at its people, where Up scrolls back toward the
     // description; Back returns to Cast and crew.
     @Test
     fun castAndCrewShowsFiveAndOpensAboutAtItsPeople() {
