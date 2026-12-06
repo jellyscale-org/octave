@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BrowseKind } from "./browse.ts";
 import type { DisplayTitle } from "./display.ts";
-import { answersEra, keptAnswers } from "./keptAnswers.ts";
+import { answersEra, keptAnswers, leavesKept } from "./keptAnswers.ts";
 import { listPage, listsFromServer, problemOf, type ListProblem } from "./serverLists.ts";
 
 // What Home can show from the server today: each kind's newest titles. Without watch history there is no
@@ -37,8 +37,10 @@ export function useNewest(kind: BrowseKind, attempt: number): NewestShelf {
     void listPage(kind, { sort: "added", order: "desc", limit: rowSize }).then((result) => {
       if (!current) return;
       if (result.kind !== "ok") {
-        if (!showingKept) setAnswer({ key, shelf: problemOf(result) });
-        return;
+        const problem = problemOf(result);
+        if (showingKept && leavesKept(problem)) return;
+        keptShelves.forget(kind);
+        return setAnswer({ key, shelf: problem });
       }
       const shelf: ReadyShelf = { status: "ready", titles: result.value.titles, more: result.value.next !== null };
       keptShelves.keep(kind, shelf, era);

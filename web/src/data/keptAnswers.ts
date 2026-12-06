@@ -3,6 +3,14 @@
 // watching may have changed or a sign-in starts or ends. Each kind holds a fixed number at most, the least recently
 // used going first.
 
+import type { Action } from "../contract/models.ts";
+
+// A problem asking again for what is shown leaves it in place, unless the server has decided, not only stumbled: then
+// the kept answer goes and the problem shows. A list that failed to answer says nothing, and shows what it had.
+export function leavesKept(problem: { status: "failed" } | { status: "refused"; action: Action }): boolean {
+  return problem.status === "failed" || problem.action === "retry";
+}
+
 const clears = new Set<() => void>();
 // Changes at each clear, so an answer asked for before it is never kept after it.
 let era = 0;
@@ -12,6 +20,7 @@ export interface KeptAnswers<Value> {
   // Kept only if nothing was cleared since `askedIn`.
   keep(key: string, value: Value, askedIn: number): void;
   forget(key: string): void;
+  clear(): void;
 }
 
 export function answersEra(): number {
@@ -20,7 +29,8 @@ export function answersEra(): number {
 
 export function keptAnswers<Value>(atMost: number): KeptAnswers<Value> {
   const held = new Map<string, Value>();
-  clears.add(() => held.clear());
+  const clear = () => held.clear();
+  clears.add(clear);
   return {
     kept(key) {
       const value = held.get(key);
@@ -41,6 +51,7 @@ export function keptAnswers<Value>(atMost: number): KeptAnswers<Value> {
     forget(key) {
       held.delete(key);
     },
+    clear,
   };
 }
 

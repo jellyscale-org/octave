@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Action, EpisodeDetails } from "../contract/models.ts";
 import { getTitle, type CatalogResult, type TitleDetails } from "./catalog.ts";
-import { answersEra, keptAnswers } from "./keptAnswers.ts";
+import { forgetKeptContinue } from "./continueWatching.ts";
+import { answersEra, keptAnswers, leavesKept } from "./keptAnswers.ts";
 import { sampleDetails } from "./sampleDetails.ts";
 import { listsFromServer } from "./serverLists.ts";
 
@@ -32,7 +33,7 @@ export async function loadTitle(id: string, historyOf: string | null): Promise<T
   if (!listsFromServer) return sampleState(id, historyOf);
   const era = answersEra();
   const state = stateOf(await getTitle(id));
-  if (state.status === "ok") keptTitles.keep(id, state.details, era);
+  if (state.status === "ok" && !playing.has(id)) keptTitles.keep(id, state.details, era);
   return state;
 }
 
@@ -40,10 +41,27 @@ export function keptTitle(id: string): TitleDetails | undefined {
   return listsFromServer ? keptTitles.kept(id) : undefined;
 }
 
-// A problem asking again for details already shown leaves them, unless the server has decided, not only stumbled.
-function leavesKept(state: TitleState): boolean {
-  if (state.status === "failed") return true;
-  return state.status === "refused" && state.action === "retry";
+// A title playing, and its show, change as it plays: neither is kept from the start of its playback to its end.
+const playing = new Set<string>();
+
+// Playing changes the title's place, its show's and the person's Continue watching: none of them shows from memory
+// again until asked for again. Gives what to forget again when the playback ends.
+export function playbackStarts(titleId: string): readonly string[] {
+  const details = keptTitles.kept(titleId);
+  const ids = details?.kind === "episode" ? [titleId, details.showId] : [titleId];
+  for (const id of ids) playing.add(id);
+  forgetPlayed(ids);
+  return ids;
+}
+
+export function playbackEnds(ids: readonly string[]): void {
+  for (const id of ids) playing.delete(id);
+  forgetPlayed(ids);
+}
+
+function forgetPlayed(ids: readonly string[]): void {
+  for (const id of ids) keptTitles.forget(id);
+  forgetKeptContinue();
 }
 
 // `attempt` changes to ask again. Details already shown here show at once while they are asked for again; Try again
@@ -55,7 +73,9 @@ export function useTitle(id: string, historyOf: string | null, attempt: number):
     let current = true;
     const showingKept = attempt === 0 && keptTitle(id) !== undefined;
     void loadTitle(id, historyOf).then((value) => {
-      if (!current || (showingKept && leavesKept(value))) return;
+      if (!current) return;
+      const problem = value.status === "failed" || value.status === "refused" ? value : undefined;
+      if (showingKept && problem && leavesKept(problem)) return;
       if (value.status === "refused") keptTitles.forget(id);
       setState({ key, value });
     });
