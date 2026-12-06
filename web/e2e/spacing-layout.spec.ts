@@ -83,9 +83,23 @@ const pagesWithHeader = [
   { name: "Settings", path: "#/settings" },
 ];
 
+// A page may still draw, or draw again at a new text size, as it is measured: a part between drawings has no box yet.
 async function leftOf(page: Page, selector: string) {
-  const box = await page.locator(selector).first().boundingBox();
+  const box = await page.locator(selector).first().boundingBox({ timeout: 1000 });
   return box?.x;
+}
+
+async function edgeOf(page: Page) {
+  let edge = 0;
+  await expect.poll(async () => {
+    edge = (await leftOf(page, ".header__brand")) ?? 0;
+    return edge;
+  }).toBeGreaterThan(0);
+  return edge;
+}
+
+async function expectOnEdge(page: Page, selector: string, edge: number, message: string) {
+  await expect.poll(() => leftOf(page, selector), { message }).toBeCloseTo(edge, 0);
 }
 
 async function opened(context: BrowserContext, address: string, text: string) {
@@ -109,24 +123,21 @@ for (const size of edgeWindows) {
   test(`on ${size.name}, the header, every page, Who's watching? and Approve share one left edge`, async ({ browser, request }) => {
     const viewport = { width: size.width, height: size.height };
     const signedIn = await browser.newContext({ viewport, storageState: goesStraightToRobin });
-    const edge = await leftOf(await opened(signedIn, appAddress, size.text), ".header__brand");
-    expect(edge).toBeGreaterThan(0);
+    const edge = await edgeOf(await opened(signedIn, appAddress, size.text));
 
     for (const screen of pagesWithHeader) {
       const page = await opened(signedIn, `${appAddress}${screen.path}`, size.text);
-      expect(await leftOf(page, ".header__brand"), `${screen.name}: the header`).toBeCloseTo(edge ?? 0, 0);
-      expect(await leftOf(page, firstWords), `${screen.name}: the first words`).toBeCloseTo(edge ?? 0, 0);
+      await expectOnEdge(page, ".header__brand", edge, `${screen.name}: the header`);
+      await expectOnEdge(page, firstWords, edge, `${screen.name}: the first words`);
       if (screen.path.endsWith("films") || screen.path.endsWith("shows")) {
-        expect(await leftOf(page, ".browse__item"), `${screen.name}: the first poster`).toBeCloseTo(edge ?? 0, 0);
+        await expectOnEdge(page, ".browse__item", edge, `${screen.name}: the first poster`);
       }
     }
     await signedIn.close();
 
     const signedOut = await browser.newContext({ viewport, storageState: emptyBrowser });
-    const question = await opened(signedOut, appAddress, size.text);
-    expect(await leftOf(question, ".who__brand"), "Who's watching?").toBeCloseTo(edge ?? 0, 0);
-    const approval = await approvalPage(signedOut, request, size.text);
-    expect(await leftOf(approval, ".who__brand"), "Approve").toBeCloseTo(edge ?? 0, 0);
+    await expectOnEdge(await opened(signedOut, appAddress, size.text), ".who__brand", edge, "Who's watching?");
+    await expectOnEdge(await approvalPage(signedOut, request, size.text), ".who__brand", edge, "Approve");
     await signedOut.close();
   });
 }

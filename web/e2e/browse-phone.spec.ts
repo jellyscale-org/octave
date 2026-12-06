@@ -52,6 +52,28 @@ function findCollisions(page: Page) {
   });
 }
 
+test("on a 390 px phone, a chip focused by keyboard in the line of controls shows its whole focus ring", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${appAddress}#/films`);
+  await screenReady(page, "Films");
+  const chips = page.locator(".browse__line-scroll .chip");
+  await chips.nth(1).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(chips.first()).toBeFocused();
+
+  const room = await chips.first().evaluate((chip) => {
+    const style = getComputedStyle(chip);
+    const ring = style.outlineStyle === "none" ? 0 : Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+    const box = chip.getBoundingClientRect();
+    const line = chip.closest(".browse__line-scroll")?.getBoundingClientRect();
+    if (!line) throw new Error("no line of controls");
+    return { ring, above: box.top - ring - line.top, below: line.bottom - (box.bottom + ring) };
+  });
+  expect(room.ring).toBeGreaterThan(0);
+  expect(room.above).toBeGreaterThanOrEqual(0);
+  expect(room.below).toBeGreaterThanOrEqual(0);
+});
+
 for (const width of widths) {
   test(`on a ${width} px phone, every grid card keeps long words inside it, at the default and doubled text`, async ({ browser, browserName }) => {
     const context = await browser.newContext({
