@@ -5,6 +5,7 @@ import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
 import { Picture } from "./Picture.tsx";
 import type { ChoiceRowProps } from "./PlayGroup.tsx";
+import { useStage, type StageForm } from "./stage/useStage.ts";
 
 const nameList = new Intl.ListFormat("en", { type: "unit", style: "short" });
 const mostStars = 3;
@@ -109,34 +110,7 @@ function useRoundsWrapped() {
   return { row, wrapped };
 }
 
-// Sizes the scrim to the words it lies under, from the stage's bottom leading corner to their far corner, with room
-// for a focus ring. It follows the words as paint only; until it runs, the stylesheet's default covers the leading half.
-function useScrimSize() {
-  const stage = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLDivElement>(null);
-  const scrim = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const [outer, inner, paint] = [stage.current, body.current, scrim.current];
-    if (!outer || !inner || !paint) return;
-    const room = 24;
-    const size = () => {
-      const box = outer.getBoundingClientRect();
-      const words = inner.getBoundingClientRect();
-      const across = getComputedStyle(outer).direction === "rtl" ? box.right - words.left : words.right - box.left;
-      paint.style.setProperty("--pool-w", `${across + room}px`);
-      paint.style.setProperty("--pool-h", `${box.bottom - words.top + room}px`);
-    };
-    const observer = new ResizeObserver(size);
-    observer.observe(outer);
-    observer.observe(inner);
-    return () => observer.disconnect();
-  }, []);
-
-  return { stage, body, scrim };
-}
-
-function cardForm(title: DisplayTitle): "wide" | "poster" | "plain" {
+function cardForm(title: DisplayTitle): StageForm {
   if (title.art?.wide) return "wide";
   if (title.art?.poster) return "poster";
   return "plain";
@@ -146,8 +120,8 @@ function cardForm(title: DisplayTitle): "wide" | "poster" | "plain" {
 // the poster whole against the trailing edge, else its type card; the words at the foot on the leading side.
 export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people, settling = false }: TitleCardProps) {
   const { row, wrapped } = useRoundsWrapped();
-  const { stage, body, scrim } = useScrimSize();
   const form = cardForm(title);
+  const { stage, body, scrim, picture } = useStage(form);
   const wide = title.art?.wide;
   return (
     <div className={`title-card title-card--${form}`} ref={stage}>
@@ -156,7 +130,7 @@ export function TitleCard({ name, headingRef, title, label, facts, description, 
         <div className="title-card__poster" aria-hidden="true"><Picture title={title} shape="poster" priority /></div>
       ) : (
         <div className="title-card__art" aria-hidden="true">
-          {wide && <img className="title-card__picture" src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
+          {wide && <img className="title-card__picture" ref={picture} src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
           {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
         </div>
       )}
