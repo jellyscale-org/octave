@@ -4,11 +4,12 @@ import dev.octave.catalog.posterAddress
 import dev.octave.contract.Action
 import dev.octave.contract.decodeRefusal
 import dev.octave.contract.nextAction
-import dev.octave.session.ServerAddress
 import dev.octave.session.SignIns
+import dev.octave.session.SignedInServer
 import dev.octave.session.serverClient
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.PictureSource
+import dev.octave.tv.pictures.Pictures
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -26,8 +27,10 @@ private const val OK = 200
 private const val ANSWER_TIMEOUT_SECONDS = 20L
 private const val CALL_LIMIT_SECONDS = 60L
 
-// A poster larger than this is not drawn: its bytes would crowd a TV's memory before it is decoded.
-private const val LARGEST_PICTURE_BYTES = 12L * 1024 * 1024
+// A poster larger than this is not drawn, and stops downloading as soon as that is known. The server sends a poster as
+// stored, up to 10 MiB; three are fetched at once, so this keeps their bytes to 12 MiB of a low-memory TV's 280 MB.
+// shortcut: a poster between 4 and 10 MiB shows the placeholder; raise this once a TV is measured holding more.
+private const val LARGEST_PICTURE_BYTES = 4L * 1024 * 1024
 
 // A refusal is a few lines; anything longer is no refusal.
 private const val LARGEST_REFUSAL_BYTES = 16L * 1024
@@ -37,29 +40,38 @@ private const val LARGEST_REFUSAL_BYTES = 16L * 1024
 // origin, follows no redirect and keeps nothing. The credential is never sent with a poster. A poster's address is
 // never logged. A poster no longer wanted stops downloading at once.
 internal class ServerPictures(private val signIns: SignIns) : PictureSource {
-    private class HeldClient(val server: ServerAddress, val client: OkHttpClient)
+    private class HeldClient(val signedIn: SignedInServer, val client: OkHttpClient)
 
-    @Volatile
     private var held: HeldClient? = null
 
     // A picture's name is its poster path, as the server gave it.
     override suspend fun fetch(name: String): Fetched {
-        val server = signIns.signedIn.value.lastOrNull()?.server ?: return Fetched.Missing
+        val client = clientFor(signIns.signedIn.value.lastOrNull()) ?: return Fetched.Missing
+        val server = client.signedIn.server
         val address = posterAddress(name, server.url)?.toHttpUrlOrNull() ?: return Fetched.Missing
-        return clientFor(server).newCall(Request.Builder().url(address).build()).picture()
+        return client.client.newCall(Request.Builder().url(address).build()).picture()
     }
 
-    // One client per server, so its connections are kept between posters.
-    private fun clientFor(server: ServerAddress): OkHttpClient {
-        held?.takeIf { it.server === server }?.let { return it.client }
-        val client = serverClient(server).newBuilder()
-            .readTimeout(ANSWER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .callTimeout(CALL_LIMIT_SECONDS, TimeUnit.SECONDS)
-            .build()
-        held = HeldClient(server, client)
-        return client
+    // One client per sign-in, so its connections are kept between posters. Once the TV is signed out, or signed in
+    // anew, the former client's posters stop, its connections close and the pictures drawn from it are forgotten.
+    private fun clientFor(signedIn: SignedInServer?): HeldClient? = synchronized(this) {
+        held?.takeIf { it.signedIn === signedIn }?.let { return it }
+        held?.let(::release)
+        held = signedIn?.let { HeldClient(it, posterClient(it)) }
+        return held
+    }
+
+    private fun release(former: HeldClient) {
+        former.client.dispatcher.cancelAll()
+        former.client.connectionPool.evictAll()
+        Pictures.forgetAll()
     }
 }
+
+private fun posterClient(signedIn: SignedInServer): OkHttpClient = serverClient(signedIn.server).newBuilder()
+    .readTimeout(ANSWER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    .callTimeout(CALL_LIMIT_SECONDS, TimeUnit.SECONDS)
+    .build()
 
 // Cancelling the caller cancels the call, which closes its connection mid-answer.
 private suspend fun Call.picture(): Fetched = suspendCancellableCoroutine { waiting ->
@@ -69,8 +81,10 @@ private suspend fun Call.picture(): Fetched = suspendCancellableCoroutine { wait
 
         override fun onResponse(call: Call, response: Response) {
             val fetched = try {
-                response.use(::pictureIn)
+                response.use { pictureIn(call, it) }
             } catch (cut: IOException) {
+                Fetched.Missing
+            } catch (full: OutOfMemoryError) {
                 Fetched.Missing
             }
             waiting.resume(fetched)
@@ -79,13 +93,21 @@ private suspend fun Call.picture(): Fetched = suspendCancellableCoroutine { wait
 }
 
 // The picture, or later where the server says to try again (too busy, unavailable, failed); any other answer is no
-// picture, and a redirect is never followed.
-private fun pictureIn(response: Response): Fetched {
+// picture, and a redirect is never followed. A picture too large is cut off: its connection closes rather than read
+// the rest.
+private fun pictureIn(call: Call, response: Response): Fetched {
     if (response.code != OK) return if (asksToRetry(response)) Fetched.Later else Fetched.Missing
+    // Said too large before it is sent: no byte of it is read.
+    if (response.body.contentLength() > LARGEST_PICTURE_BYTES) return tooLarge(call)
     val source = response.body.source()
-    // True only when more than the largest picture has arrived.
-    if (source.request(LARGEST_PICTURE_BYTES + 1)) return Fetched.Missing
+    // Reads no more than one byte past the largest picture; true only when that byte has arrived.
+    if (source.request(LARGEST_PICTURE_BYTES + 1)) return tooLarge(call)
     return Fetched.Bytes(source.buffer.readByteArray())
+}
+
+private fun tooLarge(call: Call): Fetched {
+    call.cancel()
+    return Fetched.Missing
 }
 
 private fun asksToRetry(response: Response): Boolean {

@@ -20,6 +20,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,6 +50,10 @@ private const val WAIT_SECONDS = 10L
 private const val STALL_SECONDS = 60L
 private const val WANTED_FOR_MS = 300L
 private const val STOPS_WITHIN_MS = 5_000L
+
+// The largest picture the TV keeps, and how much of one the server sends at a time.
+private const val LARGEST_PICTURE_BYTES = 4 * 1024 * 1024
+private const val CHUNK_BYTES = 64 * 1024
 
 // OkHttp sends at most five requests to one server at once.
 private const val MORE_THAN_ONE_SERVER_TAKES = 6
@@ -180,27 +186,90 @@ class ServerPicturesTest {
         assertTrue(jellyscale.posters.isEmpty())
     }
 
+    // Sent without its length, a picture past the largest is dropped once that much has arrived.
     @Test
     fun aPictureTooLargeToHoldIsNotKept() {
         signIn()
-        val tooLarge = Buffer().write(ByteArray(12 * 1024 * 1024 + 1))
-        jellyscale.answer = { _ -> MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg").body(tooLarge).build() }
+        jellyscale.answer = { _ ->
+            MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg")
+                .chunkedBody(Buffer().write(ByteArray(LARGEST_PICTURE_BYTES + 1)), CHUNK_BYTES).build()
+        }
 
         assertEquals(Fetched.Missing, fetch(POSTER))
+    }
+
+    @Test
+    fun aPictureJustSmallEnoughIsKept() {
+        signIn()
+        val largest = Buffer().write(ByteArray(LARGEST_PICTURE_BYTES))
+        jellyscale.answer = { _ -> MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg").body(largest).build() }
+
+        assertEquals(LARGEST_PICTURE_BYTES, (fetch(POSTER) as Fetched.Bytes).bytes.size)
+    }
+
+    // A picture whose length says it is too large is dropped before its bytes arrive: sent slowly, they would take
+    // far longer than the TV waits.
+    @Test
+    fun aPictureSaidTooLargeIsDroppedAtOnce() {
+        signIn()
+        jellyscale.answer = { _ ->
+            MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg")
+                .body(Buffer().write(ByteArray(LARGEST_PICTURE_BYTES * 2)))
+                .throttleBody(CHUNK_BYTES.toLong(), 1, TimeUnit.SECONDS)
+                .build()
+        }
+
+        val fetched = runBlocking { withTimeoutOrNull(STOPS_WITHIN_MS) { pictures.fetch(POSTER) } }
+
+        assertEquals(Fetched.Missing, fetched)
+    }
+
+    // Once the TV signs in to another server, posters still coming from the former one stop, pictures drawn from
+    // it are forgotten, and posters come from the new one, still without the credential.
+    @Test
+    fun signingInElsewhereLeavesTheFormerServersPosters() {
+        signIn()
+        val drawn = DrawnPicture(OTHER_POSTER, 200, 300)
+        runBlocking { Pictures.load(pictures, drawn) }
+        val stall = stalled()
+        jellyscale.answer = { stall(it) }
+        val elsewhere = MockWebServer().apply {
+            dispatcher = PosterServer()
+            start(InetAddress.getByName("127.0.0.1"), 0)
+        }
+        try {
+            runBlocking {
+                val former = List(3) { async(Dispatchers.IO) { pictures.fetch(POSTER) } }
+                assertTrue(jellyscale.stalledAsked.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+                signIn(elsewhere)
+                val fetched = pictures.fetch(POSTER)
+
+                assertEquals(List(3) { Fetched.Missing }, withTimeout(STOPS_WITHIN_MS) { former.awaitAll() })
+                assertTrue(fetched is Fetched.Bytes)
+            }
+            assertNull(Pictures.cached(drawn))
+            val asked = (elsewhere.dispatcher as PosterServer).posters.single()
+            assertEquals(POSTER, asked.path)
+            assertNull(asked.authorization)
+        } finally {
+            elsewhere.close()
+        }
     }
 
     private fun fetch(name: String): Fetched = runBlocking { pictures.fetch(name) }
 
     // Signs the TV in by approval; the server approves the first time it is asked.
-    private fun signIn() {
+    private fun signIn(to: MockWebServer = server) {
         // The address the server listens on: its URL names "localhost", which may reach another program here first.
-        val address = (ServerAddress.parse("http://127.0.0.1:${server.port}/") as ParsedAddress.NeedsWarning).address
+        val address = (ServerAddress.parse("http://127.0.0.1:${to.port}/") as ParsedAddress.NeedsWarning).address
+        val before = signIns.signedIn.value.size
         runBlocking {
             withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
                 ApprovalSignIn("Test TV", signIns).signIn(address).first { it == SignInState.SignedIn }
             }
         }
-        assertEquals(1, signIns.signedIn.value.size)
+        assertEquals(before + 1, signIns.signedIn.value.size)
     }
 }
 

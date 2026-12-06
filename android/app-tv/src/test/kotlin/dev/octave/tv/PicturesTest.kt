@@ -1,11 +1,13 @@
 package dev.octave.tv
 
 import android.graphics.Bitmap
+import androidx.exifinterface.media.ExifInterface
 import dev.octave.tv.pictures.DrawnPicture
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.pictures.Pictures
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -65,9 +67,42 @@ class PicturesTest {
 
         assertNull(Pictures.load(source, DrawnPicture("words", 200, 300)))
     }
+
+    // A picture whose bytes stop partway, or turn to noise after its header, leaves the placeholder.
+    @Test
+    fun aBrokenPictureIsNotDrawn() = runBlocking {
+        val whole = jpeg(400, 600)
+        val cut = PictureSource { Fetched.Bytes(whole.copyOf(64)) }
+        val noise = PictureSource { Fetched.Bytes(whole.copyOf(32) + ByteArray(4_096) { it.toByte() }) }
+
+        assertNull(Pictures.load(cut, DrawnPicture("cut", 200, 300)))
+        assertNull(Pictures.load(noise, DrawnPicture("noise", 200, 300)))
+    }
+
+    // A camera's picture stored on its side, saying so, stands upright: drawn wide, filling a wide slot.
+    @Test
+    fun aPictureStoredOnItsSideIsDrawnUpright() = runBlocking {
+        val sideways = PictureSource { Fetched.Bytes(jpeg(400, 600, ExifInterface.ORIENTATION_ROTATE_90)) }
+
+        val drawn = Pictures.load(sideways, DrawnPicture("sideways", 300, 200))
+
+        assertEquals(300 to 200, drawn?.let { it.width to it.height })
+    }
 }
 
 private fun png(width: Int, height: Int): ByteArray {
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+}
+
+private fun jpeg(width: Int, height: Int, orientation: Int = ExifInterface.ORIENTATION_NORMAL): ByteArray {
+    val file = File.createTempFile("picture", ".jpg")
+    try {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        ExifInterface(file).apply { setAttribute(ExifInterface.TAG_ORIENTATION, "$orientation") }.saveAttributes()
+        return file.readBytes()
+    } finally {
+        file.delete()
+    }
 }
