@@ -572,7 +572,7 @@
   <string name="settings_single_key">Single-key shortcuts</string>
   <string name="settings_single_key_help">Turns off every key that types a character: letters, Shift+N, / and ?, and hides their hints. Arrows, Space, Enter and Escape always work.</string>
   <string name="settings_every_shortcut">Every shortcut</string>
-  <string name="settings_licences">Licences</string>
+  <string name="settings_licences">Licenses</string>
   <string name="settings_credits">Credits</string>
   <string name="credits_starring">Starring</string>
   <string name="credits_director">Director</string>
