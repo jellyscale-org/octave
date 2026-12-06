@@ -55,9 +55,10 @@ function brightestTone(roles: readonly string[]): Rgb {
 }
 
 // The brightest any title's tones can be, at every step of its colour arriving, each channel at its brightest over
-// every ambient row: the scrim's ground, and the page behind the picture's faded foot, ground or wash.
-export function toneBounds(): { scrim: Rgb; backdrop: Rgb } {
-  return { scrim: brightestTone(["ground"]), backdrop: brightestTone(["ground", "wash"]) };
+// every ambient row: the scrim's ground, the page behind the picture's faded foot, ground or wash, and a control's
+// fill, control or raised.
+export function toneBounds(): { scrim: Rgb; backdrop: Rgb; control: Rgb } {
+  return { scrim: brightestTone(["ground"]), backdrop: brightestTone(["ground", "wash"]), control: brightestTone(["control", "raised"]) };
 }
 
 // The see-through fill nearest behind `start`, up to `root`; "opaque" when a solid one hides the picture.

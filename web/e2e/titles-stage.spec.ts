@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { black, png, showWide, white } from "./pictures.ts";
-import { appAddress } from "./servers.ts";
+import { appAddress, goesStraightToRobin } from "./servers.ts";
 
 // A wide picture's stage: its scrim no stronger than the pixels under the words need.
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -74,4 +74,22 @@ test("words grown onto a brighter part raise the scrim in the same frame, and it
 
   expect(await strengthAfter(page, "")).toBe(raised);
   await expect.poll(() => scrimStrength(page)).toBe(0.4);
+});
+
+// Black, with a one-pixel white line every sixth row: detail that reading too coarsely averages away.
+const fineLines = png(1920, 1080, (_, row) => (row % 6 === 0 ? [255, 255, 255] : [0, 0, 0]));
+
+test("a picture drawn finer than its screen alone would suggest is read as finely as it is drawn", async ({ browser }) => {
+  const strengthOn = async (screen: { width: number; height: number }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, screen, storageState: goesStraightToRobin });
+    const page = await context.newPage();
+    await openOver(page, fineLines);
+    await expect.poll(() => scrimStrength(page)).toBeLessThan(0.94);
+    const found = await scrimStrength(page);
+    await context.close();
+    return found;
+  };
+  // On a screen a third the picture's size, a picture covering the whole screen would be drawn at a third of its
+  // pixels; this stage draws it at three quarters, as a picture covering a 1440 by 810 screen would be.
+  expect(await strengthOn({ width: 640, height: 360 })).toBe(await strengthOn({ width: 1440, height: 810 }));
 });

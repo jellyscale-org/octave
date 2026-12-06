@@ -32,10 +32,16 @@ export interface Box {
   bottom: number;
 }
 
-// The density the picture is read at: as fine as it would be drawn covering this whole screen in device pixels, never
-// finer than its own pixels. Zoom changes neither the screen's device pixels nor this.
-export function readingScale(naturalWidth: number, naturalHeight: number, screenWidth: number, screenHeight: number): number {
-  return Math.min(1, Math.max(screenWidth / naturalWidth, screenHeight / naturalHeight));
+// How finely the stage draws the picture: its own pixels per device pixel as it covers its box.
+export function drawnDensity(place: Placement, pixelRatio: number): number {
+  return Math.max(place.width / place.naturalWidth, place.height / place.naturalHeight) * pixelRatio;
+}
+
+// The density the picture is read at: as fine as it would be drawn covering this whole screen in device pixels, or as
+// it is drawn (`drawn`) where that is finer, as a short stage at a large zoom on a wide screen can be; never finer than
+// its own pixels.
+export function readingScale(naturalWidth: number, naturalHeight: number, screenWidth: number, screenHeight: number, drawn: number): number {
+  return Math.min(1, Math.max(screenWidth / naturalWidth, screenHeight / naturalHeight, drawn));
 }
 
 export function emptyMap(width: number, height: number, scale: number): BrightMap {

@@ -1,4 +1,4 @@
-import { emptyMap, foldStrip, readingScale, type BrightMap } from "./brightMap.ts";
+import { emptyMap, foldStrip, type BrightMap } from "./brightMap.ts";
 
 // Rows read at a time: at most 5,120 by 64 pixels, 1.3 MB, on a 5K screen.
 const stripRows = 64;
@@ -11,10 +11,9 @@ function nextTask(): Promise<void> {
 // Reads a decoded picture once, whole, into its brightest-pixel map. The app may start no worker, so the page decodes
 // it once at the reading size, then reads and folds it a strip at a time, handing the page back between strips.
 // Undefined when its pixels can't be read: a picture from another origin, or one that fails to decode.
-export default async function readPicture(image: HTMLImageElement, screenWidth: number, screenHeight: number): Promise<BrightMap | undefined> {
+export default async function readPicture(image: HTMLImageElement, scale: number): Promise<BrightMap | undefined> {
   const { naturalWidth, naturalHeight } = image;
   if (naturalWidth === 0 || naturalHeight === 0) return undefined;
-  const scale = readingScale(naturalWidth, naturalHeight, screenWidth, screenHeight);
   const width = Math.max(1, Math.round(naturalWidth * scale));
   const height = Math.max(1, Math.round(naturalHeight * scale));
   const map = emptyMap(width, height, scale);

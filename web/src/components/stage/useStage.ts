@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { brightestUnder, readingScale, type BrightMap, type Box, type Placement } from "./brightMap.ts";
-import { leastStrength } from "./contrast.ts";
+import { brightestUnder, drawnDensity, readingScale, type BrightMap, type Box, type Placement } from "./brightMap.ts";
+import { brighter, leastStrength } from "./contrast.ts";
 import { marksIn, toneBounds, type Mark } from "./marks.ts";
 import { strength } from "./strength.ts";
 
@@ -23,13 +23,11 @@ function shifted(box: Mark["box"], left: number, top: number): Box {
   return { left: box.left - left, top: box.top - top, right: box.right - left, bottom: box.bottom - top };
 }
 
-function screenPixels() {
-  return { width: window.screen.width * window.devicePixelRatio, height: window.screen.height * window.devicePixelRatio };
-}
-
+// The density to read the picture at, for this screen and as the stage draws it now.
 function readingFor(image: HTMLImageElement): number {
-  const screen = screenPixels();
-  return readingScale(image.naturalWidth, image.naturalHeight, screen.width, screen.height);
+  const ratio = window.devicePixelRatio;
+  const drawn = drawnDensity(placement(image), ratio);
+  return readingScale(image.naturalWidth, image.naturalHeight, window.screen.width * ratio, window.screen.height * ratio, drawn);
 }
 
 function withLimit(reading: Promise<BrightMap | undefined>): Promise<BrightMap | undefined> {
@@ -42,8 +40,7 @@ async function readMap(image: HTMLImageElement): Promise<BrightMap | undefined> 
     await image.decode();
     // Loaded only once the picture has decoded, never with a first load.
     const { default: readPicture } = await import("./readPicture.ts");
-    const screen = screenPixels();
-    return await withLimit(readPicture(image, screen.width, screen.height));
+    return await withLimit(readPicture(image, readingFor(image)));
   } catch {
     return undefined;
   }
@@ -81,7 +78,7 @@ export function useStage(form: StageForm) {
       const image = picture.current;
       if (!map || !image || moreContrast.matches) return;
       if (readingFor(image) > map.scale + 0.001) {
-        // Moved to a denser screen: read the picture again, safe until it is.
+        // Drawn finer than it was read, on a denser screen or a stage that grew: read it again, safe until it is.
         map = undefined;
         scrimStrength.set(safe, false);
         void read(image);
@@ -90,7 +87,13 @@ export function useStage(form: StageForm) {
       const current = map;
       const place = placement(image);
       const art = image.getBoundingClientRect();
-      const needs = marksIn(inner).map((mark) => ({ ...mark, under: brightestUnder(current, place, shifted(mark.box, art.left, art.top), tones.backdrop) }));
+      const needs = marksIn(inner).map((mark) => ({
+        ...mark,
+        under: brightestUnder(current, place, shifted(mark.box, art.left, art.top), tones.backdrop),
+        // A see-through fill takes the title's control tone, which may arrive later: taken at its brightest, so the
+        // scrim holds whenever it does.
+        fill: mark.fill && { ...mark.fill, colour: brighter(mark.fill.colour, tones.control) },
+      }));
       scrimStrength.set(leastStrength(needs, tones.scrim, stageLeast, safe), afterResize);
     };
 
