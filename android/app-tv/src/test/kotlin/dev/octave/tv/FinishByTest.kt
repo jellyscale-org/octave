@@ -73,6 +73,14 @@ class FinishByTest {
     }
 
     @Test
+    fun nothingInTheSheetMovesAsFocusMovesDownIt() {
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 5)
+        compose.assertFocused("00:30")
+    }
+
+    @Test
     fun backClosesTheSheetUnchanged() {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)

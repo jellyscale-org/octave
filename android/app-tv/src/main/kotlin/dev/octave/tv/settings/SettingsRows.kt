@@ -44,7 +44,7 @@ import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-private val ROW_PADDING_X = 20.tvDp
+internal val ROW_PADDING_X = 20.tvDp
 private val ROW_PADDING_Y = 14.tvDp
 private val TRAILING_GAP = 16.tvDp
 private val SWITCH_GAP = 16.tvDp

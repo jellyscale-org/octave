@@ -36,6 +36,7 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.focusRing
+import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -141,12 +142,13 @@ internal fun ActionSheetLayer(
             Column(
                 Modifier
                     .weight(1f, fill = false)
+                    // The actions' words sit on the heading's edge, their rings hanging out.
+                    .hangsOut(ACTION_PADDING_X)
                     .showsItemsIn(shown)
                     .verticalScroll(rememberScrollState(), enabled = false)
-                    .padding(vertical = RING_REACH),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
+                    .padding(vertical = SHEET_RING_ROOM),
             ) {
-                header()
+                Column(Modifier.padding(start = ACTION_PADDING_X), content = header)
                 // Wide enough apart that no action's 48 dp touch target reaches its neighbour's.
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
                     sheet.actions.forEach { action -> SheetActionRow(sheet, action) { onAction(action) } }
@@ -155,8 +157,6 @@ internal fun ActionSheetLayer(
         }
     }
 }
-
-private val RING_REACH = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
 @Composable
 private fun SheetActionRow(sheet: ActionSheet, action: SheetAction, onClick: () -> Unit) {

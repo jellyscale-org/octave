@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onRoot
 import dev.octave.design.OctaveTokensTvDark
 import dev.octave.tv.ui.theme.OctavePalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import kotlin.math.roundToInt
 
@@ -105,6 +106,21 @@ internal fun AndroidComposeTestRule<*, *>.focusedArea(tag: String): Rect =
 internal fun AndroidComposeTestRule<*, *>.assertFocusedCaption(pictureWidth: Int? = null) {
     assertRingAroundFocus(pictureWidth)
     screen().assertWords(focusedArea("card-caption"))
+}
+
+// Where every control on the screen is laid out, in the screen's order.
+private fun AndroidComposeTestRule<*, *>.controlBounds(): List<Rect> =
+    onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
+
+// Presses `key` `times` times: focus moves each time, and no control on the screen moves with it.
+internal fun AndroidComposeTestRule<*, MainActivity>.assertNothingMovesAsFocusMoves(key: Int, times: Int) {
+    val before = controlBounds()
+    repeat(times) { step ->
+        val from = focusedBounds()
+        press(key)
+        assertNotEquals("focus stayed at press ${step + 1}", from, focusedBounds())
+        assertEquals("controls moved as focus moved at press ${step + 1}", before, controlBounds())
+    }
 }
 
 // A burst that ends in the letter index leaves it with Left, which returns to a card.

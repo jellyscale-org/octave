@@ -46,6 +46,7 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.focusRing
+import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.tvDp
 import kotlin.math.floor
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -64,9 +65,11 @@ internal fun SettingsPanel(state: SettingsState, choices: PlaybackChoices) {
     }
     val (kicker, heading) = headings(state)
     PageSheet(true, heading, { true }, kicker, OctaveType.subheading) {
+        // The rows' words, the licence's and the chevron's sit on the heading's edge, their rings hanging out.
         Column(
             Modifier
                 .weight(1f, fill = false)
+                .hangsOut(ROW_PADDING_X)
                 .onPreviewKeyEvent { event ->
                     // Settings acts as a key goes down; its release goes nowhere else.
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent event.key in KEYS
@@ -116,7 +119,7 @@ private fun ColumnScope.Level(state: SettingsState, choices: PlaybackChoices) {
 private val ROW_GAP = Tokens.sysSpaceM.tvDp
 
 // Inside the ring, as a row's words are.
-private val TEXT_PADDING_X = 20.tvDp
+private val TEXT_PADDING_X = ROW_PADDING_X
 private val TEXT_PADDING_Y = 14.tvDp
 
 // Room inside the list's edges for the ring round its first and last rows.

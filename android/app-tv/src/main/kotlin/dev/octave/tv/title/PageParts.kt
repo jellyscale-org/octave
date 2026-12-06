@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -48,12 +50,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.TightText
+import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
@@ -69,6 +73,9 @@ private val QUIET_PADDING_X = 14.tvDp
 private val QUIET_LEAST_WIDTH = 96.tvDp
 private val SHEET_START_PADDING = 48.tvDp
 private val EDGE = 2.tvDp
+
+// The room a sheet's content keeps above its first control for that control's ring.
+internal val SHEET_RING_ROOM = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
 // The page's heading: the title in Geist Serif, whole, wrapping as it needs. A long one is set smaller, in the
 // display weight, so the actions stay in view; it is never cut. `width` is the column's, or none for the whole width.
@@ -227,16 +234,15 @@ internal fun PageSheet(
                     top = Tokens.sysSpaceInsetY.tvDp,
                     bottom = Tokens.sysSpaceInsetY.tvDp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
         ) {
-            kicker?.let { OctaveText(it, OctaveType.meta, color = colors.textSecondary) }
-            Column(
-                Modifier.padding(bottom = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceXs.tvDp),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
-            ) {
-                TightText(heading, headingStyle, Modifier.semantics { heading() })
-                underHeading?.let { OctaveText(it, OctaveType.meta, color = colors.textSecondary) }
-            }
+            val meta = OctaveType.meta
+            val small = Tokens.sysSpaceS.tvDp
+            kicker?.let { OctaveText(it, meta, Modifier.capLineBelow(0.dp, meta), colors.textSecondary) }
+            val aboveHeading = if (kicker == null) 0.dp else small
+            TightText(heading, headingStyle, Modifier.capLineBelow(aboveHeading, headingStyle).semantics { heading() })
+            underHeading?.let { OctaveText(it, meta, Modifier.capLineBelow(small, meta), colors.textSecondary) }
+            // The content keeps room for the ring round its first control inside this gap.
+            Spacer(Modifier.height(Tokens.sysSpaceL.tvDp - SHEET_RING_ROOM))
             content()
         }
     }

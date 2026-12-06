@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.octave.tv.KeyGate
 import dev.octave.tv.home.runningTime
 import dev.octave.tv.player.KIND_EPISODE
@@ -17,7 +18,9 @@ import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.tvDp
+import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 // An episode under way: its place, unless the server says it is watched. Marking it on this page keeps its place.
@@ -130,14 +133,14 @@ internal fun EpisodeMenuSheet(state: ShowPageState) {
         // Clear space before the actions, so no ring touches the words.
         header = {
             facts?.note?.let {
-                OctaveText(it, OctaveType.body, Modifier.padding(bottom = BEFORE_ACTIONS), OctaveColors.textPrimary)
+                val body = OctaveType.body
+                val placed = Modifier.padding(bottom = Tokens.sysSpaceL.tvDp).capLineBelow(0.dp, body)
+                OctaveText(it, body, placed, OctaveColors.textPrimary)
             }
         },
         onAction = { actOnEpisode(state, it) },
     )
 }
-
-private val BEFORE_ACTIONS = 36.tvDp
 
 private fun ShowPageState.placeOfMinutes(at: EpisodeAt): Int? = placeOf(at)?.minutesLeft
 

@@ -157,6 +157,21 @@ class PlayerTest {
         assertTrue(player.subtitleChoices.isEmpty())
     }
 
+    // A long name, here the fourth subtitle's, takes the same room as a short one, so focus moving along and across
+    // the lists moves nothing.
+    @Test
+    fun nothingInSubtitlesAndAudioMovesAsFocusMoves() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 3)
+        assertEquals("English, signs and foreign words only", compose.focusedName())
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_RIGHT, times = 1)
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 1)
+        assertEquals("French", compose.focusedName())
+    }
+
     // On the timeline Left and Right choose a place without moving the film; Select plays from it.
     @Test
     fun theTimelineSeeksOnlyOnSelect() {
