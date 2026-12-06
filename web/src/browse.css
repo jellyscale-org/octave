@@ -155,7 +155,6 @@
   inset-block-start: var(--ref-space-0);
   margin-block-end: var(--sys-space-l);
   margin-inline: calc(-1 * var(--page-inset));
-  padding-block: var(--sys-space-s);
   border-block-end: var(--ref-border-hairline) solid transparent;
   background: var(--sys-color-ground);
 }
@@ -179,6 +178,8 @@
 .browse__line-scroll {
   display: flex;
   gap: var(--sys-space-s);
+  /* The room above and below is inside the scrolling box, so a focused control's ring isn't cut. */
+  padding-block: var(--sys-space-s);
   overflow-x: auto;
   scroll-padding-inline: var(--page-inset);
   scrollbar-width: none;

@@ -1,7 +1,6 @@
 /* Home on Shelves: the lead, then rows that scroll sideways. The page spans the window, so rows reach its edges; words keep the page's margin. */
 
 .main > .home {
-  --page-inset: var(--page-padding);
   margin-inline: var(--ref-space-0);
 }
 

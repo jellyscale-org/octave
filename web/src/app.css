@@ -2,6 +2,9 @@
   color-scheme: dark;
   /* The header's height where it stays in view; Shell measures it. */
   --header-block-size: 0px;
+  /* The one leading edge of the header, every page and a stage's words: the larger of the page inset and 3.75% of
+     the window's width. */
+  --page-edge: max(var(--sys-space-inset-x), 3.75vw);
 }
 
 *,
@@ -102,7 +105,7 @@ a {
 /* ---------- Header ---------- */
 
 .header {
-  --header-inset: var(--sys-space-inset-x);
+  --header-inset: var(--page-edge);
   position: relative;
   z-index: 20;
   display: flex;
@@ -269,10 +272,9 @@ a {
 
 /* ---------- Page ---------- */
 
-/* The main area spans the window, so rows can reach its edges; the pages not yet on Shelves keep their margin. */
+/* The main area spans the window, so rows can reach its edges; every page's words keep the one leading edge. */
 .main {
-  --page-padding: var(--sys-space-inset-x);
-  --page-inset: max(var(--page-padding), calc((100cqi - var(--sys-size-plate-width) * 3) / 2 + var(--page-padding)));
+  --page-inset: var(--page-edge);
   container: page / inline-size;
   padding-block: var(--sys-space-l) var(--sys-space-2xl);
 }

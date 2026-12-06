@@ -5,7 +5,7 @@
 .who {
   container: who / inline-size;
   min-block-size: 100dvh;
-  padding: var(--sys-space-l) var(--sys-space-inset-x) var(--sys-space-2xl);
+  padding: var(--sys-space-l) var(--page-edge) var(--sys-space-2xl);
 }
 
 .who__brand {
