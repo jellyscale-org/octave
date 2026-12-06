@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.IntOffset
 import dev.octave.tv.sample.SampleShowPage
 import dev.octave.tv.sharedWords
 import dev.octave.tv.title.stage.STAGE_HEIGHT
+import dev.octave.tv.title.stage.OnStage
 import dev.octave.tv.title.stage.Stage
+import dev.octave.tv.title.stage.StageMarks
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
@@ -40,6 +42,7 @@ import dev.octave.design.R as SharedR
 @Composable
 internal fun ShowStage(state: ShowPageState) {
     var words by remember { mutableStateOf(STAGE_WORDS_UNPLACED) }
+    val marks = remember { StageMarks() }
     var tallestFoot by remember { mutableIntStateOf(0) }
     val titleToTheTop = with(LocalDensity.current) {
         (words.top.toInt() - Tokens.sysSpaceInsetY).coerceAtLeast(0).tvDp.roundToPx()
@@ -52,8 +55,8 @@ internal fun ShowStage(state: ShowPageState) {
             .fillMaxSize()
             .offset { IntOffset(0, -shift) },
     ) {
-        Stage(state.page.show.title, state.page.art, words)
-        ShowStageWords(state, Modifier.placedOnCanvas { words = it })
+        Stage(state.page.show.title, state.page.art, words, marks)
+        OnStage(marks) { ShowStageWords(state, Modifier.placedOnCanvas { words = it }) }
         Episodes(state) { tallestFoot = max(tallestFoot, it) }
     }
 }

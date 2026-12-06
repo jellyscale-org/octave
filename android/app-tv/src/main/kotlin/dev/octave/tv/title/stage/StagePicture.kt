@@ -9,8 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.LARGEST_PICTURE_PIXELS
 import dev.octave.tv.pictures.LocalPictureSource
@@ -25,17 +23,19 @@ import kotlin.math.roundToInt
 private const val ACROSS = 0.66f
 private const val DOWN = 0.35f
 
+// A stage's picture as drawn, and its source, kept for reading the pixels under the words.
+internal class StagePicture(val bitmap: Bitmap, val source: StageSource)
+
 // The stage's wide picture, cropped to cover `width` by `height` pixels and decoded from that part alone, off the main
-// thread. Held by the page that shows it, never by the posters' cache, and let go when the page closes. Null while it
-// loads, and for a picture that can't be had.
+// thread. Held by the page that shows it, never by the posters' cache, and let go when the page closes, its encoded
+// bytes with it. Null while it loads, and for a picture that can't be had.
 @Composable
-internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Boolean): ImageBitmap? {
+internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Boolean): StagePicture? {
     val source = LocalPictureSource.current
-    val loaded = remember(name, width, height, rtl) { mutableStateOf<ImageBitmap?>(null) }
+    val loaded = remember(name, width, height, rtl) { mutableStateOf<StagePicture?>(null) }
     LaunchedEffect(name, width, height, rtl) {
         val fetched = source.fetch(name) as? Fetched.Bytes ?: return@LaunchedEffect
-        val decoded = withContext(Dispatchers.Default) { decodeStagePicture(fetched.bytes, width, height, rtl) }
-        loaded.value = decoded?.asImageBitmap()
+        loaded.value = withContext(Dispatchers.Default) { decodeStagePicture(fetched.bytes, width, height, rtl) }
     }
     return loaded.value
 }
@@ -43,13 +43,13 @@ internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Bo
 // The part of the picture the stage shows, stood upright as it says, halved while still at least twice its drawn
 // size, then scaled to it. Right to left, the trailing side is the left. Anything that isn't a picture of a sensible
 // size, or that the TV has no memory left for, draws nothing.
-internal fun decodeStagePicture(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): Bitmap? = try {
+internal fun decodeStagePicture(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): StagePicture? = try {
     decodeCovering(bytes, width, height, rtl)
 } catch (full: OutOfMemoryError) {
     null
 }
 
-private fun decodeCovering(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): Bitmap? {
+private fun decodeCovering(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): StagePicture? {
     if (width <= 0 || height <= 0) return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -58,11 +58,13 @@ private fun decodeCovering(bytes: ByteArray, width: Int, height: Int, rtl: Boole
     val turn = Turn.of(bytes)
     val (shownWidth, shownHeight) = turn.shown(bounds.outWidth, bounds.outHeight)
     val across = if (rtl) 1 - ACROSS else ACROSS
-    val crop = turn.stored(coverCrop(shownWidth, shownHeight, width, height, across), bounds.outWidth, bounds.outHeight)
+    val shownCrop = coverCrop(shownWidth, shownHeight, width, height, across)
+    val crop = turn.stored(shownCrop, bounds.outWidth, bounds.outHeight)
     val (storedWidth, storedHeight) = turn.shown(width, height)
     val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(crop, storedWidth, storedHeight) }
     val region = decodeRegion(bytes, crop, options) ?: return null
-    return turn.upright(region, width, height)
+    val stored = StoredPicture(turn, bounds.outWidth, bounds.outHeight)
+    return StagePicture(turn.upright(region, width, height), StageSource(bytes, stored, shownCrop, width, height))
 }
 
 // The source's rectangle that covers the stage's shape, kept at `across` and DOWN.
@@ -96,7 +98,7 @@ private fun decodeRegion(bytes: ByteArray, crop: Rect, options: BitmapFactory.Op
     }
 }
 
-private fun newDecoder(bytes: ByteArray): BitmapRegionDecoder {
+internal fun newDecoder(bytes: ByteArray): BitmapRegionDecoder {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return BitmapRegionDecoder.newInstance(bytes, 0, bytes.size)
     @Suppress("DEPRECATION")
     return BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false)

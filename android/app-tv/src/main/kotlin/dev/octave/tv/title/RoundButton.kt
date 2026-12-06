@@ -23,9 +23,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import dev.octave.tv.grid.Icon
+import dev.octave.tv.title.stage.OnFill
+import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
@@ -61,6 +65,8 @@ internal fun RoundButton(
     val size = if (isLargeText()) Tokens.sysLargeTextControl.tvDp else Tokens.sysSizeControl.tvDp
     val lit = on == true
     val fill = if (lit) colors.accentTint else colors.surfaceControl.copy(alpha = if (focused) FOCUS_FILL else REST_FILL)
+    // Over a picture, the icon is held to its contrast on the fill it has at rest.
+    val restFill = if (lit) colors.accentTint else colors.surfaceControl.copy(alpha = REST_FILL)
     val acts = if (on == null) {
         Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
     } else {
@@ -84,21 +90,38 @@ internal fun RoundButton(
                         .border(HAIRLINE, if (lit) Color.Transparent else colors.lineHairline, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(icon, scaled(ICON_SIZE), if (lit) colors.textAccent else colors.textPrimary)
+                    OnFill(restFill) {
+                        Icon(icon, scaled(ICON_SIZE), if (lit) colors.textAccent else colors.textPrimary)
+                    }
                 }
             },
             {
                 // The button already says its name; the caption is for the eye.
                 if (focused) OctaveText(caption, CAPTION, Modifier.semantics { hideFromAccessibility() })
             },
+            { CaptionPlace(caption) },
         ),
-    ) { (button, words), constraints ->
+    ) { (button, words, place), constraints ->
         val placedButton = button.single().measure(constraints)
-        val placedWords = words.map { it.measure(Constraints()) }
+        val placedWords = (words + place).map { it.measure(Constraints()) }
         val gap = Tokens.sysSpaceXs.tvDp.roundToPx()
         layout(placedButton.width, placedButton.height) {
             placedButton.place(0, 0)
             placedWords.forEach { it.place(0, placedButton.height + gap) }
         }
     }
+}
+
+// Where the caption shows, drawn or not: over a picture it is held to its contrast before focus brings it, so focus
+// moving changes nothing under it.
+@Composable
+private fun CaptionPlace(caption: String) {
+    val measurer = rememberTextMeasurer()
+    val size = remember(caption, measurer) { measurer.measure(caption, CAPTION).size }
+    val density = LocalDensity.current
+    Box(
+        Modifier
+            .size(with(density) { size.width.toDp() }, with(density) { size.height.toDp() })
+            .wordsMark(OctaveColors.textPrimary),
+    )
 }

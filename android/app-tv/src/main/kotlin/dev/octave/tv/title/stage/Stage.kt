@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -17,8 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,46 +73,56 @@ internal fun stageForm(art: SampleArt): StageForm = when {
 }
 
 // The stage behind a title's words. `words` is where the words are, in canvas pixels from the stage's top left; the
-// scrim reaches past them. Decorative to a screen reader: the page's heading names the title.
-// shortcut: the scrim is fixed at the stage tone's 94% and in the neutral colors; it eases to what the picture
-// under the words needs, and takes the title's ground tone, once the picture is read and the title's color is used.
+// scrim reaches past them. `marks` are the words, icons, edges and rings laid over it, whose contrast sets the scrim's
+// strength over a wide picture. Decorative to a screen reader: the page's heading names the title.
+// shortcut: the scrim is in the neutral colors; it takes the title's ground tone once the title's color is used.
 @Composable
-internal fun Stage(title: String, art: SampleArt, words: Rect) {
+internal fun Stage(title: String, art: SampleArt, words: Rect, marks: StageMarks) {
     Box(
         Modifier
             .size(STAGE_WIDTH.tvDp, STAGE_HEIGHT.tvDp)
+            .onGloballyPositioned { marks.stageAt(it.positionInRoot()) }
             .clearAndSetSemantics {},
     ) {
         when (stageForm(art)) {
-            StageForm.Wide -> {
-                art.wide?.let { WidePicture(it) }
-                Scrim(words)
-            }
+            StageForm.Wide -> art.wide?.let { WideStage(it, words, marks) }
             StageForm.Poster -> PosterPlace(title, art)
             StageForm.TypeCard -> {
                 Box(Modifier.fadesAtFoot()) {
                     TypeCard(title, wide = true, STAGE_WIDTH.tvDp, STAGE_HEIGHT.tvDp, corner = 0.dp)
                 }
-                Scrim(words)
+                Scrim(words, SAFE_STRENGTH)
             }
         }
     }
 }
 
-// The wide picture covering the stage.
+// The wide picture covering the stage, under the scrim at the strength the pixels under the marks need.
 @Composable
-private fun WidePicture(name: String) {
+private fun WideStage(name: String, words: Rect, marks: StageMarks) {
     val pixels = with(LocalDensity.current) { STAGE_WIDTH.tvDp.roundToPx() to STAGE_HEIGHT.tvDp.roundToPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val picture = rememberStagePicture(name, pixels.first, pixels.second, rtl) ?: return
-    Image(
-        picture,
-        contentDescription = null,
-        Modifier
-            .fillMaxSize()
-            .fadesAtFoot(),
-        contentScale = ContentScale.FillBounds,
-    )
+    val picture = rememberStagePicture(name, pixels.first, pixels.second, rtl)
+    picture?.let {
+        Image(
+            remember(it) { it.bitmap.asImageBitmap() },
+            contentDescription = null,
+            Modifier
+                .fillMaxSize()
+                .fadesAtFoot(),
+            contentScale = ContentScale.FillBounds,
+        )
+    }
+    Scrim(words, scrimStrength(picture?.source, marks, pixels.second.toFloat()))
+}
+
+// How much of the picture shows at `top` pixels from the stage's top, through its foot fade, as FOOT_FADE draws it.
+internal fun pictureShare(top: Float, height: Float): Float {
+    val at = top / height
+    if (at <= FADE_WHOLE) return 1f
+    if (at >= 1f) return 0f
+    if (at <= FADE_LIGHT) return 1f - (at - FADE_WHOLE) / (FADE_LIGHT - FADE_WHOLE) * (1f - FADE_LIGHT_ALPHA)
+    return FADE_LIGHT_ALPHA * (1f - (at - FADE_LIGHT) / (1f - FADE_LIGHT))
 }
 
 // The stage's picture fades out at its foot onto the page's ground.
@@ -138,10 +152,10 @@ private fun PosterPlace(title: String, art: SampleArt) {
     }
 }
 
-// One soft corner of the stage tone from the bottom leading corner, under every word, ring and edge.
+// One soft corner of the stage tone from the bottom leading corner, under every word, ring and edge, at `strength`.
 @Composable
-private fun Scrim(words: Rect) {
-    val tone = ambientRow(OctaveTokens, TitleColour.Neutral).stage
+private fun Scrim(words: Rect, strength: Float) {
+    val tone = ambientRow(OctaveTokens, TitleColour.Neutral).stage.copy(alpha = strength)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(
         Modifier

@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.Dp
 import dev.octave.tv.R
 import dev.octave.tv.home.runningTime
 import dev.octave.tv.sharedWords
+import dev.octave.tv.title.stage.EDGE_RATIO
+import dev.octave.tv.title.stage.stageMark
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -74,6 +76,7 @@ private fun AgeRating(rating: String) {
         OctaveType.time.copy(fontWeight = FontWeight.SemiBold),
         Modifier
             .clearAndSetSemantics { contentDescription = spoken }
+            .stageMark(OctaveColors.lineStrong, EDGE_RATIO)
             .border(OUTLINE, OctaveColors.lineStrong, cornerShape(OctaveCorners.small))
             .padding(horizontal = RATING_PADDING_X),
     )
