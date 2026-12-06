@@ -12,7 +12,10 @@ const sizes = [
   { width: 320, height: 640 },
 ];
 
+// The header's height reaches the popup's maximum through a ResizeObserver, which runs before the frame is painted
+// but can run after Playwright resizes the window; the popup is measured as the next painted frame shows it.
 async function expectPopupInside(page: Page) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const box = await page.locator(".search-popup").boundingBox();
   const size = page.viewportSize();
   if (!box || !size) throw new Error("no popup or window to measure");
