@@ -52,6 +52,7 @@ internal class PlaybackJellyscale : Dispatcher() {
     // Each answer as the test sets it; null answers as a working server does.
     @Volatile var play: ((Sent) -> MockResponse)? = null
     @Volatile var report: ((Sent) -> MockResponse)? = null
+    @Volatile var signOut: ((Sent) -> MockResponse)? = null
 
     // While set, Play waits for it before answering.
     @Volatile var playWaitsFor: CountDownLatch? = null
@@ -63,6 +64,7 @@ internal class PlaybackJellyscale : Dispatcher() {
     val plays get() = requests.filter { it.method == "POST" && it.path == PLAYBACKS }
     val reports get() = requests.filter { it.path.endsWith("/reports") }
     val ends get() = requests.filter { it.method == "DELETE" }
+    val signOuts get() = requests.filter { it.path == "/api/v1/sign-out" }
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath
@@ -80,7 +82,7 @@ internal class PlaybackJellyscale : Dispatcher() {
             }
             asked.path.endsWith("/reports") -> report?.invoke(asked) ?: empty(204)
             asked.method == "DELETE" -> empty(204)
-            asked.path == "/api/v1/sign-out" -> answer(401, NOT_SIGNED_IN_REFUSAL)
+            asked.path == "/api/v1/sign-out" -> signOut?.invoke(asked) ?: answer(401, NOT_SIGNED_IN_REFUSAL)
             else -> answer(404, """{"action":"check-address","reason":"unknown-address","service":"jellyscale"}""")
         }
     }

@@ -22,10 +22,17 @@ import dev.octave.tv.LocalKeyGate
 import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.ui.theme.OctaveColors
 
-// The TV's sign-in, over the whole screen, until the server approves it; then `signedIn`. `again` once the server
-// has ended the TV's sign-in.
+// The TV's sign-in, over the whole screen, until the server approves it; then `signedIn`. `again` once the TV has
+// been signed in before while Octave was open. `atAddress` opens on the address step, the kept address in the field
+// (Use another server). Where sign-in has no step left to go back to, Back is `onBack`'s, or else leaves Octave.
 @Composable
-internal fun SignInScreen(signIn: TvSignIn, signedIn: () -> Unit, again: Boolean = false) {
+internal fun SignInScreen(
+    signIn: TvSignIn,
+    signedIn: () -> Unit,
+    again: Boolean = false,
+    atAddress: Boolean = false,
+    onBack: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val gate = LocalKeyGate.current
     val scope = rememberCoroutineScope()
@@ -33,17 +40,19 @@ internal fun SignInScreen(signIn: TvSignIn, signedIn: () -> Unit, again: Boolean
         val remembered = RememberedServer.of(context)
         SignInModel(signIn, remembered, scope, holdPresses = gate::close, signedIn = signedIn, again = again)
     }
-    LaunchedEffect(model) { model.open() }
-    SignInScreen(model, gate)
+    LaunchedEffect(model) {
+        if (atAddress) model.openAtAddress() else model.open()
+    }
+    SignInScreen(model, gate, onBack)
 }
 
 @Composable
-private fun SignInScreen(model: SignInModel, gate: KeyGate) {
+private fun SignInScreen(model: SignInModel, gate: KeyGate, onBack: (() -> Unit)?) {
     val screen = model.screen
     val opening = remember(screen) { FocusRequester() }
     val codeFocus = remember(screen) { CodeFocus() }
     val openGate = rememberOpenGate()
-    BackInSignIn(gate) { codeFocus.back() || model.back() }
+    BackInSignIn(gate) { codeFocus.back() || model.back() || backOutOfSignIn(onBack) }
     // Each new screen takes its opening focus before the presses that waited for it.
     LaunchedEffect(screen) {
         when (model.step) {
@@ -73,6 +82,13 @@ private fun SignInScreen(model: SignInModel, gate: KeyGate) {
             Step.SignedIn -> SignedInStep()
         }
     }
+}
+
+// Answers whether Back went to the screen sign-in was opened from; with none, it leaves Octave.
+private fun backOutOfSignIn(onBack: (() -> Unit)?): Boolean {
+    val back = onBack ?: return false
+    back()
+    return true
 }
 
 // Back steps back through sign-in; where `stays` says it didn't, it is the system's, and leaves Octave. It waits

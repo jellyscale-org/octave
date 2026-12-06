@@ -64,7 +64,8 @@ internal fun SettingsPanel(state: SettingsState, choices: PlaybackChoices) {
         openGate()
     }
     val (kicker, heading) = headings(state)
-    PageSheet(true, heading, { true }, kicker, OctaveType.subheading, measured = true) {
+    // Focus stays in the panel, except into Sign out's question over it.
+    PageSheet(true, heading, { !state.confirmingSignOut }, kicker, OctaveType.subheading, measured = true) {
         // The rows' words, the licence's and the chevron's sit on the heading's edge, their rings hanging out.
         Column(
             Modifier
@@ -79,6 +80,7 @@ internal fun SettingsPanel(state: SettingsState, choices: PlaybackChoices) {
             Level(state, choices)
         }
     }
+    if (state.confirmingSignOut) SignOutQuestion(state)
 }
 
 private val KEYS = setOf(
@@ -107,7 +109,7 @@ private fun twoFacts(first: String, second: String): String = stringResource(R.s
 @Composable
 private fun ColumnScope.Level(state: SettingsState, choices: PlaybackChoices) {
     when (state.level) {
-        Level.Groups -> Rows { Group.entries.forEach { GroupRow(state, it) } }
+        Level.Groups -> Rows { state.groups.forEach { GroupRow(state, it) } }
         Level.Settings -> Rows { GroupSettings(state, choices) }
         Level.Choices -> Rows { SkipChoices(state, choices) }
         Level.Licences -> Rows { LicenceRows(state) }
@@ -180,7 +182,7 @@ private fun GroupRow(state: SettingsState, group: Group) {
 @Composable
 private fun GroupSettings(state: SettingsState, choices: PlaybackChoices) {
     state.group.settings.forEach { setting ->
-        val name = settingName(setting)
+        val name = rowName(state, setting)
         val trailing = trailingOf(setting, choices)
         SettingRow(state, setting.name, name, trailing, spoken(name, trailing), focusable = true)
     }
@@ -215,11 +217,23 @@ private fun LicenceRows(state: SettingsState) {
     }
 }
 
+// The account's row is the server's address.
+// shortcut: jellyscale gives neither the server's nor the account's name, so "Signed in to {serverName} as
+// {accountName}" (screen 08, Account) waits for them; until then the row is the address alone.
+@Composable
+private fun rowName(state: SettingsState, setting: Setting): String {
+    if (setting != Setting.Server) return settingName(setting)
+    return state.account?.account?.address.orEmpty()
+}
+
 @Composable
 internal fun settingName(setting: Setting): String = stringResource(
     when (setting) {
         Setting.Autoplay -> SharedR.string.settings_autoplay
         Setting.SkipStep -> SharedR.string.settings_skip_step
+        Setting.Server -> SharedR.string.heading_account
+        Setting.SignOut -> SharedR.string.action_sign_out
+        Setting.ChangeServer -> SharedR.string.action_change_server
         Setting.Version -> SharedR.string.settings_version
         Setting.Licences -> SharedR.string.settings_licences
     },
@@ -229,6 +243,7 @@ internal fun settingName(setting: Setting): String = stringResource(
 private fun trailingOf(setting: Setting, choices: PlaybackChoices): Trailing = when (setting) {
     Setting.Autoplay -> Trailing.Switch(choices.autoplay)
     Setting.SkipStep -> Trailing.Value(sharedWords(SharedR.string.format_wait_seconds, "count" to choices.skipStep), true)
+    Setting.Server, Setting.SignOut, Setting.ChangeServer -> Trailing.None
     Setting.Version -> Trailing.Value(versionName(), false)
     Setting.Licences -> Trailing.Opens
 }

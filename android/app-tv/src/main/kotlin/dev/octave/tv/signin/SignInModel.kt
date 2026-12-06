@@ -80,6 +80,15 @@ internal class SignInModel(
         }
     }
 
+    // The address step, the kept address in the field to change: nothing is forgotten until a sign-in succeeds
+    // (screen 01, B20).
+    fun openAtAddress() {
+        work = scope.launch {
+            remembered.read()?.let(::usableServer)?.let { typed.setTextAndPlaceCursorAtEnd(it.shown) }
+            show(Step.Address())
+        }
+    }
+
     // Continue, or the keyboard's own key, on the address step.
     fun submit() {
         if (step !is Step.Address) return
