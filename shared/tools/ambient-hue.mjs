@@ -59,7 +59,7 @@ function pictureCases() {
     },
     { name: "69 colorful pixels", expected: "neutral", pixels: draw([{ count: 69, color: swatch(0.6, 0.15, 16) }], gray) },
     { name: "70 colorful pixels", expected: 16, pixels: draw([{ count: 70, color: swatch(0.6, 0.15, 16) }], gray) },
-    { name: "one color throughout", expected: 3, pixels: draw([], swatch(0.65, 0.12, 3)) },
+    { name: "one colour throughout", expected: 3, pixels: draw([], swatch(0.65, 0.12, 3)) },
     {
       name: "a tie goes to the lower bin",
       expected: 9,
