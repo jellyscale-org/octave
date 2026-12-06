@@ -10,7 +10,11 @@ import kotlin.math.hypot
 // A title's colour: one of 24 bins of 15° of hue, or neutral. Every client works it out alike
 // (shared/cases/README.md, "A title's colour"), from a 24 by 36 decode of the title's poster.
 sealed interface TitleColour {
-    data class Hue(val bin: Int) : TitleColour
+    data class Hue(val bin: Int) : TitleColour {
+        init {
+            require(bin in 0 until BIN_COUNT) { "a hue bin is from 0 to 23, not $bin" }
+        }
+    }
 
     data object Neutral : TitleColour
 }
@@ -27,7 +31,8 @@ private const val LEAST_LIGHTNESS = 0.12
 private const val MOST_LIGHTNESS = 0.95
 
 // Pixels as Android gives them, ARGB, row by row. Greys, black, white and lettering say nothing about the title, so
-// only colourful pixels count, each by its chroma up to 0.2.
+// only colourful pixels count, each by its chroma up to 0.2. The rule reads no alpha: a see-through pixel counts by its
+// colour, as a browser's canvas gives it, and a wholly see-through one is usually black, so it is skipped.
 fun ambientColour(pixels: IntArray): TitleColour {
     val totals = DoubleArray(BIN_COUNT)
     var counted = 0

@@ -221,5 +221,5 @@ private fun hueRow(tokens: TvDarkTokens, bin: Int): AmbientRow = when (bin) {
         scrim = tokenColor(tokens.refColorAmbient23Scrim, tokens.refColorAmbient23ScrimAlpha),
         stage = tokenColor(tokens.refColorAmbient23Stage, tokens.refColorAmbient23StageAlpha),
     )
-    else -> neutralRow(tokens)
+    else -> error("no ambient row for bin $bin")
 }

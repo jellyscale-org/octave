@@ -8,6 +8,7 @@ import dev.octave.session.SignIns
 import dev.octave.session.SignedInServer
 import dev.octave.session.serverClient
 import dev.octave.tv.pictures.Fetched
+import dev.octave.tv.pictures.KeptColours
 import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.pictures.Pictures
 import kotlinx.coroutines.CancellableContinuation
@@ -72,6 +73,7 @@ internal class ServerPictures(private val signIns: SignIns) : PictureSource {
         former.client.dispatcher.cancelAll()
         former.client.connectionPool.evictAll()
         Pictures.forgetAll()
+        KeptColours.forgetAll()
     }
 }
 
