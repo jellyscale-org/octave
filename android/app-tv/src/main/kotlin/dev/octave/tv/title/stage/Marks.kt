@@ -75,6 +75,11 @@ internal val LocalStageMarks = staticCompositionLocalOf<MarkScope?> { null }
 internal fun OnStage(marks: StageMarks, content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalStageMarks provides MarkScope(marks, fill = null), content = content)
 
+// What `content` draws reports no mark: it shows only with focus, and what has focus is never under the scrim.
+@Composable
+internal fun WithoutMarks(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalStageMarks provides null, content = content)
+
 // The words in `content` lie on a control's own fill: see-through, they count it; opaque, they need nothing of the
 // scrim.
 @Composable

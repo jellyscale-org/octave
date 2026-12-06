@@ -15,9 +15,15 @@ import kotlin.math.min
 internal const val STRIP_ROWS = 64
 
 // The source's pixels under each box, read at their own size, one strip of rows at a time through one reused bitmap,
-// never the whole picture and never shrunk first. Null when the picture can't be read, or when reading it is still
-// going at `deadline` (System.nanoTime). Leaving the page cancels the read between strips.
-internal suspend fun readBrightest(bytes: ByteArray, boxes: List<SourceBox>, deadline: Long): BrightestUnder? {
+// never the whole picture and never shrunk first. Null when the picture can't be read, or when the read ends after
+// `deadline` (on `clock`, System.nanoTime): a late answer is never used. Leaving the page cancels the read between
+// strips.
+internal suspend fun readBrightest(
+    bytes: ByteArray,
+    boxes: List<SourceBox>,
+    deadline: Long,
+    clock: () -> Long = System::nanoTime,
+): BrightestUnder? {
     val brightest = BrightestUnder(boxes)
     val around = brightest.around ?: return brightest
     val decoder = try {
@@ -33,7 +39,7 @@ internal suspend fun readBrightest(bytes: ByteArray, boxes: List<SourceBox>, dea
         val pixels = IntArray(width * strip.height)
         for (top in around.top until around.bottom step STRIP_ROWS) {
             currentCoroutineContext().ensureActive()
-            if (System.nanoTime() > deadline) return null
+            if (clock() > deadline) return null
             val rows = min(STRIP_ROWS, around.bottom - top)
             val decoded = decoder.decodeRegion(Rect(around.left, top, around.right, top + rows), options) ?: return null
             // Where the reused bitmap is refused, the strip comes in a bitmap of its own.
@@ -41,6 +47,7 @@ internal suspend fun readBrightest(bytes: ByteArray, boxes: List<SourceBox>, dea
             if (decoded !== strip) decoded.recycle()
             brightest.fold(pixels, around.left, top, width, rows)
         }
+        if (clock() > deadline) return null
         return brightest
     } catch (refused: IllegalArgumentException) {
         return null

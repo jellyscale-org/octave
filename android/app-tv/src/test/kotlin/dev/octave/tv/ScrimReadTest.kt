@@ -23,6 +23,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,9 +96,46 @@ class ScrimReadTest {
         val notAPicture = ByteArray(64)
         val stored = StoredPicture(Turn.of(notAPicture), 3840, 2160)
         val crop = android.graphics.Rect(0, 120, 3840, 1936)
-        val broken = StageSource(notAPicture, stored, crop, STAGE_WIDTH, STAGE_HEIGHT)
+        val broken = StageSource(notAPicture, { notAPicture }, stored, crop, STAGE_WIDTH, STAGE_HEIGHT)
 
         assertEquals(SAFE_STRENGTH, strengthOf(broken))
+    }
+
+    // The bytes the picture was decoded from are read once and let go; a second read fetches them again.
+    @Test
+    fun thePicturesBytesAreLetGoOnceReadAndFetchedAgainForTheNextRead() {
+        val bytes = picture { drawRect(400f, 1100f, 1600f, 1300f, white) }
+        var fetched = 0
+        val source = sourceOf(bytes) { bytes.also { fetched++ } }
+
+        val first = strengthOf(source)
+        assertEquals("fetched again for the first read", 0, fetched)
+        val second = strengthOf(source)
+
+        assertEquals(1, fetched)
+        assertEquals(first, second)
+    }
+
+    // A picture that can't be fetched again leaves the next read at 94%.
+    @Test
+    fun aPictureThatCantBeFetchedAgainKeepsTheScrimSafe() {
+        val source = sourceOf(picture { }) { null }
+        assertTrue(strengthOf(source) < SAFE_STRENGTH)
+
+        assertEquals(SAFE_STRENGTH, strengthOf(source))
+    }
+
+    // A read that ends after its 2 s is not used, even with every strip read in time.
+    @Test
+    fun aReadThatEndsAfterItsDeadlineIsNotUsed() {
+        val bytes = png(200, 60) { }
+        // In time before its one strip, late once it is read.
+        var asked = 0
+        val clock = { if (asked++ == 0) 0L else 2L }
+
+        val late = runBlocking { readBrightest(bytes, listOf(SourceBox(0, 0, 200, 60)), deadline = 1L, clock) }
+
+        assertNull(late)
     }
 
     // Strips are 64 rows: bright pixels on the last row of one and the first of the next are both found.
@@ -121,8 +159,8 @@ class ScrimReadTest {
     private fun strengthOf(source: StageSource): Float =
         runBlocking { strengthFor(source, listOf(title), tones, STAGE_HEIGHT.toFloat(), Long.MAX_VALUE) }
 
-    private fun sourceOf(bytes: ByteArray): StageSource =
-        checkNotNull(decodeStagePicture(bytes, STAGE_WIDTH, STAGE_HEIGHT, rtl = false)).source
+    private fun sourceOf(bytes: ByteArray, refetch: suspend () -> ByteArray? = { bytes }): StageSource =
+        checkNotNull(decodeStagePicture(bytes, STAGE_WIDTH, STAGE_HEIGHT, rtl = false, refetch)).source
 
     private fun picture(paint: Canvas.() -> Unit): ByteArray = png(3840, 2160) {
         drawColor(DARK)
