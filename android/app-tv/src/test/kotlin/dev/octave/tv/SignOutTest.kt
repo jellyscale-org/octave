@@ -60,8 +60,7 @@ class SignOutTest {
 
     @Before
     fun open() {
-        compose.openWithRemote(compose.activityRule.scenario)
-        compose.waitForCard("The Quiet Coast")
+        compose.openAsThePerson()
     }
 
     @After

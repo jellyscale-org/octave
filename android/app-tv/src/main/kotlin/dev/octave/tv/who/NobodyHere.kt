@@ -196,12 +196,12 @@ private fun AddPerson(requester: FocusRequester, size: DpSize, described: String
     }
 }
 
-private val WORDMARK_HEIGHT = 40.tvDp
-private val TILE = DpSize(Tokens.sysSizePosterWidth.tvDp, Tokens.sysSizePosterWidth.tvDp)
+internal val WORDMARK_HEIGHT = 40.tvDp
+internal val TILE = DpSize(Tokens.sysSizePosterWidth.tvDp, Tokens.sysSizePosterWidth.tvDp)
 
 // At large text a tile is wider and lower, a quarter of the row, so its name and the lines under it stay whole: the
 // picture gives way before words (screen 09, Accessibility).
-private val LARGE_TILE = DpSize(400.tvDp, 120.tvDp)
+internal val LARGE_TILE = DpSize(400.tvDp, 120.tvDp)
 private val EDGE = 2.tvDp
 private val PLUS_STROKE = 4.tvDp
-private val LINES_MEASURE = 780.tvDp
+internal val LINES_MEASURE = 780.tvDp

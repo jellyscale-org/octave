@@ -29,13 +29,14 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.tv.who.NobodyHere
 import dev.octave.tv.who.NobodyNotice
+import dev.octave.tv.who.PersonHere
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-// Nobody: Who's watching? with nobody signed in. Address: the first start, with no server kept. AddingPerson: the
-// code screen from Add a person. SignedOut: the server ended the sign-in. ChangingServer: Use another server, still
-// signed in until the new sign-in succeeds.
-private enum class Stage { Nobody, Address, AddingPerson, App, SignedOut, SigningInAgain, ChangingServer }
+// Choosing: Who's watching? with the person signed in. Nobody: Who's watching? with nobody signed in. Address: the
+// first start, with no server kept. AddingPerson: the code screen from Add a person. SignedOut: the server ended the
+// sign-in. ChangingServer: Use another server, still signed in until the new sign-in succeeds.
+private enum class Stage { Choosing, Nobody, Address, AddingPerson, App, SignedOut, SigningInAgain, ChangingServer }
 
 // What Octave opens on: where its titles come from, the sign-in that comes first where the build has one, whether
 // a sign-in is held already, and the account Settings can sign out.
@@ -66,8 +67,9 @@ internal fun Octave(opened: Opening?, open: suspend () -> Opening) {
     }
 }
 
-// Sign-in first, where the build has one and holds none, then the app. With a server kept and nobody signed in, the
-// TV opens on Who's watching? with nobody, whose Add a person opens the code screen (screen 09, N1 to N10); with none
+// Where the build signs in, Octave starts on Who's watching?: with a sign-in held, on the person, whose Home opens once
+// chosen; a sign-in just approved opens Home (screen 09, B1 and B11). With a server kept and nobody signed in, it
+// starts on Who's watching? with nobody, whose Add a person opens the code screen (screen 09, N1 to N10); with none
 // kept, on the address step. Once the server ends the TV's sign-in, the app gives way to the signed-out screen, and
 // from there to sign-in again (the TV supplement, E6 and E7). Signing out in Settings forgets the sign-in and returns to
 // Who's watching? with nobody (screen 08, B9; screen 09, N7); Use another server opens the address step and forgets
@@ -78,7 +80,7 @@ internal fun Octave(library: Library, signIn: TvSignIn?, signedIn: Boolean = fal
         AppShell(library, signInEnded = null)
         return
     }
-    var stage by rememberSaveable { mutableStateOf(if (signedIn) Stage.App else Stage.Nobody) }
+    var stage by rememberSaveable { mutableStateOf(if (signedIn) Stage.Choosing else Stage.Nobody) }
     // A build that can't keep a sign-in says so after a restart (the TV's sign-in, SI5).
     var notice by rememberSaveable { mutableStateOf(NobodyNotice.Restarted.takeUnless { signIn.keepsSignIn }) }
     val gate = LocalKeyGate.current
@@ -111,6 +113,7 @@ internal fun Octave(library: Library, signIn: TvSignIn?, signedIn: Boolean = fal
 
     val choices = account?.let { AccountChoices(it, ::signOut) { moveTo(Stage.ChangingServer) } }
     when (stage) {
+        Stage.Choosing -> PersonHere(onChoose = { moveTo(Stage.App) })
         Stage.Nobody -> NobodyHere(notice, ::addPerson, onNoServer = { moveTo(Stage.Address) })
         Stage.Address -> SignInScreen(signIn, signedIn = ::opened)
         Stage.AddingPerson -> SignInScreen(signIn, signedIn = ::opened, again = true, onBack = { moveTo(Stage.Nobody) })

@@ -32,8 +32,7 @@ class SignOutTextSizeTest(private val textScale: Float) {
     @Before
     fun open() {
         RuntimeEnvironment.setFontScale(textScale)
-        compose.openWithRemote(compose.activityRule.scenario)
-        compose.waitForCard("The Quiet Coast")
+        compose.openAsThePerson()
     }
 
     @After

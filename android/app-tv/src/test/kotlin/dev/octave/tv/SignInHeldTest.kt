@@ -14,7 +14,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// A sign-in kept from before Octave started: Home opens at once, with no sign-in and no note.
+// A sign-in kept from before Octave started: once the person is chosen on Who's watching?, Home opens on the server's
+// titles, with no sign-in and no note.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P, application = HeldSignInApp::class)
@@ -24,8 +25,7 @@ class SignInHeldTest {
 
     @Test
     fun aHeldSignInOpensHomeOnTheServersTitles() {
-        compose.openWithRemote(compose.activityRule.scenario)
-        compose.waitForCard("The Quiet Coast")
+        compose.openAsThePerson()
 
         compose.assertFocused("The Quiet Coast")
         assertTrue(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
@@ -36,8 +36,7 @@ class SignInHeldTest {
     // The server names no account, so the account button shows the account icon, never an invented initial.
     @Test
     fun theAccountButtonNamesNoInventedPerson() {
-        compose.openWithRemote(compose.activityRule.scenario)
-        compose.waitForCard("The Quiet Coast")
+        compose.openAsThePerson()
 
         compose.onNode(hasContentDescription("Account")).assertExists()
         assertTrue(compose.onAllNodes(hasText("R")).fetchSemanticsNodes().isEmpty())
