@@ -57,7 +57,7 @@ For apps that show a letter on a card with no picture. Cases: `card-letters.json
 2. Match the article's ASCII letters in either case, letter by letter (`[Tt][Hh][Ee]`, `[Aa][Nn]?`); never lower-case the name first, so no locale or case folding matches another character.
 3. Whitespace is every character with the Unicode `White_Space` property, no-break space included: `\p{White_Space}` with the `u` flag in JavaScript, `\p{IsWhite_Space}` in Kotlin (or `\s` with `UNICODE_CHARACTER_CLASS`).
 4. A name that is only an article, with or without whitespace after it, keeps it.
-5. The card shows the first code point of what is left, as written, never half of a UTF-16 pair. Apply no Unicode normalisation: a digit, punctuation, an accent and another script's letter stay as they are, and a decomposed accent shows its base letter. The index's `#` and `other` groups are not used.
+5. The card shows the first code point of what is left, as written, never half of a UTF-16 pair. Apply no Unicode normalization: a digit, punctuation, an accent and another script's letter stay as they are, and a decomposed accent shows its base letter. The index's `#` and `other` groups are not used.
 6. An empty name shows no letter: the empty string.
 
 Not confirmed against the server: that the articles are English `the`, `a` and `an` only, and that a tab, a no-break space or a bare `A ` count as the contract's name order counts them. The cases mark these in `why`.
