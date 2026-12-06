@@ -9,6 +9,7 @@ import dev.octave.session.TvSignIn
 import dev.octave.tv.Opening
 import dev.octave.tv.library.CatalogLibrary
 import dev.octave.tv.library.Plays
+import dev.octave.tv.library.ServerPictures
 import dev.octave.tv.library.SignedInCall
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,8 +24,9 @@ internal suspend fun heldSignIns(context: Context): SignIns = opening.withLock {
 }
 
 // Sign-in by approval to the viewer's own server, then that server's titles, every request through Session's one
-// signed-in client. `guard` narrows the servers a build may sign in to, and `plays` says what Play plays. Home opens at
-// once on a sign-in already held.
+// signed-in client, and their posters, through Session's client for that server that holds no credential. `guard`
+// narrows the servers a build may sign in to, and `plays` says what Play plays. Home opens at once on a sign-in
+// already held.
 // shortcut: Play does nothing outside debug; a release plays from the server once that is turned on there.
 internal suspend fun serverOpening(
     context: Context,
@@ -32,7 +34,7 @@ internal suspend fun serverOpening(
     plays: (SignIns) -> Plays = { Plays.Nothing },
 ): Opening {
     val signIns = heldSignIns(context)
-    val library = CatalogLibrary(Catalog(SignedInCall(signIns)), plays(signIns))
+    val library = CatalogLibrary(Catalog(SignedInCall(signIns)), plays(signIns), ServerPictures(signIns))
     val signIn = guard(ApprovalSignIn(Build.MODEL, signIns))
     return Opening(library, signIn, signedIn = signIns.signedIn.value.isNotEmpty())
 }

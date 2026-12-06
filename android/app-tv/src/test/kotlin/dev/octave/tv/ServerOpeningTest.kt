@@ -8,6 +8,7 @@ import dev.octave.session.ServerAddress
 import dev.octave.session.SignInState
 import dev.octave.tv.library.ContractExamples
 import dev.octave.tv.library.Loaded
+import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.player.KIND_FILM
 import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.player.request
@@ -72,6 +73,22 @@ class ServerOpeningTest {
         assertTrue(serverOpening(context).signedIn)
     }
 
+    // Every build but debug shows the signed-in server's posters, and never sends the credential with one.
+    @Test
+    fun aPosterComesFromTheSignedInServerWithoutTheCredential() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val opening = serverOpening(context)
+        val address = (ServerAddress.parse(server.url("/").toString()) as ParsedAddress.NeedsWarning).address
+        withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+            checkNotNull(opening.signIn).signIn(address).first { it == SignInState.SignedIn }
+        }
+
+        val fetched = opening.library.pictures(context.assets).fetch(POSTER)
+
+        assertEquals(POSTER_BYTES, (fetched as Fetched.Bytes).bytes.decodeToString())
+        assertEquals(listOf(""), jellyscale.postersAskedWith)
+    }
+
     // No build but debug plays from a server yet, so Play, Resume and Start over on a server's title open nothing.
     @Test
     fun playOnAServersTitleOpensNoPlayer() = runBlocking {
@@ -90,17 +107,25 @@ private class ApprovingServer : Dispatcher() {
     private val examples = ContractExamples(File("../../shared/contract/contract.json").readText())
 
     val listsAskedWith = CopyOnWriteArrayList<String>()
+    val postersAskedWith = CopyOnWriteArrayList<String>()
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath
         if (path == "/api/v1/tv-sign-ins") return json(201, STARTED)
         if (path == "/api/v1/tv-sign-ins/finish") return json(201, APPROVED)
+        if (path == POSTER) {
+            postersAskedWith.add(request.headers["Authorization"].orEmpty())
+            return MockResponse.Builder().code(200).addHeader("Content-Type", "image/webp").body(POSTER_BYTES).build()
+        }
         listsAskedWith.add(request.headers["Authorization"].orEmpty())
         val query = request.url.queryParameterNames.associateWith { request.url.queryParameter(it).orEmpty() }
         val answer = examples.get(path, query) as ServerAnswer.Answer
         return json(answer.status, answer.body)
     }
 }
+
+private const val POSTER = "/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/q8bVb0d2mJx4Lk1nT7pZcA3sR9yE6uWf0hG2jK5oN1M"
+private const val POSTER_BYTES = "a poster"
 
 private const val STARTED =
     """{"approveAt":"http://127.0.0.1/tv","code":"MPRT-VWXZ","expiresAt":"2099-01-01T00:00:00Z","pollAfter":1}"""
