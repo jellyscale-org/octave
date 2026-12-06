@@ -46,16 +46,16 @@ class PageTextSizeTest(private val textScale: Float) {
         val rows = listOf(
             "Audio, English 5.1, original", "Subtitles, Off", "Version, 4K HDR, original", "Quality, Automatic",
         )
-        assertFocusedWhole("Resume from 1 hour 16 minutes")
-        listOf("Watched", "More").forEach { button ->
-            compose.press(KEYCODE_DPAD_RIGHT)
-            assertFocusedWhole(button)
-        }
+        assertFocusedWhole(RESUME)
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertFocusedWhole("Watched")
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertFocusedWhole("More")
         compose.press(KEYCODE_DPAD_CENTER)
         settle()
         assertFocusedWhole("Start over")
         compose.press(KEYCODE_BACK)
-        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
+        compose.press(KEYCODE_DPAD_LEFT)
         rows.forEach { row ->
             compose.press(KEYCODE_DPAD_DOWN)
             settle()
@@ -86,10 +86,9 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.press(KEYCODE_BACK)
         assertTrue(compose.focusedName().startsWith("Audio"))
 
-        // Above Resume: the description's More and About; from 130% the description as a block where it doesn't all
-        // show above Resume, as at 200%; at 130% it all shows, so Up stays on Resume.
-        compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_UP)
+        // Above Resume, past the watched button: the description's More and About; from 130% the description as a
+        // block where it doesn't all show above Resume, as at 200%; at 130% it all shows, so Up stays on Resume.
+        repeat(3) { compose.press(KEYCODE_DPAD_UP) }
         settle()
         if (textScale >= LARGEST_TEXT) {
             assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
@@ -99,7 +98,7 @@ class PageTextSizeTest(private val textScale: Float) {
             compose.press(KEYCODE_BACK)
             compose.press(KEYCODE_BACK)
         } else if (large) {
-            assertFocusedWhole("Resume from 1 hour 16 minutes")
+            assertFocusedWhole(RESUME)
         } else {
             assertFocusedWhole("More")
             compose.press(KEYCODE_DPAD_CENTER)
@@ -107,7 +106,7 @@ class PageTextSizeTest(private val textScale: Float) {
             compose.press(KEYCODE_BACK)
             compose.press(KEYCODE_DPAD_DOWN)
         }
-        assertFocusedWhole("Resume from 1 hour 16 minutes")
+        assertFocusedWhole(RESUME)
         compose.press(KEYCODE_BACK)
         compose.assertFocused("Nine Winters North")
     }
@@ -192,6 +191,7 @@ class PageTextSizeTest(private val textScale: Float) {
     }
 
     companion object {
+        private const val RESUME = "Resume, 1 hour 12 minutes left, ends at 22:52"
         private const val LARGE_TEXT = 1.3f
         private const val LARGEST_TEXT = 2f
         private const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."

@@ -304,7 +304,7 @@ class PlayerTest {
         assertEquals(FILM, compose.focusedName())
 
         compose.press(KEYCODE_BACK)
-        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume from"))
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume, "))
         assertTrue(player.released)
     }
 
@@ -429,7 +429,7 @@ class PlayerTest {
 
         compose.press(KEYCODE_BACK)
 
-        assertTrue(compose.focusedName().startsWith("Resume from"))
+        assertTrue(compose.focusedName().startsWith("Resume, "))
         assertTrue(player.released)
     }
 
@@ -478,7 +478,7 @@ class PlayerTest {
         assertEquals("Back to details", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
 
-        assertTrue(compose.focusedName().startsWith("Resume from"))
+        assertTrue(compose.focusedName().startsWith("Resume, "))
         assertTrue(player.released)
     }
 
@@ -489,17 +489,18 @@ class PlayerTest {
         compose.runOnUiThread { player.end() }
         compose.waitForIdle()
 
-        assertTrue(compose.focusedName().startsWith("Resume from"))
+        assertTrue(compose.focusedName().startsWith("Resume, "))
         assertTrue(player.released)
     }
 
     @Test
     fun startOverPlaysFromTheStart() {
         compose.openNineWintersNorth()
-        // More, then Start over in its sheet.
-        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        // More, under Resume, then Start over in its sheet.
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
-        assertEquals("Start over", compose.focusedName())
+        assertTrue(compose.focusedName().startsWith("Start over, "))
         compose.press(KEYCODE_DPAD_CENTER)
 
         assertEquals(0L, player.media?.startPositionMs)

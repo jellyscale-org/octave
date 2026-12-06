@@ -38,8 +38,8 @@ private val DESCRIPTION_TOP = 35.tvDp
 private const val DESCRIPTION_LINES = 4
 private const val SHORT_DESCRIPTION_LINES = 2
 
-// On an episode's page, which episode it is; then the title, and the fact line: the year, the running time and when
-// it ends, then the age rating in an outlined box. Only what the server reports shows.
+// On an episode's page, which episode it is; then the title, and the fact line: the year and the running time, then
+// the age rating in an outlined box. Only what the server reports shows. When it ends is on the play button.
 @Composable
 internal fun FilmHeading(state: FilmPageState, width: Dp?) {
     Column(verticalArrangement = Arrangement.spacedBy(HEADING_GAP)) {
@@ -56,14 +56,12 @@ private fun episodeLine(episode: EpisodeOf): String {
     return stringResource(R.string.format_show_season_episode, episode.show, episode.season, episode.episode)
 }
 
-// "2021, 2 h 28 min, ends at 22:52": when it ends counts from the viewer's place and moves on each minute.
+// "2021, 2 h 28 min".
 @Composable
 private fun FactLine(state: FilmPageState) {
     val film = state.page.film
-    val now = currentMinute()
     val year = film.year?.toString()
-    val left = film.place?.takeIf { state.hasPlace }?.minutesLeft ?: film.minutes
-    val length = film.minutes?.let { minutes -> endsAt(runningTime(minutes), now, left ?: minutes) }
+    val length = film.minutes?.let { runningTime(it) }
     val line = listOfNotNull(year, length).reduceOrNull { first, second -> twoFacts(first, second) }
     val rating = state.page.extras?.ageRating
     if (line == null && rating == null) return

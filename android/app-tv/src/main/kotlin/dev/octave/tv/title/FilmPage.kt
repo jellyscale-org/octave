@@ -51,7 +51,7 @@ internal fun FilmPage(state: FilmPageState) {
     if (large) FilmLargePage(state) else FilmColumns(state)
     ChoiceMenuLayer(state.menus, MENU_WIDTH) { choiceValues(state.source, it.kind) }
     AboutSheet(state)
-    ActionSheetLayer(state.more, state.page.film.title, onAction = state::act)
+    ActionSheetLayer(state.more, state.page.film.title, detail = { startOverDetail(state, it) }, onAction = state::act)
     ToastLayer(state.toast)
 }
 
@@ -85,7 +85,7 @@ private fun FilmColumns(state: FilmPageState) {
             ) {
                 FilmHeading(state, columnWidth)
                 FilmDescription(state, columnWidth, scaled(MEASURE))
-                FilmActions(state, Modifier.padding(top = BEFORE_ACTIONS))
+                FilmActions(state, fill = true, Modifier.padding(top = BEFORE_ACTIONS))
                 ChoiceRows(state.menus, state.source, Modifier.padding(top = BEFORE_ROWS)) {
                     state.focused(FilmSpot.Row(it))
                 }

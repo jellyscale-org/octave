@@ -24,8 +24,6 @@
     <string name="a11y_jump_to_letter">Jump to %1$s</string>
     <!-- What a screen reader calls the letter index as a whole. -->
     <string name="a11y_letters">Letters</string>
-    <!-- A film's primary action with a place in it: "Resume from 1:02:15". -->
-    <string name="action_resume_from">Resume from %1$s</string>
     <plurals name="a11y_minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
@@ -40,9 +38,6 @@
     <!-- Two facts on one line: "3 seasons, 2023 to now"; "54 min, 22 min left, ends at 21:52"; and for a screen
          reader, "Season 9, 14 seasons". -->
     <string name="format_two_facts">%1$s, %2$s</string>
-    <!-- shortcut: stand-ins for the title pages' words that shared/words doesn't have yet; move them there once the
-         web session adds them. The place line under Resume: "From 1:16:00". -->
-    <string name="format_from_place">From %1$s</string>
     <!-- Above an episode page's title: "Saltmarsh Radio, season 2, episode 6"; for a special, "…, Specials, episode 2". -->
     <string name="format_show_season_episode">%1$s, season %2$d, episode %3$d</string>
     <string name="format_show_special">%1$s, Specials, episode %2$d</string>

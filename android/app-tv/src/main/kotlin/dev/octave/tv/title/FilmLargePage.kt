@@ -52,8 +52,10 @@ private val CHEVRON_ROOM = 44.tvDp
 // The screen less its safe area's top and foot, in canvas pixels.
 private const val SAFE_HEIGHT = 1080 - 2 * 54
 
-// Below the description: the chevron where more follows, the clear space, and Resume with its ring.
-private const val BELOW_DESCRIPTION = 44 + 72 + 96 + 16
+// Below the description: the chevron where more follows and the clear space, then Resume, grown with the text, and
+// room for its focus ring.
+private const val BELOW_DESCRIPTION = 44 + 72
+private const val RING_ROOM = 16
 
 // From 130%: one column, the picture giving way. The title, the fact line and as many whole lines of the description
 // as leave Resume on the first screen; the actions; the choice rows; the people and facts. It scrolls by as little as
@@ -79,7 +81,7 @@ internal fun FilmLargePage(state: FilmPageState) {
                 .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
         ) {
             HeadingAndDescription(state, measure)
-            FilmActions(state, Modifier.padding(top = CLEAR_SPACE))
+            FilmActions(state, fill = false, Modifier.padding(top = CLEAR_SPACE))
             ChoiceRows(state.menus, state.source, Modifier.width(rowsWidth).padding(top = BEFORE_ROWS)) {
                 state.focused(FilmSpot.Row(it))
             }
@@ -99,7 +101,7 @@ private fun HeadingAndDescription(state: FilmPageState, measure: Dp) {
         val top = heading.map { it.measure(constraints.copy(minHeight = 0)) }
         val headingHeight = top.sumOf { it.height }
         val room = SAFE_HEIGHT.tvDp.roundToPx() - headingHeight - DESCRIPTION_TOP.roundToPx() -
-            BELOW_DESCRIPTION.tvDp.roundToPx()
+            (BELOW_DESCRIPTION + playButtonHeight(fontScale) + RING_ROOM).tvDp.roundToPx()
         val lines = floor(room / line).toInt().coerceAtLeast(1)
         val tallest = (lines * line).toInt() + CHEVRON_ROOM.roundToPx()
         val text = description.map { it.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = tallest)) }

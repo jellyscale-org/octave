@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,9 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import dev.octave.tv.R
 import dev.octave.tv.grid.Icon
-import dev.octave.tv.home.timeLeft
+import dev.octave.tv.home.runningTime
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -42,55 +41,64 @@ private val BUTTON_PADDING_X = 28.tvDp
 private val ICON_GAP = 14.tvDp
 private const val ICON_SIZE = 32
 
-// Resume, the page's one primary, is never narrower than this.
-private const val PRIMARY_LEAST = 300
-
-// Resume (or Play), the watched button and More in one row, wrapping at large text as buttons do; then the place
-// line, where there is a place: "From 1:16:00, 1 h 12 min left".
+// Resume (or Play) on its own line, the play button carrying the place; under it the watched button and More,
+// wrapping at large text as buttons do. `fill` takes the column's width.
 @Composable
-internal fun FilmActions(state: FilmPageState, modifier: Modifier = Modifier) {
-    val film = state.page.film
-    val place = film.place?.takeIf { state.hasPlace }
-    val position = place?.let { film.minutes?.minus(it.minutesLeft) }
-    val label = stringResource(if (place != null) SharedR.string.action_resume else SharedR.string.action_play)
-    val spoken = position?.let { stringResource(R.string.action_resume_from, spokenPlace(it)) } ?: label
+internal fun FilmActions(state: FilmPageState, fill: Boolean, modifier: Modifier = Modifier) {
     Column(modifier) {
+        FilmPlayButton(state, if (fill) Modifier.fillMaxWidth() else Modifier)
         FlowRow(
+            Modifier.padding(top = BUTTONS_GAP).drawnOnlyWhole(),
             horizontalArrangement = Arrangement.spacedBy(BUTTONS_GAP),
             verticalArrangement = Arrangement.spacedBy(BUTTONS_GAP),
         ) {
-            state.buttons.forEach { button -> ActionButton(state, button, label, spoken) }
+            state.underPlay.forEach { button -> UnderPlayButton(state, button) }
         }
-        if (place == null) return@Column
-        val from = position?.let { stringResource(R.string.format_from_place, placeTime(it)) }
-        val words = listOfNotNull(from, timeLeft(place.minutesLeft)).joinToString(", ")
-        PlaceUnder(words, place.watched)
     }
 }
 
+// "Resume" with "1 h 12 min left, ends at 22:52" and the ring; or "Play" with "Ends at 23:14".
 @Composable
-private fun ActionButton(state: FilmPageState, button: FilmButton, label: String, spoken: String) {
-    val requester = state.buttonRequesters.getValue(button)
+private fun FilmPlayButton(state: FilmPageState, modifier: Modifier) {
+    val film = state.page.film
+    val place = film.place?.takeIf { state.hasPlace }
+    val now = currentMinute()
+    val action = stringResource(if (place != null) SharedR.string.action_resume else SharedR.string.action_play)
+    val spoken = spokenPlay(action, spokenPlayLine(place?.minutesLeft, film.minutes, now))
+    PlayButton(
+        action,
+        playLine(place?.minutesLeft, film.minutes, now),
+        spoken,
+        place?.watched,
+        state.buttonRequesters.getValue(FilmButton.Primary),
+        modifier.drawnOnlyWhole(),
+        onFocused = { state.focused(FilmSpot.Button(FilmButton.Primary)) },
+        onClick = state::playPrimary,
+    )
+}
+
+@Composable
+private fun UnderPlayButton(state: FilmPageState, button: FilmButton) {
     val onFocused = { state.focused(FilmSpot.Button(button)) }
     when (button) {
-        FilmButton.Primary -> PageButton(
-            label,
-            requester,
-            Modifier.widthIn(min = scaled(PRIMARY_LEAST)),
-            primary = true,
-            spoken = spoken,
-            leadingIcon = SharedR.drawable.ic_play,
-            onFocused = onFocused,
-            onClick = state::playPrimary,
-        )
+        FilmButton.Primary -> Unit
         FilmButton.Watched -> WatchedButton(state, onFocused)
         FilmButton.More -> MoreButton(
             stringResource(SharedR.string.action_more),
-            requester,
+            state.buttonRequesters.getValue(button),
             onFocused = onFocused,
             onClick = state::openMore,
         )
     }
+}
+
+// Start over in More gives the running time and when it ends from now: "2 h 28 min, ends at 00:08".
+@Composable
+internal fun startOverDetail(state: FilmPageState, action: SheetAction): SheetDetail? {
+    if (action != SheetAction.StartOver) return null
+    val minutes = state.page.film.minutes ?: return null
+    val now = currentMinute()
+    return SheetDetail(endsAt(runningTime(minutes), now, minutes), endsAt(spokenLength(minutes), now, minutes))
 }
 
 // "Mark watched", then "Watched" with its check in rose on the rose tint. For a screen reader it is a toggle named

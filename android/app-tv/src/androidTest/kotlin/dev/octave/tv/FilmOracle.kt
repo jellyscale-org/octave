@@ -6,7 +6,7 @@ private const val MORE_SIZE = 36
 
 internal class FilmModel(
     val title: String,
-    // Resume or Play, as a screen reader names it.
+    // Resume or Play, as a screen reader names it, up to when it ends, which depends on the clock.
     val primary: String,
     // Whether the description is cut, so that its More shows.
     val descriptionCut: Boolean,
@@ -25,9 +25,9 @@ private sealed interface FilmSpot {
     data class Row(val index: Int) : FilmSpot
 }
 
-// A film's page, or an episode's: the description's More above the row of actions (Resume or Play, the watched
-// button, More), the choice rows below them, each row's menu, More's sheet and About. Back closes a menu or sheet,
-// then the page. Resume, Play and Start over play the film; leaving the player returns to Resume or Play.
+// A film's page, or an episode's: the description's More above Resume or Play on its own line, the watched button
+// and More in a row under it, the choice rows below them, each row's menu, More's sheet and About. Back closes a menu
+// or sheet, then the page. Resume, Play and Start over play the film; leaving the player returns to Resume or Play.
 internal class FilmOracle(private val film: FilmModel) : PageOracle {
     private val buttons = listOfNotNull(film.primary, "Watched", "More".takeIf { film.more.isNotEmpty() })
     private var spot: FilmSpot = FilmSpot.Button(0)
@@ -56,6 +56,7 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
         }
 
     private fun buttonExpected(index: Int): Expected {
+        if (index == 0) return Expected.Control(film.primary, height = PLAY_BUTTON_HEIGHT, named = Naming.Start)
         if (buttons[index] == "More") return Expected.Control("More", MORE_SIZE, MORE_SIZE)
         return Expected.Control(buttons[index], height = PAGE_BUTTON_HEIGHT)
     }
@@ -99,12 +100,22 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
     }
 
     private fun pressOnButton(index: Int, key: Int) {
+        if (index == 0) return pressOnPlay(key)
         when (key) {
-            KeyEvent.KEYCODE_DPAD_UP -> if (film.descriptionCut) spot = FilmSpot.DescriptionMore
+            KeyEvent.KEYCODE_DPAD_UP -> spot = FilmSpot.Button(0)
             KeyEvent.KEYCODE_DPAD_DOWN -> if (film.rows.isNotEmpty()) spot = FilmSpot.Row(0)
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (index > 0) spot = FilmSpot.Button(index - 1)
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (index > 1) spot = FilmSpot.Button(index - 1)
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (index < buttons.lastIndex) spot = FilmSpot.Button(index + 1)
             KeyEvent.KEYCODE_DPAD_CENTER -> selectButton(index)
+        }
+    }
+
+    // Up to the description's More where it is cut; Down to the watched button; Left and Right stay.
+    private fun pressOnPlay(key: Int) {
+        when (key) {
+            KeyEvent.KEYCODE_DPAD_UP -> if (film.descriptionCut) spot = FilmSpot.DescriptionMore
+            KeyEvent.KEYCODE_DPAD_DOWN -> spot = FilmSpot.Button(1)
+            KeyEvent.KEYCODE_DPAD_CENTER -> selectButton(0)
         }
     }
 
@@ -118,7 +129,7 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
 
     private fun pressOnRow(index: Int, key: Int) {
         when (key) {
-            KeyEvent.KEYCODE_DPAD_UP -> spot = if (index == 0) FilmSpot.Button(0) else FilmSpot.Row(index - 1)
+            KeyEvent.KEYCODE_DPAD_UP -> spot = if (index == 0) FilmSpot.Button(1) else FilmSpot.Row(index - 1)
             KeyEvent.KEYCODE_DPAD_DOWN -> if (index < film.rows.lastIndex) spot = FilmSpot.Row(index + 1)
             KeyEvent.KEYCODE_DPAD_CENTER -> if (film.rows[index].opens) menu = MenuModel(film.rows[index])
         }

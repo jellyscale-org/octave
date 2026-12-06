@@ -175,12 +175,12 @@ class EpisodeMenuTest {
 
         compose.press(KEYCODE_DPAD_CENTER)
 
-        assertEquals("Play", compose.focusedName())
+        assertEquals("Play, Ends at 22:31", compose.focusedName())
         compose.assertRingAroundControl()
-        listOf("Saltmarsh Radio, season 2, episode 6", "Last Request", "51 min, ends at 22:31").forEach {
+        listOf("Saltmarsh Radio, season 2, episode 6", "Last Request", "Ends at 22:31").forEach {
             compose.onNode(hasText(it)).assertIsDisplayed()
         }
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Watched", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
