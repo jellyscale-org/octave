@@ -7,7 +7,7 @@ import { useViewer } from "../data/viewer.tsx";
 import { askEachTime, goStraight, historyOf, setShown, switchProfile, useWho, type WhoState } from "../data/who.ts";
 import { approvalRoute } from "../signIn/arrival.ts";
 import { signOut, useSession } from "../signIn/session.ts";
-import { forgetTvCode } from "../signIn/tvApproval.ts";
+import { forgetApproval } from "../signIn/tvApproval.ts";
 import { words } from "../words.ts";
 import { GoStraightConfirm } from "./GoStraightConfirm.tsx";
 import { SignOutConfirm } from "./SignOutConfirm.tsx";
@@ -126,7 +126,7 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
     // Always a new approval: an empty code field, never an earlier code or outcome.
     approveTv: () => {
       setMenu(null);
-      forgetTvCode();
+      forgetApproval();
       navigate(approvalRoute);
     },
     confirmGoingStraight: () => {

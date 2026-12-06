@@ -20,6 +20,8 @@ const acceptedEvery = 5 * minute;
 // 32 random bytes in unpadded base64url; a state the same way.
 const pageKeyPattern = /^[A-Za-z0-9_-]{43}$/;
 const statePattern = /^[A-Za-z0-9._~-]{43,128}$/;
+// A TV's code as the TV shows it.
+const tvCodePattern = /^[A-Z]{4}-[A-Z]{4}$/;
 
 export interface StoredSignIn {
   key: string;
@@ -35,6 +37,8 @@ export interface PendingSignIn {
   route: string;
   markId: string;
   startedAt: number;
+  // A TV's code to prove who the person is for, in the same trip as signing in; null for a plain sign-in.
+  proveFor: string | null;
 }
 
 // What a page loaded after a sign-in ended says, read once.
@@ -159,13 +163,14 @@ function readSession(name: string): string | null {
 function readPending(): PendingSignIn | null {
   const pending = parse(readSession(pendingName));
   if (!pending) return null;
-  const { key, state, challenge, route, markId } = pending;
+  const { key, state, challenge, route, markId, proveFor } = pending;
   const startedAt = time(pending["startedAt"]);
   if (typeof key !== "string" || !pageKeyPattern.test(key)) return null;
   if (typeof state !== "string" || !statePattern.test(state)) return null;
   if (typeof challenge !== "string" || typeof markId !== "string" || !isRoute(route) || startedAt === null) return null;
+  if (proveFor !== null && (typeof proveFor !== "string" || !tvCodePattern.test(proveFor))) return null;
   if (Date.now() - startedAt > pendingLife) return null;
-  return { key, state, challenge, route, markId, startedAt };
+  return { key, state, challenge, route, markId, startedAt, proveFor };
 }
 
 async function challengeOf(key: string): Promise<string> {
@@ -175,8 +180,9 @@ async function challengeOf(key: string): Promise<string> {
 
 // A new key and state for each sign-in, kept in this tab until it finishes, and the two-tab mark.
 // Null when the browser won't store them: then no sign-in starts.
-export async function beginPending(route: string): Promise<PendingSignIn | null> {
+export async function beginPending(route: string, proveFor: string | null = null): Promise<PendingSignIn | null> {
   if (!isRoute(route)) return null;
+  if (proveFor !== null && !tvCodePattern.test(proveFor)) return null;
   const key = randomText();
   const pending: PendingSignIn = {
     key,
@@ -185,6 +191,7 @@ export async function beginPending(route: string): Promise<PendingSignIn | null>
     route,
     markId: randomText(),
     startedAt: Date.now(),
+    proveFor,
   };
   try {
     sessionStorage.setItem(pendingName, JSON.stringify(pending));
@@ -254,11 +261,8 @@ function writeSession(name: string, value: unknown): boolean {
   }
 }
 
-// A TV's code lives ten minutes at the server; it is kept no longer here, and only in this tab.
-const tvCodePattern = /^[A-Z]{4}-[A-Z]{4}$/;
-
-// Which sign-in a code or an outcome was shown to: its time of signing in, which names no one and signs no one in.
-// Null for one never shown to anyone signed in. A code or outcome shown to one sign-in is never another's, whether
+// Which sign-in an outcome was shown to: its time of signing in, which names no one and signs no one in.
+// Null for one never shown to anyone signed in. An outcome shown to one sign-in is never another's, whether
 // that sign-in ended in this page, before a reload or a reopened tab, or in another tab.
 function currentSignIn(): number | null {
   return readSignIn()?.signedInAt ?? null;
@@ -274,34 +278,21 @@ function belongsHere(shown: number | null | undefined): boolean {
   return shown === null || shown === currentSignIn();
 }
 
+// A TV's code lives ten minutes at the server; it is kept no longer here, and only in this tab. Nothing about the
+// TV is shown with it until whoever is here has signed in for it, so it outlives a sign-in that ends.
 // A new code starts a new approval, so how the last one ended goes.
 export function keepTvCode(code: string): void {
   if (!tvCodePattern.test(code)) return;
   removeSession(tvOutcomeName);
-  writeSession(tvCodeName, { code, at: Date.now(), shownTo: null });
-}
-
-function readKeptCode(): { code: string; at: number; shownTo: number | null } | null {
-  const kept = parse(readSession(tvCodeName));
-  const at = time(kept?.["at"]);
-  const code = kept?.["code"];
-  const shown = shownTo(kept?.["shownTo"]);
-  if (typeof code !== "string" || !tvCodePattern.test(code) || at === null || shown === undefined || Date.now() - at > pendingLife) return null;
-  return { code, at, shownTo: shown };
+  writeSession(tvCodeName, { code, at: Date.now() });
 }
 
 export function readTvCode(): string | null {
-  const kept = readKeptCode();
-  if (!kept) return null;
-  if (belongsHere(kept.shownTo)) return kept.code;
-  forgetTvCode();
-  return null;
-}
-
-// The signed-in person is about to see what the TV says it is: from now on the code is theirs alone.
-export function markTvCodeShown(): void {
-  const kept = readKeptCode();
-  if (kept) writeSession(tvCodeName, { ...kept, shownTo: currentSignIn() });
+  const kept = parse(readSession(tvCodeName));
+  const at = time(kept?.["at"]);
+  const code = kept?.["code"];
+  if (typeof code !== "string" || !tvCodePattern.test(code) || at === null || Date.now() - at > pendingLife) return null;
+  return code;
 }
 
 export function forgetTvCode(): void {
@@ -331,7 +322,7 @@ export function readTvOutcome(): TvOutcome | null {
   if (typeof outcome !== "string" || typeof code !== "string" || !tvCodePattern.test(code) || typeof app !== "string") return null;
   if ((name !== null && typeof name !== "string") || at === null || Date.now() - at > pendingLife) return null;
   if (shown === undefined || !belongsHere(shown)) {
-    forgetTvCode();
+    forgetTvOutcome();
     return null;
   }
   return { outcome, code, app, name };
@@ -345,9 +336,6 @@ export function forgetTvOutcome(): void {
 export interface PendingProof {
   state: string;
   code: string;
-  // The device as the TV named it, to say which one was or wasn't approved.
-  app: string;
-  name: string | null;
   // "Is this your own device?" waits until the approval's outcome.
   askDevice: boolean;
   startedAt: number;
@@ -356,20 +344,19 @@ export interface PendingProof {
 function readProof(): PendingProof | null {
   const proof = parse(readSession(proofName));
   if (!proof) return null;
-  const { state, code, app, name, askDevice } = proof;
+  const { state, code, askDevice } = proof;
   const startedAt = time(proof["startedAt"]);
   if (typeof state !== "string" || !statePattern.test(state) || typeof code !== "string" || !tvCodePattern.test(code)) return null;
-  if (typeof app !== "string" || (name !== null && typeof name !== "string") || typeof askDevice !== "boolean") return null;
-  if (startedAt === null || Date.now() - startedAt > pendingLife) return null;
-  return { state, code, app, name, askDevice, startedAt };
+  if (typeof askDevice !== "boolean" || startedAt === null || Date.now() - startedAt > pendingLife) return null;
+  return { state, code, askDevice, startedAt };
 }
 
 // The proof is bound to the page key this browser is signed in with, so its challenge comes from that key.
 // Null when nothing is signed in here or the browser won't store the trip.
-export async function beginProof(code: string, device: { app: string; name: string | null }, askDevice: boolean): Promise<{ state: string; challenge: string } | null> {
+export async function beginProof(code: string, askDevice: boolean): Promise<{ state: string; challenge: string } | null> {
   const key = readKey();
   if (key === null || !tvCodePattern.test(code)) return null;
-  const proof: PendingProof = { state: randomText(), code, app: device.app, name: device.name, askDevice, startedAt: Date.now() };
+  const proof: PendingProof = { state: randomText(), code, askDevice, startedAt: Date.now() };
   if (!writeSession(proofName, proof)) return null;
   return { state: proof.state, challenge: await challengeOf(key) };
 }

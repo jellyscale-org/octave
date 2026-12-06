@@ -3,7 +3,7 @@ import { decodeIdentity, decodeMe, decodeWebDevice } from "../contract/answers.t
 import { clearKeptAnswers } from "../data/keptAnswers.ts";
 import { clearKeptColours } from "../data/keptColours.ts";
 import { forgetGoingStraight, loadPreferences, savePreferences } from "../data/preferences.ts";
-import { arrival } from "./arrival.ts";
+import { approvalRoute, arrival } from "./arrival.ts";
 import { callServer, leaveForSignIn, onSignInEnded, type Answer } from "./client.ts";
 import { deviceName } from "./deviceName.ts";
 import { returnAddress } from "./returnAddress.ts";
@@ -108,19 +108,20 @@ export function useSession(): SessionState {
   return useSyncExternalStore(subscribeSession, sessionState);
 }
 
-// Back, reload and other tabs show nothing of the person who left: the page is replaced, and says why.
+// Back, reload and other tabs show nothing of the person who left: the page is replaced, and says why. A TV's
+// approval stays on its own page, which shows nothing of anyone until someone signs in for it.
 function replaceWholePage(notice: Notice) {
   leaveNotice(notice);
-  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`);
+  const route = window.location.hash === `#${approvalRoute}` ? approvalRoute : "/";
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${route}`);
   window.location.reload();
 }
 
-// The key, both times and the device's answer go; nothing else of the person is stored. A TV's code that waited
-// while the sign-in ran out, never shown to anyone in this page, stays so signing in again comes back to it;
-// how an approval ended always goes. (A code shown before a reload is dropped when read: see pageKey.)
+// The key, both times and the device's answer go; nothing else of the person is stored. A TV's code waiting when
+// the sign-in ran out stays, so signing in again comes back to it; how an approval ended always goes.
 function end(notice: Notice) {
   forgetSignIn();
-  if (notice === "signed-out" || held) forgetTvCode();
+  if (notice === "signed-out") forgetTvCode();
   else forgetTvOutcome();
   forgetGoingStraight();
   clearKeptColours();
@@ -202,14 +203,18 @@ async function finish(code: string, pending: PendingSignIn) {
   set({ status: "signed-in", notice: null, otherTab: false, askDevice: canKeepAnswer() });
 }
 
-function identityProblem(answer: Answer): SessionNotice | null {
-  if (answer.kind !== "ok") return problemOf(answer);
+type Offer = { kind: "problem"; notice: SessionNotice } | { kind: "offered"; proveFor: boolean };
+
+// Whether the server signs in a browser, and whether it also proves who the person is for a TV in the same trip.
+function offerOf(answer: Answer): Offer {
+  if (answer.kind !== "ok") return { kind: "problem", notice: problemOf(answer) };
   try {
     const version = decodeIdentity(answer.body).versions.find((served) => served.version === "v1");
     const offers = version !== undefined && ["webSignIn", "finishWebSignIn"].every((name) => version.operations.includes(name));
-    return offers ? null : { kind: "refused", reason: "not-offered", action: "ask-operator" };
+    if (!offers) return { kind: "problem", notice: { kind: "refused", reason: "not-offered", action: "ask-operator" } };
+    return { kind: "offered", proveFor: version.optionalFields?.["webSignIn"]?.includes("proveFor") === true };
   } catch {
-    return { kind: "foreign" };
+    return { kind: "problem", notice: { kind: "foreign" } };
   }
 }
 
@@ -219,31 +224,41 @@ function currentRoute(): string {
   return isRoute(route) ? route : "/";
 }
 
-// Only a press starts this. It checks the server is there and can sign in a browser before leaving.
-export async function startSignIn(): Promise<void> {
-  if (state.status !== "signed-out") return;
-  set({ status: "leaving", notice: null });
+// Checks the server is there and can sign in a browser, then leaves. With a TV's code, the same trip also proves
+// who the person is for approving it, where the server offers that; otherwise it is a plain sign-in. True once leaving.
+async function leave(tvCode: string | null): Promise<boolean> {
   if (!canHash()) {
     fail({ kind: "failed" });
-    return;
+    return false;
   }
-  const problem = identityProblem(await callServer("identity"));
-  if (problem) {
-    fail(problem);
-    return;
+  const offer = offerOf(await callServer("identity"));
+  if (offer.kind === "problem") {
+    fail(offer.notice);
+    return false;
   }
-  const pending = await beginPending(currentRoute());
+  const proveFor = tvCode !== null && offer.proveFor ? tvCode : null;
+  const pending = await beginPending(currentRoute(), proveFor);
   if (!pending) {
     fail({ kind: "storage-blocked" });
-    return;
+    return false;
   }
-  if (!leaveForSignIn(pending.challenge, pending.state, returnAddress(window.location.pathname, window.location.search))) fail({ kind: "failed" });
+  const returnTo = returnAddress(window.location.pathname, window.location.search);
+  if (leaveForSignIn(pending.challenge, pending.state, returnTo, proveFor === null ? null : { proveFor })) return true;
+  fail({ kind: "failed" });
+  return false;
+}
+
+// Only a deliberate action starts this: a press, or opening a TV's link. True once leaving.
+export async function startSignIn(tvCode: string | null = null): Promise<boolean> {
+  if (state.status !== "signed-out") return false;
+  set({ status: "leaving", notice: null });
+  return leave(tvCode);
 }
 
 // The person's own proof said they are no longer let in, or their account is off: Sign in asks who they are
 // again, as a new sign-in that comes back to the TV's approval. Leaving replaces the page; if it can't leave,
 // the sign-in ends here as any other does.
-export async function signInAfresh(): Promise<void> {
+export async function signInAfresh(tvCode: string): Promise<void> {
   if (state.status !== "signed-in") return;
   set({ status: "leaving", notice: null });
   await callServer("signOut");
@@ -251,8 +266,7 @@ export async function signInAfresh(): Promise<void> {
   forgetGoingStraight();
   clearKeptColours();
   clearKeptAnswers();
-  const pending = canHash() ? await beginPending(currentRoute()) : null;
-  if (pending && leaveForSignIn(pending.challenge, pending.state, returnAddress(window.location.pathname, window.location.search))) return;
+  if (await leave(tvCode)) return;
   end("signed-out");
 }
 

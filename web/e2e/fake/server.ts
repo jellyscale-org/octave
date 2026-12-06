@@ -37,9 +37,12 @@ interface Pending {
   code: string | null;
   codeAt: number;
   used: boolean;
-  // A trip to prove who the person is for approving this TV's code, instead of a sign-in.
+  // The TV's code a proof is for: from a trip to prove who the person is instead of signing in (approve), or from a
+  // sign-in that proves it too (proveFor).
   approve: string | null;
   proof: string | null;
+  proveFor: boolean;
+  proofUsed: boolean;
 }
 
 const pendings = new Map<string, Pending>();
@@ -125,10 +128,12 @@ function allowedReturn(value: string): boolean {
   return cleaned !== "/api" && !cleaned.startsWith("/api/");
 }
 
+// The return: a sign-in's code, and with proveFor a proof for its TV's code too, which lasts from now.
 function issueCode(pending: Pending): string {
   pending.code = random();
   pending.codeAt = Date.now();
-  return `${pending.returnTo}#state=${pending.state}&code=${pending.code}`;
+  const proof = pending.proveFor && pending.proof !== null ? `&proof=${pending.proof}` : "";
+  return `${pending.returnTo}#state=${pending.state}&code=${pending.code}${proof}`;
 }
 
 function startWebSignIn(request: IncomingMessage, response: ServerResponse, query: URLSearchParams) {
@@ -147,9 +152,16 @@ function startWebSignIn(request: IncomingMessage, response: ServerResponse, quer
     return redirect(response, `${returnTo}#state=${state}&reason=${outcome}&action=${action}`);
   }
   const approve = query.get("approve");
+  const proveFor = query.get("proveFor");
+  if (approve !== null && proveFor !== null) return redirect(response, "/?reason=invalid-request&action=update-app");
   if (approve !== null) return startProof(request, response, { challenge, state, returnTo, approve });
+  const proofFor = proveFor === null ? null : tvCodeOf(proveFor);
+  if (proveFor !== null && proofFor === null) return redirect(response, "/?reason=invalid-request&action=update-app");
   const id = random();
-  const pending: Pending = { challenge, state, returnTo, code: null, codeAt: 0, used: false, approve: null, proof: null };
+  const pending: Pending = {
+    challenge, state, returnTo, code: null, codeAt: 0, used: false,
+    approve: proofFor, proof: proofFor === null ? null : random(), proveFor: proofFor !== null, proofUsed: false,
+  };
   pendings.set(id, pending);
   const cookie = `${pendingCookie}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`;
   if (outcome === "provider") return redirect(response, `/fake/provider?pending=${id}`, { "Set-Cookie": cookie });
@@ -180,18 +192,21 @@ async function finishWebSignIn(request: IncomingMessage, response: ServerRespons
   sessions.set(session, body.pageKey);
   const now = new Date().toISOString();
   const name = typeof body.name === "string" ? body.name : null;
+  // A sign-in that proved who the person is for a TV keeps its pending cookie, which approving needs with the proof.
+  const sessionSet = `${sessionCookie}=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`;
+  const cookiesSet = pending.proveFor ? [sessionSet] : [sessionSet, `${pendingCookie}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`];
   json(response, 201, { device: { app: "web", current: true, id: randomUUID(), lastUsedAt: now, name, signedInAt: now } }, {
-    "Set-Cookie": [
-      `${sessionCookie}=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`,
-      `${pendingCookie}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
-    ],
+    "Set-Cookie": cookiesSet,
   });
 }
 
+// `fake-identity`: "old" offers no web sign-in; "no-prove-for" offers it without proving who approves a TV in it.
 function identity(request: IncomingMessage, response: ServerResponse) {
-  const old = cookies(request).get("fake-identity") === "old";
+  const offered = cookies(request).get("fake-identity");
+  const old = offered === "old";
   const operations = old ? operationIds.filter((name) => name !== "webSignIn" && name !== "finishWebSignIn") : operationIds;
-  json(response, 200, { service: "jellyscale", release: "1.0.0", versions: [{ version: "v1", operations }] });
+  const optionalFields = offered === "no-prove-for" || old ? {} : { webSignIn: ["proveFor"] };
+  json(response, 200, { service: "jellyscale", release: "1.0.0", versions: [{ version: "v1", operations, optionalFields }] });
 }
 
 function provider(response: ServerResponse, query: URLSearchParams) {
@@ -743,8 +758,9 @@ async function playbackRoutes(request: IncomingMessage, response: ServerResponse
 
 
 // TV sign-in, as the contract describes approving one from a browser. Tests make a waiting TV with `/fake/tv`,
-// steer the proof trip per browser with a `fake-proof` cookie (a refusal reason, or `other-person`) and a lookup with
-// `fake-find` (a refusal reason), and read what became of a code from `/fake/tv/state`.
+// steer the proof trip per browser with a `fake-proof` cookie (a refusal reason), a lookup with `fake-find` (a refusal
+// reason), and Approve with `fake-approve` (a refusal reason, or `no-answer`), and read what became of a code from
+// `/fake/tv/state`.
 interface WaitingTv {
   code: string;
   app: string;
@@ -756,7 +772,7 @@ interface WaitingTv {
 const tvs = new Map<string, WaitingTv>();
 const tvLetters = "BCDFGHJKLMNPQRSTVWXZ";
 const tvLife = 10 * 60_000;
-const proofLife = 60_000;
+const proofLife = 5 * 60_000;
 
 function tvCodeOf(typed: string): string | null {
   const letters = typed.replace(/[\s-]/g, "").toUpperCase();
@@ -779,12 +795,14 @@ function waitingTv(typed: string): WaitingTv | null {
 function startProof(request: IncomingMessage, response: ServerResponse, trip: { challenge: string; state: string; returnTo: string; approve: string }) {
   if (tvCodeOf(trip.approve) === null) return redirect(response, "/?reason=invalid-request&action=update-app");
   const refused = cookies(request).get("fake-proof");
-  if (refused && refused !== "other-person") {
+  if (refused) {
     const action = reasons[refused]?.action ?? "retry";
     return redirect(response, `${trip.returnTo}#state=${trip.state}&reason=${refused}&action=${action}`);
   }
   const id = random();
-  const pending: Pending = { ...trip, code: null, codeAt: Date.now(), used: false, approve: tvCodeOf(trip.approve), proof: random() };
+  const pending: Pending = {
+    ...trip, code: null, codeAt: Date.now(), used: false, approve: tvCodeOf(trip.approve), proof: random(), proveFor: false, proofUsed: false,
+  };
   pendings.set(id, pending);
   const cookie = `${pendingCookie}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`;
   redirect(response, `${trip.returnTo}#state=${trip.state}&proof=${pending.proof}`, { "Set-Cookie": cookie });
@@ -808,11 +826,18 @@ async function approveTvSignIn(request: IncomingMessage, response: ServerRespons
   if (code === null) return refuse(response, "code-ended");
   const pending = pendings.get(cookies(request).get(pendingCookie) ?? "");
   const key = request.headers["jellyscale-page-key"];
-  const matches = pending && !pending.used && pending.proof !== null && pending.proof === body.proof && pending.approve === code
+  const matches = pending && !pending.proofUsed && pending.proof !== null && pending.proof === body.proof && pending.approve === code
     && Date.now() - pending.codeAt < proofLife && typeof key === "string" && challengeOf(key) === pending.challenge;
   if (!matches) return refuse(response, "sign-in-ended");
-  pending.used = true;
-  if (cookies(request).get("fake-proof") === "other-person") return refuse(response, "proof-other-person");
+  const forced = cookies(request).get("fake-approve");
+  // The proof is used up whatever Approve then answers, except a refusal that comes before it is looked at.
+  if (forced !== "too-many-codes") pending.proofUsed = true;
+  // No answer from the server: a proxy in front of it answers for it.
+  if (forced === "no-answer") {
+    response.writeHead(502, { "Content-Type": "text/plain" });
+    return void response.end("Bad gateway");
+  }
+  if (forced) return refuse(response, forced);
   const tv = waitingTv(code);
   if (!tv) return refuse(response, "code-ended");
   tv.approvedBy = session;

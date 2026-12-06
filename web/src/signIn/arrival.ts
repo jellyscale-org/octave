@@ -2,14 +2,16 @@ import { clearOwnMark, isRoute, keepTvCode, takePending, takeProof, type Pending
 import { normalizeTvCode } from "./tvCode.ts";
 
 // Imported first by main.tsx, so it runs before the router or anything else reads the address.
-// The server returns from sign-in with `#state=…&code=…` or `#state=…&reason=…&action=…`, and from proving who
-// the person is for a TV with `#state=…&proof=…`; those leave the address at once. Only a state this tab is
-// waiting for is acted on, and its code or proof is used once. The TV's own link, `…/tv#code=XXXX-XXXX` or
-// `…/tv?code=XXXX-XXXX`, leaves its code in this tab's storage and the address at once, for the approval page.
+// The server returns from sign-in with `#state=…&code=…` or `#state=…&reason=…&action=…`, from a sign-in that also
+// proves who the person is for a TV with `#state=…&code=…&proof=…`, and from proving it alone with
+// `#state=…&proof=…`; those leave the address at once. Only a state this tab is waiting for is acted on, and its
+// code or proof is used once; a proof stays in this page's memory only. The TV's own link, `…/tv#code=XXXX-XXXX`
+// or `…/tv?code=XXXX-XXXX`, leaves its code in this tab's storage and the address at once, for the approval page.
 
 export type Arrival =
   | { kind: "none" }
-  | { kind: "code"; code: string; pending: PendingSignIn }
+  // With a proof when the sign-in also proved who the person is for the TV's code it names.
+  | { kind: "code"; code: string; pending: PendingSignIn; proof: string | null }
   | { kind: "refused"; reason: string; action: string }
   | { kind: "failed" }
   | { kind: "proof"; proof: string; trip: PendingProof }
@@ -50,6 +52,13 @@ function fromProof(params: URLSearchParams, trip: PendingProof): Settled {
   return { arrival: { kind: "proof", proof, trip }, route: approvalRoute };
 }
 
+// A proof counts only from a sign-in this tab started to prove who the person is for a TV's code.
+function proofWith(params: URLSearchParams, pending: PendingSignIn): string | null {
+  const proof = single(params, "proof");
+  if (pending.proveFor === null || proof === null || !tokenPattern.test(proof)) return null;
+  return proof;
+}
+
 function fromFragment(params: URLSearchParams): Settled {
   const state = single(params, "state");
   if (state === null) return { arrival: { kind: "none" }, route: null };
@@ -62,7 +71,7 @@ function fromFragment(params: URLSearchParams): Settled {
   if (reason !== null) return { arrival: { kind: "refused", reason, action: single(params, "action") ?? "retry" }, route };
   const code = single(params, "code");
   if (code === null || !tokenPattern.test(code)) return { arrival: { kind: "failed" }, route };
-  return { arrival: { kind: "code", code, pending }, route };
+  return { arrival: { kind: "code", code, pending, proof: proofWith(params, pending) }, route };
 }
 
 function fromQuery(query: URLSearchParams): Settled {
@@ -76,12 +85,14 @@ function fromQuery(query: URLSearchParams): Settled {
   return { arrival: { kind: "refused", reason, action: single(query, "action") ?? "retry" }, route: null };
 }
 
-// The code from the TV's link: in the fragment without a state, or in the query.
-function keepCodeFrom(query: URLSearchParams, fragment: URLSearchParams | null) {
+// The code from the TV's link: in the fragment without a state, or in the query. True when there was one.
+function keepCodeFrom(query: URLSearchParams, fragment: URLSearchParams | null): boolean {
   const fromFragment = fragment && !fragment.has("state") ? single(fragment, "code") : null;
   const typed = fromFragment ?? single(query, "code");
   const code = typed === null ? null : normalizeTvCode(typed);
-  if (code !== null) keepTvCode(code);
+  if (code === null) return false;
+  keepTvCode(code);
+  return true;
 }
 
 function settle(query: URLSearchParams, fragment: URLSearchParams | null): Settled {
@@ -96,14 +107,21 @@ function fallbackRoute(atApproval: boolean, hadFragment: boolean): string {
   return window.location.hash.slice(1) || "/";
 }
 
-function arrive(): Arrival {
+interface Arrived {
+  arrival: Arrival;
+  // This page load opened a TV's link: the one time the approval page may leave for the sign-in page by itself.
+  tvLink: boolean;
+}
+
+function arrive(): Arrived {
   const query = new URLSearchParams(window.location.search);
   const fragment = returnFragment();
   const atApproval = approvalPath.test(window.location.pathname);
   const hadQueryReason = query.has("reason") || query.has("action");
-  if (!fragment && !hadQueryReason && !atApproval) return { kind: "none" };
+  if (!fragment && !hadQueryReason && !atApproval) return { arrival: { kind: "none" }, tvLink: false };
 
-  if (atApproval) keepCodeFrom(query, fragment);
+  // A return's fragment also names a code, the sign-in's: only a fragment without a state is the TV's link.
+  const tvLink = atApproval && keepCodeFrom(query, fragment) && fragment?.has("state") !== true;
   const { arrival, route } = settle(query, fragment);
   query.delete("reason");
   query.delete("action");
@@ -112,7 +130,9 @@ function arrive(): Arrival {
   const path = atApproval ? window.location.pathname.replace(approvalPath, "/") : window.location.pathname;
   const fallback = fallbackRoute(atApproval, fragment !== null);
   window.history.replaceState(null, "", `${path}${search}#${route ?? fallback}`);
-  return arrival;
+  return { arrival, tvLink };
 }
 
-export const arrival: Arrival = arrive();
+const arrived = arrive();
+export const arrival: Arrival = arrived.arrival;
+export const openedTvLink: boolean = arrived.tvLink;
