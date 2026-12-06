@@ -114,6 +114,23 @@ test("a refusal with nothing to try again shows its words and no Try again", asy
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
+test("a row's refusal waits for the other lists, so Home's one message is all a viewer sees", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  for (const kind of ["films", "continue-watching"] as const) await page.route(isList(kind), refusal("invalid-request", "update-app", 400));
+  await page.route(isList("shows"), async (route) => {
+    await held;
+    await refusal("invalid-request", "update-app", 400)(route);
+  });
+  await openHome(page);
+  await expect(page.locator("[data-placeholders]")).not.toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  release();
+  await expect(page.getByRole("alert")).toBeFocused();
+});
+
 test("an empty library says so, and a kind with nothing in it has no row", async ({ page }) => {
   await page.route(isList("continue-watching"), (route) => route.fulfill({ json: { entries: [], next: null } }));
   await page.route(isList("films"), (route) => route.fulfill({ json: { films: [], next: null } }));

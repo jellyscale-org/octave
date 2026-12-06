@@ -200,9 +200,15 @@ function Rows({ rows, continueRow }: { rows: readonly Row[]; continueRow: Contin
   }
   // The rows wait for the first answer about the lead, which would otherwise push them down as it arrives.
   const leadPending = continueRow.shelf.status === "loading" && !continueRow.retried;
+  // A row's problem waits while another list is still answering: if every list fails, Home gives one message instead.
+  const anyLoading = [continueRow.shelf, ...shelves].some((shelf) => shelf.status === "loading");
+  function holdProblem<Shelf extends NewestShelf | ContinueShelf>(shelf: Shelf): Shelf | { status: "loading" } {
+    if (anyLoading && isProblem(shelf)) return { status: "loading" };
+    return shelf;
+  }
   const empty = shelves.every((shelf) => shelf.status === "ready" && shelf.titles.length === 0);
   const loading = leadPending || shelves.every((shelf) => shelf.status === "loading");
-  const shown = leadPending ? rows.map((row) => ({ ...row, shelf: { status: "loading" as const } })) : rows;
+  const shown = rows.map((row) => ({ ...row, shelf: leadPending ? { status: "loading" as const } : holdProblem(row.shelf) }));
   return (
     <>
       <ContinueLead shelf={continueRow.shelf} retried={continueRow.retried} />
@@ -210,7 +216,7 @@ function Rows({ rows, continueRow }: { rows: readonly Row[]; continueRow: Contin
       {(leadPending || !empty) && (
         <div className="home__rows">
           {loading && <p className="visually-hidden" role="status">{words["state.loading"]()}</p>}
-          <ContinueRow {...continueRow} />
+          <ContinueRow {...continueRow} shelf={holdProblem(continueRow.shelf)} />
           {shown.map((row) => <NewestRow key={row.kind} {...row} />)}
         </div>
       )}
