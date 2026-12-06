@@ -1,0 +1,71 @@
+import { useLayoutEffect, useRef } from "react";
+import { words } from "../words.ts";
+import { fitCards } from "./rowFit.ts";
+import { usePatience } from "./usePatience.ts";
+
+const placeholderCount = 8;
+
+// What a waiting row's head will hold, drawn unseen so the row keeps the height it will have.
+export interface RowHead {
+  heading: string;
+  note: string;
+  seeAll: boolean;
+}
+
+// The lead's picture in the placeholder tone, after a moment. Nothing is drawn below it until Continue watching
+// answers, so whatever the lead turns out to be, nothing already seen moves.
+export function LeadPlaceholder() {
+  const shown = usePatience();
+  return (
+    <div className="lead lead--waiting" aria-hidden="true" data-placeholders={shown ? "" : undefined}>
+      <div className="lead__picture">
+        <span className="picture picture--wide" />
+      </div>
+    </div>
+  );
+}
+
+// A row of poster placeholders, which never shimmer. It takes the row's whole room from the start, its head and
+// captions unseen, so the rows below stay where they are when its titles arrive; it is drawn after a moment.
+export function RowPlaceholder({ head }: { head?: RowHead }) {
+  const shown = usePatience();
+  const track = useRef<HTMLUListElement>(null);
+
+  // The cards take the size the row's own cards will have.
+  useLayoutEffect(() => {
+    const element = track.current;
+    if (!element) return;
+    const fit = () => fitCards(element);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="shelf shelf--poster shelf--waiting" aria-hidden="true" data-placeholders={shown ? "" : undefined}>
+      {head && (
+        <div className="shelf__head">
+          <span className="shelf__heading">{head.heading}</span>
+          <span className="shelf__note">{head.note}</span>
+          <span className="shelf__tools">
+            {head.seeAll && <span className="shelf__see-all">{words["action.seeAll"]()}</span>}
+            <span className="shelf__arrow" />
+            <span className="shelf__arrow" />
+          </span>
+        </div>
+      )}
+      <ul className="shelf__track" ref={track}>
+        {Array.from({ length: placeholderCount }, (_, index) => (
+          <li className="shelf__item" key={index}>
+            <span className="poster-card">
+              <span className="picture picture--poster" />
+              <span className="poster-card__title">{" "}</span>
+              <span className="poster-card__meta">{" "}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

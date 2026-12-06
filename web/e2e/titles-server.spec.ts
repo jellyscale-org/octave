@@ -292,3 +292,26 @@ test.describe("in a wide window", () => {
     });
   }
 });
+
+test("while a show's episodes answer late, Audio, Subtitles and each running time keep their room, so the episodes never move", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Only the episodes' own details wait; the show answers at once.
+  await page.route((address) => address.pathname.startsWith("/api/v1/titles/") && !address.pathname.endsWith(harbour), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openSignedIn(page, titleAddress(harbour));
+  const rows = page.locator(".episode");
+  await expect(rows).toHaveCount(7);
+  const places = () => rows.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top + window.scrollY)));
+  const before = await places();
+
+  release();
+  await expect(page.locator(".episode .visually-hidden").first()).toHaveText("1, Episode 1, 41 min");
+  await expect(page.getByText("English 5.1")).toBeVisible();
+  await expect(page.locator(".episode .visually-hidden").last()).toHaveText("Unnumbered episode, 49 min");
+  expect(await places()).toEqual(before);
+});

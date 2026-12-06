@@ -231,6 +231,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     emptyBody = words[kind === "films" ? "empty.filmsBody" : "empty.showsBody"]();
   }
   const hasTitles = allTitles.length > 0;
+  // The sort and the letters stay in place while the list loads, so the grid never moves when the titles arrive.
+  const controlsShown = hasTitles || waiting;
   const finish: FinishBy | undefined = offersFinish ? { chosen: finishBy, now, onPick: pickFinish } : undefined;
   const topTitle = shown.at(0);
   const topLetter = topTitle ? letterOf(topTitle) : undefined;
@@ -250,7 +252,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
       <div className="browse__head">
         <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words[kind === "films" ? "heading.films" : "heading.shows"]()}</h1>
         <p className="browse__count" aria-live="polite">{countWords}</p>
-        {!narrow && hasTitles && (
+        {!narrow && controlsShown && (
           <div className="browse__tools">{sortMenu("button button--secondary browse__sort")}</div>
         )}
         <div className="browse__switched">
@@ -263,7 +265,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         </div>
       </div>
       {viewer.preferenceError && <p className="browse__message" role="alert">{viewer.preferenceError}</p>}
-      {narrow && hasTitles && (
+      {narrow && controlsShown && (
         <>
           <div ref={marker} />
           <div className={lineClass} ref={line}>
@@ -347,12 +349,12 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             </button>
           )}
         </div>
-        {!narrow && hasTitles && (
+        {!narrow && controlsShown && (
           <div className="browse__letters">
             <LetterIndex available={available} current={current} onChoose={chooseLetter} />
           </div>
         )}
-        {narrow && hasTitles && (
+        {narrow && controlsShown && (
           <LetterStrip
             available={available}
             current={current}

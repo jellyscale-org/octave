@@ -3,6 +3,7 @@ import type { NamedTrack } from "../data/titleDetails.ts";
 import { words } from "../words.ts";
 import { ChoiceMenu, type Choice } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
+import { usePatience } from "./usePatience.ts";
 
 export const subtitlesOff = "off";
 
@@ -107,6 +108,18 @@ export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAu
       )}
     </>
   );
+}
+
+// The room Audio and Subtitles take while the episode's own answer is on its way, so nothing below moves when it
+// comes. After a moment each shows its name, and its value's place as a placeholder that never shimmers.
+export function TrackRowsWaiting() {
+  const shown = usePatience();
+  return [words["heading.audio"](), words["heading.subtitles"]()].map((label) => (
+    <li className="choice choice--fixed choice--waiting" key={label} aria-hidden="true" data-placeholders={shown ? "" : undefined}>
+      <span className="choice__label">{label}</span>
+      <span className="choice__value"><span className="choice__placeholder" /></span>
+    </li>
+  ));
 }
 
 interface PlayGroupProps {

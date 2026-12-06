@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
 
@@ -209,4 +209,48 @@ test("while the lists load, the rows' placeholders show, then the titles take th
   release();
   await expect(page.locator("[data-placeholders]")).toHaveCount(0);
   await expect(row(page, "Films").getByRole("link", { name: "North 10 1969, no picture" })).toBeVisible();
+});
+
+// Where a part starts on the page, so a test can say it never moved.
+function pageTop(locator: Locator) {
+  return locator.evaluate((element) => Math.round(element.getBoundingClientRect().top + window.scrollY));
+}
+
+async function holdUntilReleased(page: Page, matches: (address: URL) => boolean) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(matches, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+test("while Continue watching answers late, only the lead's place is drawn, and the lead's picture lands in it", async ({ page }) => {
+  const release = await holdUntilReleased(page, isList("continue-watching"));
+  await openHome(page);
+  const place = page.locator("[data-placeholders] .picture");
+  await expect(place).toBeVisible();
+  await expect(page.getByRole("region")).toHaveCount(0);
+  const waiting = await place.boundingBox();
+
+  release();
+  const picture = page.getByRole("region", { name: "The Harbour" }).locator(".lead__picture > *");
+  await expect(picture).toBeVisible();
+  expect(await picture.boundingBox()).toEqual(waiting);
+  await expect(row(page, "Shows").locator(".poster-card")).toHaveCount(4);
+});
+
+test("while Films answers late, its row keeps its room, so the row below never moves", async ({ page }) => {
+  const release = await holdUntilReleased(page, isList("films"));
+  await openHome(page);
+  const shows = row(page, "Shows");
+  await expect(shows.locator(".poster-card")).toHaveCount(4);
+  const before = await pageTop(shows);
+
+  release();
+  await expect(row(page, "Films").locator(".poster-card")).toHaveCount(20);
+  expect(await pageTop(shows)).toBe(before);
 });

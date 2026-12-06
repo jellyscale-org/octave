@@ -45,6 +45,8 @@ interface EpisodeRowProps {
   episode: ServerEpisode;
   // From the episode's own details, once asked for.
   minutes: number | undefined;
+  // Its details are still on their way, so the line its running time will take stays.
+  timePending?: boolean;
   // A sample build's own episode: its still, note, place, and that it plays.
   sample?: { title: DisplayTitle; at: EpisodeAt };
   showId: string;
@@ -55,7 +57,7 @@ interface EpisodeRowProps {
 }
 
 // A server's episode plays from its row once ready; it has no still, place or menu yet.
-export function EpisodeRow({ episode, minutes, sample, ...rest }: EpisodeRowProps) {
+export function EpisodeRow({ episode, minutes, timePending = false, sample, ...rest }: EpisodeRowProps) {
   if (sample) return <PlayableRow episode={episode} minutes={minutes} sample={sample} {...rest} />;
   const { showId, index, active, now, onKeyDown } = rest;
   const numbers = episodeNumbers(episode);
@@ -65,7 +67,7 @@ export function EpisodeRow({ episode, minutes, sample, ...rest }: EpisodeRowProp
     <>
       <span className="visually-hidden">{spoken([numbers, name, meta])}</span>
       <span className="episode__name" aria-hidden="true" title={name.length > tooltipFrom ? name : undefined}>{name}</span>
-      {meta && <span className="episode__meta" aria-hidden="true">{meta}</span>}
+      {(meta || timePending) && <span className="episode__meta" aria-hidden="true">{meta || " "}</span>}
     </>
   );
   return (

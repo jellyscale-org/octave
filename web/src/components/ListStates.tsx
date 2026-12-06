@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { BrowseKind } from "../data/browse.ts";
 import type { ServerList } from "../data/serverLists.ts";
 import { words } from "../words.ts";
+import { usePatience } from "./usePatience.ts";
 
 // The server's name isn't known on the web yet, so every sentence uses its general form.
 const unnamed = { serverNamed: "other", serverName: "" };
-const patience = 500;
 const placeholderCount = 12;
 
 type Problem = Extract<ServerList, { status: "refused" | "failed" }>;
@@ -94,22 +94,20 @@ export function ListProblem({ problem, kind, onRetry, placement = "grid" }: List
   );
 }
 
-// Nothing shows for a moment, then placeholders in the grid's shape, which never shimmer.
+// Nothing shows for a moment, then placeholders in the grid's shape, which never shimmer: cards of the grid's size,
+// each with its caption's room, so the titles land where the placeholders were.
 export function ListPlaceholders() {
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShown(true), patience);
-    return () => window.clearTimeout(timer);
-  }, []);
-
+  const shown = usePatience();
   if (!shown) return null;
   return (
     <div className="browse__grid" aria-hidden="true" data-placeholders="">
-      <div className="browse__row">
+      <div className="browse__row browse__row--placeholders">
         {Array.from({ length: placeholderCount }, (_, index) => (
           <div className="browse__item" key={index}>
-            <span className="picture picture--poster" />
+            <span className="poster-card">
+              <span className="picture picture--poster" />
+              <span className="poster-card__caption" />
+            </span>
           </div>
         ))}
       </div>
