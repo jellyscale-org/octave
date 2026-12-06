@@ -75,9 +75,9 @@ private fun moreWalk(): List<Step> = buildList {
 }
 
 // From Resume or Play: the film plays, Select pauses it on the band's Play, along the buttons to both ends, the
-// timeline and back down, Subtitles and audio through both lists, a subtitle chosen, opened again on it and closed
-// with Back, then Back hides the band and Back again returns to Resume or Play. Paused, the band never hides by
-// itself, so nothing but the keys moves focus.
+// timeline and back down, Subtitles and audio through both lists, the sound changed while the subtitles are the
+// player's own pick, a subtitle chosen, the sound changed again, closed with Back, then Back hides the band and Back
+// again returns to Resume or Play. Paused, the band never hides by itself, so nothing but the keys moves focus.
 private fun playerWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
     addAll(times(2, KEYCODE_DPAD_LEFT))
@@ -87,8 +87,19 @@ private fun playerWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
     addAll(times(4, KEYCODE_DPAD_UP))
     addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
+    add(Step.Tap(KEYCODE_BACK))
+    addAll(soundSwitchWalk())
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+    addAll(soundSwitchWalk())
+    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_DOWN))
     addAll(taps(KEYCODE_BACK, KEYCODE_BACK))
+}
+
+// From Subtitles and audio's button: French sound chosen and the overlay opened again on the subtitles in use, then
+// English chosen and opened again. It ends with the overlay open.
+private fun soundSwitchWalk(): List<Step> = buildList {
+    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
 }
 
 // From a show's page whose episodes are known by number, two seasons of six: Audio's menu chosen from, Subtitles'
