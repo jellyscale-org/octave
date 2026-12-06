@@ -134,7 +134,7 @@ test("every published example answer decodes", () => {
 });
 
 test("a playback keeps the version the server chose instead, in any capitals", () => {
-  const { example } = contract.paths["/api/{version}/playbacks"].post.responses["201"].content["application/json"];
+  const example = contract.paths["/api/{version}/playbacks"].post.responses["201"].content["application/json"].examples.file.value;
   const { chosen, ...rest } = example;
   assert.deepEqual(decodePlayback({ ...rest, CHOSEN: chosen }).chosen, chosen);
   assert.equal(decodePlayback({ ...rest, chosen: null }).chosen, null);

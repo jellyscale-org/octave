@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Chapter, type Chosen, type ContinueWatching, type ContinueWatchingEntry, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Chapter, type Chosen, type ContinueWatching, type ContinueWatchingEntry, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type HowSound, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -380,9 +380,29 @@ function howPicture(value: unknown): HowPicture {
   };
 }
 
-// The sound and the container each say only how they are sent.
+// The container says only how it is sent.
 function sentPart(value: unknown, name: string): { sent: string } {
   return { sent: text(field(object(value, name), "sent"), `${name}.sent`) };
+}
+
+function absent(value: unknown): value is undefined | null {
+  return value === undefined || value === null;
+}
+
+// With hls, the sound also says what the player gets and what the film has.
+function howSound(value: unknown): HowSound {
+  const entry = object(value, "how.sound");
+  const channels = field(entry, "channels");
+  const codec = field(entry, "codec");
+  const filmChannels = field(entry, "filmChannels");
+  const filmCodec = field(entry, "filmCodec");
+  return {
+    sent: text(field(entry, "sent"), "how.sound.sent"),
+    ...(absent(channels) ? {} : { channels: wholeNumber(channels, "how.sound.channels") }),
+    ...(absent(codec) ? {} : { codec: text(codec, "how.sound.codec") }),
+    ...(absent(filmChannels) ? {} : { filmChannels: wholeNumber(filmChannels, "how.sound.filmChannels") }),
+    ...(absent(filmCodec) ? {} : { filmCodec: text(filmCodec, "how.sound.filmCodec") }),
+  };
 }
 
 function how(value: unknown): How {
@@ -390,7 +410,7 @@ function how(value: unknown): How {
   return {
     as: text(field(entry, "as"), "how.as"),
     picture: howPicture(field(entry, "picture")),
-    sound: sentPart(field(entry, "sound"), "how.sound"),
+    sound: howSound(field(entry, "sound")),
     container: sentPart(field(entry, "container"), "how.container"),
     why: texts(field(entry, "why"), "how.why"),
   };
@@ -411,6 +431,7 @@ function trackDelivery(value: unknown): TrackDelivery {
 export function decodePlayback(body: unknown): Playback {
   const answer = object(body, "the playback");
   const instead = field(answer, "chosen");
+  const streamStartMs = field(answer, "streamStartMs");
   return {
     id: text(field(answer, "id"), "playback.id"),
     titleId: text(field(answer, "titleId"), "playback.titleId"),
@@ -422,6 +443,7 @@ export function decodePlayback(body: unknown): Playback {
     lengthMs: wholeNumber(field(answer, "lengthMs"), "playback.lengthMs"),
     fileStartMs: wholeNumber(field(answer, "fileStartMs"), "playback.fileStartMs"),
     startMs: wholeNumber(field(answer, "startMs"), "playback.startMs"),
+    ...(absent(streamStartMs) ? {} : { streamStartMs: wholeNumber(streamStartMs, "playback.streamStartMs") }),
     how: how(field(answer, "how")),
     audio: array(field(answer, "audio"), "playback.audio").map(trackDelivery),
     subtitles: array(field(answer, "subtitles"), "playback.subtitles").map(trackDelivery),
