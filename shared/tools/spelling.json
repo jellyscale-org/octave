@@ -4,6 +4,8 @@
   "exceptions": [
     { "path": "android/app-tv/src/main/assets/licences/", "reason": "Quoted text: third-party license texts, as published." },
     { "path": "android/player/src/main/assets/ffmpeg/NOTICE.txt", "reason": "Quoted text: FFmpeg's notice, as published." },
-    { "path": "web/patches/", "reason": "Patches to vendored code keep that code's spelling." }
+    { "path": "web/patches/", "reason": "Patches to vendored code keep that code's spelling." },
+    { "word": "settings.licences", "reason": "Published name: the word's key keeps its name because the Android TV app reads it." },
+    { "word": "settings_licences", "reason": "Published name: the Android resource generated from settings.licences, which the Android TV app reads." }
   ]
 }
