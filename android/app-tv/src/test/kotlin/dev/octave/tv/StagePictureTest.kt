@@ -32,7 +32,8 @@ class StagePictureTest {
 
         val drawn = expected.mapValues { (orientation, standing) ->
             val (width, height) = if (standing.first == "wide") 60 to 30 else 30 to 60
-            val picture = checkNotNull(decodeStagePicture(jpeg(60, 30, orientation, redCorner = true), width, height, false))
+            val stored = jpeg(60, 30, orientation, redCorner = true)
+            val picture = checkNotNull(decodeStagePicture(stored, width, height, false)).bitmap
             shapeOf(picture) to redCornerOf(picture)
         }
 
@@ -45,8 +46,8 @@ class StagePictureTest {
     fun aStageOfAnotherShapeKeepsThePicturesTrailingSide() {
         val picture = jpeg(120, 60, redCorner = true)
 
-        val leftToRight = checkNotNull(decodeStagePicture(picture, 60, 60, rtl = false))
-        val rightToLeft = checkNotNull(decodeStagePicture(picture, 60, 60, rtl = true))
+        val leftToRight = checkNotNull(decodeStagePicture(picture, 60, 60, rtl = false)).bitmap
+        val rightToLeft = checkNotNull(decodeStagePicture(picture, 60, 60, rtl = true)).bitmap
 
         assertEquals("red at []", redCornerOf(leftToRight))
         assertEquals("top left", redCornerOf(rightToLeft))

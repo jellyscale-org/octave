@@ -43,6 +43,7 @@ import dev.octave.tv.home.clockTime
 import dev.octave.tv.home.spokenTimeLeft
 import dev.octave.tv.home.timeLeft
 import dev.octave.tv.sharedWords
+import dev.octave.tv.title.stage.OnFill
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
@@ -125,15 +126,18 @@ internal fun PlayButton(
             .padding(start = part(INSET), top = part(INSET), bottom = part(INSET), end = part(END_CLEAR)),
         horizontalArrangement = Arrangement.spacedBy(part(WORDS_GAP)),
     ) {
-        PlaceRing(watched, part(RING), part(RING_STROKE), part(DISC), part(ICON))
-        Column(
-            Modifier
-                .weight(1f, fill = false)
-                .heightIn(min = part(RING)),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            OctaveText(action, OctaveType.label)
-            line?.let { OctaveText(keepDayPeriod(it), OctaveType.time, color = colors.textSecondary) }
+        // Inside its own opaque fill, nothing here needs anything of a picture behind it.
+        OnFill(colors.surfaceControl) {
+            PlaceRing(watched, part(RING), part(RING_STROKE), part(DISC), part(ICON))
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(min = part(RING)),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                OctaveText(action, OctaveType.label)
+                line?.let { OctaveText(keepDayPeriod(it), OctaveType.time, color = colors.textSecondary) }
+            }
         }
     }
 }

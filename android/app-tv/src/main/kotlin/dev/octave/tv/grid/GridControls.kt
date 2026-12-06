@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.octave.tv.home.clockTime
 import dev.octave.tv.sharedWords
+import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
@@ -320,7 +321,9 @@ internal fun Icon(drawable: Int, size: Dp, color: Color, modifier: Modifier = Mo
     Image(
         painterResource(drawable),
         contentDescription = null,
-        modifier = modifier.size(size),
+        modifier = modifier
+            .wordsMark(color)
+            .size(size),
         colorFilter = ColorFilter.tint(color),
     )
 }

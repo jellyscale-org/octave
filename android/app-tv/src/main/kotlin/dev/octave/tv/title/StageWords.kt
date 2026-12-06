@@ -48,7 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import dev.octave.tv.title.stage.STAGE_HEIGHT
+import dev.octave.tv.title.stage.OnStage
 import dev.octave.tv.title.stage.Stage
+import dev.octave.tv.title.stage.StageMarks
+import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveTokens
@@ -85,6 +88,7 @@ private val MORE_WORDS = OctaveType.label.copy(fontWeight = FontWeight.SemiBold)
 internal fun FilmStage(state: FilmPageState) {
     // Where the words are, for the scrim; until they are laid out it covers the leading half.
     var words by remember { mutableStateOf(STAGE_WORDS_UNPLACED) }
+    val marks = remember { StageMarks() }
     var castFoot by remember { mutableIntStateOf(0) }
     val shift = pageShift(state.pageMovedUp, clearOfTheFoot(castFoot))
     Box(
@@ -92,8 +96,8 @@ internal fun FilmStage(state: FilmPageState) {
             .fillMaxSize()
             .offset { IntOffset(0, -shift) },
     ) {
-        Stage(state.page.film.title, state.page.art, words)
-        StageWords(state, Modifier.placedOnCanvas { words = it })
+        Stage(state.page.film.title, state.page.art, words, marks)
+        OnStage(marks) { StageWords(state, Modifier.placedOnCanvas { words = it }) }
         CastAndCrew(state) { castFoot = it }
     }
 }
@@ -220,6 +224,7 @@ internal fun StageDescription(note: String?, more: StageMore, modifier: Modifier
             {
                 BasicText(
                     note,
+                    Modifier.wordsMark(OctaveColors.textSecondary),
                     style = OctaveType.body.copy(color = OctaveColors.textSecondary),
                     maxLines = DESCRIPTION_LINES,
                     overflow = TextOverflow.Ellipsis,

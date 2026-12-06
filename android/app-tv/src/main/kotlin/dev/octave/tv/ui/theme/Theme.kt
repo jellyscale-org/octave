@@ -28,6 +28,9 @@ import dev.octave.design.OctaveTokensTvDarkMoreContrast
 import dev.octave.design.OctaveTokensTvDarkMoreContrastReducedMotion
 import dev.octave.design.OctaveTokensTvDarkReducedMotion
 import dev.octave.design.TvDarkTokens
+import dev.octave.tv.title.stage.EDGE_RATIO
+import dev.octave.tv.title.stage.stageMark
+import dev.octave.tv.title.stage.wordsMark
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // A token `px` is a pixel of the 1920x1080 canvas: half a dp on Android TV.
@@ -78,7 +81,7 @@ class OctavePalette(tokens: TvDarkTokens) {
 }
 
 // The design's variant for the device's contrast and motion settings.
-internal class ThemeVariant(val tokens: TvDarkTokens, val reducedMotion: Boolean) {
+internal class ThemeVariant(val tokens: TvDarkTokens, val reducedMotion: Boolean, val higherContrast: Boolean) {
     val colors = OctavePalette(tokens)
 }
 
@@ -89,12 +92,14 @@ private fun tokensFor(higherContrast: Boolean, reducedMotion: Boolean): TvDarkTo
     else -> Tokens
 }
 
-private val LocalOctaveTheme = staticCompositionLocalOf { ThemeVariant(Tokens, reducedMotion = false) }
+private val LocalOctaveTheme = staticCompositionLocalOf {
+    ThemeVariant(Tokens, reducedMotion = false, higherContrast = false)
+}
 
 @Composable
 internal fun OctaveTheme(higherContrast: Boolean, reducedMotion: Boolean, content: @Composable () -> Unit) {
     val theme = remember(higherContrast, reducedMotion) {
-        ThemeVariant(tokensFor(higherContrast, reducedMotion), reducedMotion)
+        ThemeVariant(tokensFor(higherContrast, reducedMotion), reducedMotion, higherContrast)
     }
     CompositionLocalProvider(LocalOctaveTheme provides theme, content = content)
 }
@@ -123,6 +128,11 @@ internal val OctaveTokens: TvDarkTokens
 @ReadOnlyComposable
 internal fun isReducedMotion(): Boolean = LocalOctaveTheme.current.reducedMotion
 
+// The device asks for more contrast.
+@Composable
+@ReadOnlyComposable
+internal fun isHigherContrast(): Boolean = LocalOctaveTheme.current.higherContrast
+
 // Soft corners, sized to what they round.
 object OctaveCorners {
     val small = Tokens.refRadiusSmall.tvDp
@@ -145,7 +155,7 @@ fun OctaveText(
 ) {
     BasicText(
         text = text,
-        modifier = modifier,
+        modifier = modifier.wordsMark(color),
         style = style.copy(color = color),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -171,7 +181,7 @@ fun TightText(
     val lines = remember { intArrayOf(1) }
     BasicText(
         text = text,
-        modifier = modifier.layout { measurable, constraints ->
+        modifier = modifier.wordsMark(color).layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             val height = min(placeable.height, ceil(lines[0] * lineHeight).toInt())
             layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
@@ -184,17 +194,20 @@ fun TightText(
 }
 
 // The ring sits outside what has focus, past a gap of ground, its corners those of what it surrounds widened by the
-// gap and the ring, so the two stay concentric. `corner` is the radius of what it surrounds.
-fun Modifier.focusRing(focused: Boolean, color: Color, corner: Dp = OctaveCorners.small): Modifier = drawBehind {
-    if (!focused) return@drawBehind
-    val width = Tokens.sysFocusRingWidth.tvDp.toPx()
-    val outset = Tokens.sysFocusRingOffset.tvDp.toPx() + width / 2
-    val radius = corner.toPx().coerceAtMost(size.minDimension / 2) + outset
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(-outset, -outset),
-        size = Size(size.width + 2 * outset, size.height + 2 * outset),
-        cornerRadius = CornerRadius(radius),
-        style = Stroke(width),
-    )
-}
+// gap and the ring, so the two stay concentric. `corner` is the radius of what it surrounds. On a stage, the ring's
+// place is held to 3:1 over the picture whether or not it is drawn, so focus moving changes nothing under it.
+fun Modifier.focusRing(focused: Boolean, color: Color, corner: Dp = OctaveCorners.small): Modifier = this
+    .stageMark(color, EDGE_RATIO, (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp)
+    .drawBehind {
+        if (!focused) return@drawBehind
+        val width = Tokens.sysFocusRingWidth.tvDp.toPx()
+        val outset = Tokens.sysFocusRingOffset.tvDp.toPx() + width / 2
+        val radius = corner.toPx().coerceAtMost(size.minDimension / 2) + outset
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(-outset, -outset),
+            size = Size(size.width + 2 * outset, size.height + 2 * outset),
+            cornerRadius = CornerRadius(radius),
+            style = Stroke(width),
+        )
+    }
