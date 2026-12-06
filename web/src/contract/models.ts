@@ -54,11 +54,17 @@ export interface DeviceStatementFile {
   subtitles?: readonly string[];
 }
 
+export interface DeviceStatementHl {
+  audio?: readonly AudioCapability[];
+  video?: readonly VideoCapability[];
+}
+
 export interface DeviceStatement {
   audio?: readonly AudioCapability[];
   cannotPlay?: readonly CannotPlay[];
   delivery?: readonly string[];
   file?: DeviceStatementFile;
+  hls?: DeviceStatementHl;
   video?: readonly VideoCapability[];
 }
 
@@ -128,6 +134,10 @@ export interface HowPicture {
 }
 
 export interface HowSound {
+  channels?: number;
+  codec?: string;
+  filmChannels?: number;
+  filmCodec?: string;
   sent: string;
 }
 
@@ -191,6 +201,7 @@ export interface Playback {
   mimeType: string;
   reportEveryMs: number;
   startMs: number;
+  streamStartMs?: number;
   subtitles: readonly TrackDelivery[];
   titleId: string;
   versionId: string;
