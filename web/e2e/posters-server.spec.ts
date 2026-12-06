@@ -209,6 +209,37 @@ test.describe("a title's stage in a wide window", () => {
     expect(after).toEqual(before);
   });
 
+  test("a show's words never move once seen, though its episode's audio and subtitles arrive late and wrap the action row", async ({ page }) => {
+    // Beside the poster the words' column is narrow enough that the choices start a second line.
+    await page.setViewportSize({ width: 1001, height: 1000 });
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route((address) => address.pathname.startsWith("/api/v1/titles/") && !address.pathname.endsWith(harbour), async (route) => {
+      await held;
+      await route.continue();
+    });
+    // Every frame the words can be seen, where the heading stands.
+    await page.addInitScript(() => {
+      const seen = new Set<number>();
+      Object.assign(window, { headingPlaces: seen });
+      const look = () => {
+        const body = document.querySelector(".title-card__body");
+        const heading = document.querySelector(".title-card__name");
+        if (body && heading && getComputedStyle(body).opacity !== "0") seen.add(Math.round(heading.getBoundingClientRect().y));
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await open(page, `#/title/${harbour}`);
+    await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeAttached();
+    await page.waitForTimeout(300);
+    release();
+    await expect(page.locator(".card-choices")).toBeVisible();
+    await page.waitForTimeout(300);
+    const places = await page.evaluate(() => [...(window as unknown as { headingPlaces: Set<number> }).headingPlaces]);
+    expect(places).toHaveLength(1);
+  });
+
   test("the poster-only stage has no serious accessibility finding", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, `#/title/${harbour}`);
