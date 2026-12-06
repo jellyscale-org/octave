@@ -42,10 +42,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val SIGNED_OUT = "You’re signed out"
+private const val ADD_A_PERSON = "Add a person"
 private const val SIGN_OUT_QUESTION = "Sign out?"
 
 // Signing out and Use another server from Settings' Account group, with the remote (screen 08, B9 and B11; the TV's
-// shared screens, PM3; the TV's sign-in, SI11). The TV is signed in to a jellyscale on this computer through Session's
+// shared screens, PM3; the TV's sign-in, SI11; screen 09, N1 to N9). The TV is signed in to a jellyscale on this computer through Session's
 // real sign-in, so what the server hears, and what this TV still holds, are both seen.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -110,14 +111,14 @@ class SignOutTest {
         assertEquals(1, app.signIns.signedIn.value.size)
     }
 
-    // Down, Select signs out: the credential is gone from this TV, the server is told with it, and the TV says it is
-    // signed out, with Sign in focused.
+    // Down, Select signs out: the credential is gone from this TV, the server is told with it, and Who's watching?
+    // with nobody opens, saying so, Add a person focused (screen 09, N7).
     @Test
     fun signingOutForgetsTheCredentialAndEndsItOnTheServer() {
         app.jellyscale.signOut = { noBody(204) }
         signOut()
 
-        compose.waitForFocus("Sign in")
+        compose.waitForFocus(ADD_A_PERSON)
         compose.onNode(hasText(SIGNED_OUT)).assertIsDisplayed()
         assertFalse(compose.hasWords("The Quiet Coast"))
         compose.waitUntil(TIMEOUT) { app.signIns.signedIn.value.isEmpty() }
@@ -131,7 +132,7 @@ class SignOutTest {
         app.jellyscale.signOut = { noBody(503) }
         signOut()
 
-        compose.waitForFocus("Sign in")
+        compose.waitForFocus(ADD_A_PERSON)
         compose.onNode(hasText(SIGNED_OUT)).assertIsDisplayed()
         compose.waitUntil(TIMEOUT) { app.signIns.signedIn.value.isEmpty() }
     }
@@ -141,16 +142,17 @@ class SignOutTest {
         app.server.close()
         signOut()
 
-        compose.waitForFocus("Sign in")
+        compose.waitForFocus(ADD_A_PERSON)
         compose.waitUntil(TIMEOUT) { app.signIns.signedIn.value.isEmpty() }
     }
 
-    // The address is kept: Sign in opens the code screen for the same server, and Back returns to signed out.
+    // The address is kept: Add a person opens the code screen for the same server, and Back returns to Add a person,
+    // the notice gone (N6).
     @Test
     fun theAddressIsKeptThroughSigningOut() {
         app.jellyscale.signOut = { noBody(204) }
         signOut()
-        compose.waitForFocus("Sign in")
+        compose.waitForFocus(ADD_A_PERSON)
         assertEquals(app.address.url.toString(), runBlocking { RememberedServer.of(app).read() })
 
         compose.press(KEYCODE_DPAD_CENTER)
@@ -159,14 +161,15 @@ class SignOutTest {
         assertTrue(app.signIn.starts.get() > 0)
 
         compose.press(KEYCODE_BACK)
-        compose.waitForFocus("Sign in")
-        compose.onNode(hasText(SIGNED_OUT)).assertIsDisplayed()
+        compose.waitForFocus(ADD_A_PERSON)
+        assertFalse(compose.hasWords(SIGNED_OUT))
+        compose.onNode(hasText(app.shownAddress)).assertIsDisplayed()
     }
 
     @Test
-    fun backOnSignedOutLeavesOctave() {
+    fun backOnWhosWatchingAfterSigningOutLeavesOctave() {
         signOut()
-        compose.waitForFocus("Sign in")
+        compose.waitForFocus(ADD_A_PERSON)
 
         compose.press(KEYCODE_BACK)
 

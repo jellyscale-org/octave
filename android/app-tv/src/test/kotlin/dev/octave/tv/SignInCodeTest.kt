@@ -106,22 +106,46 @@ class SignInCodeTest {
         assertFalse("the address was logged", logged.contains("media.example.com"))
     }
 
-    // After a restart in a build that can't keep a sign-in: straight to a new code for the server kept, with a note,
-    // and Back leaves Octave, as on any first screen.
+    // After a restart in a build that can't keep a sign-in: Who's watching? with nobody, the note above Add a person
+    // (the TV's sign-in, SI5). Add a person opens a new code for the server kept, asking nothing first.
     @Test
-    fun afterARestartANewCodeWithANote() {
+    fun afterARestartWhosWatchingSaysSoAndAddAPersonOpensACode() {
         keepServer()
         compose.openWithRemote(compose.activityRule.scenario)
-        server.send(waiting())
-        compose.waitForIdle()
 
+        compose.waitForFocus("Add a person")
         compose.onNode(hasText("Approve this TV again")).assertIsDisplayed()
         compose.onNode(hasText("media.example.com")).assertIsDisplayed()
-        assertEquals("New code", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+        server.send(waiting())
+        compose.waitForFocus("New code")
         assertEquals(0, server.checks.get())
+    }
+
+    // Who's watching? is the first screen: Back leaves Octave (screen 09, N9).
+    @Test
+    fun backOnWhosWatchingLeavesOctave() {
+        keepServer()
+        compose.openWithRemote(compose.activityRule.scenario)
+        compose.waitForFocus("Add a person")
 
         compose.press(KEYCODE_BACK)
         assertTrue(compose.activity.isFinishing)
+    }
+
+    // Back from the code screen returns to Who's watching?, Add a person focused, with no note (N4, N6).
+    @Test
+    fun backFromTheCodeReturnsToAddAPerson() {
+        keepServer()
+        compose.openWithRemote(compose.activityRule.scenario)
+        compose.addAPerson()
+        server.send(waiting())
+        compose.waitForFocus("New code")
+
+        compose.press(KEYCODE_BACK)
+
+        compose.waitForFocus("Add a person")
+        assertEquals(0, compose.onAllNodes(hasText("Approve this TV again")).fetchSemanticsNodes().size)
     }
 
     private fun keepServer() = runBlocking {

@@ -236,11 +236,17 @@ private fun Steps(steps: List<String>) {
     }
 }
 
-// A note above the steps, in the accent's tint with its mark at the start, read as it appears.
+// A note above the steps, read as it appears.
 @Composable
 private fun CodeNoteBox(note: CodeNote, modifier: Modifier) {
     val (title, body) = noteWords(note)
     val mode = if (note == CodeNote.Restarted) LiveRegionMode.Polite else LiveRegionMode.Assertive
+    NoteInPlace(title, body, mode, modifier)
+}
+
+// A note in place, in the accent's tint with its mark at the start: a semibold first line, then a sentence if any.
+@Composable
+internal fun NoteInPlace(title: String, body: String?, mode: LiveRegionMode, modifier: Modifier = Modifier) {
     val colors = OctaveColors
     Column(
         modifier
@@ -250,7 +256,7 @@ private fun CodeNoteBox(note: CodeNote, modifier: Modifier) {
             .semantics(mergeDescendants = true) { liveRegion = mode },
     ) {
         OctaveText(title, NOTE_TEXT.copy(fontWeight = FontWeight.SemiBold))
-        OctaveText(body, NOTE_TEXT)
+        body?.let { OctaveText(it, NOTE_TEXT) }
     }
 }
 
