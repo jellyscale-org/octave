@@ -10,11 +10,14 @@ private const val CONTROL = 36
 // The timeline's track and thumb, as tall as what is drawn of it; Android reports it at a touch target's height.
 private const val TIMELINE_HEIGHT = 20
 
-// The test film's tracks as the player names them, in the file's order. With nothing chosen the player picks, and it
-// picks the forced English subtitles to go with the English sound, as Media3's automatic choice does.
+// The test film's tracks as the player names them, in the file's order. Until the viewer chooses subtitles the player
+// picks them for the sound in use, as Media3's automatic choice does: the forced English ones with the English sound,
+// none with the French, since they only translate the foreign parts of the English sound.
 private val SUBTITLES = listOf("Off", "English", "French", "English, signs and foreign words only")
-private const val FIRST_SUBTITLES = 3
+private const val SUBTITLES_OFF = 0
+private const val FORCED_ENGLISH = 3
 private val AUDIO = listOf("English", "French")
+private const val ENGLISH_AUDIO = 0
 
 private const val TRACKS_BUTTON = 3
 
@@ -30,8 +33,12 @@ internal class PlayerOracle(private val title: String) {
     private var spot = TIMELINE
     private var inSubtitles = true
     private var row = 0
-    private var subtitlesInUse = FIRST_SUBTITLES
-    private var audioInUse = 0
+    private var chosenSubtitles: Int? = null
+    private var audioInUse = ENGLISH_AUDIO
+
+    private val subtitlesInUse get() = chosenSubtitles ?: automaticSubtitles()
+
+    private fun automaticSubtitles() = if (audioInUse == ENGLISH_AUDIO) FORCED_ENGLISH else SUBTITLES_OFF
 
     private val buttons get() = listOf("Back 10 seconds", if (paused) "Play" else "Pause", "Forward 10 seconds")
 
@@ -123,7 +130,7 @@ internal class PlayerOracle(private val title: String) {
     }
 
     private fun choose() {
-        if (inSubtitles) subtitlesInUse = row else audioInUse = row
+        if (inSubtitles) chosenSubtitles = row else audioInUse = row
         showBand(TRACKS_BUTTON)
     }
 }
