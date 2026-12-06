@@ -273,3 +273,40 @@ test("the loading words are said once, kept in one place when Continue watching 
   releaseShows();
   await expect(loading).toHaveCount(0);
 });
+
+test("Back to Home shows its rows at once, at the card and place left, and asking again moves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await openHome(page);
+  const card = row(page, "Shows").getByRole("link", { name: "Atlas 2019, no picture" });
+  await card.focus();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Atlas" })).toBeFocused();
+
+  // The lists answer only when let go, so until then Home has only what it kept.
+  const sent = recordRequests(page);
+  const lists = ["films", "shows", "continue-watching"] as const;
+  const releases = await Promise.all(lists.map((kind) => holdUntilReleased(page, isList(kind))));
+  await page.evaluate(() => {
+    // Notes any placeholder or loading message drawn, however briefly.
+    new MutationObserver(() => {
+      if (document.querySelector("[data-placeholders], .home [role='status']")) document.body.dataset.sawLoading = "yes";
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  await page.goBack();
+  await expect(card).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  await expect(row(page, "Films").locator(".poster-card")).toHaveCount(20);
+
+  const answered = page.waitForResponse((response) => isList("shows")(new URL(response.url())));
+  releases.forEach((release) => release());
+  await answered;
+  await page.waitForTimeout(300);
+  await expect(card).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(await page.evaluate(() => document.body.dataset.sawLoading)).toBeUndefined();
+  // Each list is asked for once again, no more.
+  const asked = sent.map((request) => new URL(request.url).pathname).filter((path) => /^\/api\/v1\/(films|shows|continue-watching)$/.test(path));
+  expect(asked.toSorted()).toEqual(["/api/v1/continue-watching", "/api/v1/films", "/api/v1/shows"]);
+});

@@ -308,3 +308,47 @@ test("Sort chosen while the list loads hands focus to the words saying the list 
   await expect(page.getByRole("button", { name: /^Sort: / })).toHaveCount(0);
   await expect(page.locator("#browse-grid")).toBeFocused();
 });
+
+test("Back to Films shows every title loaded at once, at the card and place left, and asking again moves nothing", async ({ page }) => {
+  await openSignedIn(page, films);
+  await loadToEnd(page, /^354 films$/);
+  await page.keyboard.press("End");
+  const last = page.getByRole("grid").locator("[data-index='353']");
+  await expect(last).toBeFocused();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+
+  // The list answers only when let go, so until then Films has only what it kept.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const sent = recordRequests(page);
+  await page.route((address) => address.pathname.startsWith("/api/v1/films"), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const counting = document.querySelector(".browse__count")?.textContent === "Loading…";
+      if (counting || document.querySelector(".browse [data-placeholders]")) document.body.dataset.sawLoading = "yes";
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await page.goBack();
+  await expect(last).toBeFocused();
+  await expect(page.getByText(/^354 films$/)).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+
+  // Every page shown is asked for again, one after another, from the start of the list.
+  release();
+  await expect.poll(() => listRequests(sent, "/api/v1/films").length).toBe(4);
+  await page.waitForTimeout(300);
+  await expect(last).toBeFocused();
+  await expect(page.getByText(/^354 films$/)).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(await page.evaluate(() => document.body.dataset.sawLoading)).toBeUndefined();
+  expect(listRequests(sent, "/api/v1/films")).toHaveLength(4);
+  expect(listRequests(sent, "/api/v1/films/letters")).toHaveLength(1);
+});
