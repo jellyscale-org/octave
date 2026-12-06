@@ -103,7 +103,7 @@
 }
 
 .title-page__not-ready {
-  margin-block-start: var(--ref-space-48);
+  margin-block-start: var(--sys-space-2xl);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
@@ -116,7 +116,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
-  margin-block-start: var(--ref-space-48);
+  margin-block-start: var(--sys-space-2xl);
   padding: var(--sys-space-s);
   border-radius: var(--ref-radius-large);
   background: var(--sys-color-surface-raised);
@@ -384,7 +384,7 @@
     "words picture"
     "words tiles"
     "about about";
-  row-gap: var(--ref-space-32);
+  row-gap: var(--sys-space-xl);
 }
 
 .title-page--film > .tiles {
@@ -403,7 +403,7 @@
 
 .title-page--film > .title-page__about {
   grid-area: about;
-  margin-block-start: var(--ref-space-32);
+  margin-block-start: var(--sys-space-xl);
 }
 
 /* Without a picture the words and facts are one column. */

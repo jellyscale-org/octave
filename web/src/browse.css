@@ -247,7 +247,7 @@
   --meta-line: calc(var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height));
   --meta-lines: 1;
   --place-lines: 1;
-  --column-gap: var(--sys-space-m);
+  --column-gap: var(--sys-space-gutter);
   --card-min: 8rem;
   display: flex;
   flex-direction: column;
@@ -338,7 +338,6 @@
 
 @media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
   .browse__grid {
-    --column-gap: var(--sys-space-l);
     gap: var(--sys-space-xl);
   }
 }

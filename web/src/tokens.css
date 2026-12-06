@@ -1152,3 +1152,31 @@
   --sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 }
+
+@media not all and (min-width: 1200px) {
+:root {
+  --sys-space-2xl: 56px;
+  --sys-space-gutter: 16px;
+  --sys-space-inset-x: 32px;
+  --sys-space-inset-y: 24px;
+  --sys-space-l: 24px;
+  --sys-space-m: 16px;
+  --sys-space-s: 8px;
+  --sys-space-xl: 40px;
+  --sys-space-xs: 4px;
+}
+}
+
+@media (max-width: 700px) {
+:root {
+  --sys-space-2xl: 48px;
+  --sys-space-gutter: 12px;
+  --sys-space-inset-x: 20px;
+  --sys-space-inset-y: 16px;
+  --sys-space-l: 20px;
+  --sys-space-m: 12px;
+  --sys-space-s: 8px;
+  --sys-space-xl: 32px;
+  --sys-space-xs: 4px;
+}
+}
