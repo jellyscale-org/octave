@@ -29,6 +29,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.title.stage.OnFill
+import dev.octave.tv.title.stage.WithoutMarks
 import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
@@ -96,8 +97,11 @@ internal fun RoundButton(
                 }
             },
             {
-                // The button already says its name; the caption is for the eye.
-                if (focused) OctaveText(caption, CAPTION, Modifier.semantics { hideFromAccessibility() })
+                // The button already says its name; the caption is for the eye. Its place reports its mark, at rest
+                // too, so focus coming and going changes nothing under it.
+                if (focused) {
+                    WithoutMarks { OctaveText(caption, CAPTION, Modifier.semantics { hideFromAccessibility() }) }
+                }
             },
             { CaptionPlace(caption) },
         ),

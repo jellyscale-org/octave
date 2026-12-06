@@ -57,7 +57,8 @@ internal suspend fun strengthFor(
     deadline: Long,
 ): Float {
     val boxes = marks.map { source.under(it.box) }
-    val brightest = readBrightest(source.bytes, boxes, deadline) ?: return SAFE_STRENGTH
+    val bytes = source.bytes() ?: return SAFE_STRENGTH
+    val brightest = readBrightest(bytes, boxes, deadline) ?: return SAFE_STRENGTH
     val needs = marks.mapIndexed { index, mark ->
         val share = pictureShare(mark.box.top, stageHeight)
         // The picture fades onto the page's tone at the stage's foot; with none of it under the mark, the tone alone.

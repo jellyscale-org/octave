@@ -25,6 +25,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -78,42 +80,53 @@ internal fun stageForm(art: SampleArt): StageForm = when {
 // shortcut: the scrim is in the neutral colors; it takes the title's ground tone once the title's color is used.
 @Composable
 internal fun Stage(title: String, art: SampleArt, words: Rect, marks: StageMarks) {
+    val form = stageForm(art)
+    val picture = if (form == StageForm.Wide) art.wide?.let { rememberWidePicture(it) } else null
+    val stageHeight = with(LocalDensity.current) { STAGE_HEIGHT.tvDp.toPx() }
+    val strength = when (form) {
+        StageForm.Wide -> scrimStrength(picture?.source, marks, stageHeight)
+        StageForm.TypeCard -> SAFE_STRENGTH
+        StageForm.Poster -> null
+    }
     Box(
         Modifier
             .size(STAGE_WIDTH.tvDp, STAGE_HEIGHT.tvDp)
             .onGloballyPositioned { marks.stageAt(it.positionInRoot()) }
-            .clearAndSetSemantics {},
+            .clearAndSetSemantics { strength?.let { scrimStrength = it } },
     ) {
-        when (stageForm(art)) {
-            StageForm.Wide -> art.wide?.let { WideStage(it, words, marks) }
+        when (form) {
+            StageForm.Wide -> picture?.let { WidePicture(it) }
             StageForm.Poster -> PosterPlace(title, art)
-            StageForm.TypeCard -> {
-                Box(Modifier.fadesAtFoot()) {
-                    TypeCard(title, wide = true, STAGE_WIDTH.tvDp, STAGE_HEIGHT.tvDp, corner = 0.dp)
-                }
-                Scrim(words, SAFE_STRENGTH)
+            StageForm.TypeCard -> Box(Modifier.fadesAtFoot()) {
+                TypeCard(title, wide = true, STAGE_WIDTH.tvDp, STAGE_HEIGHT.tvDp, corner = 0.dp)
             }
         }
+        strength?.let { Scrim(words, it) }
     }
 }
 
-// The wide picture covering the stage, under the scrim at the strength the pixels under the marks need.
+// The scrim's strength on a stage, for a test to read; the stage itself is silent to a screen reader.
+internal val ScrimStrength = SemanticsPropertyKey<Float>("ScrimStrength")
+private var SemanticsPropertyReceiver.scrimStrength by ScrimStrength
+
 @Composable
-private fun WideStage(name: String, words: Rect, marks: StageMarks) {
+private fun rememberWidePicture(name: String): StagePicture? {
     val pixels = with(LocalDensity.current) { STAGE_WIDTH.tvDp.roundToPx() to STAGE_HEIGHT.tvDp.roundToPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val picture = rememberStagePicture(name, pixels.first, pixels.second, rtl)
-    picture?.let {
-        Image(
-            remember(it) { it.bitmap.asImageBitmap() },
-            contentDescription = null,
-            Modifier
-                .fillMaxSize()
-                .fadesAtFoot(),
-            contentScale = ContentScale.FillBounds,
-        )
-    }
-    Scrim(words, scrimStrength(picture?.source, marks, pixels.second.toFloat()))
+    return rememberStagePicture(name, pixels.first, pixels.second, rtl)
+}
+
+// The wide picture covering the stage.
+@Composable
+private fun WidePicture(picture: StagePicture) {
+    Image(
+        remember(picture) { picture.bitmap.asImageBitmap() },
+        contentDescription = null,
+        Modifier
+            .fillMaxSize()
+            .fadesAtFoot(),
+        contentScale = ContentScale.FillBounds,
+    )
 }
 
 // How much of the picture shows at `top` pixels from the stage's top, through its foot fade, as FOOT_FADE draws it.

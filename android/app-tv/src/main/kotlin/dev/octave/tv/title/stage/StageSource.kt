@@ -10,15 +10,27 @@ import androidx.compose.ui.geometry.Rect as StageBox
 // How a picture is stored: its size, and how it turns to stand upright.
 internal class StoredPicture(val turn: Turn, val width: Int, val height: Int)
 
-// A stage picture's encoded bytes, kept while its page is open so its pixels can be read again when the words move,
-// and where the stage shows it: `crop`, of the upright picture, covering `drawnWidth` by `drawnHeight` pixels.
+// Where a stage picture's pixels come from, and where the stage shows it: `crop`, of the upright picture, covering
+// `drawnWidth` by `drawnHeight` pixels. The encoded bytes it was decoded from are read once, then let go; a later read,
+// when the words move, fetches them again through `refetch`.
 internal class StageSource(
-    val bytes: ByteArray,
+    decoded: ByteArray,
+    private val refetch: suspend () -> ByteArray?,
     private val stored: StoredPicture,
     private val crop: Rect,
     private val drawnWidth: Int,
     private val drawnHeight: Int,
 ) {
+    @Volatile
+    private var kept: ByteArray? = decoded
+
+    // The encoded picture, held by the caller only while it reads it. Null where it can no longer be had.
+    suspend fun bytes(): ByteArray? {
+        val first = kept ?: return refetch()
+        kept = null
+        return first
+    }
+
     // A box on the stage, in drawn pixels, as the stored pixels drawn in it, grown by the neighbors a smoothing filter
     // blends in as it scales. Empty where the box lies off the picture.
     fun under(box: StageBox): SourceBox {
