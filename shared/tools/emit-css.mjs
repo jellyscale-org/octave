@@ -87,6 +87,29 @@ function motionOnly(tokens) {
   return new Map([...tokens].filter(([path]) => path.startsWith("sys.motion.")));
 }
 
+function spaceOnly(tokens) {
+  return new Map([...tokens].filter(([path]) => path.startsWith("sys.space.")));
+}
+
+function spaceFor(formFactor) {
+  return declarations(spaceOnly(resolveFor({ formFactor, contrast: "standard", motion: "full" })));
+}
+
+function breakpoint(tokens, path) {
+  const { value, unit } = tokens.get(path);
+  return `${value}${unit}`;
+}
+
+// The window's width picks only the spacing steps; type and sizes keep the desktop form factor.
+function spaceByWidth(tokens) {
+  const roomy = breakpoint(tokens, "ref.breakpoint.width.page-roomy-min");
+  const narrow = breakpoint(tokens, "ref.breakpoint.width.content-narrow-max");
+  return [
+    `@media not all and (min-width: ${roomy}) {\n:root {\n${spaceFor("tablet")}\n}\n}\n`,
+    `@media (max-width: ${narrow}) {\n:root {\n${spaceFor("phone")}\n}\n}\n`,
+  ];
+}
+
 export function renderCss() {
   const standard = resolveFor(config("standard", "full"));
   const more = resolveFor(config("more", "full"));
@@ -96,6 +119,8 @@ export function renderCss() {
     `:root {\n${declarations(standard)}\n}\n`,
     `@media (prefers-contrast: more) {\n:root {\n${declarations(more)}\n}\n}\n`,
     `@media (prefers-reduced-motion: reduce) {\n:root {\n${declarations(motionOnly(reduced))}\n}\n}\n`,
+    // Last, so the contrast block's desktop steps never win over the window's.
+    ...spaceByWidth(standard),
   ];
   return `${parts.join("\n")}`;
 }

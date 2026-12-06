@@ -102,7 +102,7 @@ a {
 /* ---------- Header ---------- */
 
 .header {
-  --header-inset: var(--sys-space-gutter);
+  --header-inset: var(--sys-space-inset-x);
   position: relative;
   z-index: 20;
   display: flex;
@@ -125,12 +125,6 @@ a {
   .header,
   .header * {
     scroll-margin-block-start: calc(-1 * (var(--header-block-size) + var(--sys-space-2xl)));
-  }
-}
-
-@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
-  .header {
-    --header-inset: var(--sys-space-inset-x);
   }
 }
 
@@ -240,7 +234,6 @@ a {
 /* Narrow: the wordmark and links on one line, then search and the account button. */
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .header {
-    --header-inset: var(--sys-space-m);
     row-gap: var(--sys-space-xs);
     padding-block: var(--sys-space-xs) var(--sys-space-s);
   }
@@ -278,7 +271,7 @@ a {
 
 /* The main area spans the window, so rows can reach its edges; the pages not yet on Shelves keep their margin. */
 .main {
-  --page-padding: var(--sys-space-gutter);
+  --page-padding: var(--sys-space-inset-x);
   --page-inset: max(var(--page-padding), calc((100cqi - var(--sys-size-plate-width) * 3) / 2 + var(--page-padding)));
   container: page / inline-size;
   padding-block: var(--sys-space-l) var(--sys-space-2xl);
@@ -286,12 +279,6 @@ a {
 
 .main > * {
   margin-inline: var(--page-inset);
-}
-
-@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
-  .main {
-    --page-padding: var(--sys-space-inset-x);
-  }
 }
 
 .page-title {
