@@ -249,7 +249,7 @@
 
 /* A film's label ends the meta line after a middle dot. The facts always show; only the label is cut, at its own end,
    and never split across lines. */
-.card-meta--labelled {
+.card-meta--labeled {
   display: flex;
   min-inline-size: 0;
 }

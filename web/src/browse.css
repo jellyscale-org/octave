@@ -356,8 +356,8 @@
   -webkit-line-clamp: var(--meta-lines);
 }
 
-/* A labelled meta line is one line: the facts, then the label, which alone is cut (shelf.css). */
-.browse__item .poster-card__meta.card-meta--labelled {
+/* A labeled meta line is one line: the facts, then the label, which alone is cut (shelf.css). */
+.browse__item .poster-card__meta.card-meta--labeled {
   display: flex;
 }
 
