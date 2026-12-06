@@ -1,6 +1,7 @@
 package dev.octave.tv.pictures
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.util.LruCache
 import dev.octave.tv.ui.theme.TitleColour
 import dev.octave.tv.ui.theme.colourOf
@@ -12,27 +13,55 @@ import kotlinx.coroutines.withContext
 private const val KEPT_AT_MOST = 2_000
 
 // Each poster's colour, worked out once and kept in memory: by server and poster name together, since two servers can
-// give the same name. So a title's page usually knows its colour as it opens.
+// give the same name. So a title's page usually knows its colour as it opens. The work runs off the main thread.
 object KeptColours {
     private val kept = LruCache<String, TitleColour>(KEPT_AT_MOST)
 
+    // How many times every colour was forgotten: a colour worked out before the latest time is not kept.
+    @Volatile
+    private var forgotten = 0
+
     fun kept(server: String, name: String): TitleColour? = kept.get(keyOf(server, name))
 
-    // A card that has decoded the poster already gives its colour from that picture.
-    fun keepFrom(server: String, name: String, picture: Bitmap) {
-        if (kept(server, name) != null) return
-        kept.put(keyOf(server, name), colourOf(picture))
+    // Every colour is forgotten, as when the server the posters came from is no longer the one signed in.
+    fun forgetAll() = synchronized(kept) {
+        forgotten++
+        kept.evictAll()
     }
 
-    // Kept, or fetched and worked out off the main thread. Null while the poster can't be had, so it is asked again
-    // next time.
+    // A card that has decoded the poster already gives its colour from that picture. The card keeps its picture.
+    suspend fun keepFrom(server: String, name: String, picture: Bitmap) {
+        if (kept(server, name) != null) return
+        val startedAfter = forgotten
+        val colour = withContext(Dispatchers.Default) { readable(picture) { colourOf(it) } }
+        keep(server, name, colour, startedAfter)
+    }
+
+    // Kept, or fetched and worked out. Null while the poster can't be had, so it is asked again next time.
     suspend fun load(server: String, name: String, source: PictureSource): TitleColour? {
         kept(server, name)?.let { return it }
+        val startedAfter = forgotten
         val fetched = source.fetch(name) as? Fetched.Bytes ?: return null
         val colour = withContext(Dispatchers.Default) { decodeColour(fetched.bytes) } ?: return null
-        kept.put(keyOf(server, name), colour)
+        keep(server, name, colour, startedAfter)
         return colour
     }
 
+    private fun keep(server: String, name: String, colour: TitleColour, startedAfter: Int) = synchronized(kept) {
+        if (startedAfter == forgotten) kept.put(keyOf(server, name), colour)
+    }
+
     private fun keyOf(server: String, name: String) = "$server $name"
+}
+
+// A picture held by the graphics hardware can't have its pixels read, so it is read through a copy, dropped after.
+private fun <T> readable(picture: Bitmap, read: (Bitmap) -> T): T {
+    val onHardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && picture.config == Bitmap.Config.HARDWARE
+    if (!onHardware) return read(picture)
+    val copy = picture.copy(Bitmap.Config.ARGB_8888, false)
+    try {
+        return read(copy)
+    } finally {
+        copy.recycle()
+    }
 }

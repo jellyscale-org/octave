@@ -9,6 +9,7 @@ import dev.octave.session.SignInState
 import dev.octave.tv.library.ServerPictures
 import dev.octave.tv.pictures.DrawnPicture
 import dev.octave.tv.pictures.Fetched
+import dev.octave.tv.pictures.KeptColours
 import dev.octave.tv.pictures.Pictures
 import java.io.ByteArrayOutputStream
 import java.net.InetAddress
@@ -35,6 +36,7 @@ import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -252,12 +254,17 @@ class ServerPicturesTest {
     }
 
     // Once the TV signs in to another server, posters still coming from the former one stop, pictures drawn from
-    // it are forgotten, and posters come from the new one, still without the credential.
+    // it and their colours are forgotten, and posters come from the new one, still without the credential.
     @Test
     fun signingInElsewhereLeavesTheFormerServersPosters() {
         signIn()
         val drawn = DrawnPicture(OTHER_POSTER, 200, 300)
-        runBlocking { Pictures.load(pictures, drawn) }
+        val formerServer = server.url("/").toString()
+        runBlocking {
+            Pictures.load(pictures, drawn)
+            KeptColours.load(formerServer, OTHER_POSTER, pictures)
+        }
+        assertNotNull(KeptColours.kept(formerServer, OTHER_POSTER))
         val stall = stalled()
         jellyscale.answer = { stall(it) }
         val elsewhere = MockWebServer().apply {
@@ -276,6 +283,7 @@ class ServerPicturesTest {
                 assertTrue(fetched is Fetched.Bytes)
             }
             assertNull(Pictures.cached(drawn))
+            assertNull(KeptColours.kept(formerServer, OTHER_POSTER))
             val asked = (elsewhere.dispatcher as PosterServer).posters.single()
             assertEquals(POSTER, asked.path)
             assertNull(asked.authorization)

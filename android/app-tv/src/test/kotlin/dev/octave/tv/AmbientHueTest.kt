@@ -1,11 +1,15 @@
 package dev.octave.tv
 
 import android.graphics.Bitmap
+import dev.octave.design.OctaveTokensTvDark
+import dev.octave.design.TvDarkTokens
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.KeptColours
 import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.ui.theme.TitleColour
 import dev.octave.tv.ui.theme.ambientColour
+import dev.octave.tv.ui.theme.ambientRow
+import dev.octave.tv.ui.theme.tokenColor
 import dev.octave.tv.ui.theme.decodeColour
 import dev.octave.tv.ui.theme.nameColour
 import java.io.ByteArrayOutputStream
@@ -99,6 +103,37 @@ class AmbientHueTest {
         val loaded = KeptColours.load("https://one.example", "drawn.webp") { error("fetched again") }
 
         assertEquals(TitleColour.Hue(oneColourBin()), loaded)
+    }
+
+    // Each colour picks its own ambient row: every bin and neutral, every tone, by the tokens' names.
+    @Test
+    fun eachColourTakesItsOwnAmbientRow() {
+        val tokens = OctaveTokensTvDark
+        val colours = (0 until 24).map { TitleColour.Hue(it) to "$it" } + (TitleColour.Neutral to "Neutral")
+        colours.forEach { (colour, rowName) ->
+            val row = ambientRow(tokens, colour)
+            val tones = mapOf(
+                "Ground" to row.ground, "Wash" to row.wash, "Control" to row.control,
+                "Raised" to row.raised, "Scrim" to row.scrim, "Stage" to row.stage,
+            )
+            tones.forEach { (role, tone) ->
+                val token = "refColorAmbient$rowName$role"
+                assertEquals(token, tokenColor(tokenText(tokens, token), tokenAlpha(tokens, "${token}Alpha")), tone)
+            }
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun thereIsNoBinPast23() {
+        TitleColour.Hue(24)
+    }
+
+    private fun tokenText(tokens: TvDarkTokens, name: String) =
+        TvDarkTokens::class.java.getMethod("get${name.replaceFirstChar(Char::uppercase)}").invoke(tokens) as String
+
+    private fun tokenAlpha(tokens: TvDarkTokens, name: String): Double {
+        val getter = TvDarkTokens::class.java.methods.firstOrNull { it.name == "get${name.replaceFirstChar(Char::uppercase)}" }
+        return getter?.invoke(tokens) as? Double ?: 1.0
     }
 
     private fun expected(value: String): TitleColour =
