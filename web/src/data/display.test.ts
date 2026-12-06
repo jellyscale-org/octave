@@ -1,18 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { cardLetter, factLine } from "./display.ts";
 
-test("a card without a picture shows the letter after a leading article", () => {
-  assert.equal(cardLetter("The Polyquorum"), "P");
-  assert.equal(cardLetter("a Quiet Coast"), "Q");
-  assert.equal(cardLetter("AN  Orchard"), "O");
-});
+const cases: { cards: { name: string; expected: string }[] } = JSON.parse(
+  readFileSync(new URL("../../../shared/cases/card-letters.json", import.meta.url), "utf8"),
+);
 
-test("a name that is only an article, or only starts like one, keeps its first letter", () => {
-  assert.equal(cardLetter("The"), "T");
-  assert.equal(cardLetter("A "), "A");
-  assert.equal(cardLetter("Theodora"), "T");
-  assert.equal(cardLetter("Anchor"), "A");
+test("a card without a picture shows the shared letter: the one after a leading article, as written", () => {
+  for (const { name, expected } of cases.cards) assert.equal(cardLetter(name), expected, name);
 });
 
 test("the fact line gives kind, genre, year and length or seasons, skipping any not reported", () => {

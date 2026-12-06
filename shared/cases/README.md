@@ -48,3 +48,11 @@ For apps that colour a title's screens. Cases: `ambient-hue.json`, generated wit
 3. With 69 or fewer pixels counted, the title is `neutral`. Otherwise the bin with the largest total wins; a tie goes to the lower bin.
 4. With no picture at all, the bin is floor(titleHue(name) ÷ 15): over the name's code points, hash = (hash × 31 + point) modulo 360, from 0.
 5. The bin picks the row `ref.color.ambient.{bin}`; `neutral` picks `ref.color.ambient.neutral`.
+
+## A card's letter
+
+For apps that show a letter on a card with no picture. Cases: `card-letters.json`.
+
+1. Leave out a leading article, as name order and the letter index do: `the`, `a` or `an`, in any capitals, then one or more whitespace characters. Only whitespace ends the article, so `Theodora`, `A.I.` and `The-End` keep their first letter.
+2. A name that is only an article, with or without whitespace after it, keeps it.
+3. The card shows the first character (code point) of what is left, as written: its capitals, its accent, a digit, punctuation or another script's letter.
