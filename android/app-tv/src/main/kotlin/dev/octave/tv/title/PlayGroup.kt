@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,13 +28,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.toSize
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.ui.theme.OctaveColors
-import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
-import dev.octave.tv.ui.theme.cornerShape
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.isLargeText
@@ -52,6 +52,7 @@ private const val CHOICE_ROW_HEIGHT = 56
 // A bare choice's value, a control's words: semibold.
 private val BARE_VALUE = OctaveType.meta.copy(fontWeight = FontWeight.SemiBold)
 private const val BARE_CHEVRON = 22
+private val CAPSULE = RoundedCornerShape(percent = 50)
 
 // A row's name: the label's size in the body's weight.
 private val NAME_STYLE = OctaveType.label.copy(fontWeight = OctaveType.body.fontWeight)
@@ -140,7 +141,6 @@ internal fun ChoicesRow(
 private fun BareChoice(choice: Choice, name: String, value: String, onFocused: () -> Unit, onOpen: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
-    val shape = cornerShape(OctaveCorners.small)
     val spoken = twoFacts(name, value)
     Row(
         Modifier
@@ -153,8 +153,9 @@ private fun BareChoice(choice: Choice, name: String, value: String, onFocused: (
             }
             .semantics { contentDescription = spoken }
             .clickable(interactionSource = null, indication = null, role = Role.DropdownList, onClick = onOpen)
-            .focusRing(focused, colors.focusRing)
-            .background(if (focused) colors.surfaceControl else Color.Transparent, shape)
+            // A capsule: the ring's corner is held to half the room's height, whatever its height.
+            .focusRing(focused, colors.focusRing, Dp.Infinity)
+            .background(if (focused) colors.surfaceControl else Color.Transparent, CAPSULE)
             .padding(horizontal = Tokens.sysSpaceS.tvDp),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
         verticalAlignment = Alignment.CenterVertically,

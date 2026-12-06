@@ -1,5 +1,7 @@
 package dev.octave.tv
 
+import android.provider.Settings
+import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -30,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -162,6 +165,32 @@ class FilmPageTest {
         compose.mainClock.advanceTimeBy(SETTLE)
         assertEquals(RESUME, compose.focusedName())
         assertEquals(title, titleBounds())
+    }
+
+    // The page glides up to Cast and crew and back; with the device asking for less motion it jumps both ways.
+    @Test
+    fun withReducedMotionThePageJumpsToCastAndCrewAndBack() {
+        compose.openNineWintersNorth()
+        val title = titleBounds().top
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
+        val gliding = titleTopsAfter(KEYCODE_DPAD_DOWN)
+        assertTrue("the page jumped with full motion: $gliding", gliding.drop(1).distinct().size > 1)
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(SETTLE)
+
+        compose.runOnUiThread {
+            Settings.Global.putFloat(compose.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        }
+        compose.press(KEYCODE_DPAD_DOWN)
+        val down = titleTopsAfter(KEYCODE_DPAD_DOWN)
+        assertEquals(CAST, compose.focusedName())
+        val up = titleTopsAfter(KEYCODE_DPAD_UP)
+
+        // The first frame may still show the page where it was; from the next, it is in place.
+        assertEquals("the page glided down: $down", listOf(down.last()), down.drop(1).distinct())
+        assertTrue("the page did not move up", down.last() < title)
+        assertEquals("the page glided back: $up", listOf(title), up.drop(1).distinct())
     }
 
     // Resume, the watched button and More share one row: the round buttons sit beside Resume, centered on it, and
@@ -359,6 +388,22 @@ class FilmPageTest {
         assertEquals("Subtitles, English", compose.focusedName())
     }
 
+    // From 130% text a film with no people shows its facts on the page, its original title among them.
+    @Test
+    fun atLargeTextAFilmsOriginalTitleShowsOnThePage() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+
+        compose.openFilms()
+        repeat(7) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Moth and Meridian")
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.onNode(hasText("蛾と子午線"), useUnmergedTree = true).assertExists()
+    }
+
     // A file with one sound track and no subtitles has nothing to choose: Select opens no menu.
     @Test
     fun aRowWithNothingToChooseOpensNoMenu() {
@@ -402,6 +447,22 @@ class FilmPageTest {
     // The title's top, which moves with the page.
     private fun titleBounds() = compose.onNode(hasText("Nine Winters North")).fetchSemanticsNode().boundsInRoot
 
+    // Presses the key with the clock stopped, and gives the title's top in each of the frames after.
+    private fun titleTopsAfter(key: Int): List<Float> {
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        }
+        val tops = List(FRAMES_WATCHED) {
+            compose.mainClock.advanceTimeByFrame()
+            titleBounds().top
+        }
+        compose.mainClock.autoAdvance = true
+        return tops
+    }
+
     // How far the viewer got, as the focused control gives it to assistive technology.
     private fun AndroidComposeTestRule<*, *>.focusedProgress(): ProgressBarRangeInfo? =
         onNode(isFocused()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
@@ -412,6 +473,7 @@ class FilmPageTest {
         // With only a poster, its place on the 1920 by 1080 canvas.
         val POSTER_PLACE = Rect(1255f, 54f, 1824f, 908f)
         const val SETTLE = 1_000L
+        const val FRAMES_WATCHED = 40
         const val CAST = "Cast and crew. Ingrid Hale, Maren Voss. Tomas Reyes, The pilot. Ama Owusu, Kari, no photo. " +
             "Lars Brekke, Her father. Sofia Marchetti, Radio operator"
         const val RESUME = "Resume, 1 hour 12 minutes left, ends at 22:52"
