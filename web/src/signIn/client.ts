@@ -190,13 +190,17 @@ export async function callServer(operation: Operation, options: CallOptions = {}
   return answer;
 }
 
+// What a trip to the sign-in page is for, besides signing in: `approve`, a TV's code to prove who the person is
+// for instead of signing in; `proveFor`, a TV's code to prove it for while signing in.
+export type TripFor = { approve: string } | { proveFor: string } | null;
+
 // Signing in starts as a navigation of this tab, never a request or a frame. Only what the contract names goes in it.
-// With a TV's code it is a trip to prove who the person is for approving that TV, not a sign-in.
-export function leaveForSignIn(challenge: string, state: string, returnTo: string, approve?: string): boolean {
+export function leaveForSignIn(challenge: string, state: string, returnTo: string, tripFor: TripFor = null): boolean {
   const address = ownAddress("/api/v1/sign-in/web");
   if (!address) return false;
   const query = new URLSearchParams({ challenge, state, return: returnTo });
-  if (approve !== undefined) query.set("approve", approve);
+  if (tripFor && "approve" in tripFor) query.set("approve", tripFor.approve);
+  if (tripFor && "proveFor" in tripFor) query.set("proveFor", tripFor.proveFor);
   address.search = query.toString();
   window.location.assign(address.href);
   return true;

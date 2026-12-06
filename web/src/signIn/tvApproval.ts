@@ -1,12 +1,13 @@
 import { decodeTvApproval } from "../contract/answers.ts";
-import { arrival, type Arrival } from "./arrival.ts";
+import { arrival, openedTvLink } from "./arrival.ts";
 import { callServer, leaveForSignIn } from "./client.ts";
-import { beginProof, forgetTvCode, forgetTvOutcome, keepTvCode, keepTvOutcome, markTvCodeShown, readTvCode, readTvOutcome } from "./pageKey.ts";
+import { beginProof, forgetTvCode, forgetTvOutcome, keepTvCode, keepTvOutcome, readTvCode, readTvOutcome } from "./pageKey.ts";
 import { returnAddress } from "./returnAddress.ts";
+import { startSignIn } from "./session.ts";
 
-// Approving a TV from this browser: look its code up, then prove who the person is at the sign-in page for that
-// one code, and come back to approve it with that proof. The code and the proof never reach a log, a screen
-// other than the approval page, or the address bar; the proof is sent once, to the server's own origin.
+// Approving a TV from this browser: sign in at the sign-in page for that one code first, then look the code up, then
+// approve it with the proof the trip brought back. The proof lives only in this page's memory, is sent once, to the
+// server's own origin, and never reaches storage, a log, a screen or the address bar.
 
 const useSample = import.meta.env.DEV || import.meta.env.VITE_SAMPLE_DATA === "true";
 
@@ -23,34 +24,106 @@ export type Found =
   | { kind: "refused"; reason: string; action: string }
   | { kind: "no-answer" };
 
-// The approval's outcomes, as the design names them.
-const outcomes = ["done", "declined", "not-approved", "not-let-in", "account-off", "provider-down", "code-ran-out"] as const;
-export type Outcome = (typeof outcomes)[number];
+// How Approve ended, as the design names each state.
+export type Approval =
+  | { kind: "done" }
+  | { kind: "code-ended" }
+  | { kind: "proof-ended" }
+  | { kind: "not-approved" }
+  | { kind: "not-let-in" }
+  | { kind: "account-off" }
+  | { kind: "provider-down" }
+  | { kind: "no-answer" }
+  // Nothing to sign in again for: the reason's own words, and Try again.
+  | { kind: "retry"; reason: string; action: string }
+  // Signing in again can't change it: the reason's own words, and Done.
+  | { kind: "refused"; reason: string; action: string }
+  // This browser's sign-in ended: the page is being replaced.
+  | { kind: "signed-out" };
 
-export interface Approved {
-  outcome: Outcome;
-  device: TvDevice;
+export { forgetTvOutcome, keepTvCode, readTvCode };
+
+// A proof for one code, from the trip that just came back.
+interface Held {
+  code: string;
+  proof: string;
 }
 
-export { forgetTvCode, forgetTvOutcome, keepTvCode, readTvCode };
+function arrivedProof(): Held | null {
+  if (arrival.kind === "proof") return { code: arrival.trip.code, proof: arrival.proof };
+  if (arrival.kind === "code" && arrival.proof !== null && arrival.pending.proveFor !== null) {
+    return { code: arrival.pending.proveFor, proof: arrival.proof };
+  }
+  return null;
+}
 
-// Kept for this tab, so a reload shows the outcome again and sends nothing.
-export function keepOutcome({ outcome, device }: Approved): void {
+let held: Held | null = arrivedProof();
+// Whether the question has shown for the proof held: shown again, it says nothing was approved yet.
+let questionShown = false;
+// The approval page leaves for the sign-in page by itself once, for the TV's link this page load opened.
+let leaveOnce = openedTvLink;
+// The proof trip refused at the sign-in page, said once on the page it came back to.
+let refusedAtSignIn: string | null = arrival.kind === "proof-refused" ? arrival.reason : null;
+
+// The code a proof is held for, if any.
+export function heldCode(): string | null {
+  return held?.code ?? null;
+}
+
+// Whether this is the question's first showing for the proof held.
+export function firstShowing(): boolean {
+  const first = !questionShown;
+  questionShown = true;
+  return first;
+}
+
+export function forgetProof(): void {
+  held = null;
+  questionShown = false;
+}
+
+// A new approval: no earlier code, proof or outcome.
+export function forgetApproval(): void {
+  forgetTvCode();
+  forgetProof();
+}
+
+export function leavesOnce(): boolean {
+  return leaveOnce;
+}
+
+// True only the first time: the trip starts once however often it is asked for.
+export function takeLeaveOnce(): boolean {
+  const leave = leaveOnce;
+  leaveOnce = false;
+  return leave;
+}
+
+export function refusalAtSignIn(): string | null {
+  return refusedAtSignIn;
+}
+
+// Kept for this tab, so a reload shows the outcome again and sends nothing. "approving" notes an approval under way:
+// found on a reload, it means no one can tell whether it was approved.
+type Kept = "done" | "declined" | "approving" | "no-answer";
+const kept: readonly Kept[] = ["done", "declined", "approving", "no-answer"];
+
+export function keepOutcome(outcome: Kept, device: TvDevice): void {
   keepTvOutcome({ outcome, ...device });
 }
 
-export function keptOutcome(): Approved | null {
-  const kept = readTvOutcome();
-  const outcome = outcomes.find((known) => known === kept?.outcome);
-  if (!kept || !outcome) return null;
-  return { outcome, device: { code: kept.code, app: kept.app, name: kept.name } };
+export function keptOutcome(): { outcome: Exclude<Kept, "approving">; device: TvDevice } | null {
+  const found = readTvOutcome();
+  const outcome = kept.find((known) => known === found?.outcome);
+  if (!found || !outcome) return null;
+  const device = { code: found.code, app: found.app, name: found.name };
+  return { outcome: outcome === "approving" ? "no-answer" : outcome, device };
 }
 
 const sampleDevice = { app: "android-tv", name: "Living room TV" };
 
 export async function findApproval(code: string): Promise<Found> {
   if (useSample) return { kind: "found", device: { code, ...sampleDevice } };
-  markTvCodeShown();
   const answer = await callServer("findTvApproval", { code });
   if (answer.kind === "no-answer" || answer.kind === "foreign") return { kind: "no-answer" };
   if (answer.kind === "refused") {
@@ -66,61 +139,71 @@ export async function findApproval(code: string): Promise<Found> {
   }
 }
 
-// Leaves for the sign-in page to prove who the person is for this code. A sample build has no server: its
-// approval is done at once. "failed" when the trip can't start; then nothing was approved.
-export async function startProof(device: TvDevice, askDevice: boolean): Promise<"leaving" | "done" | "failed"> {
-  if (useSample) return "done";
-  const trip = await beginProof(device.code, device, askDevice);
+// Leaves for the sign-in page to sign in for this code: signed in, a trip to prove who the person is for it;
+// signed out, a sign-in that also proves it where the server offers that. A sample build has no server: it holds
+// a proof at once. "held" when a proof is held now, "leaving" once the page is going, "failed" when it can't start.
+export async function leaveToApprove(code: string, signedIn: boolean, askDevice: boolean): Promise<"held" | "leaving" | "failed"> {
+  refusedAtSignIn = null;
+  leaveOnce = false;
+  if (useSample) {
+    held = { code, proof: "sample" };
+    questionShown = false;
+    return "held";
+  }
+  if (!signedIn) return (await startSignIn(code)) ? "leaving" : "failed";
+  const trip = await beginProof(code, askDevice);
   if (!trip) return "failed";
   // Back to this page's own folder: the trip carries the route, so the return address needs no code.
   const returnTo = returnAddress(window.location.pathname, "");
-  return leaveForSignIn(trip.challenge, trip.state, returnTo, device.code) ? "leaving" : "failed";
+  return leaveForSignIn(trip.challenge, trip.state, returnTo, { approve: code }) ? "leaving" : "failed";
 }
 
-// The person's own proof, refused at the sign-in page: who isn't let in, whose account is off, and a sign-in
-// service that isn't answering each say so; anything else approved nothing.
-function refusedProof(reason: string): Outcome {
-  if (reason === "no-access") return "not-let-in";
-  if (reason === "account-off") return "account-off";
-  if (reason === "provider-unavailable") return "provider-down";
-  return "not-approved";
+// A refusal at Approve, by what the viewer can do about it.
+function refusedApproval(reason: string, action: string): Approval {
+  switch (reason) {
+    case "code-ended":
+      return { kind: "code-ended" };
+    case "sign-in-ended":
+      return { kind: "proof-ended" };
+    case "proof-other-person":
+      return { kind: "not-approved" };
+    case "no-access":
+      return { kind: "not-let-in" };
+    case "account-off":
+      return { kind: "account-off" };
+    case "provider-unavailable":
+      return { kind: "provider-down" };
+    case "not-signed-in":
+      return { kind: "signed-out" };
+    case "too-many-codes":
+    case "unavailable":
+    case "failed":
+    case "request-timed-out":
+    case "cannot-approve":
+      return { kind: "retry", reason, action };
+    default:
+      return { kind: "refused", reason, action };
+  }
 }
 
-async function approveWith(code: string, proof: string): Promise<Outcome> {
-  const answer = await callServer("approveTvSignIn", { code, body: { proof } });
-  if (answer.kind === "ok") return "done";
-  if (answer.kind === "refused" && answer.refusal.reason === "code-ended") return "code-ran-out";
-  return "not-approved";
-}
+// The contract keeps the proof only through a refusal that comes before it is looked at.
+const proofKeptThrough = ["too-many-codes", "not-signed-in"];
 
-type ProofArrival = Extract<Arrival, { kind: "proof" | "proof-refused" }>;
-
-function proofArrival(): ProofArrival | null {
-  return arrival.kind === "proof" || arrival.kind === "proof-refused" ? arrival : null;
-}
-
-let finishing: Promise<Approved> | null = null;
-let finished = false;
-
-// Back from proving who the person is, with the outcome not yet known.
-export function backFromProof(): boolean {
-  return proofArrival() !== null && !finished;
-}
-
-async function finish(back: ProofArrival): Promise<Approved> {
-  const { trip } = back;
-  const device = { code: trip.code, app: trip.app, name: trip.name };
-  const outcome = back.kind === "proof" ? await approveWith(trip.code, back.proof) : refusedProof(back.reason);
-  const approved = { outcome, device };
-  keepOutcome(approved);
-  finished = true;
-  return approved;
-}
-
-// The proof this page came back with, sent once however often it is asked for.
-export function finishProof(): Promise<Approved> | null {
-  const back = proofArrival();
-  if (!back) return null;
-  finishing ??= finish(back);
-  return finishing;
+// Sends the held proof once. The tab notes that it is approving first, so a reload never sends it again.
+export async function approve(device: TvDevice): Promise<Approval> {
+  const proof = held?.code === device.code ? held.proof : null;
+  if (proof === null) return { kind: "proof-ended" };
+  if (useSample) {
+    forgetProof();
+    return { kind: "done" };
+  }
+  keepOutcome("approving", device);
+  const answer = await callServer("approveTvSignIn", { code: device.code, body: { proof } });
+  // An answer came, so the note goes; the page keeps whatever outcome it shows.
+  if (answer.kind !== "no-answer") forgetTvOutcome();
+  if (answer.kind === "refused" && proofKeptThrough.includes(answer.refusal.reason)) return refusedApproval(answer.refusal.reason, answer.refusal.action);
+  forgetProof();
+  if (answer.kind === "ok") return { kind: "done" };
+  if (answer.kind === "refused") return refusedApproval(answer.refusal.reason, answer.refusal.action);
+  return { kind: "no-answer" };
 }

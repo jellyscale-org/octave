@@ -1,4 +1,4 @@
-/* Approving a TV: the code to match, what the TV says it is, the warning, and two equal choices. */
+/* Approving a device: the code to match, what the device says it is, the warning, and two choices the same size. */
 
 .approve__facts {
   display: grid;
@@ -27,7 +27,8 @@
   min-inline-size: 0;
 }
 
-/* The code in the display weight, with the slashed zero only sign-in codes use; it never wraps. */
+/* The code in the display weight, with the slashed zero only sign-in codes use; at large text it may break at its
+   dash, never inside a half. */
 .approve__code {
   color: var(--sys-color-text-display);
   font-family: var(--sys-type-numeral-font-family);
@@ -36,7 +37,6 @@
   line-height: var(--sys-type-numeral-line-height);
   letter-spacing: var(--sys-type-numeral-letter-spacing);
   font-feature-settings: "ss09";
-  white-space: nowrap;
 }
 
 .approve__name {
@@ -46,6 +46,8 @@
   font-weight: var(--sys-type-label-font-weight);
   line-height: var(--sys-type-label-line-height);
   overflow-wrap: anywhere;
+  /* At the interface's start whatever the name's own direction. */
+  justify-self: start;
 }
 
 .approve__kind,
@@ -67,11 +69,17 @@
   line-height: var(--sys-type-note-line-height);
 }
 
-/* Approve and Decline: the same kind of button, the same size, side by side. */
+/* Decline at the start, Approve at the end, the same size side by side; when they can't fit, they wrap in that order,
+   each the full width, so the tab order never changes. */
 .approve__choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sys-space-m);
+}
+
+.approve__choices .button {
+  flex: 1 1 9rem;
+  min-inline-size: 0;
 }
 
 .approve__choices .button[aria-disabled="true"] {

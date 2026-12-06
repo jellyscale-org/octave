@@ -251,7 +251,7 @@ test("going straight asks first, keeps only the id, and never asks again until a
   await expect(items).toHaveCount(4);
   await expect(items.nth(0)).toHaveAccessibleName(/^Watch with others/);
   await expect(items.nth(2)).toHaveAccessibleName(/^Ask who’s watching each time/);
-  await expect(items.nth(3)).toHaveAccessibleName("Approve a TV");
+  await expect(items.nth(3)).toHaveAccessibleName("Approve a device");
   await items.nth(2).click();
   await expect(question(page)).toBeFocused();
   await expect(page.getByRole("status").filter({ hasText: "Octave will ask who’s watching each time it opens here." })).toBeVisible();
