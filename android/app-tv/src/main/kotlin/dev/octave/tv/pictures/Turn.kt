@@ -1,0 +1,45 @@
+package dev.octave.tv.pictures
+
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
+import java.io.ByteArrayInputStream
+
+// How a picture is turned and mirrored to stand upright, as its EXIF orientation says. The server sends a poster as
+// stored, its orientation kept, and a camera's picture is often stored on its side.
+internal class Turn private constructor(private val degrees: Float, private val mirrored: Boolean) {
+    private val sideways get() = degrees == QUARTER || degrees == -QUARTER
+
+    // A width and height as they are once turned.
+    fun shown(width: Int, height: Int): Pair<Int, Int> = if (sideways) height to width else width to height
+
+    fun matrix(): Matrix = Matrix().apply {
+        setRotate(degrees)
+        if (mirrored) postScale(-1f, 1f)
+    }
+
+    companion object {
+        private const val QUARTER = 90f
+        private const val HALF = 180f
+        private val UPRIGHT = Turn(0f, mirrored = false)
+
+        fun of(bytes: ByteArray): Turn {
+            val orientation = try {
+                ExifInterface(ByteArrayInputStream(bytes))
+                    .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            } catch (unreadable: Exception) {
+                // An orientation that can't be read leaves the picture as stored, whatever ExifInterface throws.
+                ExifInterface.ORIENTATION_NORMAL
+            }
+            return when (orientation) {
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> Turn(0f, mirrored = true)
+                ExifInterface.ORIENTATION_ROTATE_180 -> Turn(HALF, mirrored = false)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> Turn(HALF, mirrored = true)
+                ExifInterface.ORIENTATION_TRANSPOSE -> Turn(QUARTER, mirrored = true)
+                ExifInterface.ORIENTATION_ROTATE_90 -> Turn(QUARTER, mirrored = false)
+                ExifInterface.ORIENTATION_TRANSVERSE -> Turn(-QUARTER, mirrored = true)
+                ExifInterface.ORIENTATION_ROTATE_270 -> Turn(-QUARTER, mirrored = false)
+                else -> UPRIGHT
+            }
+        }
+    }
+}

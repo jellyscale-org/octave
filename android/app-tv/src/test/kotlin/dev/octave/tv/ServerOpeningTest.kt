@@ -61,7 +61,7 @@ class ServerOpeningTest {
         val first = serverOpening(context)
         assertFalse(first.signedIn)
 
-        val address = (ServerAddress.parse(server.url("/").toString()) as ParsedAddress.NeedsWarning).address
+        val address = listeningAddress()
         val signIn = checkNotNull(first.signIn)
         withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
             signIn.signIn(address).first { it == SignInState.SignedIn }
@@ -78,7 +78,7 @@ class ServerOpeningTest {
     fun aPosterComesFromTheSignedInServerWithoutTheCredential() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val opening = serverOpening(context)
-        val address = (ServerAddress.parse(server.url("/").toString()) as ParsedAddress.NeedsWarning).address
+        val address = listeningAddress()
         withTimeout(TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
             checkNotNull(opening.signIn).signIn(address).first { it == SignInState.SignedIn }
         }
@@ -100,6 +100,10 @@ class ServerOpeningTest {
         )
         asks.forEach { assertNull(it.request(opening.library.plays)) }
     }
+
+    // The address the server listens on: its URL names "localhost", which may reach another program here first.
+    private fun listeningAddress(): ServerAddress =
+        (ServerAddress.parse("http://127.0.0.1:${server.port}/") as ParsedAddress.NeedsWarning).address
 }
 
 // Starts a code and approves it at once; answers everything else as the contract's examples do.

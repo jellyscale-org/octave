@@ -62,6 +62,9 @@ object Pictures {
 
     fun cached(picture: DrawnPicture): ImageBitmap? = cache.get(picture)
 
+    // Every decoded picture is forgotten, as when the server they came from is no longer the one signed in.
+    fun forgetAll() = cache.evictAll()
+
     // Asked again for as long as the picture is wanted while the source says to try later, never shown as no
     // picture. Cancelling the caller stops the fetch.
     suspend fun load(source: PictureSource, picture: DrawnPicture): ImageBitmap? {
@@ -99,25 +102,34 @@ object Pictures {
             }
         }
 
-    // Anything that isn't a picture of a sensible size draws nothing, leaving the slot's placeholder tone.
-    private fun decode(bytes: ByteArray, picture: DrawnPicture): ImageBitmap? {
+    // Anything that isn't a picture of a sensible size, or that the TV has no memory left to decode, draws nothing,
+    // leaving the slot's placeholder tone.
+    private fun decode(bytes: ByteArray, picture: DrawnPicture): ImageBitmap? = try {
+        decoded(bytes, picture)?.asImageBitmap()
+    } catch (full: OutOfMemoryError) {
+        null
+    }
+
+    private fun decoded(bytes: ByteArray, picture: DrawnPicture): Bitmap? {
         if (picture.width <= 0 || picture.height <= 0) return null
         val stored = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, stored)
         if (stored.outWidth <= 0 || stored.outHeight <= 0) return null
-        val (width, height) = fitted(stored.outWidth, stored.outHeight, picture)
+        val turn = Turn.of(bytes)
+        val (width, height) = fitted(turn.shown(stored.outWidth, stored.outHeight), picture)
         // Halved to no more than twice the fitted size each way, whatever the picture's shape, before it is decoded.
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(stored, width, height) }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-            ?.let { toSize(it, width, height) }
-            ?.asImageBitmap()
+        val (storedWidth, storedHeight) = turn.shown(width, height)
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(stored, storedWidth, storedHeight) }
+        val sampled = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+        return toSize(sampled, turn, width, height)
     }
 
     // The largest the picture is inside its slot, its shape kept: a picture of another shape is never stretched.
-    private fun fitted(storedWidth: Int, storedHeight: Int, picture: DrawnPicture): Pair<Int, Int> {
-        val scale = minOf(picture.width.toFloat() / storedWidth, picture.height.toFloat() / storedHeight)
-        val width = (storedWidth * scale).roundToInt().coerceIn(1, picture.width)
-        val height = (storedHeight * scale).roundToInt().coerceIn(1, picture.height)
+    private fun fitted(shown: Pair<Int, Int>, picture: DrawnPicture): Pair<Int, Int> {
+        val (shownWidth, shownHeight) = shown
+        val scale = minOf(picture.width.toFloat() / shownWidth, picture.height.toFloat() / shownHeight)
+        val width = (shownWidth * scale).roundToInt().coerceIn(1, picture.width)
+        val height = (shownHeight * scale).roundToInt().coerceIn(1, picture.height)
         return width to height
     }
 
@@ -130,11 +142,13 @@ object Pictures {
         return size
     }
 
-    private fun toSize(decoded: Bitmap, width: Int, height: Int): Bitmap {
-        if (decoded.width == width && decoded.height == height) return decoded
-        val scaled = Bitmap.createScaledBitmap(decoded, width, height, true)
-        decoded.recycle()
-        return scaled
+    // Turned upright as the picture says, then scaled to the size it is drawn, in one step.
+    private fun toSize(decoded: Bitmap, turn: Turn, width: Int, height: Int): Bitmap {
+        val (turnedWidth, turnedHeight) = turn.shown(decoded.width, decoded.height)
+        val matrix = turn.matrix().apply { postScale(width.toFloat() / turnedWidth, height.toFloat() / turnedHeight) }
+        val drawn = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        if (drawn !== decoded) decoded.recycle()
+        return drawn
     }
 }
 

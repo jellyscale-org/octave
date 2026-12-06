@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.datastore.preferences)
     implementation(libs.profileinstaller)
+    implementation(libs.exifinterface)
     baselineProfile(project(":app-tv:baselineprofile"))
 
     testImplementation(libs.junit)
