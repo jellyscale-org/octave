@@ -218,7 +218,7 @@ export function SearchBox() {
                     <span className="search-suggestion__words">
                       <span className="search-suggestion__title">{title.name}</span>
                       <span className="search-suggestion__meta">
-                        <span aria-hidden="true">{kindWord(title)} </span>{title.year}
+                        <span aria-hidden="true">{kindWord(title)} </span>{title.year || null}
                       </span>
                     </span>
                   </li>

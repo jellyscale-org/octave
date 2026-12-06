@@ -48,7 +48,7 @@ function sampleVersions(title: DisplayTitle): Version[] {
 
 function sampleFilm(title: DisplayTitle): FilmDetails & { kind: "film" } {
   return {
-    kind: "film", id: title.id, name: title.name, label: null, poster: null, ready: true, year: title.year,
+    kind: "film", id: title.id, name: title.name, label: null, poster: null, ready: true, year: title.year || null,
     versions: sampleVersions(title),
   };
 }

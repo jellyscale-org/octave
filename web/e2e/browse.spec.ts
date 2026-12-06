@@ -769,6 +769,9 @@ test("without Finish by, a film's label ends its meta line and is in its name", 
   const cut = grid.getByRole("link", { name: "The Understudies, 2017, Director's Cut", exact: true });
   await expect(cut.locator(".poster-card__meta")).toHaveText("2017 · Director's Cut");
   await expect(cut.locator(".poster-card__meta")).toHaveAttribute("title", "Director's Cut");
+  // With no year, the label stands alone.
+  const workprint = grid.getByRole("link", { name: "Harbour Lights, Workprint", exact: true });
+  await expect(workprint.locator(".poster-card__meta")).toHaveText("Workprint");
 });
 
 test.describe("Finish by", () => {
@@ -868,7 +871,7 @@ test.describe("Finish by", () => {
     // Every label's line lies inside its caption, so none is hidden under the time. Rows mount as they near the
     // window, so the page is scrolled through.
     const shown = new Set<string>();
-    for (let step = 0; step < 60 && shown.size < 4; step += 1) {
+    for (let step = 0; step < 60 && shown.size < 5; step += 1) {
       const lines = await grid.locator(".card-label-line").evaluateAll((elements) => elements.map((element) => {
         const caption = element.closest(".poster-card__caption")?.getBoundingClientRect();
         const box = element.getBoundingClientRect();
@@ -881,7 +884,7 @@ test.describe("Finish by", () => {
       }
       await page.mouse.wheel(0, 700);
     }
-    expect([...shown].sort()).toEqual(["Director's Cut", "Director's Cut Pt 2", "Extended Cut Restored from the Original Camera Negative", "النسخة الممتدة"]);
+    expect([...shown].sort()).toEqual(["Director's Cut", "Director's Cut Pt 2", "Extended Cut Restored from the Original Camera Negative", "Workprint", "النسخة الممتدة"]);
   });
 
   test("a chosen time that has passed returns to any time", async ({ page }) => {
