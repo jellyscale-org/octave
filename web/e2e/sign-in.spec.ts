@@ -10,7 +10,6 @@ import {
   recordRequests,
   seedSignIn,
   addPersonButton,
-  nobodyHeading,
   signInKey,
   storedSignIn,
 } from "./signIn.ts";
@@ -49,7 +48,7 @@ async function signInFrom(page: Page, address: string) {
 
 test("a release build without a server shows only sign-in, at any address, and says so when Add a person is pressed", async ({ page }) => {
   await page.goto(`${releaseAddress}#/films`);
-  await expect(nobodyHeading(page)).toBeVisible();
+  await expect(addPersonButton(page)).toBeVisible();
   await expect(addPersonButton(page)).toBeFocused();
   await expect(page.getByText("127.0.0.1:4176", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Films" })).toHaveCount(0);
@@ -63,7 +62,7 @@ test("a release build without a server shows only sign-in, at any address, and s
 
 test("with nobody signed in, Who's watching? offers Add a person alone, read with what it does, and it reads Signing in… while it leaves", async ({ page }) => {
   await page.goto(fakeServerAddress);
-  await expect(nobodyHeading(page)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Who’s watching?" })).toBeVisible();
   await expect(addPersonButton(page)).toBeFocused();
   await expect(addPersonButton(page)).toHaveAccessibleDescription(`Nobody is signed in here. Add a person to sign in. ${new URL(fakeServerAddress).host}`);
   await expect(page.getByRole("list", { name: "Who’s watching?" }).getByRole("listitem")).toHaveCount(1);
@@ -148,6 +147,8 @@ async function signInFromSignedIn(page: Page) {
   await page.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "You’re signed out" })).toBeVisible();
   await expect(addPersonButton(page)).toBeFocused();
+  // What happened is read with Add a person as focus lands, before the nobody lines.
+  await expect(addPersonButton(page)).toHaveAccessibleDescription(/^You’re signed out The sign-in page may still remember you\. Nobody is signed in here\./);
   await page.keyboard.press("Enter");
   await expect(deviceQuestion(page)).toBeFocused();
   await page.keyboard.press("Escape");
@@ -320,9 +321,9 @@ test("signing out ends the sign-in, clears this browser and every open tab, and 
   expect(await page.evaluate(() => localStorage.getItem("octave.web.preferences"))).not.toContain("\"goStraight\":\"web\"");
   expect(await keptColours(page)).toBe("");
   expect((await context.cookies(fakeServerAddress)).some((cookie) => cookie.name === "jellyscale")).toBe(false);
-  await expect(nobodyHeading(other)).toBeVisible();
+  await expect(addPersonButton(other)).toBeVisible();
   await page.goBack();
-  await expect(nobodyHeading(page)).toBeVisible();
+  await expect(addPersonButton(page)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Films" })).toHaveCount(0);
 
   // The server ended it too: the old key with the old cookie is refused.
@@ -337,7 +338,7 @@ test("a page brought back from the back-forward cache asks the server before sho
   await page.goto(`${fakeServerAddress}fake/blank`);
   await endAtServer(request, seed);
   await page.goBack();
-  await expect(nobodyHeading(page)).toBeVisible();
+  await expect(addPersonButton(page)).toBeVisible();
   await expect(page.getByRole("heading", { name: "You’ve been signed out." })).toBeVisible();
   expect(await storedSignIn(page)).toBeNull();
 });

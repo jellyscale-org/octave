@@ -141,9 +141,15 @@
   color: var(--sys-color-text-primary);
 }
 
+/* Add a person: a plus in the square, at the size of an initial; no Options beside its name, so no room kept for one. */
 .who-person__initial .icon {
-  inline-size: calc(var(--sys-size-icon) * 1.75);
-  block-size: calc(var(--sys-size-icon) * 1.75);
+  inline-size: 30%;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+
+.who-person--add .who-person__name {
+  padding-inline: var(--ref-space-0);
 }
 
 .who__address {
