@@ -4,6 +4,7 @@ import type { ContinueWatchingEntry, Episode } from "../contract/models.ts";
 import { callServer } from "../signIn/client.ts";
 import { decoded } from "./catalog.ts";
 import type { DisplayTitle, Place } from "./display.ts";
+import { answersEra, keptAnswers } from "./keptAnswers.ts";
 import { displayed, problemOf, type ListProblem } from "./serverLists.ts";
 import { episodeNumbers, episodeTitle, spansNumbers } from "./titleDetails.ts";
 import { untrusted } from "./untrusted.ts";
@@ -88,21 +89,43 @@ export async function loadContinueWatching(show: (shelf: ContinueShelf) => void,
   }
 }
 
-// Nothing is asked while no one's history may show. `attempt` changes to ask again. Once shown, a list stays
-// while it is asked for again, so hiding and showing history never sends Home back to loading.
+type ReadyShelf = Extract<ContinueShelf, { status: "ready" }>;
+
+// One person's at a time: a new person clears every kept answer.
+const keptShelves = keptAnswers<ReadyShelf>(1);
+
+// The person's list already shown here shows at once while it is asked for again, and stays if asking again fails;
+// Try again waits for the answer.
+function keptShelf(person: string, attempt: number): ReadyShelf | undefined {
+  return attempt === 0 ? keptShelves.kept(person) : undefined;
+}
+
+// Nothing is asked while no one's history may show. `attempt` changes to ask again. A list asked for again in
+// place of one shown changes only once every page is in, so the row never shrinks and grows back.
 export function useContinueWatching(historyOf: string | null, attempt: number): ContinueShelf {
   const [answer, setAnswer] = useState<{ person: string; attempt: number; shelf: ContinueShelf }>();
 
   useEffect(() => {
     if (historyOf === null) return;
     let current = true;
-    void loadContinueWatching((shelf) => setAnswer({ person: historyOf, attempt, shelf }), () => current);
+    const era = answersEra();
+    const showingKept = keptShelf(historyOf, attempt) !== undefined;
+    let latest: ContinueShelf | undefined;
+    const show = (shelf: ContinueShelf) => {
+      latest = shelf;
+      if (!showingKept) setAnswer({ person: historyOf, attempt, shelf });
+    };
+    void loadContinueWatching(show, () => current).then(() => {
+      if (!current || latest?.status !== "ready") return;
+      keptShelves.keep(historyOf, latest, era);
+      if (showingKept) setAnswer({ person: historyOf, attempt, shelf: latest });
+    });
     return () => {
       current = false;
     };
   }, [historyOf, attempt]);
 
   if (historyOf === null) return { status: "ready", titles: [] };
-  if (answer?.person !== historyOf || answer.attempt !== attempt) return { status: "loading" };
-  return answer.shelf;
+  if (answer?.person === historyOf && answer.attempt === attempt) return answer.shelf;
+  return keptShelf(historyOf, attempt) ?? { status: "loading" };
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { BrowseKind } from "./browse.ts";
 import type { DisplayTitle } from "./display.ts";
-import { listPage, problemOf, type ListProblem } from "./serverLists.ts";
+import { answersEra, keptAnswers } from "./keptAnswers.ts";
+import { listPage, listsFromServer, problemOf, type ListProblem } from "./serverLists.ts";
 
 // What Home can show from the server today: each kind's newest titles. Without watch history there is no
 // Continue watching, and the lists carry no date added, so films and shows can't share one row.
@@ -12,7 +13,17 @@ export type NewestShelf =
   | { status: "ready"; titles: readonly DisplayTitle[]; more: boolean }
   | ListProblem;
 
+type ReadyShelf = Extract<NewestShelf, { status: "ready" }>;
+
 const rowSize = 20;
+const keptShelves = keptAnswers<ReadyShelf>(2);
+
+// A row already shown here shows at once while it is asked for again, and stays if asking again fails; Try again
+// waits for the answer.
+function keptShelf(kind: BrowseKind, attempt: number): ReadyShelf | undefined {
+  if (!listsFromServer || attempt > 0) return undefined;
+  return keptShelves.kept(kind);
+}
 
 // `attempt` changes to ask again.
 export function useNewest(kind: BrowseKind, attempt: number): NewestShelf {
@@ -21,16 +32,23 @@ export function useNewest(kind: BrowseKind, attempt: number): NewestShelf {
 
   useEffect(() => {
     let current = true;
+    const era = answersEra();
+    const showingKept = keptShelf(kind, attempt) !== undefined;
     void listPage(kind, { sort: "added", order: "desc", limit: rowSize }).then((result) => {
       if (!current) return;
-      if (result.kind !== "ok") return setAnswer({ key, shelf: problemOf(result) });
-      setAnswer({ key, shelf: { status: "ready", titles: result.value.titles, more: result.value.next !== null } });
+      if (result.kind !== "ok") {
+        if (!showingKept) setAnswer({ key, shelf: problemOf(result) });
+        return;
+      }
+      const shelf: ReadyShelf = { status: "ready", titles: result.value.titles, more: result.value.next !== null };
+      keptShelves.keep(kind, shelf, era);
+      setAnswer({ key, shelf });
     });
     return () => {
       current = false;
     };
-  }, [kind, key]);
+  }, [kind, key, attempt]);
 
-  if (answer?.key !== key) return { status: "loading" };
-  return answer.shelf;
+  if (answer?.key === key) return answer.shelf;
+  return keptShelf(kind, attempt) ?? { status: "loading" };
 }

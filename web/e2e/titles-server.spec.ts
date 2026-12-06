@@ -184,6 +184,56 @@ test("a title that is gone says so, and a problem says why with Try again, which
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
+// Title answers wait until let go.
+async function holdTitles(page: Page): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/titles/**", async (route: Route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
+test("a title opened again shows at once, and asks for itself again", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/films`);
+  await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
+  const heading = page.getByRole("heading", { level: 1, name: "12 Rooms" });
+  await expect(heading).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true })).toBeVisible();
+
+  const sent = recordRequests(page);
+  const release = await holdTitles(page);
+  await page.goForward();
+  await expect(heading).toBeVisible();
+  await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
+  release();
+  await expect.poll(() => titleRequests(sent)).toEqual(["/api/v1/titles/film-rooms"]);
+  await expect(heading).toBeVisible();
+});
+
+test("a title kept for one viewer never shows at once once who is watching changes", async ({ page }) => {
+  await openSignedIn(page, `${fakeServerAddress}#/films`);
+  await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
+  const heading = page.getByRole("heading", { level: 1, name: "12 Rooms" });
+  await expect(heading).toBeFocused();
+  await page.goBack();
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await page.getByRole("menuitem", { name: /^Watch with others/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Films" }).click();
+
+  const release = await holdTitles(page);
+  await page.getByRole("link", { name: "12 Rooms, 2004, no picture", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Loading…");
+  await expect(heading).toHaveCount(0);
+  release();
+  await expect(heading).toBeVisible();
+});
+
 test("a film's page works from the keyboard alone, and its choices close on Tab unchanged", async ({ page }) => {
   await openSignedIn(page, titleAddress("film-rooms"));
   await page.getByRole("heading", { level: 1, name: "12 Rooms" }).focus();

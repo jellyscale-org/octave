@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { restamp, stampEntries } from "./entries.ts";
+import { clearKeptAnswers } from "./keptAnswers.ts";
 import { clearKeptColours } from "./keptColours.ts";
 import { hearOtherTabs, tellOtherTabs } from "./otherTabs.ts";
 import { signedInPeople, subscribePeople, type Profile } from "./people.ts";
@@ -75,7 +76,10 @@ const beforeAsking = new Set<() => void>();
 
 function set(patch: Partial<WhoState>) {
   // A new choice means who is watching may have changed: nothing kept of what was browsed outlives it.
-  if (patch.choice !== undefined) clearKeptColours();
+  if (patch.choice !== undefined) {
+    clearKeptColours();
+    clearKeptAnswers();
+  }
   state = { ...state, ...patch };
   listeners.forEach((listener) => listener());
 }

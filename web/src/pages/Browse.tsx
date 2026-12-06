@@ -155,7 +155,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
     if (place === undefined) return;
     if (!complete && allTitles.length <= place.last) return loader.loadThrough(place.last);
     pendingPlace.current = undefined;
-    window.scrollTo({ top: place.scroll, behavior: "instant" });
+    // After this commit: a grid drawn in it, from a list kept, reaches its full height in its own layout effect.
+    queueMicrotask(() => window.scrollTo({ top: place.scroll, behavior: "instant" }));
   }, [allTitles, complete, version, loader]);
 
   // The address and the page carry the filters; this device remembers them where its storage allows.

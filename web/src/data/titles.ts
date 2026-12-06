@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Action, EpisodeDetails } from "../contract/models.ts";
 import { getTitle, type CatalogResult, type TitleDetails } from "./catalog.ts";
+import { answersEra, keptAnswers } from "./keptAnswers.ts";
 import { sampleDetails } from "./sampleDetails.ts";
 import { listsFromServer } from "./serverLists.ts";
 
@@ -24,25 +25,47 @@ function sampleState(id: string, historyOf: string | null): TitleState {
   return { status: "ok", details };
 }
 
+// Enough for a show's seasons of episodes and the titles opened around them.
+const keptTitles = keptAnswers<TitleDetails>(200);
+
 export async function loadTitle(id: string, historyOf: string | null): Promise<TitleState> {
   if (!listsFromServer) return sampleState(id, historyOf);
-  return stateOf(await getTitle(id));
+  const era = answersEra();
+  const state = stateOf(await getTitle(id));
+  if (state.status === "ok") keptTitles.keep(id, state.details, era);
+  return state;
 }
 
-// `attempt` changes to ask again.
+export function keptTitle(id: string): TitleDetails | undefined {
+  return listsFromServer ? keptTitles.kept(id) : undefined;
+}
+
+// A problem asking again for details already shown leaves them, unless the server has decided, not only stumbled.
+function leavesKept(state: TitleState): boolean {
+  if (state.status === "failed") return true;
+  return state.status === "refused" && state.action === "retry";
+}
+
+// `attempt` changes to ask again. Details already shown here show at once while they are asked for again; Try again
+// waits for the answer.
 export function useTitle(id: string, historyOf: string | null, attempt: number): TitleState {
   const [state, setState] = useState<{ key: string; value: TitleState }>({ key: "", value: { status: "loading" } });
   const key = `${id} ${historyOf ?? ""} ${attempt}`;
   useEffect(() => {
     let current = true;
+    const showingKept = attempt === 0 && keptTitle(id) !== undefined;
     void loadTitle(id, historyOf).then((value) => {
-      if (current) setState({ key, value });
+      if (!current || (showingKept && leavesKept(value))) return;
+      if (value.status === "refused") keptTitles.forget(id);
+      setState({ key, value });
     });
     return () => {
       current = false;
     };
-  }, [id, historyOf, key]);
-  return state.key === key ? state.value : { status: "loading" };
+  }, [id, historyOf, key, attempt]);
+  if (state.key === key) return state.value;
+  const kept = attempt === 0 ? keptTitle(id) : undefined;
+  return kept ? { status: "ok", details: kept } : { status: "loading" };
 }
 
 // At most this many episodes are asked for at once.
@@ -54,9 +77,19 @@ export interface EpisodesKnown {
   answered: ReadonlySet<string>;
 }
 
+// Episodes already shown here show at once, while each is asked for again.
+function keptEpisodes(ids: readonly string[]): EpisodesKnown {
+  const known = new Map<string, EpisodeDetails>();
+  for (const id of ids) {
+    const details = keptTitle(id);
+    if (details?.kind === "episode") known.set(id, details);
+  }
+  return { known, answered: new Set(known.keys()) };
+}
+
 // A season's list gives no running times or tracks, so each episode wanted is asked for once, and shows when known.
 export function useEpisodeDetails(ids: readonly string[], historyOf: string | null): EpisodesKnown {
-  const [episodes, setEpisodes] = useState<EpisodesKnown>({ known: new Map(), answered: new Set() });
+  const [episodes, setEpisodes] = useState<EpisodesKnown>(() => keptEpisodes(ids));
   const [asked] = useState(() => new Set<string>());
   const wanted = ids.join("\n");
 
