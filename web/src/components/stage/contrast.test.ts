@@ -13,7 +13,7 @@ function contrast(first: Rgb, second: Rgb): number {
   return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 }
 
-// One picture's map: `paint` gives each pixel's colour.
+// One picture's map: `paint` gives each pixel's color.
 function mapOf(width: number, height: number, paint: (column: number, row: number) => Rgb) {
   const map = emptyMap(width, height, 1);
   const pixels = new Uint8ClampedArray(width * height * 4);
@@ -25,7 +25,7 @@ function mapOf(width: number, height: number, paint: (column: number, row: numbe
 }
 
 test("over white the scrim is the least strength that keeps every word 4.5:1 and every ring 3:1, with 5% to spare", () => {
-  const needs: Need[] = [{ under: white, colour: secondary, ratio: 4.5 }, { under: white, colour: ring, ratio: 3 }];
+  const needs: Need[] = [{ under: white, color: secondary, ratio: 4.5 }, { under: white, color: ring, ratio: 3 }];
   const strength = leastStrength(needs, ground, 0.4, 0.94);
   assert.ok(contrast(secondary, over(ground, white, strength)) >= 4.5 * 1.05);
   assert.ok(contrast(ring, over(ground, white, strength)) >= 3 * 1.05);
@@ -33,13 +33,13 @@ test("over white the scrim is the least strength that keeps every word 4.5:1 and
 });
 
 test("over black the scrim rests at its floor, and what no strength can hold keeps the safe ceiling", () => {
-  assert.equal(leastStrength([{ under: [0, 0, 0], colour: secondary, ratio: 4.5 }], ground, 0.4, 0.94), 0.4);
-  assert.equal(leastStrength([{ under: white, colour: [60, 60, 60], ratio: 4.5 }], ground, 0.4, 0.94), 0.94);
+  assert.equal(leastStrength([{ under: [0, 0, 0], color: secondary, ratio: 4.5 }], ground, 0.4, 0.94), 0.4);
+  assert.equal(leastStrength([{ under: white, color: [60, 60, 60], ratio: 4.5 }], ground, 0.4, 0.94), 0.94);
 });
 
 test("a button's words are checked on its own see-through fill over what the scrim leaves", () => {
-  const bare = leastStrength([{ under: white, colour: [236, 232, 225], ratio: 4.5 }], ground, 0, 0.94);
-  const filled = leastStrength([{ under: white, colour: [236, 232, 225], ratio: 4.5, fill: { colour: [36, 36, 36], share: 0.86 } }], ground, 0, 0.94);
+  const bare = leastStrength([{ under: white, color: [236, 232, 225], ratio: 4.5 }], ground, 0, 0.94);
+  const filled = leastStrength([{ under: white, color: [236, 232, 225], ratio: 4.5, fill: { color: [36, 36, 36], share: 0.86 } }], ground, 0, 0.94);
   assert.ok(filled < bare);
 });
 

@@ -114,7 +114,7 @@ a {
   background: var(--sys-color-ground);
 }
 
-/* Tall enough: the header stays in view, on the ground colour. A short or zoomed window lets it scroll away. */
+/* Tall enough: the header stays in view, on the ground color. A short or zoomed window lets it scroll away. */
 @media (min-height: @breakpoint(ref.breakpoint.height.short)) {
   .header {
     position: sticky;
@@ -325,7 +325,7 @@ a {
   transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
 }
 
-/* Filled in the text colour: the one thing on screen brighter than the pictures. Rose stays for here and now. */
+/* Filled in the text color: the one thing on screen brighter than the pictures. Rose stays for here and now. */
 .button--primary {
   min-inline-size: 196px;
   background: var(--comp-button-primary-fill-rest);

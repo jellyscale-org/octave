@@ -2,7 +2,7 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "name": "Octave design language",
   "version": "2025.10",
-  "description": "Dark room. Reference values, then components, then the colours and sizes for the kind of device, then its contrast and motion settings. Octave is dark only.",
+  "description": "Dark room. Reference values, then components, then the colors and sizes for the kind of device, then its contrast and motion settings. Octave is dark only.",
   "sets": {
     "reference": {
       "description": "Raw values with no meaning.",
@@ -38,7 +38,7 @@
   },
   "modifiers": {
     "formFactor": {
-      "description": "The colours for the device (the TV has its own) and its sizes, spacing and type.",
+      "description": "The colors for the device (the TV has its own) and its sizes, spacing and type.",
       "contexts": {
         "tv": [
           {

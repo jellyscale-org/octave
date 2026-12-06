@@ -78,9 +78,9 @@ Installed Chrome 157 and Playwright 1.65.1's Firefox.
 
 ## Dependency record, checked 2026-11-28
 
-Versions, dates and licences are from the npm registry; repository state is from the GitHub API (none archived).
+Versions, dates and licenses are from the npm registry; repository state is from the GitHub API (none archived).
 
-| Dependency | Version (published) | Repository last pushed | Licence |
+| Dependency | Version (published) | Repository last pushed | License |
 |---|---|---|---|
 | react, react-dom | 19.3.1 (2026-10-14) | 2026-11-26 | MIT |
 | react-aria-components | 1.22.1 (2026-10-09) | 2026-11-27 | Apache-2.0 |
@@ -99,6 +99,6 @@ Versions, dates and licences are from the npm registry; repository state is from
 
 - TypeScript stays on 6.0: typescript-eslint 8.74.0 requires `typescript <6.1.0`.
 - Playwright 1.65.1 reads `ariaLabelledByElements` in its own script, and its Firefox 159 then crashes the page when the page reads it too, as axe does ([Mozilla bug 2090055](https://bugzilla.mozilla.org/show_bug.cgi?id=2090055), fixed in Firefox 163; [microsoft/playwright#43967](https://github.com/microsoft/playwright/issues/43967)). 1.65.2 has the same Firefox, and under 1.64.1 three wheel-scrolling specs fail in Firefox. `patches/playwright-core@1.65.1.patch` makes Playwright read the `aria-labelledby` attribute first, as that issue proposes; drop it with the first Playwright whose Firefox is 163 or later.
-- Of these, only react, react-dom, react-aria-components and hls.js can ship; hls.js only in the player's stream chunk. All 16 production packages are MIT, Apache-2.0 or 0BSD (`pnpm licenses list --prod`); licences of development tools' own dependencies have not been checked.
+- Of these, only react, react-dom, react-aria-components and hls.js can ship; hls.js only in the player's stream chunk. All 16 production packages are MIT, Apache-2.0 or 0BSD (`pnpm licenses list --prod`); licenses of development tools' own dependencies have not been checked.
 - react-router 8.5.3 was checked at adoption on 2026-11-28 against the npm registry (MIT, published 2026-11-24) and the GitHub API (`remix-run/react-router`, not archived, pushed 2026-11-27); its declarative `HashRouter`, `Routes`, `Link` and `NavLink` come from `react-router`.
 - Not added: Vitest and Testing Library (nothing to unit test).

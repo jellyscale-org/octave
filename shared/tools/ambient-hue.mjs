@@ -26,7 +26,7 @@ export function titleHue(name) {
   return hash;
 }
 
-// A colour well inside its bin and well clear of the chroma and lightness limits, so every decoder agrees.
+// A color well inside its bin and well clear of the chroma and lightness limits, so every decoder agrees.
 function swatch(lightness, chroma, bin) {
   const hex = linearToHex(oklchToLinear([lightness, chroma, binWidth * bin + 7.5]));
   const [readLightness, readChroma, readHue] = hexToOklch(hex);
@@ -41,44 +41,44 @@ function draw(areas, rest) {
   return [...pixels, ...new Array(pixelCount - pixels.length).fill(rest)];
 }
 
-const grey = "#808080";
+const gray = "#808080";
 const white = "#ffffff";
 
 function pictureCases() {
   return [
     {
-      name: "greys only",
+      name: "grays only",
       expected: "neutral",
-      pixels: draw([{ count: 288, color: "#2a2a2a" }, { count: 288, color: "#d0d0d0" }], grey),
+      pixels: draw([{ count: 288, color: "#2a2a2a" }, { count: 288, color: "#d0d0d0" }], gray),
     },
     {
-      name: "black, white and a colour too dark to count",
+      name: "black, white and a color too dark to count",
       expected: "neutral",
-      // #00001a is colourful (chroma 0.07) but darker than lightness 0.12.
+      // #00001a is colorful (chroma 0.07) but darker than lightness 0.12.
       pixels: draw([{ count: 300, color: "#000000" }, { count: 300, color: "#00001a" }], white),
     },
-    { name: "69 colourful pixels", expected: "neutral", pixels: draw([{ count: 69, color: swatch(0.6, 0.15, 16) }], grey) },
-    { name: "70 colourful pixels", expected: 16, pixels: draw([{ count: 70, color: swatch(0.6, 0.15, 16) }], grey) },
-    { name: "one colour throughout", expected: 3, pixels: draw([], swatch(0.65, 0.12, 3)) },
+    { name: "69 colorful pixels", expected: "neutral", pixels: draw([{ count: 69, color: swatch(0.6, 0.15, 16) }], gray) },
+    { name: "70 colorful pixels", expected: 16, pixels: draw([{ count: 70, color: swatch(0.6, 0.15, 16) }], gray) },
+    { name: "one color throughout", expected: 3, pixels: draw([], swatch(0.65, 0.12, 3)) },
     {
       name: "a tie goes to the lower bin",
       expected: 9,
-      pixels: draw([{ count: 120, color: swatch(0.55, 0.22, 17) }, { count: 120, color: swatch(0.7, 0.21, 9) }], grey),
+      pixels: draw([{ count: 120, color: swatch(0.55, 0.22, 17) }, { count: 120, color: swatch(0.7, 0.21, 9) }], gray),
     },
     {
-      name: "mostly white with a small colourful area",
+      name: "mostly white with a small colorful area",
       expected: 4,
       pixels: draw([{ count: 90, color: swatch(0.7, 0.14, 4) }], white),
     },
     {
-      name: "stronger colour outweighs more pixels",
+      name: "stronger color outweighs more pixels",
       expected: 20,
-      pixels: draw([{ count: 300, color: swatch(0.6, 0.07, 12) }, { count: 120, color: swatch(0.55, 0.22, 20) }], grey),
+      pixels: draw([{ count: 300, color: swatch(0.6, 0.07, 12) }, { count: 120, color: swatch(0.55, 0.22, 20) }], gray),
     },
     {
-      name: "faint colour is not counted",
+      name: "faint color is not counted",
       expected: 1,
-      pixels: draw([{ count: 500, color: swatch(0.6, 0.015, 14) }, { count: 80, color: swatch(0.6, 0.12, 1) }], grey),
+      pixels: draw([{ count: 500, color: swatch(0.6, 0.015, 14) }, { count: 80, color: swatch(0.6, 0.12, 1) }], gray),
     },
   ];
 }

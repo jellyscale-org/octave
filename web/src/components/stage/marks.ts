@@ -3,9 +3,9 @@ import { brighter, type Rgb } from "./contrast.ts";
 // One word, edge or focus ring that must stay legible over the picture, where it lies in the window.
 export interface Mark {
   box: { left: number; top: number; right: number; bottom: number };
-  colour: Rgb;
+  color: Rgb;
   ratio: number;
-  fill?: { colour: Rgb; share: number };
+  fill?: { color: Rgb; share: number };
 }
 
 type Rgba = readonly [number, number, number, number];
@@ -17,24 +17,24 @@ const wordRoom = 2;
 let probe: CanvasRenderingContext2D | null | undefined;
 const resolved = new Map<string, Rgba>();
 
-// Any CSS colour as red, green, blue (0 to 255) and alpha (0 to 1), resolved by drawing it.
-export function rgba(colour: string): Rgba {
-  const kept = resolved.get(colour);
+// Any CSS color as red, green, blue (0 to 255) and alpha (0 to 1), resolved by drawing it.
+export function rgba(color: string): Rgba {
+  const kept = resolved.get(color);
   if (kept) return kept;
   probe ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!probe) return [0, 0, 0, 0];
   probe.clearRect(0, 0, 1, 1);
   probe.fillStyle = "transparent";
-  probe.fillStyle = colour;
+  probe.fillStyle = color;
   probe.fillRect(0, 0, 1, 1);
   const [red = 0, green = 0, blue = 0, alpha = 0] = probe.getImageData(0, 0, 1, 1).data;
   const found: Rgba = [red, green, blue, alpha / 255];
-  resolved.set(colour, found);
+  resolved.set(color, found);
   return found;
 }
 
-function rgb(colour: string): Rgb {
-  const [red, green, blue] = rgba(colour);
+function rgb(color: string): Rgb {
+  const [red, green, blue] = rgba(color);
   return [red, green, blue];
 }
 
@@ -54,7 +54,7 @@ function brightestTone(roles: readonly string[]): Rgb {
     .reduce(brighter, [0, 0, 0]);
 }
 
-// The brightest any title's tones can be, at every step of its colour arriving, each channel at its brightest over
+// The brightest any title's tones can be, at every step of its color arriving, each channel at its brightest over
 // every ambient row: the scrim's ground, the page behind the picture's faded foot, ground or wash, and a control's
 // fill, control or raised.
 export function toneBounds(): { scrim: Rgb; backdrop: Rgb; control: Rgb } {
@@ -66,7 +66,7 @@ function fillBehind(start: Element | null, root: Element): Mark["fill"] | "opaqu
   for (let node = start; node; node = node.parentElement) {
     const [red, green, blue, alpha] = rgba(getComputedStyle(node).backgroundColor);
     if (alpha >= 1) return "opaque";
-    if (alpha > 0) return { colour: [red, green, blue], share: alpha };
+    if (alpha > 0) return { color: [red, green, blue], share: alpha };
     if (node === root) return undefined;
   }
   return undefined;
@@ -86,18 +86,18 @@ function wordMarks(element: Element, style: CSSStyleDeclaration, root: Element):
   if (!glyph && !hasWords(element)) return [];
   const fill = fillBehind(glyph ? element.parentElement : element, root);
   if (fill === "opaque") return [];
-  const colour = rgb(glyph ? style.backgroundColor : style.color);
-  return [{ box: grown(element.getBoundingClientRect(), wordRoom), colour, ratio: 4.5, fill }];
+  const color = rgb(glyph ? style.backgroundColor : style.color);
+  return [{ box: grown(element.getBoundingClientRect(), wordRoom), color, ratio: 4.5, fill }];
 }
 
 // A strong line drawn round a control or field is meant to be seen, so it keeps 3:1; fainter and see-through lines,
-// and a border the colour of its own fill, are not edges.
+// and a border the color of its own fill, are not edges.
 function edgeMarks(element: Element, style: CSSStyleDeclaration, root: Element, edges: readonly string[]): Mark[] {
   if (style.borderTopStyle === "none" || Number.parseFloat(style.borderTopWidth) === 0) return [];
   if (!edges.includes(style.borderTopColor) || style.borderTopColor === style.backgroundColor) return [];
   const fill = fillBehind(element.parentElement, root);
   if (fill === "opaque") return [];
-  return [{ box: grown(element.getBoundingClientRect(), 0), colour: rgb(style.borderTopColor), ratio: 3, fill }];
+  return [{ box: grown(element.getBoundingClientRect(), 0), color: rgb(style.borderTopColor), ratio: 3, fill }];
 }
 
 // A focus ring lies outside its control; a field's is drawn round the box that holds it.
@@ -106,7 +106,7 @@ function ringMarks(element: Element, root: Element, ring: Rgb, reach: number): M
   const ringed = element.matches("input") && element.parentElement ? element.parentElement : element;
   const fill = fillBehind(ringed.parentElement, root);
   if (fill === "opaque") return [];
-  return [{ box: grown(ringed.getBoundingClientRect(), reach), colour: ring, ratio: 3, fill }];
+  return [{ box: grown(ringed.getBoundingClientRect(), reach), color: ring, ratio: 3, fill }];
 }
 
 function shown(element: Element): boolean {
@@ -120,8 +120,8 @@ export function marksIn(root: Element): Mark[] {
   const reach = tokenPixels("--sys-focus-ring-width") + tokenPixels("--sys-focus-ring-offset");
   const edges = ["--sys-color-line-strong", "--comp-field-rule", "--comp-button-secondary-border-rest"]
     .map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim())
-    .map((colour) => {
-      const [red, green, blue] = rgba(colour);
+    .map((color) => {
+      const [red, green, blue] = rgba(color);
       return `rgb(${red}, ${green}, ${blue})`;
     });
   return [root, ...root.querySelectorAll("*")].filter(shown).flatMap((element) => {

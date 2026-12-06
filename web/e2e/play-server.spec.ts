@@ -204,7 +204,7 @@ test("a browser that goes straight keeps a server film's place when the page is 
 });
 
 // Red or blue: the late film is red until 12 s on its own clock, then blue.
-const colourShown = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => {
+const colorShown = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => {
   const canvas = document.createElement("canvas");
   canvas.width = 8;
   canvas.height = 8;
@@ -242,14 +242,14 @@ test("a film whose own clock starts at 2 s runs for Play's length, and its timel
   expect(Math.abs(laterAt - 13_000)).toBeLessThan(700);
   const shownAt = Number(await timeline.inputValue());
   expect(Math.abs(laterAt - 2_000 - shownAt * 1000)).toBeLessThan(50);
-  await expect.poll(() => colourShown(page)).toBe("blue");
+  await expect.poll(() => colorShown(page)).toBe("blue");
   await expect(page.getByText(words["player.remaining"]({ time: clock(30 - shownAt) }))).toBeVisible();
 
   // 9 s into the film is 11 s on its own clock: red.
   const earlier = page.waitForRequest((request) => isReport(request, true) && reportedAt(request) < 12_000);
   await clickTimeline(page, 9, 30);
   expect(Math.abs(reportedAt(await earlier) - 11_000)).toBeLessThan(700);
-  await expect.poll(() => colourShown(page)).toBe("red");
+  await expect.poll(() => colorShown(page)).toBe("red");
 });
 
 test("a film Play gives no length runs for as long as the browser says", async ({ page }) => {

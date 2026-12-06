@@ -38,7 +38,7 @@ function useEndsAt(duration: number, time: number): string | undefined {
 function MenuButton({ word, menu, open, onMenu }: { word: string; menu: PlayerMenu; open: PlayerMenu; onMenu: (menu: PlayerMenu) => void }) {
   return (
     <button
-      className="player-band__labelled"
+      className="player-band__labeled"
       type="button"
       aria-expanded={open === menu}
       onClick={() => onMenu(open === menu ? undefined : menu)}
@@ -48,7 +48,7 @@ function MenuButton({ word, menu, open, onMenu }: { word: string; menu: PlayerMe
   );
 }
 
-// The band, in the design's tab order: Back, the timeline, the transport, sound, the labelled buttons, then the window.
+// The band, in the design's tab order: Back, the timeline, the transport, sound, the labeled buttons, then the window.
 export function Band(props: BandProps) {
   const { state, controls, menu, onMenu } = props;
   const close = () => onMenu(undefined);

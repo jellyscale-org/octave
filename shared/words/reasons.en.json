@@ -37,7 +37,7 @@
       "title": "{serverNamed, select, yes {You’ve been signed out of {serverName}.} other {You’ve been signed out.}}",
       "body": "Sign in again to keep watching. Your place in every film and show is kept.",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens sign-in for the same server."}],
-      "behaviour": ["Never says why the sign-in ended.", "Never retries by itself.", "During playback the picture stops first."]
+      "behavior": ["Never says why the sign-in ended.", "Never retries by itself.", "During playback the picture stops first."]
     },
     "forbidden": {
       "workingName": true,
@@ -46,7 +46,7 @@
       "title": "This account can’t do that.",
       "body": "{serverNamed, select, yes {If you think it should, ask whoever runs {serverName}.} other {If you think it should, ask whoever runs the server.}}",
       "actions": [{"key": "action.ok", "role": "primary", "does": "Closes the message; nothing changes."}],
-      "behaviour": ["Never names a title, so it reveals nothing that is hidden from the viewer."]
+      "behavior": ["Never names a title, so it reveals nothing that is hidden from the viewer."]
     },
     "title-not-found": {
       "when": "The title, or the version asked for, is no longer on the server, or a link pointed to something that is not there.",
@@ -54,7 +54,7 @@
       "title": "{kind, select, film {This film isn’t available any more.} show {This show isn’t available any more.} episode {This episode isn’t available any more.} other {This isn’t available any more.}}",
       "body": "It may have been removed or replaced.",
       "actions": [{"key": "action.back", "role": "primary", "does": "Returns to where the viewer came from."}],
-      "behaviour": ["Removes the title from Continue watching and the lists on this device until they next refresh.", "About a title, so it never names the server."]
+      "behavior": ["Removes the title from Continue watching and the lists on this device until they next refresh.", "About a title, so it never names the server."]
     },
     "invalid-request": {
       "when": "Octave sent something the server could not read: Octave’s own fault.",
@@ -62,7 +62,7 @@
       "title": "Octave couldn’t do that.",
       "body": "Updating Octave may fix it.",
       "actions": [{"key": "action.ok", "role": "primary", "does": "Closes the message."}],
-      "behaviour": ["A setting goes back to its saved value.", "The server’s detail goes to the diagnostics, never to the screen."]
+      "behavior": ["A setting goes back to its saved value.", "The server’s detail goes to the diagnostics, never to the screen."]
     },
     "no-capacity": {
       "workingName": true,
@@ -71,7 +71,7 @@
       "title": "{repeated, select, yes {{serverNamed, select, yes {{serverName} is still busy.} other {The server is still busy.}}} other {{kind, select, show {This episode can’t start yet.} episode {This episode can’t start yet.} other {This film can’t start yet.}}}}",
       "body": "{repeated, select, yes {Try again in a few minutes.} other {{serverNamed, select, yes {{serverName} is busy right now.} other {The server is busy right now.}} {hasWait, select, yes {Octave will try again in {wait}.} other {Try again in a moment.}}{resuming, select, yes { You’ll start where you left off, at {resumeAt}.} other {}}}}",
       "actions": [{"key": "action.tryNow", "role": "primary", "does": "Asks again at once."}, {"key": "action.backToDetails", "role": "secondary", "does": "Returns to the title’s page and stops counting."}],
-      "behaviour": ["With a retry time, a countdown runs and Octave asks again when it ends, at most three times; the page announces the countdown when it starts and at 10 seconds, never every second.", "After the third refusal in a row the countdown stops and the ‘still busy’ words show; Try again stays.", "Without a retry time there is no countdown.", "The viewer’s place is never lost."]
+      "behavior": ["With a retry time, a countdown runs and Octave asks again when it ends, at most three times; the page announces the countdown when it starts and at 10 seconds, never every second.", "After the third refusal in a row the countdown stops and the ‘still busy’ words show; Try again stays.", "Without a retry time there is no countdown.", "The viewer’s place is never lost."]
     },
     "nothing-to-play": {
       "workingName": true,
@@ -80,7 +80,7 @@
       "title": "{kind, select, show {This show has nothing to play by itself.} other {This has nothing to play.}}",
       "body": "{kind, select, show {Choose an episode.} other {Choose another title.}}",
       "actions": [{"key": "action.chooseEpisode", "role": "primary", "does": "Opens the show’s episodes (for a show); otherwise the label is Back."}],
-      "behaviour": ["For anything but a show, the button is action.back."]
+      "behavior": ["For anything but a show, the button is action.back."]
     },
     "failed": {
       "when": "Something failed inside the server.",
@@ -88,7 +88,7 @@
       "title": "{serverNamed, select, yes {Something went wrong on {serverName}.} other {Something went wrong on the server.}}",
       "body": "Try again in a moment.{repeated, select, yes {{serverNamed, select, yes { If it keeps happening, tell whoever runs {serverName}.} other { If it keeps happening, tell whoever runs the server.}}} other {}}",
       "actions": [{"key": "action.tryAgain", "role": "primary", "does": "Asks again."}],
-      "behaviour": ["Shown where the failure happened: as a screen, inline, or as a start screen before playback.", "Playback keeps its place; a setting goes back to its saved value."]
+      "behavior": ["Shown where the failure happened: as a screen, inline, or as a start screen before playback.", "Playback keeps its place; a setting goes back to its saved value."]
     },
     "account-off": {
       "when": "The person proved who they are, but their account is turned off.",
@@ -96,7 +96,7 @@
       "title": "{serverNamed, select, yes {This account can’t sign in to {serverName} right now.} other {This account can’t sign in right now.}}",
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page, which asks who the person is."}],
-      "behaviour": []
+      "behavior": []
     },
     "no-access": {
       "when": "The sign-in service knows the person, but they may not use this server.",
@@ -104,7 +104,7 @@
       "title": "{serverNamed, select, yes {You don’t have access to {serverName}.} other {You don’t have access to this server.}}",
       "body": "{serverNamed, select, yes {Ask whoever runs {serverName} for access.} other {Ask whoever runs the server for access.}}",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page, which asks who the person is."}],
-      "behaviour": []
+      "behavior": []
     },
     "not-offered": {
       "when": "This release does not offer the operation or method asked for.",
@@ -136,7 +136,7 @@
       "title": "{serverNamed, select, yes {The sign-in service for {serverName} isn’t answering.} other {The sign-in service isn’t answering.}}",
       "body": "Try again in a moment.",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page again."}],
-      "behaviour": ["Never shown as being signed out, shut out or turned off."]
+      "behavior": ["Never shown as being signed out, shut out or turned off."]
     },
     "sign-in-ended": {
       "when": "The sign-in took too long, was already used or does not match.",
@@ -273,14 +273,14 @@
       "shown": "inline",
       "title": "{serverNamed, select, yes {{serverName} couldn’t do that.} other {The server couldn’t do that.}}",
       "actions": [{"key": "action.ok", "role": "primary", "does": "As the action says."}],
-      "behaviour": ["The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, and ask-operator, check-address and update-app add their sentences.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
+      "behavior": ["The button follows the refusal’s action: retry shows Try again, sign-in shows Sign in, choose-another shows Back, and ask-operator, check-address and update-app add their sentences.", "Never a crash or a blank screen: the general message shows.", "A retry time still shows as a countdown."]
     },
     "sign-in-failed": {
       "when": "A sign-in answer is neither success nor one of the sign-in states with specific approved words.",
       "shown": "inline",
       "title": "Sign-in didn’t finish.",
       "actions": [{"key": "action.signIn", "role": "primary", "does": "Opens the sign-in page again."}],
-      "behaviour": []
+      "behavior": []
     },
     "no-answer": {
       "when": "The server does not answer: refused, timed out or unreachable.",
@@ -288,7 +288,7 @@
       "title": "{serverNamed, select, yes {Can’t reach {serverName}.} address {Can’t reach {address}.} other {Can’t reach the server.}}",
       "body": "Check that this device is online. Octave keeps trying.",
       "actions": [{"key": "action.tryAgain", "role": "primary", "does": "Asks again at once."}],
-      "behaviour": ["Before the server’s name is known (a first sign-in), the address the viewer typed is named instead.", "Octave tries again by itself every 15 seconds while this shows."]
+      "behavior": ["Before the server’s name is known (a first sign-in), the address the viewer typed is named instead.", "Octave tries again by itself every 15 seconds while this shows."]
     },
     "offline": {
       "when": "The device has no network.",
@@ -296,7 +296,7 @@
       "title": "You’re offline.",
       "body": "Octave carries on when you’re connected.",
       "actions": [],
-      "behaviour": ["What is already on screen stays usable."]
+      "behavior": ["What is already on screen stays usable."]
     },
     "player-failed": {
       "when": "The player could not show the stream on this device.",
@@ -304,7 +304,7 @@
       "title": "{kind, select, show {This device couldn’t play this episode.} episode {This device couldn’t play this episode.} other {This device couldn’t play this film.}}",
       "body": "Try again, or choose something else.",
       "actions": [{"key": "action.tryAgain", "role": "primary", "does": "Starts the playback again."}, {"key": "action.backToDetails", "role": "secondary", "does": "Returns to the title’s page."}],
-      "behaviour": ["The player’s own error goes to the diagnostics."]
+      "behavior": ["The player’s own error goes to the diagnostics."]
     },
     "octave-failed": {
       "when": "Anything else that went wrong inside Octave.",
@@ -312,7 +312,7 @@
       "title": "Something went wrong in Octave.",
       "body": "Try again.",
       "actions": [{"key": "action.tryAgain", "role": "primary", "does": "Repeats what the viewer asked."}],
-      "behaviour": []
+      "behavior": []
     }
   }
 }

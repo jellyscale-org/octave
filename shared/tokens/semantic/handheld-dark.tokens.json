@@ -2,7 +2,7 @@
   "sys": {
     "color": {
       "$type": "color",
-      "$description": "Colour roles for phones, tablets and the web. Octave is dark only.",
+      "$description": "Color roles for phones, tablets and the web. Octave is dark only.",
       "ground": {
         "$value": "{ref.color.neutral.900}"
       },

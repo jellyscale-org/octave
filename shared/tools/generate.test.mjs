@@ -18,7 +18,7 @@ test("the contrast gate passes every declared pair and refuses one below its thr
   assert.deepEqual(findContrastFailures(), []);
   const failing = {
     thresholds: { text: 4.5 },
-    pairs: [{ kind: "text", foreground: "sys.color.place.track", background: "sys.color.ground", where: "track colour used as text" }],
+    pairs: [{ kind: "text", foreground: "sys.color.place.track", background: "sys.color.ground", where: "track color used as text" }],
   };
   const failures = findContrastFailures(failing);
   assert.equal(failures.length, 8);

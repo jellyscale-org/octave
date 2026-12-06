@@ -104,9 +104,9 @@ test("on a phone, a Continue watching title sits close above its details and kee
     const words = link.firstElementChild?.getBoundingClientRect() ?? link.getBoundingClientRect();
     const details = link.parentElement?.querySelector(".wide-card__meta")?.getBoundingClientRect();
     const across = words.left + Math.min(words.width / 2, 12);
-    const centre = words.top + words.height / 2;
+    const center = words.top + words.height / 2;
     // A finger anywhere in the 48 px around the words reaches the link.
-    const reached = [-23, -12, 0, 12, 23].every((offset) => document.elementFromPoint(across, centre + offset)?.closest("a") === link);
+    const reached = [-23, -12, 0, 12, 23].every((offset) => document.elementFromPoint(across, center + offset)?.closest("a") === link);
     return { gap: (details?.top ?? 0) - words.bottom, reached };
   });
   expect(layout.reached).toBe(true);

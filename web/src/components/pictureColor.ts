@@ -1,10 +1,10 @@
 import { ambientBin, decodeHeight, decodeWidth, type HueBin } from "../data/ambientHue.ts";
-import { keepColour, keptColour } from "../data/keptColours.ts";
+import { keepColor, keptColor } from "../data/keptColors.ts";
 
 // One small canvas for every decode; 24 by 36 pixels is about 3.4 KB.
 let canvas: HTMLCanvasElement | null = null;
 
-// Screens waiting for a picture's colour, by its link.
+// Screens waiting for a picture's color, by its link.
 const waiting = new Map<string, Set<(bin: HueBin) => void>>();
 
 function smallDecode(image: HTMLImageElement): HueBin | undefined {
@@ -21,20 +21,20 @@ function smallDecode(image: HTMLImageElement): HueBin | undefined {
   }
 }
 
-// Once a poster has loaded anywhere, its colour is worked out and kept, so a title's page usually knows it on opening.
-export function notePosterColour(link: string, image: HTMLImageElement): void {
+// Once a poster has loaded anywhere, its color is worked out and kept, so a title's page usually knows it on opening.
+export function notePosterColor(link: string, image: HTMLImageElement): void {
   const server = window.location.origin;
-  if (keptColour(server, link) !== undefined) return;
+  if (keptColor(server, link) !== undefined) return;
   const bin = smallDecode(image);
   if (bin === undefined) return;
-  keepColour(server, link, bin);
+  keepColor(server, link, bin);
   waiting.get(link)?.forEach((arrive) => arrive(bin));
 }
 
-// Calls back once with the picture's colour, when it is worked out. A screen that doesn't draw the picture itself
+// Calls back once with the picture's color, when it is worked out. A screen that doesn't draw the picture itself
 // asks for it to be loaded here; the browser's cache usually has it already.
-export function awaitColour(link: string, arrive: (bin: HueBin) => void, load: boolean): () => void {
-  const kept = keptColour(window.location.origin, link);
+export function awaitColor(link: string, arrive: (bin: HueBin) => void, load: boolean): () => void {
+  const kept = keptColor(window.location.origin, link);
   if (kept !== undefined) {
     arrive(kept);
     return () => undefined;
@@ -45,7 +45,7 @@ export function awaitColour(link: string, arrive: (bin: HueBin) => void, load: b
   if (load) {
     const image = new Image();
     image.decoding = "async";
-    image.onload = () => notePosterColour(link, image);
+    image.onload = () => notePosterColor(link, image);
     image.src = link;
   }
   return () => {

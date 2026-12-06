@@ -42,7 +42,7 @@ export async function openAccountMenu(page: Page) {
   return page.getByRole("menu", { name: /^Account: / });
 }
 
-// The tab put away: another tab chosen, or the window minimised.
+// The tab put away: another tab chosen, or the window minimized.
 export async function putTabAway(page: Page) {
   return page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });

@@ -111,25 +111,25 @@ test.describe("a title's page", () => {
   });
 });
 
-// The colour row the screen is in: a bin from 0 to 23, or null on a neutral screen.
-function screenColour(page: Page): Promise<string | null> {
-  return page.evaluate(() => document.documentElement.dataset.titleColour ?? null);
+// The color row the screen is in: a bin from 0 to 23, or null on a neutral screen.
+function screenColor(page: Page): Promise<string | null> {
+  return page.evaluate(() => document.documentElement.dataset.titleColor ?? null);
 }
 
-function colourArrived(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.dataset.colourArrived !== undefined);
+function colorArrived(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.dataset.colorArrived !== undefined);
 }
 
 test.describe("a title's stage in a wide window", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("with only a poster, shows it whole against the trailing edge, and the page takes the poster's colour once it loads", async ({ page }) => {
+  test("with only a poster, shows it whole against the trailing edge, and the page takes the poster's color once it loads", async ({ page }) => {
     await open(page, `#/title/${quietCoast}`);
     await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
     await expectDrawn(page.locator(".title-card__poster img"), quietCoastPoster);
-    // Opened by its own link, the page knew no colour: it took it as the poster arrived.
-    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
-    expect(await colourArrived(page)).toBe(true);
+    // Opened by its own link, the page knew no color: it took it as the poster arrived.
+    await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
+    expect(await colorArrived(page)).toBe(true);
     // It stands against the window's trailing edge, its top under the top bar.
     const poster = await page.locator(".title-card__poster img").boundingBox();
     const header = await page.locator(".header").boundingBox();
@@ -160,34 +160,34 @@ test.describe("a title's stage in a wide window", () => {
     });
   }
 
-  test("a screen with no title stays neutral, and the page's colour goes with it", async ({ page }) => {
+  test("a screen with no title stays neutral, and the page's color goes with it", async ({ page }) => {
     await open(page, `#/title/${harbour}`);
-    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
     await page.goto(`${fakeServerAddress}#/settings`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(await screenColour(page)).toBeNull();
+    expect(await screenColor(page)).toBeNull();
   });
 
-  test("a title's page opens in the colour its poster gave on an earlier screen, at once", async ({ page }) => {
+  test("a title's page opens in the color its poster gave on an earlier screen, at once", async ({ page }) => {
     await open(page, "");
     const card = page.getByRole("region", { name: "Shows" }).getByRole("link", { name: "The Harbour 2012", exact: true });
     await card.scrollIntoViewIfNeeded();
     await expectDrawn(card.locator("img"), harbourPoster);
     await card.click();
     await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
-    expect(await screenColour(page)).toMatch(/^\d+$/);
-    expect(await colourArrived(page)).toBe(false);
+    expect(await screenColor(page)).toMatch(/^\d+$/);
+    expect(await colorArrived(page)).toBe(false);
   });
 
-  test("a title with no picture shows its type card under the words, in its own colour from the first moment", async ({ page }) => {
+  test("a title with no picture shows its type card under the words, in its own color from the first moment", async ({ page }) => {
     await open(page, "#/title/film-rooms");
     await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
     await expect(page.locator(".title-card__art .type-card")).toBeVisible();
-    expect(await screenColour(page)).toMatch(/^\d+$/);
-    expect(await colourArrived(page)).toBe(false);
+    expect(await screenColor(page)).toMatch(/^\d+$/);
+    expect(await colorArrived(page)).toBe(false);
   });
 
-  test("the poster and its colour arriving late move nothing on the page", async ({ page }) => {
+  test("the poster and its color arriving late move nothing on the page", async ({ page }) => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => { release = resolve; });
     await page.route((address) => address.pathname.startsWith(`/api/stream/v1/pictures/${harbour}/`), async (route) => {
@@ -201,10 +201,10 @@ test.describe("a title's stage in a wide window", () => {
     await expect(heading).toBeVisible();
     const watched = [heading, page.locator(".title-card__actions"), page.locator(".title-card__poster")];
     const before = await Promise.all(watched.map((element) => element.boundingBox()));
-    expect(await screenColour(page)).toBeNull();
+    expect(await screenColor(page)).toBeNull();
 
     release();
-    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
     const after = await Promise.all(watched.map((element) => element.boundingBox()));
     expect(after).toEqual(before);
   });
@@ -243,7 +243,7 @@ test.describe("a title's stage in a wide window", () => {
   test("the poster-only stage has no serious accessibility finding", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, `#/title/${harbour}`);
-    await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
+    await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
   });

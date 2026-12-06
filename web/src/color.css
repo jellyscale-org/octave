@@ -1,0 +1,52 @@
+/*
+ * A title's color around its own page: its ambient row stands in for the neutral ground and control tone, with a
+ * wash at the top of the window, top bar included, fading to its ground by the foot of the first screen. The color
+ * mixes in from neutral in linear-light sRGB, so a color that arrives after the page opened moves rather than fades
+ * a layer, and every step stays no lighter than the neutral tone it replaces. Screens with no title never set it.
+ */
+
+@property --title-mix {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+html[data-title-color] {
+  --title-mix: 100%;
+  --title-ground: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-ground), var(--color-ground) var(--title-mix));
+  --title-raised: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-raised), var(--color-raised) var(--title-mix));
+  --title-control: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-control), var(--color-control) var(--title-mix));
+  --title-wash: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-wash), var(--color-wash) var(--title-mix));
+  --sys-color-ground: var(--title-ground);
+  background:
+    linear-gradient(var(--title-wash) var(--header-block-size), var(--title-ground) 100svh) no-repeat,
+    var(--title-ground);
+}
+
+/* With more contrast asked for, every surface keeps the neutral row. */
+@media (prefers-contrast: more) {
+  html[data-title-color] {
+    --title-mix: 0%;
+  }
+}
+
+/* The color arrived with the poster: one crossfade, at once with reduced motion (the duration is zero then). */
+html[data-color-arrived] {
+  transition: --title-mix var(--sys-motion-duration-crossfade) var(--sys-motion-easing-standard);
+}
+
+html[data-title-color] body {
+  background: transparent;
+}
+
+html[data-title-color] .header {
+  background: var(--title-wash);
+}
+
+html[data-title-color] .title-page {
+  --sys-color-surface-control: var(--title-control);
+}
+
+html[data-title-color] .play-group {
+  background: var(--title-raised);
+}

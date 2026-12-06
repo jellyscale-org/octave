@@ -27,16 +27,16 @@ async function seriousFindings(page: Page) {
   return results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
 }
 
-const coloursKey = "octave.web.colours";
+const colorsKey = "octave.web.colors";
 
-// A poster's colour kept from earlier browsing on this device.
-async function keepEarlierColour(page: Page, server: string) {
+// A poster's color kept from earlier browsing on this device.
+async function keepEarlierColor(page: Page, server: string) {
   await page.goto(`${fakeServerAddress}fake/blank`);
-  await page.evaluate(([name, entry]) => localStorage.setItem(name, JSON.stringify([[entry, 4]])), [coloursKey, `${server} /posters/earlier.jpg`] as const);
+  await page.evaluate(([name, entry]) => localStorage.setItem(name, JSON.stringify([[entry, 4]])), [colorsKey, `${server} /posters/earlier.jpg`] as const);
 }
 
-function keptColours(page: Page) {
-  return page.evaluate((name) => localStorage.getItem(name) ?? "", coloursKey);
+function keptColors(page: Page) {
+  return page.evaluate((name) => localStorage.getItem(name) ?? "", colorsKey);
 }
 
 async function signInFrom(page: Page, address: string) {
@@ -114,10 +114,10 @@ test("signing in sends the page key only to the server's own operations, then as
   expect(await violations()).toEqual([]);
 });
 
-test("signing in to another server keeps none of the colours kept from before", async ({ page }) => {
-  await keepEarlierColour(page, "https://another.example");
+test("signing in to another server keeps none of the colors kept from before", async ({ page }) => {
+  await keepEarlierColor(page, "https://another.example");
   await signInFrom(page, `${fakeServerAddress}#/films`);
-  expect(await keptColours(page)).not.toContain("/posters/earlier.jpg");
+  expect(await keptColors(page)).not.toContain("/posters/earlier.jpg");
 });
 
 test("Others use it too leads through Who's watching? to the page asked for", async ({ page }) => {
@@ -296,7 +296,7 @@ test("a browser that blocks storage starts no sign-in and says why", async ({ pa
 
 test("signing out ends the sign-in, clears this browser and every open tab, and Back shows nothing", async ({ page, context, request }) => {
   const seed = await seedSignIn(page, request);
-  await keepEarlierColour(page, new URL(fakeServerAddress).origin);
+  await keepEarlierColor(page, new URL(fakeServerAddress).origin);
   await page.goto(`${fakeServerAddress}#/films`);
   await screenReady(page, "Films");
   await page.getByRole("link", { name: "Shows", exact: true }).click();
@@ -319,7 +319,7 @@ test("signing out ends the sign-in, clears this browser and every open tab, and 
   expect(await page.evaluate(() => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).type)).toBe("reload");
   expect(await storedSignIn(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("octave.web.preferences"))).not.toContain("\"goStraight\":\"web\"");
-  expect(await keptColours(page)).toBe("");
+  expect(await keptColors(page)).toBe("");
   expect((await context.cookies(fakeServerAddress)).some((cookie) => cookie.name === "jellyscale")).toBe(false);
   await expect(addPersonButton(other)).toBeVisible();
   await page.goBack();

@@ -28,6 +28,6 @@ test("a title with no picture takes its bin from its name", () => {
   for (const { name, expected } of cases.names) assert.equal(nameBin(name), expected, name);
 });
 
-test("a fully transparent picture has no colour", () => {
+test("a fully transparent picture has no color", () => {
   assert.equal(ambientBin(new Uint8ClampedArray(cases.width * cases.height * 4)), "neutral");
 });

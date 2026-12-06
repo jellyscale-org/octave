@@ -53,7 +53,7 @@
   color: var(--comp-tab-text-selected);
 }
 
-/* The current group: primary words and a rose bar, never colour alone. */
+/* The current group: primary words and a rose bar, never color alone. */
 .settings__group[aria-current="page"] {
   color: var(--comp-tab-text-selected);
 }

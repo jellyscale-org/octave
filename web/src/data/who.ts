@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { restamp, stampEntries } from "./entries.ts";
 import { clearKeptAnswers } from "./keptAnswers.ts";
-import { clearKeptColours } from "./keptColours.ts";
+import { clearKeptColors } from "./keptColors.ts";
 import { hearOtherTabs, tellOtherTabs } from "./otherTabs.ts";
 import { signedInPeople, subscribePeople, type Profile } from "./people.ts";
 import { forgetGoingStraight, loadPreferences, savePreferences, subscribePreferences } from "./preferences.ts";
@@ -62,8 +62,8 @@ function startingState(): WhoState {
 }
 
 let state = startingState();
-// Kept colours record which titles were browsed: a browser that asks starts with none.
-if (!state.straight) clearKeptColours();
+// Kept colors record which titles were browsed: a browser that asks starts with none.
+if (!state.straight) clearKeptColors();
 stampEntries(() => state.choice);
 let resume: Resume | null = null;
 let returning: ReturnView | null = null;
@@ -77,7 +77,7 @@ const beforeAsking = new Set<() => void>();
 function set(patch: Partial<WhoState>) {
   // A new choice means who is watching may have changed: nothing kept of what was browsed outlives it.
   if (patch.choice !== undefined) {
-    clearKeptColours();
+    clearKeptColors();
     clearKeptAnswers();
   }
   state = { ...state, ...patch };

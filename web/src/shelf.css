@@ -302,7 +302,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A visible link, at least 24 px tall, its words centred in the target. */
+/* A visible link, at least 24 px tall, its words centered in the target. */
 .wide-card__title {
   display: flex;
   min-inline-size: 0;
