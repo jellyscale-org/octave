@@ -34,6 +34,7 @@
   font-weight: var(--sys-type-heading-font-weight);
   line-height: var(--sys-type-heading-line-height);
   letter-spacing: var(--sys-type-heading-letter-spacing);
+  overflow-wrap: anywhere;
 }
 
 .who__title:focus-visible {

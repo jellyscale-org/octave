@@ -69,17 +69,19 @@ test("with nobody signed in, Who's watching? offers Add a person alone, read wit
   await expect(page.getByRole("list", { name: "Who’s watching?" }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
 
-  // The sign-in page never answers: Add a person waits, and a second press sends nothing more.
-  const trips: string[] = [];
-  await page.route("**/api/v1/sign-in/web?**", (route) => {
-    trips.push(route.request().url());
-  });
+  // The sign-in page doesn't open (an answer with no content leaves this page in place): Add a person waits, and
+  // can't be pressed again.
+  const sent = recordRequests(page);
+  const trips = () => sent.filter((request) => new URL(request.url).pathname === "/api/v1/sign-in/web").length;
+  await page.route((address) => address.pathname === "/api/v1/sign-in/web", (route) => route.fulfill({ status: 204 }));
   await page.keyboard.press("Enter");
   const signingIn = page.getByRole("button", { name: "Signing in…", exact: true });
   await expect(signingIn).toBeFocused();
-  await expect(signingIn).toHaveAttribute("aria-disabled", "true");
+  await expect(signingIn).toBeDisabled();
+  await expect.poll(trips).toBe(1);
   await page.keyboard.press("Enter");
-  expect(trips).toHaveLength(1);
+  await expect(signingIn).toBeFocused();
+  expect(trips()).toBe(1);
 });
 
 test("signing in sends the page key only to the server's own operations, then asks whose device it is and opens the page asked for", async ({ page }) => {
