@@ -88,7 +88,6 @@ interface TitleCardProps {
   people?: readonly Person[];
 }
 
-// A film's or show's page in a wide window: one card, the picture behind the title, facts, description and actions.
 // Whether the round buttons have wrapped to start a line of the action row: then they show their words, so the
 // line starts with Mark as watched itself, not the space it keeps for its words.
 function useRoundsWrapped() {
@@ -108,23 +107,59 @@ function useRoundsWrapped() {
   return { row, wrapped };
 }
 
+// Sizes the scrim to the words it lies under, from the stage's bottom leading corner to their far corner, with room
+// for a focus ring. It follows the words as paint only; until it runs, the stylesheet's default covers the leading half.
+function useScrimSize() {
+  const stage = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const [outer, inner, paint] = [stage.current, body.current, scrim.current];
+    if (!outer || !inner || !paint) return;
+    const room = 24;
+    const size = () => {
+      const box = outer.getBoundingClientRect();
+      const words = inner.getBoundingClientRect();
+      const across = getComputedStyle(outer).direction === "rtl" ? box.right - words.left : words.right - box.left;
+      paint.style.setProperty("--pool-w", `${across + room}px`);
+      paint.style.setProperty("--pool-h", `${box.bottom - words.top + room}px`);
+    };
+    const observer = new ResizeObserver(size);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  return { stage, body, scrim };
+}
+
 function cardForm(title: DisplayTitle): "wide" | "poster" | "plain" {
   if (title.art?.wide) return "wide";
   if (title.art?.poster) return "poster";
   return "plain";
 }
 
+// A film's or show's page on the wide stage, edge to edge under the top bar: its wide picture behind the words, else
+// the poster whole against the trailing edge, else its type card; the words at the foot on the leading side.
 export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people }: TitleCardProps) {
   const { row, wrapped } = useRoundsWrapped();
+  const { stage, body, scrim } = useScrimSize();
   const form = cardForm(title);
   const wide = title.art?.wide;
   return (
-    <div className={`title-card title-card--${form}`}>
-      <div className="title-card__art" aria-hidden="true">
-        {wide && <img className="title-card__picture" src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
-        {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
-      </div>
-      <div className="title-card__body">
+    <div className={`title-card title-card--${form}`} ref={stage}>
+      {form === "poster" ? (
+        // The place, not the poster, sets the layout, so the poster arriving moves nothing.
+        <div className="title-card__poster" aria-hidden="true"><Picture title={title} shape="poster" priority /></div>
+      ) : (
+        <div className="title-card__art" aria-hidden="true">
+          {wide && <img className="title-card__picture" src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
+          {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
+        </div>
+      )}
+      <div className="title-card__scrim" ref={scrim} aria-hidden="true" />
+      <div className="title-card__body" ref={body}>
         <div className="title-card__intro">
           <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
           {label && <p className="title-card__label">{label}</p>}
@@ -136,14 +171,8 @@ export function TitleCard({ name, headingRef, title, label, facts, description, 
           {rounds && <div className="card-rounds">{rounds}</div>}
         </div>
         {note && <p className="title-card__note">{note}</p>}
+        {people && <Credits people={people} />}
       </div>
-      {(form === "poster" || people) && (
-        <div className="title-card__side">
-          {/* The place, not the poster, sets the layout, so the poster arriving moves nothing. */}
-          {form === "poster" && <div className="title-card__poster" aria-hidden="true"><Picture title={title} shape="poster" priority /></div>}
-          {people && <Credits people={people} />}
-        </div>
-      )}
     </div>
   );
 }

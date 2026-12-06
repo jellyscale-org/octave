@@ -1,9 +1,9 @@
 /*
- * A film's or show's page in a wide window: one card under the header, the picture behind the title, facts,
- * description and actions, over a scrim; then the cast or the season. The narrow layout is in title.css.
+ * A film's or show's page in a wide window: a stage edge to edge under the header, the picture behind the title,
+ * facts, description, actions and credits, over a scrim; then the cast or the season. The narrow layout is in title.css.
  */
 
-/* Drawn only above the breakpoint, by the narrow layout's own container query; the page draws its card while it is. */
+/* Drawn only above the breakpoint, by the narrow layout's own container query; the page draws its stage while it is. */
 .title-layout-probe {
   position: absolute;
   inline-size: 1px;
@@ -18,46 +18,47 @@
 }
 
 .main > .title-page--card {
-  /* The larger of the page inset and 6.25% of the window's width. */
-  --card-inset: max(var(--sys-space-inset-x), 6.25cqi);
+  /* The words' distance from the window's leading edge: the larger of the page inset and 3.75% of the width. */
+  --stage-inset: max(var(--sys-space-inset-x), 3.75cqi);
   display: block;
   margin-block-start: calc(-1 * var(--sys-space-l));
   margin-inline: var(--ref-space-0);
 }
 
-/* ---------- The card ---------- */
+/* ---------- The stage ---------- */
 
 .title-card {
-  /* Tall enough that the row beneath peeks above the fold, never under 540 px; it grows to hold its words. */
-  --card-height: max(540px, calc(100vh - var(--sys-size-nav-height) - var(--sys-space-2xl) - var(--sys-space-l)));
-  --card-pad: var(--sys-space-xl);
+  /* Tall enough that the section beneath peeks above the fold, never under 540 px; it grows to hold its words. */
+  --stage-height: max(540px, calc(100svh - var(--sys-size-nav-height) - var(--sys-size-stage-peek)));
   --scrim: var(--sys-color-ground);
+  --scrim-at: left bottom;
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sys-space-xl);
-  min-block-size: var(--card-height);
-  margin-inline: var(--card-inset);
-  padding: var(--card-pad) var(--card-pad) var(--sys-space-2xl);
-  overflow: hidden;
-  border-radius: var(--ref-space-0) var(--ref-space-0) var(--ref-radius-large) var(--ref-radius-large);
-  /* Height the card gains past its picture is scrim. */
-  background: var(--scrim);
+  min-block-size: var(--stage-height);
+  padding: var(--sys-space-xl) var(--stage-inset) var(--sys-space-2xl);
 }
 
-/* The picture is placed once, at the card's first height, and never moves or rescales as the card grows. */
+.title-card:dir(rtl) {
+  --scrim-at: right bottom;
+}
+
+/*
+ * The picture runs edge to edge, laid out once at the stage's first height and never moved or rescaled as it grows.
+ * It fades out at its foot onto the page's own ground, so the section beneath continues it with no edge.
+ */
 .title-card__art {
   position: absolute;
-  z-index: -1;
+  z-index: -2;
   inset-block-start: var(--ref-space-0);
   inset-inline: var(--ref-space-0);
-  block-size: var(--card-height);
-  background: var(--scrim);
+  block-size: var(--stage-height);
+  overflow: hidden;
+  mask-image: linear-gradient(to top, transparent, rgb(0 0 0 / 40%) 14%, #000 34%);
 }
 
-/* No picture: the title's type card, its initial only, fills the picture's place under the same scrim. */
+/* No picture: the title's type card, its initial only, fills the picture's place. */
 .title-card__art .type-card {
   block-size: 100%;
   aspect-ratio: auto;
@@ -69,84 +70,90 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  /* Kept to its upper third. */
-  object-position: center 35%;
+  /* Kept to its upper third, favouring its trailing side where the stage is narrower than the picture. */
+  object-position: 66% 35%;
 }
 
-/* In the title's ground tone along the foot and up the left: at least 94% under every word, ring and edge. */
-.title-card__art::after {
-  content: "";
-  position: absolute;
-  inset: var(--ref-space-0);
-  background:
-    linear-gradient(
-      to top,
-      color-mix(in srgb, var(--scrim) 94%, transparent) 0%,
-      color-mix(in srgb, var(--scrim) 94%, transparent) calc(var(--sys-space-2xl) + 7rem),
-      color-mix(in srgb, var(--scrim) 30%, transparent) 48%,
-      transparent 64%
-    ),
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--scrim) 72%, transparent) 0%,
-      color-mix(in srgb, var(--scrim) 40%, transparent) 30%,
-      transparent 52%
-    );
+.title-card__picture:dir(rtl) {
+  object-position: 34% 35%;
 }
 
 /*
- * Only a poster: no scrim; every word is on the title's colour, its wash running through the card, and the poster
- * stands whole beside them.
+ * Under every word, ring and edge: an ellipse of the title's ground from the bottom leading corner, sized by script
+ * so the words' far corner lies inside its solid 94% part; it fades to clear only beyond, where nothing is drawn.
+ * Until it is sized, its 94% part covers the stage's leading half.
  */
-.title-card--poster {
-  background: transparent;
+.title-card__scrim {
+  position: absolute;
+  z-index: -1;
+  inset: var(--ref-space-0);
+  pointer-events: none;
+  background: radial-gradient(
+    calc(var(--pool-w, 50%) * 2.2) calc(var(--pool-h, 100%) * 1.7) at var(--scrim-at),
+    color-mix(in srgb, var(--scrim) 94%, transparent) 0%,
+    color-mix(in srgb, var(--scrim) 94%, transparent) 75%,
+    color-mix(in srgb, var(--scrim) 50%, transparent) 87%,
+    transparent 100%
+  );
+  /* It eases out in the stage's padding at its foot, under no word, so the page beneath meets it with no step. */
+  mask-image: linear-gradient(to top, transparent, #000 var(--sys-space-l));
 }
 
-.title-card--poster .title-card__art,
-.title-card--poster .title-card__art::after,
-.title-card--poster .title-card__intro::before {
+/*
+ * Only a poster: no scrim; every word is on the title's colour, which runs edge to edge, and the poster stands whole
+ * in a 2:3 place against the trailing edge, as tall as the first screen. Where that would leave the words less than
+ * their least column and a gutter, the place is shorter, never under half; past that the words' column narrows.
+ */
+.title-card--poster {
+  --gutter: var(--sys-space-inset-x);
+  --place-height: clamp(
+    calc(var(--stage-height) / 2),
+    calc((100cqi - var(--stage-inset) - var(--gutter) - var(--sys-size-stage-words-min)) * 1.5),
+    var(--stage-height)
+  );
+}
+
+.title-card--poster .title-card__scrim {
   display: none;
 }
 
-/* The title, facts, description, actions and note, at the foot on the left. */
+.title-card__poster {
+  position: absolute;
+  inset-block-start: var(--ref-space-0);
+  inset-inline-end: var(--ref-space-0);
+  block-size: var(--place-height);
+  aspect-ratio: 2 / 3;
+}
+
+/* A poster of another shape is fitted whole against the trailing edge and the top; the title's colour fills the rest. */
+.title-card__poster .picture {
+  block-size: 100%;
+  border-radius: var(--ref-space-0);
+  background: transparent;
+}
+
+.title-card__poster .picture__image {
+  object-position: right top;
+}
+
+.title-card__poster .picture__image:dir(rtl) {
+  object-position: left top;
+}
+
+/* The title, facts, description, actions, note and credits, at the foot on the leading side. */
 .title-card__body {
   position: relative;
-  inline-size: min(100%, 930px);
+  inline-size: min(100%, var(--sys-size-stage-words));
   min-inline-size: 0;
 }
 
-/*
- * The title, facts and description sit on a soft scrim of their own, so they keep 4.5:1 over any picture, however
- * short the window; it fades out past their edges.
- */
+.title-card--poster .title-card__body {
+  inline-size: min(100%, var(--sys-size-stage-words), calc(100cqi - var(--stage-inset) - var(--gutter) - var(--place-height) * 2 / 3));
+}
+
 .title-card__intro {
-  position: relative;
   inline-size: fit-content;
   max-inline-size: 100%;
-}
-
-.title-card__intro::before {
-  --feather: calc(var(--sys-space-2xl) * 2);
-  content: "";
-  position: absolute;
-  z-index: -1;
-  /* Down into the foot's scrim, so it ends where the card is already as dark. */
-  inset: calc(-1 * var(--feather)) calc(-1 * var(--feather)) calc(-1 * (var(--sys-size-control) + var(--sys-space-2xl))) calc(-1 * var(--card-pad));
-  background: color-mix(in srgb, var(--scrim) 94%, transparent);
-  mask:
-    linear-gradient(to right, #000 calc(100% - var(--feather)), transparent),
-    linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--sys-space-2xl)), transparent);
-  mask-composite: intersect;
-}
-
-/*
- * No picture: a band the card's whole width from just above the title to its foot (the card clips it), fading in
- * only above the title, so every word is on 94% with no box or edge over the type card.
- */
-.title-card--plain .title-card__intro::before {
-  inset: calc(-2 * var(--feather)) -100vw -100vh;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--scrim) 94%, transparent) var(--feather));
-  mask: none;
 }
 
 .title-card__name {
@@ -154,7 +161,8 @@
   margin-block-end: var(--sys-space-m);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-hero-font-family);
-  font-size: var(--sys-type-hero-font-size);
+  /* From 1912 px wide the title grows with the window, at most 96 px; its measure stays about 14 characters. */
+  font-size: max(var(--sys-type-hero-font-size), min(3.4cqi, 96px));
   font-weight: var(--sys-type-hero-font-weight);
   line-height: var(--sys-type-hero-line-height);
   letter-spacing: var(--sys-type-hero-letter-spacing);
@@ -204,6 +212,23 @@
   overflow: visible;
 }
 
+/*
+ * Cut, the second line fades out before More rather than being covered, so More lies on the stage's own ground with
+ * no patch of another tone around it, over any picture.
+ */
+.card-description:not([data-open]):has(.card-description__toggle) .card-description__text {
+  --toggle-room: 4em;
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat,
+    linear-gradient(to left, transparent var(--toggle-room), #000 calc(var(--toggle-room) + 1.5em)) bottom / 100% 1lh no-repeat;
+}
+
+.card-description:not([data-open]):has(.card-description__toggle) .card-description__text:dir(rtl) {
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat,
+    linear-gradient(to right, transparent var(--toggle-room), #000 calc(var(--toggle-room) + 1.5em)) bottom / 100% 1lh no-repeat;
+}
+
 /* A small More at the end of the second line; open, Less follows the whole description. */
 .card-description__toggle {
   position: absolute;
@@ -214,8 +239,7 @@
   align-items: flex-end;
   padding: var(--ref-space-0) var(--ref-space-0) var(--ref-space-0) var(--sys-space-l);
   border: var(--ref-space-0);
-  /* The tone of the scrim beneath it. */
-  background: linear-gradient(to right, transparent, var(--scrim) 40%);
+  background: none;
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-meta-font-size);
@@ -227,7 +251,6 @@
 .card-description[data-open] .card-description__toggle {
   position: static;
   padding: var(--ref-space-0);
-  background: none;
 }
 
 /* ---------- The action row ---------- */
@@ -433,44 +456,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The credits, at the foot on the right; with only a poster, the poster above them. */
-.title-card__side {
-  position: relative;
-  display: flex;
-  flex: 0 1 320px;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--sys-space-l);
-  align-self: stretch;
-  min-inline-size: 0;
-}
-
-/* The words' column narrows before the poster does. */
-.title-card--poster .title-card__side {
-  flex: 0 0 clamp(220px, 28cqi, 400px);
-}
-
-/* The poster's 2:3 place, its top at the card's padding, its foot 24 px above the credits; it grows with the card. */
-.title-card__poster {
-  position: relative;
-  flex: 1;
-  container-type: size;
-  /* Never so short that the poster is a thumbnail; the words' column narrows first. */
-  min-block-size: calc(var(--card-height) / 2 - var(--card-pad));
-}
-
-.title-card__poster .picture {
-  position: absolute;
-  inset-block-start: var(--ref-space-0);
-  inset-inline-end: var(--ref-space-0);
-  block-size: min(100cqb, 150cqi);
-  border-radius: var(--ref-radius-large);
-}
-
+/* The credits, under the note. */
 .title-card__credits {
-  position: relative;
-  min-inline-size: 0;
-  margin-block-end: calc(var(--sys-space-l) + 2px);
+  margin-block-start: var(--sys-space-m);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
   line-height: var(--sys-type-meta-line-height);
@@ -480,17 +468,10 @@
   color: var(--sys-color-text-secondary);
 }
 
-@container page (width <= 1500px) {
-  .title-card__side {
-    flex-basis: 220px;
-  }
-}
-
-/* ---------- Below the card: the cast, or the season ---------- */
+/* ---------- Below the stage: the cast, or the season ---------- */
 
 .title-section {
-  margin-inline: var(--card-inset);
-  padding: calc(var(--sys-space-xl) + var(--sys-space-xs)) var(--sys-space-xl) var(--ref-space-0);
+  padding: calc(var(--sys-space-xl) + var(--sys-space-xs)) var(--stage-inset) var(--ref-space-0);
 }
 
 .title-section__heading {
@@ -569,10 +550,10 @@
   color: var(--sys-color-text-secondary);
 }
 
-/* A season's episodes, five across. */
+/* A season's episodes, as many across as fit, each at least 14 rem or 13% of the width, so a very wide window gets larger cards, not only more. */
 .episode-cards {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(14rem, 13cqi)), 1fr));
   gap: var(--sys-space-l);
   margin: var(--ref-space-0);
   padding: var(--ref-space-0);
