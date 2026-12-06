@@ -43,18 +43,19 @@ export type Approval =
 
 export { forgetTvOutcome, keepTvCode, readTvCode };
 
-// A proof for one code, from the trip that just came back, and the sign-in it was first used under: its time of
-// signing in, which names no one. Null until then, as a sign-in that proves who approves finishes after it arrives.
+// A proof for one code, from the trip that just came back, and the sign-in it belongs to: its time of signing in,
+// which names no one. For a trip started signed in, that sign-in's; for a sign-in that also proves who approves, null
+// until first used, as that sign-in finishes after the proof arrives.
 interface Held {
   code: string;
   proof: string;
-  usedUnder: number | null;
+  belongsTo: number | null;
 }
 
 function arrivedProof(): Held | null {
-  if (arrival.kind === "proof") return { code: arrival.trip.code, proof: arrival.proof, usedUnder: null };
+  if (arrival.kind === "proof") return { code: arrival.trip.code, proof: arrival.proof, belongsTo: arrival.trip.signedInAt };
   if (arrival.kind === "code" && arrival.proof !== null && arrival.pending.proveFor !== null) {
-    return { code: arrival.pending.proveFor, proof: arrival.proof, usedUnder: null };
+    return { code: arrival.pending.proveFor, proof: arrival.proof, belongsTo: null };
   }
   return null;
 }
@@ -72,8 +73,8 @@ let refusedAtSignIn: string | null = arrival.kind === "proof-refused" ? arrival.
 function ownHeld(): Held | null {
   const current = readSignIn()?.signedInAt ?? null;
   if (held === null || current === null) return held;
-  if (held.usedUnder === null) held = { ...held, usedUnder: current };
-  if (held.usedUnder === current) return held;
+  if (held.belongsTo === null) held = { ...held, belongsTo: current };
+  if (held.belongsTo === current) return held;
   forgetProof();
   return null;
 }
@@ -159,7 +160,7 @@ export async function leaveToApprove(code: string, signedIn: boolean, askDevice:
   refusedAtSignIn = null;
   leaveOnce = false;
   if (useSample) {
-    held = { code, proof: "sample", usedUnder: null };
+    held = { code, proof: "sample", belongsTo: null };
     questionShown = false;
     return "held";
   }
