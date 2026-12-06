@@ -92,6 +92,17 @@ class SettingsTest {
         assertEquals("About Octave", compose.focusedName())
     }
 
+    @Test
+    fun nothingInThePanelMovesAsFocusMovesDownIt() {
+        compose.openSettings()
+
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 1)
+        assertEquals("About Octave", compose.focusedName())
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 1)
+    }
+
     // Screen 08's commonest task: Select opens Playback, with "Settings" above its heading and what each setting
     // does under its name; Select turns the next episode off in place, kept on the device.
     @Test

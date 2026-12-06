@@ -67,6 +67,15 @@ class EpisodeMenuTest {
         assertEquals(0L, players.last().position)
     }
 
+    @Test
+    fun nothingInTheEpisodeMenuMovesAsFocusMovesDownIt() {
+        onEpisodeSix()
+        compose.holdSelect()
+
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 2)
+        assertEquals("Episode page", compose.focusedName())
+    }
+
     // Holding Select opens the menu on Play, headed by which episode it is, its running time, when it ends and its
     // whole description; the rest of the hold plays nothing. Back returns to the row.
     @Test
