@@ -224,6 +224,33 @@ class ServerPicturesTest {
         assertEquals(Fetched.Missing, fetched)
     }
 
+    // A picture too large is cut off, its call cancelled and its connection closed, rather than read to its end so
+    // the connection can be kept: the next poster comes over a new connection. A poster that fits keeps its connection.
+    @Test
+    fun aPictureTooLargeIsCutOffNotReadToItsEnd() {
+        signIn()
+        val tooLarge = listOf<() -> MockResponse>(
+            { MockResponse.Builder().code(200).body(Buffer().write(ByteArray(LARGEST_PICTURE_BYTES * 2))).build() },
+            {
+                MockResponse.Builder().code(200)
+                    .chunkedBody(Buffer().write(ByteArray(LARGEST_PICTURE_BYTES * 2)), CHUNK_BYTES).build()
+            },
+        )
+
+        tooLarge.forEach { answer ->
+            jellyscale.posters.clear()
+            jellyscale.answer = { _ -> answer() }
+            assertEquals(Fetched.Missing, fetch(POSTER))
+            jellyscale.answer = { picture() }
+            assertTrue(fetch(OTHER_POSTER) is Fetched.Bytes)
+            assertTrue(fetch(OTHER_POSTER) is Fetched.Bytes)
+
+            val (cut, next, again) = jellyscale.posters.map { it.connection }
+            assertTrue("cut on $cut, next on $next", cut != next)
+            assertEquals(next, again)
+        }
+    }
+
     // Once the TV signs in to another server, posters still coming from the former one stop, pictures drawn from
     // it are forgotten, and posters come from the new one, still without the credential.
     @Test
@@ -273,7 +300,8 @@ class ServerPicturesTest {
     }
 }
 
-private class PosterAsked(val path: String, val authorization: String?)
+// `connection` tells the server's connections apart: two posters asked on the same one share it.
+private class PosterAsked(val path: String, val authorization: String?, val connection: Int)
 
 // Starts a code, approves it at once, and answers every poster as the test says.
 private class PosterServer : Dispatcher() {
@@ -289,7 +317,7 @@ private class PosterServer : Dispatcher() {
         val path = request.url.encodedPath
         if (path == "/api/v1/tv-sign-ins") return json(201, started())
         if (path == "/api/v1/tv-sign-ins/finish") return json(201, APPROVED)
-        posters.add(PosterAsked(path, request.headers["Authorization"]))
+        posters.add(PosterAsked(path, request.headers["Authorization"], request.connectionIndex))
         return answer(path)
     }
 
