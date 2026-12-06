@@ -65,11 +65,11 @@ function fallbackOrLeaving(code: string): View {
   return fallbackFor(code, refusalAtSignIn());
 }
 
-function viewOf(found: Found, code: string): View | null {
+function viewOf(found: Found, code: string): View {
   if (found.kind === "found") return { kind: "question", device: found.device, again: !firstShowing(), approving: false, offline: false };
   if (found.kind === "code-ended") return { kind: "outcome", outcome: { kind: "code-ended" }, device: { code, app: "", name: null }, leaving: false };
-  // This browser's sign-in ended: the page is being replaced.
-  if (found.kind === "refused" && found.reason === "not-signed-in") return null;
+  // This browser's sign-in ended: the page is usually being replaced, and if it isn't, a press signs in again.
+  if (found.kind === "refused" && found.reason === "not-signed-in") return fallbackFor(code, "sign-in-ended");
   if (found.kind === "refused") return { kind: "problem", code, ...refusalWords(found.reason, found.action) };
   return {
     kind: "problem",
@@ -144,7 +144,7 @@ export function ApproveTv() {
     let current = true;
     void findApproval(code).then((found) => {
       const next = viewOf(found, code);
-      if (current && next) setView(next);
+      if (current) setView(next);
     });
     return () => {
       current = false;
@@ -175,7 +175,11 @@ export function ApproveTv() {
     }
     setView({ ...question, approving: true, offline: false });
     const result = await approve(device);
-    if (result.kind === "signed-out") return;
+    // This browser's sign-in ended: as at the lookup.
+    if (result.kind === "signed-out") {
+      setView(fallbackFor(device.code, "sign-in-ended"));
+      return;
+    }
     if (result.kind === "done" || result.kind === "no-answer") keepOutcome(result.kind, device);
     setView({ kind: "outcome", outcome: result, device, leaving: false });
   }
