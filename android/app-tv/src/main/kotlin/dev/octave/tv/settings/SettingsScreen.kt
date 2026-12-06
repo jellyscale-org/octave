@@ -64,7 +64,7 @@ internal fun SettingsPanel(state: SettingsState, choices: PlaybackChoices) {
         openGate()
     }
     val (kicker, heading) = headings(state)
-    PageSheet(true, heading, { true }, kicker, OctaveType.subheading) {
+    PageSheet(true, heading, { true }, kicker, OctaveType.subheading, measured = true) {
         // The rows' words, the licence's and the chevron's sit on the heading's edge, their rings hanging out.
         Column(
             Modifier

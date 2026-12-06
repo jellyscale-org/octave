@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.sharedWords
@@ -42,17 +42,17 @@ import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.cornerShape
 import dev.octave.tv.ui.theme.capLineBelow
+import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.focusRing
-import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-private val SHEET_PADDING_X = 56.tvDp
+private val SHEET_PADDING = 56.tvDp
 
-// From the sheet's edge to the heading's cap line, and from the hint's baseline to the edge.
-private val SHEET_PADDING_Y = Tokens.sysSpaceXl.tvDp
+// From the hint's baseline to the sheet's foot.
+private val SHEET_FOOT = Tokens.sysSpaceXl.tvDp
 private val COLUMN_GAP = 48.tvDp
 private val COLUMN_WIDTH = 560.tvDp
 private val LARGE_COLUMN_WIDTH = 760.tvDp
@@ -83,16 +83,15 @@ internal fun BoxScope.TracksOverlay(controls: PlayerControls) {
                 .padding(vertical = Tokens.sysSpaceInsetY.tvDp, horizontal = Tokens.sysSpaceInsetX.tvDp)
                 .background(colors.sheetFill, cornerShape(OctaveCorners.large))
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = SHEET_PADDING_X, vertical = SHEET_PADDING_Y),
+                .padding(start = SHEET_PADDING, top = SHEET_PADDING, end = SHEET_PADDING, bottom = SHEET_FOOT),
         ) {
             OctaveText(
                 sharedWords(SharedR.string.heading_subtitles_and_audio),
                 OctaveType.heading,
-                Modifier.capLineBelow(0.dp, OctaveType.heading).semantics { heading() },
+                Modifier.endsOnBaseline().semantics { heading() },
                 color = colors.textDisplay,
             )
-            // The lists' words sit on the heading's edge, their rings hanging out.
-            Row(Modifier.hangsOut(ROW_PADDING_X), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
                 TrackColumn(controls, TrackColumn.Subtitles, sharedWords(SharedR.string.heading_subtitles))
                 TrackColumn(controls, TrackColumn.Audio, sharedWords(SharedR.string.heading_audio))
             }
@@ -126,19 +125,22 @@ private fun TrackColumn(controls: PlayerControls, column: TrackColumn, heading: 
 }
 
 // A track's name and, on the one in use, the rose check. Focus is the ring, never a fill. Every row keeps room for
-// two lines of name and for the check, so the rows keep one pitch and nothing moves as focus or the choice moves.
+// the check, and below large text for two lines of name, cut after two, so the rows keep one pitch and nothing moves
+// as focus or the choice moves. At large text a name is never cut: its row grows to hold it.
 @Composable
 private fun TrackRowItem(controls: PlayerControls, column: TrackColumn, index: Int, row: TrackRow) {
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
     val name = trackName(row)
     val label = OctaveType.label
+    val large = isLargeText()
     val twoLines = with(LocalDensity.current) { (label.fontSize * label.lineHeight.value * NAME_LINES).toDp() }
+    val height = if (large) Modifier.heightIn(min = controlSize()) else Modifier.height(max(controlSize(), twoLines))
     val check = Tokens.sysSizeIcon.tvDp
     Row(
         Modifier
             .fillMaxWidth()
-            .height(max(controlSize(), twoLines))
+            .then(height)
             .focusRequester(controls.rowRequester(row))
             .focusProperties { canFocus = controls.shown == Shown.Tracks && !controls.failed }
             .onFocusChanged {
@@ -155,7 +157,7 @@ private fun TrackRowItem(controls: PlayerControls, column: TrackColumn, index: I
         horizontalArrangement = Arrangement.spacedBy(CHECK_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OctaveText(name, label, Modifier.weight(1f), maxLines = NAME_LINES)
+        OctaveText(name, label, Modifier.weight(1f), maxLines = if (large) Int.MAX_VALUE else NAME_LINES)
         Box(Modifier.size(check)) {
             if (row.inUse) Icon(SharedR.drawable.ic_check, check, colors.accentMark)
         }

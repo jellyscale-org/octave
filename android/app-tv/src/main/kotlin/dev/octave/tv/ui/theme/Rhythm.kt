@@ -26,6 +26,15 @@ fun Modifier.capLineBelow(gap: Dp, style: TextStyle): Modifier = layout { measur
     layout(placeable.width, top + placeable[LastBaseline]) { placeable.placeRelative(0, top) }
 }
 
+// Keeps words where their line box puts them, their box ending on their last baseline, so the gap under them is
+// measured as seen.
+fun Modifier.endsOnBaseline(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val last = placeable[LastBaseline]
+    val height = if (last == AlignmentLine.Unspecified) placeable.height else last
+    layout(placeable.width, height) { placeable.placeRelative(0, 0) }
+}
+
 // Reaches `padding` past the parent's start edge, so rows whose words sit `padding` inside their ring put those words
 // on that edge, with the heading above them, and the rings hang outward. Give it to the list, outside any scrolling:
 // a scrolling parent clips a row's bounds, and a screen reader would mark the row short of its ring.
