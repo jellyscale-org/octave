@@ -22,17 +22,16 @@ internal fun titleHue(title: String): Int {
 
 // The colour with its OKLCH lightness and chroma kept and its hue replaced, as CSS's `oklch(from colour l c hue)`.
 internal fun Color.withHue(degrees: Int): Color {
-    val lab = toOklab(red, green, blue)
+    val lab = toOklab(red.toDouble(), green.toDouble(), blue.toDouble())
     val chroma = hypot(lab[1], lab[2])
     val radians = Math.toRadians(degrees.toDouble())
     val rgb = fromOklab(lab[0], chroma * cos(radians), chroma * sin(radians))
     return Color(rgb[0].toFloat(), rgb[1].toFloat(), rgb[2].toFloat(), alpha)
 }
 
-private fun toLinear(channel: Float): Double {
-    val value = channel.toDouble()
-    if (value <= 0.04045) return value / 12.92
-    return ((value + 0.055) / 1.055).pow(2.4)
+private fun toLinear(channel: Double): Double {
+    if (channel <= 0.04045) return channel / 12.92
+    return ((channel + 0.055) / 1.055).pow(2.4)
 }
 
 private fun toGamma(channel: Double): Double {
@@ -41,8 +40,8 @@ private fun toGamma(channel: Double): Double {
     return 1.055 * value.pow(1 / 2.4) - 0.055
 }
 
-// Björn Ottosson's OKLab, from linear sRGB.
-private fun toOklab(red: Float, green: Float, blue: Float): DoubleArray {
+// Björn Ottosson's OKLab, from sRGB channels from 0 to 1, as lightness and the a and b axes.
+internal fun toOklab(red: Double, green: Double, blue: Double): DoubleArray {
     val (linearRed, linearGreen, linearBlue) = listOf(red, green, blue).map(::toLinear)
     val long = cbrt(0.4122214708 * linearRed + 0.5363325363 * linearGreen + 0.0514459929 * linearBlue)
     val medium = cbrt(0.2119034982 * linearRed + 0.6806995451 * linearGreen + 0.1073969566 * linearBlue)

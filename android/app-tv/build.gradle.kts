@@ -72,8 +72,9 @@ androidComponents.onVariants { variant ->
     variant.sources.assets?.addStaticSourceDirectory("../../shared/contract")
 }
 
-// The tests read the pinned contract's example answers, so a changed contract must run them again.
+// The tests read the shared cases and the pinned contract's example answers, so a change to either must run them again.
 tasks.withType<Test>().configureEach {
+    inputs.dir(rootDir.resolve("../shared/cases")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootDir.resolve("../shared/contract")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
