@@ -247,6 +247,35 @@
   line-height: var(--sys-type-meta-line-height);
 }
 
+/* A film's label ends the meta line after a middle dot. The facts always show; only the label is cut, at its own end,
+   and never split across lines. */
+.card-meta--labelled {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.card-meta__facts {
+  flex: none;
+  white-space: nowrap;
+}
+
+.card-meta__label,
+.card-label-line {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Keeps the space before the dot, which starts the box. */
+  white-space: pre;
+}
+
+/* Under Finish by, the label's own line beneath the time. */
+.card-label-line {
+  color: var(--sys-color-text-secondary);
+  font-family: var(--sys-type-meta-font-family);
+  font-size: var(--sys-type-meta-font-size);
+  line-height: var(--sys-type-meta-line-height);
+}
+
 /* A pointer over a card: the picture a little brighter and the title underlined. */
 .picture {
   transition: filter var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);

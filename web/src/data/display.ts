@@ -58,6 +58,8 @@ export interface DisplayTitle {
   year: number;
   minutes: number;
   seed: number;
+  // A film's cut or part, as the server words it, cleaned; shows have none.
+  label?: string;
   note?: string;
   genre?: string;
   // A 4K HDR version besides the 1080p one.
@@ -149,11 +151,12 @@ export function titleMeta(title: DisplayTitle, hasPlace = true): string {
   return words["format.seasonCount"]({ count: title.seasons?.length ?? 1 });
 }
 
+// The name, the meta, a film's label and the time left, in the order the card shows them.
 export function cardName(title: DisplayTitle, hasPlace = true): string {
   const meta = titleMeta(title, hasPlace);
-  if (!meta) return title.name;
-  if (!title.place || !hasPlace) return `${title.name} ${meta}`;
-  return `${title.name} ${meta}, ${timeLeft(title.place)}`;
+  const named = meta ? `${title.name} ${meta}` : title.name;
+  const left = title.place && hasPlace ? timeLeft(title.place) : undefined;
+  return [named, title.label, left].filter(Boolean).join(", ");
 }
 
 export function episodeName(episode: Episode): string {

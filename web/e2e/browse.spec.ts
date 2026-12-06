@@ -762,6 +762,15 @@ test("a sort menu opens on the chosen sort and keeps focus on Tab", async ({ pag
   await expect(page.getByRole("button", { name: "Sort" })).toBeFocused();
 });
 
+test("without Finish by, a film's label ends its meta line and is in its name", async ({ page }) => {
+  await page.goto(`${appAddress}?crowd=1#/films`);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await expect(grid.getByRole("link", { name: "The Understudies, 2017", exact: true })).toBeVisible();
+  const cut = grid.getByRole("link", { name: "The Understudies, 2017, Director's Cut", exact: true });
+  await expect(cut.locator(".poster-card__meta")).toHaveText("2017 · Director's Cut");
+  await expect(cut.locator(".poster-card__meta")).toHaveAttribute("title", "Director's Cut");
+});
+
 test.describe("Finish by", () => {
   test.use({ locale: "en-GB", timezoneId: "UTC" });
 
@@ -843,6 +852,36 @@ test.describe("Finish by", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
     await expect(page.getByText(/^40 films$/)).toBeVisible();
+  });
+
+  test("two cuts of one film are told apart by name, and each label has its own line under the time", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${appAddress}?crowd=1#/films?finish=23:30`);
+    const grid = page.getByRole("grid", { name: "Films" });
+    const theatrical = grid.getByRole("link", { name: "The Understudies, 1 h 59 min, ends at 23:09", exact: true });
+    const cut = grid.getByRole("link", { name: "The Understudies, 2 h 11 min, ends at 23:21, Director's Cut", exact: true });
+    await expect(theatrical).toBeVisible();
+    await expect(cut).toBeVisible();
+    await expect(cut.locator(".poster-card__meta")).toHaveText("2 h 11 min, ends at 23:21");
+    await expect(cut.locator(".card-label-line")).toHaveText("Director's Cut");
+
+    // Every label's line lies inside its caption, so none is hidden under the time. Rows mount as they near the
+    // window, so the page is scrolled through.
+    const shown = new Set<string>();
+    for (let step = 0; step < 60 && shown.size < 4; step += 1) {
+      const lines = await grid.locator(".card-label-line").evaluateAll((elements) => elements.map((element) => {
+        const caption = element.closest(".poster-card__caption")?.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const inside = caption !== undefined && box.height > 0 && box.bottom <= caption.bottom + 0.5;
+        return { text: element.textContent ?? "", inside };
+      }));
+      for (const line of lines) {
+        expect(line.inside, line.text).toBe(true);
+        shown.add(line.text);
+      }
+      await page.mouse.wheel(0, 700);
+    }
+    expect([...shown].sort()).toEqual(["Director's Cut", "Director's Cut Pt 2", "Extended Cut Restored from the Original Camera Negative", "النسخة الممتدة"]);
   });
 
   test("a chosen time that has passed returns to any time", async ({ page }) => {
