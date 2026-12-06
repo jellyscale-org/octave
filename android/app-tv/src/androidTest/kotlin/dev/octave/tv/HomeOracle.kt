@@ -18,12 +18,13 @@ internal sealed interface Expected {
 
     // A control drawn smaller than the touch target Android reports it as, centred in it: its drawn size in dp, its
     // width that of what Android reports where none is given. A name that goes on with a clock time is matched by
-    // its start (`named`).
+    // its start (`named`). A bare control's focus room may hang `hangs` dp past the safe area's sides.
     data class Control(
         override val name: String,
         val width: Int? = null,
         val height: Int,
         val named: Naming = Naming.Whole,
+        val hangs: Int = 0,
     ) : Expected
 
     // A block of words read as one, as tall as its words: the ring round what Android reports. Read by its start.

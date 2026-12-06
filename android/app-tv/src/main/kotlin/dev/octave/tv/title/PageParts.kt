@@ -97,17 +97,6 @@ private fun pageTitleStyle(title: String, width: Dp?): TextStyle {
     return OctaveType.title
 }
 
-// Whether the page's title takes more than one line of its column.
-@Composable
-internal fun titleWraps(title: String, width: Dp): Boolean {
-    val style = pageTitleStyle(title, width)
-    val measurer = rememberTextMeasurer()
-    val pixels = with(LocalDensity.current) { width.roundToPx() }
-    return remember(title, pixels, style, measurer) {
-        measurer.measure(title, style, constraints = Constraints(maxWidth = pixels)).lineCount > 1
-    }
-}
-
 @Composable
 private fun isLongTitle(title: String, width: Dp?): Boolean {
     if (isLargeText()) return title.length > LARGE_TEXT_TITLE_CHARACTERS

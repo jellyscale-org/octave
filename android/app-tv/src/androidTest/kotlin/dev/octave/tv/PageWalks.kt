@@ -48,26 +48,34 @@ internal fun homePages(): List<Step> = buildList {
     add(Step.Tap(KEYCODE_DPAD_UP))
 }
 
-// From a film's page on Resume: the player and back; the description's More and About where it is cut; down past
-// the watched button to the last choice row and back up to Resume; Right staying on Resume; down to the watched
-// button, on and off, and along to More's sheet; Left staying on the watched button; a row's menu moved in, chosen
-// from, opened again and closed with Back; quick pairs; and Back to the card.
-private fun filmWalk(rows: Int, hasMore: Boolean, descriptionCut: Boolean): List<Step> = buildList {
-    addAll(playerWalk())
-    if (descriptionCut) addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
-    addAll(times(rows + 2, KEYCODE_DPAD_DOWN))
-    addAll(times(rows + 1, KEYCODE_DPAD_UP))
-    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT))
-    if (hasMore) addAll(moreWalk())
-    addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN))
-    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
-    add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER)))
-    add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)))
-    add(Step.Burst(listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP)))
-    add(Step.Tap(KEYCODE_BACK))
-}
+// From a film's page on Resume: the player and back; the description's More and About where it is cut; along the
+// buttons to both ends; the watched button on and off, and More's sheet; along the choices to both ends; Cast and
+// crew where there is one, About at its people and Back twice to Resume; a choice's menu moved in, chosen from,
+// opened again and closed with Back; quick pairs; and Back to the card.
+private fun filmWalk(rows: Int, hasMore: Boolean, descriptionCut: Boolean, hasCast: Boolean = false): List<Step> =
+    buildList {
+        val buttonsAfterPlay = if (hasMore) 2 else 1
+        addAll(playerWalk())
+        if (descriptionCut) addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
+        addAll(times(buttonsAfterPlay + 1, KEYCODE_DPAD_RIGHT))
+        addAll(times(buttonsAfterPlay + 1, KEYCODE_DPAD_LEFT))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT))
+        if (hasMore) addAll(moreWalk())
+        addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN))
+        addAll(times(rows, KEYCODE_DPAD_RIGHT))
+        addAll(times(rows, KEYCODE_DPAD_LEFT))
+        if (hasCast) {
+            add(Step.Hold(KEYCODE_DPAD_DOWN, rows + 1))
+            addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK, KEYCODE_DPAD_DOWN))
+        }
+        addAll(taps(KEYCODE_DPAD_CENTER))
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN))
+        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
+        add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER)))
+        add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)))
+        add(Step.Burst(listOf(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP)))
+        add(Step.Tap(KEYCODE_BACK))
+    }
 
 // From More: its sheet on Start over, Down and Up going nowhere, Back to More, and Right going nowhere.
 private fun moreWalk(): List<Step> = buildList {
@@ -128,7 +136,7 @@ internal fun filmFromFilms(): List<Step> = buildList {
     addAll(times(2, KEYCODE_DPAD_DOWN))
     addAll(times(5, KEYCODE_DPAD_RIGHT))
     add(Step.Tap(KEYCODE_DPAD_CENTER))
-    addAll(filmWalk(rows = 4, hasMore = true, descriptionCut = true))
+    addAll(filmWalk(rows = 4, hasMore = true, descriptionCut = true, hasCast = true))
     addAll(times(5, KEYCODE_DPAD_LEFT))
     addAll(times(2, KEYCODE_DPAD_UP))
 }

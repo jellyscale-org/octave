@@ -94,7 +94,7 @@ private fun markFromMenu(state: ShowPageState, at: EpisodeAt, action: SheetActio
 }
 
 // An episode's page, laid out as a film's (the TV supplement, EP1): the episode's still, or the show's picture where
-// it has none; the show's choices; its watched button marking the row too.
+// it has none, else the show's poster; the show's choices; its watched button marking the row too.
 internal fun episodePageFor(state: ShowPageState, at: EpisodeAt, gate: KeyGate, name: String): FilmPageState {
     val page = state.page
     val facts = page.episode(at)
@@ -106,7 +106,7 @@ internal fun episodePageFor(state: ShowPageState, at: EpisodeAt, gate: KeyGate, 
         place = facts.place,
         id = episodeId(state, at),
     )
-    val art = SampleArt(wide = facts.still ?: page.art.wide)
+    val art = SampleArt(wide = facts.still ?: page.art.wide, poster = page.art.poster)
     val shown = SampleFilmPage(film, facts.note, art, page.tracks, qualities = page.qualities)
     val number = page.seasons[at.season].number
     val episode = EpisodeOf(page.show.title, number, facts.number)

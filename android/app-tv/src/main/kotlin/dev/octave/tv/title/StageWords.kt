@@ -1,0 +1,284 @@
+package dev.octave.tv.title
+
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import dev.octave.tv.title.stage.STAGE_HEIGHT
+import dev.octave.tv.title.stage.Stage
+import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.tv.ui.theme.OctaveText
+import dev.octave.tv.ui.theme.OctaveTokens
+import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.TightText
+import dev.octave.tv.ui.theme.capLineBelow
+import dev.octave.tv.ui.theme.endsOnBaseline
+import dev.octave.tv.ui.theme.focusRing
+import dev.octave.tv.ui.theme.tvDp
+import kotlin.math.max
+import dev.octave.design.OctaveTokensTvDark as Tokens
+import dev.octave.design.R as SharedR
+
+// The words on the stage, in canvas pixels: at most 1,040 wide from the left safe edge, ending at y 868 and growing
+// upward; the title in lines of at most 900.
+private const val WORDS_WIDTH = 1040
+private const val WORDS_END = 868
+private const val TITLE_WIDTH = 900
+private const val TITLE_LINES = 2
+private const val DESCRIPTION_LINES = 2
+
+private const val CANVAS_HEIGHT = 1080
+private const val STAGE_WIDTH_HALF = 960f
+
+// Cast and crew's heading has its cap line at y 964, under the stage.
+private const val CAST_CAP_LINE = 964
+
+// A control's words, semibold.
+private val MORE_WORDS = OctaveType.label.copy(fontWeight = FontWeight.SemiBold)
+
+// A film's or an episode's page below 130%: the stage, the words at its foot, and Cast and crew below it. Down from
+// the choices moves the page up as one piece to Cast and crew, and Up moves it back; with reduced motion it jumps.
+@Composable
+internal fun FilmStage(state: FilmPageState) {
+    // Where the words are, for the scrim; until they are laid out it covers the leading half.
+    var words by remember { mutableStateOf(Rect(0f, 0f, STAGE_WIDTH_HALF, 0f)) }
+    var castFoot by remember { mutableIntStateOf(0) }
+    val unit = with(LocalDensity.current) { 1.tvDp.toPx() }
+    val safeFoot = with(LocalDensity.current) { (CANVAS_HEIGHT - Tokens.sysSpaceInsetY).tvDp.roundToPx() }
+    val ring = with(LocalDensity.current) { (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp.roundToPx() }
+    val moved = if (state.pageMovedUp) max(0, castFoot + ring - safeFoot) else 0
+    val tokens = OctaveTokens
+    val easing = tokens.sysMotionEasingEnter
+    val shift by animateIntAsState(
+        moved,
+        tween(tokens.sysMotionDurationEnter, easing = CubicBezierEasing(easing[0], easing[1], easing[2], easing[3])),
+        label = "page",
+    )
+    Box(
+        Modifier
+            .fillMaxSize()
+            .offset { IntOffset(0, -shift) },
+    ) {
+        Stage(state.page.film.title, state.page.art, words)
+        StageWords(
+            state,
+            Modifier.onPlaced {
+                val at = it.positionInParent()
+                words = Rect(at.x / unit, at.y / unit, (at.x + it.size.width) / unit, (at.y + it.size.height) / unit)
+            },
+        )
+        CastAndCrew(state) { castFoot = it }
+    }
+}
+
+// From the top: an episode's show line, the title, the fact line, the description and its More, the actions, then
+// the choices, each gap measured as seen (the rhythm). The words' foot is the choices' last baseline.
+@Composable
+private fun StageWords(state: FilmPageState, modifier: Modifier) {
+    val small = Tokens.sysSpaceS.tvDp
+    val large = Tokens.sysSpaceL.tvDp
+    Column(
+        Modifier
+            .endingAt(WORDS_END)
+            .padding(start = Tokens.sysSpaceInsetX.tvDp)
+            .then(modifier)
+            .widthIn(max = WORDS_WIDTH.tvDp),
+    ) {
+        val showLine = state.episode?.let { episodeLine(it) }
+        showLine?.let { OctaveText(it, OctaveType.body, Modifier.endsOnBaseline()) }
+        val titlePlace = if (showLine == null) Modifier.endsOnBaseline() else Modifier.capLineBelow(small, OctaveType.display)
+        StageTitle(state.page.film.title, titlePlace)
+        FactLine(state, Modifier.capLineBelow(large, OctaveType.meta))
+        StageDescription(state, Modifier.capLineBelow(small, OctaveType.body))
+        StageActions(state, Modifier.padding(top = large))
+        if (state.menus.choices.isNotEmpty()) {
+            ChoicesRow(
+                state.menus,
+                state.source,
+                Modifier.capLineBelow(Tokens.sysSpaceXl.tvDp, OctaveType.meta),
+            ) { state.focused(FilmSpot.Row(it)) }
+        }
+    }
+}
+
+// Places the words so their foot is at `foot` canvas pixels from the screen's top, growing upward.
+private fun Modifier.endingAt(foot: Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val top = foot.tvDp.roundToPx() - placeable.height
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top) }
+}
+
+// The title in display type in lines of at most 900 px; past two lines, at title size, whole.
+@Composable
+private fun StageTitle(title: String, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { TITLE_WIDTH.tvDp.roundToPx() }
+    val display = OctaveType.display
+    val long = remember(title, width, measurer) {
+        measurer.measure(title, display, constraints = Constraints(maxWidth = width)).lineCount > TITLE_LINES
+    }
+    TightText(
+        title,
+        if (long) OctaveType.title else display,
+        modifier
+            .widthIn(max = TITLE_WIDTH.tvDp)
+            .semantics { heading() },
+        OctaveColors.textDisplay,
+    )
+}
+
+// The description in secondary text at the note's measure, two lines, then More right after its last word where it
+// is cut; More opens About.
+@Composable
+private fun StageDescription(state: FilmPageState, modifier: Modifier) {
+    val note = state.page.note ?: return
+    val laidOut = remember { arrayOfNulls<TextLayoutResult>(1) }
+    val measure = with(LocalDensity.current) { Tokens.sysSizeNoteMeasure.tvDp.roundToPx() }
+    Layout(
+        contents = listOf(
+            {
+                BasicText(
+                    note,
+                    style = OctaveType.body.copy(color = OctaveColors.textSecondary),
+                    maxLines = DESCRIPTION_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = {
+                        laidOut[0] = it
+                        state.descriptionCut = it.hasVisualOverflow
+                    },
+                )
+            },
+            { DescriptionMore(state) },
+        ),
+        modifier,
+    ) { (text, more), constraints ->
+        val placedText = text.single().measure(Constraints(maxWidth = minOf(measure, constraints.maxWidth)))
+        val placedMore = more.single().measure(Constraints())
+        val layout = laidOut[0]
+        val cut = layout?.hasVisualOverflow == true
+        // The words start `s` after the last line's end; the room hangs `s` before them.
+        val lastLine = (layout?.lineCount ?: 1) - 1
+        val moreX = (layout?.getLineRight(lastLine) ?: 0f).toInt()
+        val moreY = placedText[LastBaseline] - placedMore[FirstBaseline]
+        val width = if (cut) max(placedText.width, moreX + placedMore.width) else placedText.width
+        val height = if (cut) max(placedText.height, moreY + placedMore.height) else placedText.height
+        layout(width, height) {
+            placedText.place(0, 0)
+            if (cut) placedMore.place(moreX, moreY)
+        }
+    }
+}
+
+// More after a description cut short: bare words in a focus room a control tall, `s` to each side, taking the ring.
+@Composable
+private fun DescriptionMore(state: FilmPageState) {
+    var focused by remember { mutableStateOf(false) }
+    OctaveText(
+        stringResource(SharedR.string.action_more),
+        MORE_WORDS,
+        Modifier
+            .focusRequester(state.descriptionMore)
+            .focusProperties { canFocus = state.descriptionCut }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) state.focused(FilmSpot.DescriptionMore)
+            }
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
+            .focusRing(focused, OctaveColors.focusRing)
+            .heightIn(min = Tokens.sysSizeControl.tvDp)
+            .wrapContentHeightCentred()
+            .padding(horizontal = Tokens.sysSpaceS.tvDp),
+    )
+}
+
+// Words centred in a room taller than they are.
+private fun Modifier.wrapContentHeightCentred(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    val height = max(placeable.height, constraints.minHeight)
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+}
+
+// Below the stage: "Cast and crew", its cap line at y 964, then up to five people `m` under it, taking focus as one
+// item with its ring round them; Select opens About at its people. `onFoot` hears where the people end, from the
+// screen's top, in pixels, so the page can move up to show them whole.
+@Composable
+private fun CastAndCrew(state: FilmPageState, onFoot: (Int) -> Unit) {
+    if (!state.hasCast) return
+    val people = state.page.extras?.people.orEmpty().take(PEOPLE_SHOWN)
+    val heading = stringResource(SharedR.string.heading_cast_and_crew)
+    val spoken = (listOf(heading) + people.map { spokenPerson(it) }).joinToString(". ")
+    var focused by remember { mutableStateOf(false) }
+    val stageFoot = with(LocalDensity.current) { STAGE_HEIGHT.tvDp.roundToPx() }
+    // Measured whole, past the screen's foot, so the page can move up by what it needs.
+    Column(
+        Modifier
+            .wrapContentHeight(Alignment.Top, unbounded = true)
+            .padding(start = Tokens.sysSpaceInsetX.tvDp, top = STAGE_HEIGHT.tvDp),
+    ) {
+        OctaveText(
+            heading,
+            OctaveType.label,
+            Modifier
+                .capLineBelow((CAST_CAP_LINE - STAGE_HEIGHT).tvDp, OctaveType.label)
+                .semantics { heading() },
+        )
+        Row(
+            Modifier
+                .padding(top = Tokens.sysSpaceM.tvDp)
+                .onPlaced { onFoot(stageFoot + (it.positionInParent().y + it.size.height).toInt()) }
+                .focusRequester(state.cast)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) state.focused(FilmSpot.Cast)
+                }
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
+                .clearAndSetSemantics { contentDescription = spoken }
+                .focusRing(focused, OctaveColors.focusRing),
+            horizontalArrangement = Arrangement.spacedBy(PEOPLE_GAP),
+        ) {
+            people.forEach { Person(it) }
+        }
+    }
+}

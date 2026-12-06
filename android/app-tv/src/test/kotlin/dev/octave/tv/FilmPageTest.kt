@@ -6,9 +6,12 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -77,11 +81,12 @@ class FilmPageTest {
         assertEquals("Resume, 1 hour 12 minutes left, ends at 22:53", compose.focusedName())
     }
 
-    // Up reaches the description's More; Down runs from Resume through the watched button and the choice rows, each
-    // named with its value, and stops at the last; Up from Audio returns to the watched button, then Resume. Left
-    // and Right on a row do nothing.
+    // The stage's keys (the TV supplement, FP3 to FP6a): Up reaches the description's More; Resume, the watched button
+    // and More share a row, Left and Right moving along it; Down from any of them reaches the first choice. The
+    // choices run Left and Right in order, wrapping onto a second line here, Up and Down moving between the lines;
+    // Up from the first line returns to Resume.
     @Test
-    fun upAndDownRunFromTheDescriptionsMoreThroughTheChoiceRows() {
+    fun theStageRunsFromTheDescriptionsMoreThroughTheActionsAndChoices() {
         compose.openNineWintersNorth()
 
         compose.press(KEYCODE_DPAD_UP)
@@ -91,55 +96,100 @@ class FilmPageTest {
         assertEquals("More", compose.focusedName())
         compose.press(KEYCODE_DPAD_DOWN)
         assertEquals(RESUME, compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertEquals(RESUME, compose.focusedName())
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Watched", compose.focusedName())
-        ROWS.forEach { row ->
-            compose.press(KEYCODE_DPAD_DOWN)
-            assertEquals(row, compose.focusedName())
-            compose.assertRingAroundControl()
-            compose.assertFocusedInsideTheSafeArea(row)
-        }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("More", compose.focusedName())
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("More", compose.focusedName())
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals("the description's More", "More", compose.focusedName())
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_LEFT)
-        assertEquals(ROWS.last(), compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals(ROWS.first(), compose.focusedName())
 
-        repeat(ROWS.size) { compose.press(KEYCODE_DPAD_UP) }
-        assertEquals("Watched", compose.focusedName())
+        ROWS.drop(1).forEach { row ->
+            compose.press(KEYCODE_DPAD_RIGHT)
+            assertEquals(row, compose.focusedName())
+            compose.assertRingAroundControl()
+            compose.assertFocusedInsideTheSafeArea(row, roomHangs = true)
+        }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals(ROWS.last(), compose.focusedName())
+        val quality = compose.focusedBounds()
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals(ROWS.first(), compose.focusedName())
+        assertTrue("Quality wraps onto a line of its own", quality.top > compose.focusedBounds().bottom)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals(ROWS.last(), compose.focusedName())
+        repeat(ROWS.size) { compose.press(KEYCODE_DPAD_LEFT) }
+        assertEquals(ROWS.first(), compose.focusedName())
         compose.press(KEYCODE_DPAD_UP)
         assertEquals(RESUME, compose.focusedName())
     }
 
-    // Resume sits on its own line, so Left and Right leave it where it is; under it the watched button and More sit
-    // in one row, Up from either returning to Resume and Down reaching the choice rows. Focus moving on and off
-    // Resume moves nothing: only the ring comes and goes.
+    // Below the stage, Cast and crew takes focus as one item: Down from the choices' last line moves the page up to
+    // show it whole, its ring inside the safe area; Up moves it back to the first choice, and Back returns to Resume
+    // with the page back in place.
     @Test
-    fun resumeHasItsOwnLineWithTheWatchedButtonAndMoreUnderIt() {
+    fun castAndCrewTakesFocusAsOneItemBelowTheStage() {
+        compose.openNineWintersNorth()
+        val title = titleBounds()
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(CAST, compose.focusedName())
+        compose.assertRingAroundControl()
+        compose.assertFocusedInsideTheSafeArea("Cast and crew")
+        assertTrue("the page moved up", titleBounds().top < title.top)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals(CAST, compose.focusedName())
+
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(ROWS.first(), compose.focusedName())
+        assertEquals(title, titleBounds())
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_BACK)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(RESUME, compose.focusedName())
+        assertEquals(title, titleBounds())
+    }
+
+    // Resume, the watched button and More share one row: the round buttons sit beside Resume, centred on it, and
+    // name themselves in a caption only while focused. Focus moving along the row moves nothing.
+    @Test
+    fun resumeTheWatchedButtonAndMoreShareARow() {
         compose.openNineWintersNorth()
         val resume = compose.focusedBounds()
+        compose.onNode(hasText("Mark watched")).assertDoesNotExist()
 
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_LEFT)
-        assertEquals(RESUME, compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Watched", compose.focusedName())
         compose.assertRingAroundControl()
+        compose.onNode(hasText("Mark watched")).assertIsDisplayed()
         val watched = compose.focusedBounds()
-        assertTrue("the watched button is under Resume", watched.top > resume.bottom)
+        assertTrue("the watched button is beside Resume", watched.left > resume.right)
+        assertEquals(resume.center.y, watched.center.y, 1f)
         assertEquals(resume, compose.onNode(hasContentDescription(RESUME)).fetchSemanticsNode().boundsInRoot)
         compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("More", compose.focusedName())
         compose.assertRingAroundControl()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        assertEquals("More", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals(ROWS.first(), compose.focusedName())
+        compose.onNode(hasText("Mark watched")).assertDoesNotExist()
+        // The description's More, and now More's caption.
+        compose.onAllNodes(hasText("More")).assertCountEquals(2)
 
-        compose.press(KEYCODE_DPAD_UP)
-        assertEquals("Watched", compose.focusedName())
+        compose.press(KEYCODE_DPAD_LEFT)
         assertEquals(watched, compose.focusedBounds())
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_LEFT)
         assertEquals(RESUME, compose.focusedName())
         assertEquals(resume, compose.focusedBounds())
     }
@@ -149,7 +199,7 @@ class FilmPageTest {
     @Test
     fun aChoiceOpensItsMenuBesideItsRow() {
         compose.openNineWintersNorth()
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_DOWN)
         val row = compose.focusedBounds()
 
         compose.press(KEYCODE_DPAD_CENTER)
@@ -173,16 +223,17 @@ class FilmPageTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_BACK)
         assertEquals("Audio, English stereo", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, Off", compose.focusedName())
     }
 
     // Quality offers Automatic, the original with its picture, then each lighter step, each with what it means; a
-    // step chosen shows on the row (the TV supplement, QU1 and QU2). Quality to 1080p is 9 presses from Resume.
+    // step chosen shows on the row (the TV supplement, QU1 and QU2). Quality to 1080p is 8 presses from Resume.
     @Test
     fun qualityOffersAutomaticTheOriginalAndLighterSteps() {
         compose.openNineWintersNorth()
-        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         assertEquals("Quality, Automatic", compose.focusedName())
 
         compose.press(KEYCODE_DPAD_CENTER)
@@ -194,7 +245,7 @@ class FilmPageTest {
         compose.press(KEYCODE_DPAD_CENTER)
 
         assertEquals("Quality, 1080p", compose.focusedName())
-        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_LEFT)
         assertEquals("Version, 4K HDR, original", compose.focusedName())
     }
 
@@ -217,8 +268,8 @@ class FilmPageTest {
     }
 
     // Recently added opens a page; Back comes back to the same card, the row scrolled as it was. A film not started
-    // plays from the start, has nothing for More to hold, and shows only what is reported: without people, the facts
-    // under the picture are the file's.
+    // plays from the start, has nothing for More to hold, and shows only what is reported: without people, no Cast
+    // and crew, and the file's tracks are in About.
     @Test
     fun homeOpensAPageAndBackReturnsToTheSameCard() {
         compose.press(KEYCODE_DPAD_DOWN)
@@ -234,18 +285,49 @@ class FilmPageTest {
         listOf("Start over", "Cast and crew", "Genre", "Version", "Quality").forEach {
             compose.onNode(hasText(it)).assertDoesNotExist()
         }
-        compose.onNode(hasText("Audio in this film")).assertIsDisplayed()
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Watched", compose.focusedName())
         compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Watched", compose.focusedName())
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, Off", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("nothing below the choices", "Subtitles, Off", compose.focusedName())
         compose.press(KEYCODE_BACK)
 
         compose.assertFocused("Midnight Laundromat")
         assertEquals(before, compose.focusedBounds())
         compose.assertRingAroundFocus()
+    }
+
+    // With only a poster, the poster stands whole against the trailing safe edge, and no word or control reaches
+    // its place, whatever has focus.
+    @Test
+    fun withOnlyAPosterNothingCoversItsPlace() {
+        compose.openFilmCalled("Paper Lanterns")
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Play, Ends at "))
+
+        assertNothingIn(POSTER_PLACE)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocusedInsideTheSafeArea("Watched")
+        assertNothingIn(POSTER_PLACE)
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocusedInsideTheSafeArea("the last choice")
+        assertNothingIn(POSTER_PLACE)
+    }
+
+    private fun assertNothingIn(place: Rect) {
+        val words = SemanticsMatcher("words") {
+            SemanticsProperties.Text in it.config || SemanticsProperties.ContentDescription in it.config
+        }
+        compose.onAllNodes(words).fetchSemanticsNodes()
+            .forEach { node ->
+                val name = node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?: node.config.getOrNull(SemanticsProperties.Text)
+                assertFalse("$name reaches the poster's place", node.boundsInRoot.overlaps(place))
+            }
     }
 
     // On Continue watching Select resumes, which needs the player: it opens no page.
@@ -258,8 +340,7 @@ class FilmPageTest {
         compose.onNode(hasText("Mark watched")).assertDoesNotExist()
     }
 
-    // A watched film plays from the start, its watched button on, and starts with the subtitles picked before. Its
-    // original title shows under the picture.
+    // A watched film plays from the start, its watched button on, and starts with the subtitles picked before.
     @Test
     fun aWatchedFilmShowsItsButtonOn() {
         compose.openFilms()
@@ -270,12 +351,12 @@ class FilmPageTest {
         compose.press(KEYCODE_DPAD_CENTER)
 
         assertTrue(compose.focusedName(), compose.focusedName().startsWith("Play, Ends at "))
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.onNode(isFocused()).assertIsOn()
         compose.onNode(hasText("Watched")).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.onNode(isFocused()).assertIsOn()
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, English", compose.focusedName())
-        compose.onNode(hasText("蛾と子午線")).assertIsDisplayed()
     }
 
     // A file with one sound track and no subtitles has nothing to choose: Select opens no menu.
@@ -287,36 +368,39 @@ class FilmPageTest {
         compose.assertFocused("Tape 7")
         compose.press(KEYCODE_DPAD_CENTER)
 
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Audio, English stereo, original", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Audio, English stereo, original", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, None in this file", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Subtitles, None in this file", compose.focusedName())
     }
 
-    // Presses that arrive before the page is drawn act on it; a held Down stops at the last row, and the page
-    // doesn't move.
+    // Presses that arrive before the page is drawn act on it; a held Down stops on Cast and crew, shown whole, and
+    // Back from there returns to Resume before the page leaves.
     @Test
     fun quickAndHeldPressesLandWhereTheyLead() {
         compose.openFilms()
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
 
-        compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)
+        compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, Off", compose.focusedName())
         compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER)
         assertEquals("Subtitles, English", compose.focusedName())
-        val title = compose.onNode(hasText("Nine Winters North")).fetchSemanticsNode().boundsInRoot
 
         compose.pressTogether(*IntArray(8) { KEYCODE_DPAD_DOWN })
-        assertEquals(ROWS.last(), compose.focusedName())
-        assertEquals(title, compose.onNode(hasText("Nine Winters North")).fetchSemanticsNode().boundsInRoot)
-        compose.pressTogether(KEYCODE_BACK, KEYCODE_DPAD_LEFT)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(CAST, compose.focusedName())
+        compose.assertFocusedInsideTheSafeArea("Cast and crew")
+        compose.pressTogether(KEYCODE_BACK, KEYCODE_BACK, KEYCODE_DPAD_LEFT)
         compose.assertFocused("Neon Allotment")
     }
+
+    // The title's top, which moves with the page.
+    private fun titleBounds() = compose.onNode(hasText("Nine Winters North")).fetchSemanticsNode().boundsInRoot
 
     // How far the viewer got, as the focused control gives it to assistive technology.
     private fun AndroidComposeTestRule<*, *>.focusedProgress(): ProgressBarRangeInfo? =
@@ -324,6 +408,12 @@ class FilmPageTest {
 
     private companion object {
         const val MINUTE = 60_000L
+
+        // With only a poster, its place on the 1920 by 1080 canvas.
+        val POSTER_PLACE = Rect(1255f, 54f, 1824f, 908f)
+        const val SETTLE = 1_000L
+        const val CAST = "Cast and crew. Ingrid Hale, Maren Voss. Tomas Reyes, The pilot. Ama Owusu, Kari, no photo. " +
+            "Lars Brekke, Her father. Sofia Marchetti, Radio operator"
         const val RESUME = "Resume, 1 hour 12 minutes left, ends at 22:52"
         val ROWS = listOf(
             "Audio, English 5.1, original",

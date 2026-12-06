@@ -81,7 +81,7 @@ internal fun FilmLargePage(state: FilmPageState) {
                 .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
         ) {
             HeadingAndDescription(state, measure)
-            FilmActions(state, fill = false, Modifier.padding(top = CLEAR_SPACE))
+            FilmActions(state, Modifier.padding(top = CLEAR_SPACE))
             ChoiceRows(state.menus, state.source, Modifier.width(rowsWidth).padding(top = BEFORE_ROWS)) {
                 state.focused(FilmSpot.Row(it))
             }

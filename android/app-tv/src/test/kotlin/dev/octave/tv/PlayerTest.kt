@@ -496,9 +496,8 @@ class PlayerTest {
     @Test
     fun startOverPlaysFromTheStart() {
         compose.openNineWintersNorth()
-        // More, under Resume, then Start over in its sheet.
-        compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_RIGHT)
+        // More, beside Resume after the watched button, then Start over in its sheet: 4 presses.
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_CENTER)
         assertTrue(compose.focusedName().startsWith("Start over, "))
         compose.press(KEYCODE_DPAD_CENTER)

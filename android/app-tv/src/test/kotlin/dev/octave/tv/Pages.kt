@@ -2,6 +2,7 @@ package dev.octave.tv
 
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -32,6 +33,23 @@ internal fun AndroidComposeTestRule<*, MainActivity>.openNineWintersNorth(large:
     press(KEYCODE_DPAD_CENTER)
 }
 
+// Opens a film from Films, walking its six columns row by row until the card is focused.
+internal fun AndroidComposeTestRule<*, MainActivity>.openFilmCalled(title: String) {
+    openFilms()
+    repeat(FILM_ROWS_SEARCHED) {
+        repeat(FILMS_ACROSS) {
+            if (focusedName().startsWith(title)) return press(KEYCODE_DPAD_CENTER)
+            press(KEYCODE_DPAD_RIGHT)
+        }
+        press(KEYCODE_DPAD_DOWN)
+        repeat(FILMS_ACROSS) { press(KEYCODE_DPAD_LEFT) }
+    }
+    throw AssertionError("$title is not in the first $FILM_ROWS_SEARCHED rows of Films")
+}
+
+private const val FILMS_ACROSS = 6
+private const val FILM_ROWS_SEARCHED = 8
+
 // Saltmarsh Radio is the third row's fifth card in six columns, the ninth row's first in two.
 internal fun AndroidComposeTestRule<*, MainActivity>.openSaltmarshRadio(large: Boolean = false) {
     openShows()
@@ -56,6 +74,7 @@ internal fun AndroidComposeTestRule<*, *>.focusedName(): String {
 }
 
 private const val RING_MIDDLE = 6
+private const val ROOM_HANG = 16
 
 // The ring round a control on all four sides, outside what is drawn: 6 px out is the middle of the ring.
 internal fun AndroidComposeTestRule<*, *>.assertRingAroundControl() {
@@ -74,9 +93,11 @@ internal fun AndroidComposeTestRule<*, *>.assertRingAroundControl() {
     }
 }
 
-// What has focus lies wholly inside the safe area.
-internal fun AndroidComposeTestRule<*, *>.assertFocusedInsideTheSafeArea(where: String) {
+// What has focus lies wholly inside the safe area; a bare control's focus room, as a choice's on the stage, may hang
+// `s` (16 px) past its sides (the TV supplement, FO6).
+internal fun AndroidComposeTestRule<*, *>.assertFocusedInsideTheSafeArea(where: String, roomHangs: Boolean = false) {
     val bounds = focusedBounds()
-    assertTrue("$where: $bounds", bounds.left >= PAGE_SAFE_LEFT && bounds.right <= PAGE_SAFE_RIGHT)
+    val hang = if (roomHangs) ROOM_HANG else 0
+    assertTrue("$where: $bounds", bounds.left >= PAGE_SAFE_LEFT - hang && bounds.right <= PAGE_SAFE_RIGHT + hang)
     assertTrue("$where: $bounds", bounds.top >= PAGE_SAFE_TOP && bounds.bottom <= SAFE_FOOT)
 }

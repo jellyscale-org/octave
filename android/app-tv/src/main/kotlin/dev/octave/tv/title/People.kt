@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import dev.octave.tv.pictures.DrawnPicture
 import dev.octave.tv.pictures.rememberPicture
 import dev.octave.tv.sample.SamplePerson
@@ -32,11 +31,12 @@ import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
+import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 private const val PHOTO = 112
 private const val CELL = 160
-private val CELL_GAP = 28.tvDp
+internal val PEOPLE_GAP = Tokens.sysSpaceGutter.tvDp
 private val ROW_GAP = 28.tvDp
 private val HEADING_GAP = 16.tvDp
 private val NAME_TOP = 12.tvDp
@@ -55,7 +55,7 @@ internal fun People(
         val castAndCrew = stringResource(SharedR.string.heading_cast_and_crew)
         OctaveText(castAndCrew, OctaveType.label, Modifier.drawnOnlyWhole().semantics { heading() })
         BoxWithConstraints {
-            val fit = ((maxWidth + CELL_GAP) / (cell + CELL_GAP)).toInt().coerceIn(1, perRow)
+            val fit = ((maxWidth + PEOPLE_GAP) / (cell + PEOPLE_GAP)).toInt().coerceIn(1, perRow)
             PeopleRows(people.chunked(fit), onRowPlaced)
         }
     }
@@ -69,7 +69,7 @@ private fun PeopleRows(rows: List<List<SamplePerson>>, onRowPlaced: (Int, Layout
                 Modifier
                     .drawnOnlyWhole()
                     .onPlaced { onRowPlaced(index, it) },
-                horizontalArrangement = Arrangement.spacedBy(CELL_GAP),
+                horizontalArrangement = Arrangement.spacedBy(PEOPLE_GAP),
             ) {
                 row.forEach { Person(it) }
             }
@@ -86,21 +86,21 @@ internal fun spokenPerson(person: SamplePerson): String {
     return sharedWords(SharedR.string.a11y_person_no_photo, "name" to named)
 }
 
-// A round photo, or the person's initials on the placeholder tone, with the name and roles under it. The photo gives
-// way to the words at large text.
+// A round photo, or the person's initials on the placeholder tone, with the name and roles under it, each starting on
+// the cell's edge, so the first face and name start on the words' edge. The photo gives way to the words at large
+// text.
 @Composable
-private fun Person(person: SamplePerson) {
+internal fun Person(person: SamplePerson) {
     val roles = person.roles.joinToString(", ")
-    val center = TextAlign.Center
-    Column(Modifier.width(scaled(CELL)), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(scaled(CELL))) {
         if (!isLargeText()) Photo(person)
         OctaveText(
             person.name,
-            OctaveType.time.copy(fontWeight = OctaveType.label.fontWeight, textAlign = center),
+            OctaveType.time.copy(fontWeight = OctaveType.label.fontWeight),
             Modifier.padding(top = NAME_TOP),
             maxLines = 2,
         )
-        OctaveText(roles, OctaveType.time.copy(textAlign = center), color = OctaveColors.textSecondary)
+        OctaveText(roles, OctaveType.time, color = OctaveColors.textSecondary)
     }
 }
 

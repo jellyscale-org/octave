@@ -5,6 +5,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -15,6 +16,7 @@ import dev.octave.tv.player.Players
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -58,7 +60,7 @@ class FilmPageSheetsTest {
     @Test
     fun theWatchedButtonMarksAndUnmarksInPlace() {
         compose.openNineWintersNorth()
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         compose.onNode(isFocused()).assertIsOff()
         compose.onNode(hasText("Mark watched")).assertIsDisplayed()
 
@@ -83,8 +85,7 @@ class FilmPageSheetsTest {
     fun moreOpensASideSheetAndNothingMoves() {
         compose.openNineWintersNorth()
         val resume = compose.focusedBounds()
-        compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_RIGHT)
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals(START_OVER, compose.focusedName())
@@ -132,17 +133,43 @@ class FilmPageSheetsTest {
         compose.assertFocused("Nine Winters North")
     }
 
-    // Under the picture, the first five of the eight people, in the server's order, and the facts; nobody there takes
-    // focus.
+    // Below the stage, the first five of the eight people, in the server's order, as one item a screen reader hears
+    // whole; the facts are in About. Select on it opens About at its people, where Up scrolls back towards the
+    // description; Back returns to Cast and crew.
     @Test
-    fun fiveOfTheCastShowUnderThePicture() {
+    fun castAndCrewShowsFiveAndOpensAboutAtItsPeople() {
         compose.openNineWintersNorth()
-
-        listOf("Ingrid Hale", "Sofia Marchetti", "Genre", "Drama, adventure", "Ni vintrar nord").forEach {
-            compose.onNode(hasText(it)).assertIsDisplayed()
+        compose.onNode(hasText("Cast and crew")).assertIsDisplayed()
+        listOf("Genre", "Drama, adventure", "Ni vintrar nord").forEach {
+            compose.onNode(hasText(it)).assertDoesNotExist()
         }
-        compose.onNode(hasText("Jonah Nkemelu")).assertDoesNotExist()
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertTrue(compose.focusedName().endsWith("Sofia Marchetti, Radio operator"))
+        assertFalse(compose.focusedName().contains("Jonah Nkemelu"))
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertAbout()
+        assertTrue(compose.focusedName().contains("Genre, Drama, adventure"))
+        assertTrue(compose.focusedName().contains("Original title, Ni vintrar nord"))
+        val atPeople = aboutScrolled()
+        assertTrue("About opens at its people", atPeople > 0f)
+        compose.press(KEYCODE_DPAD_UP)
+        assertTrue("Up scrolls back", aboutScrolled() < atPeople)
+        compose.press(KEYCODE_BACK)
+        assertTrue(compose.focusedName().startsWith("Cast and crew. Ingrid Hale"))
+
+        // From the description's More, About opens at its top.
+        compose.press(KEYCODE_BACK)
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertAbout()
+        assertEquals(0f, aboutScrolled())
     }
+
+    // How far About has scrolled, as a screen reader is told.
+    private fun aboutScrolled(): Float =
+        compose.onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     // At 200% the page is one column: Up from Resume reads the description as a block, Down scrolls it and from its
     // last line returns; Down from the last choice row reaches the people and facts as one block, inside the safe
