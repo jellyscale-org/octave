@@ -69,11 +69,18 @@ data class DeviceStatementFile(
 )
 
 @Serializable
+data class DeviceStatementHl(
+    val audio: List<AudioCapability>? = null,
+    val video: List<VideoCapability>? = null,
+)
+
+@Serializable
 data class DeviceStatement(
     val audio: List<AudioCapability>? = null,
     val cannotPlay: List<CannotPlay>? = null,
     val delivery: List<String>? = null,
     val file: DeviceStatementFile? = null,
+    val hls: DeviceStatementHl? = null,
     val video: List<VideoCapability>? = null,
 )
 
@@ -151,6 +158,10 @@ data class HowPicture(
 
 @Serializable
 data class HowSound(
+    val channels: Int? = null,
+    val codec: String? = null,
+    val filmChannels: Int? = null,
+    val filmCodec: String? = null,
     val sent: String,
 )
 
@@ -223,6 +234,7 @@ data class Playback(
     val mimeType: String,
     val reportEveryMs: Int,
     val startMs: Int,
+    val streamStartMs: Int? = null,
     val subtitles: List<TrackDelivery>,
     val titleId: String,
     val versionId: String,

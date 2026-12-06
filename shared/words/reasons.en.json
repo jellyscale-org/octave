@@ -175,6 +175,22 @@
       "use": "octave.unknown-reason",
       "designReview": true
     },
+    "cannot-convert-now": {
+      "when": "The server can’t convert films now: no machine that converts them is running or ready.",
+      "use": "octave.unknown-reason",
+      "body": "{serverNamed, select, yes {Ask whoever runs {serverName}.} other {Ask whoever runs the server.}}",
+      "designReview": true
+    },
+    "conversion-stopped": {
+      "when": "Converting this film stopped; playing again starts where the viewer was.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "machines-busy": {
+      "when": "Every machine that converts films is busy.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
     "cannot-play-yet": {
       "when": "A kind of film the server can’t play yet, such as a disc image or folder.",
       "use": "octave.unknown-reason",
