@@ -22,6 +22,9 @@ import org.junit.Test
 
 private const val secret = "q3J8vX0bF2kT9mN4wZ7cH1sL6pR5yE8uA0dG3jK2nB4"
 
+// Published playbacks the TV does not play yet: it asks only for a whole file and does not handle an HLS stream.
+private val notHandledYet = setOf("hls")
+
 class PlaybackSessionTest {
     private val clock = FakeClock()
     private val server = FakeServer(clock)
@@ -218,8 +221,6 @@ class PlaybackSessionTest {
 
     @Test
     fun everyPublishedPlaybackTheTvTakesPlaysItsLinkFromItsPlace() {
-        // The TV asks only for a whole file and does not handle an HLS stream yet.
-        val notHandledYet = setOf("hls")
         val playbacks = Published.playbacks().filterKeys { it !in notHandledYet }
         assertTrue(playbacks.isNotEmpty())
         playbacks.forEach { (name, published) ->
@@ -234,6 +235,21 @@ class PlaybackSessionTest {
             assertEquals(name, fromMs, started.playerStartMs)
         }
         assertTrue(server.ended.isEmpty())
+    }
+
+    @Test
+    fun aPlaybackInADeliveryTheTvDoesNotTakeYetIsEndedAndFailsPlay() {
+        val streamed = JsonObject(Published.playback + ("delivery" to JsonPrimitive("hls")))
+        val answers = listOf(streamed) + Published.playbacks().filterKeys { it in notHandledYet }.values
+        answers.forEach { answer ->
+            states.clear()
+            server.calls.clear()
+            server.startAnswer = { _, _ -> ServerAnswer.Answer(201, answer.toString()) }
+            session().start()
+
+            assertEquals(PlaybackState.Failed, states.single())
+            assertEquals(listOf(answer.getValue("id").jsonPrimitive.content), server.ended)
+        }
     }
 
     @Test
