@@ -10,6 +10,7 @@ import dev.octave.session.serverClient
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.pictures.Pictures
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -45,16 +46,22 @@ internal class ServerPictures(private val signIns: SignIns) : PictureSource {
     private var held: HeldClient? = null
 
     // A picture's name is its poster path, as the server gave it.
-    override suspend fun fetch(name: String): Fetched {
-        val client = clientFor(signIns.signedIn.value.lastOrNull()) ?: return Fetched.Missing
-        val server = client.signedIn.server
-        val address = posterAddress(name, server.url)?.toHttpUrlOrNull() ?: return Fetched.Missing
-        return client.client.newCall(Request.Builder().url(address).build()).picture()
+    override suspend fun fetch(name: String): Fetched = suspendCancellableCoroutine { waiting ->
+        if (!started(name, waiting)) waiting.resume(Fetched.Missing)
+    }
+
+    // Started under the lock a former client is released under, so no poster is asked of a server once it is left.
+    private fun started(name: String, waiting: CancellableContinuation<Fetched>): Boolean = synchronized(this) {
+        val current = clientFor(signIns.signedIn.value.lastOrNull()) ?: return false
+        val address = posterAddress(name, current.signedIn.server.url)?.toHttpUrlOrNull() ?: return false
+        current.client.newCall(Request.Builder().url(address).build()).answerTo(waiting)
+        return true
     }
 
     // One client per sign-in, so its connections are kept between posters. Once the TV is signed out, or signed in
     // anew, the former client's posters stop, its connections close and the pictures drawn from it are forgotten.
-    private fun clientFor(signedIn: SignedInServer?): HeldClient? = synchronized(this) {
+    // Called only under the lock.
+    private fun clientFor(signedIn: SignedInServer?): HeldClient? {
         held?.takeIf { it.signedIn === signedIn }?.let { return it }
         held?.let(::release)
         held = signedIn?.let { HeldClient(it, posterClient(it)) }
@@ -74,7 +81,7 @@ private fun posterClient(signedIn: SignedInServer): OkHttpClient = serverClient(
     .build()
 
 // Cancelling the caller cancels the call, which closes its connection mid-answer.
-private suspend fun Call.picture(): Fetched = suspendCancellableCoroutine { waiting ->
+private fun Call.answerTo(waiting: CancellableContinuation<Fetched>) {
     waiting.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) = waiting.resume(Fetched.Missing)

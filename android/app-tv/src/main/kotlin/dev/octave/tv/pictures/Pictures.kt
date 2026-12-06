@@ -23,6 +23,10 @@ import kotlin.math.roundToInt
 private const val CACHE_BYTES = 16 * 1024 * 1024
 private const val BYTES_PER_PIXEL = 4
 
+// A picture with more pixels than this is not drawn: a few compressed bytes can name billions of pixels, and every row
+// is read to decode even a small copy. It is larger than an 8K picture (33 megapixels), far past any poster.
+private const val LARGEST_PICTURE_PIXELS = 40_000_000L
+
 // How many pictures are fetched and decoded at once, so their bytes in memory stay bounded. A picture no longer
 // wanted, its slot gone from the screen, gives its place up at once.
 private const val AT_ONCE = 3
@@ -60,10 +64,20 @@ object Pictures {
     // Where pictures are decoded: off the main thread. Tests decode where they ask, to draw each frame alike.
     internal var decodeContext: CoroutineContext = Dispatchers.IO
 
+    // How many times every picture was forgotten: a picture fetched before the latest time is not kept.
+    private var forgotten = 0
+
     fun cached(picture: DrawnPicture): ImageBitmap? = cache.get(picture)
 
     // Every decoded picture is forgotten, as when the server they came from is no longer the one signed in.
-    fun forgetAll() = cache.evictAll()
+    fun forgetAll() = synchronized(cache) {
+        forgotten++
+        cache.evictAll()
+    }
+
+    private fun keep(picture: DrawnPicture, drawn: ImageBitmap, fetchedAfter: Int) = synchronized(cache) {
+        if (fetchedAfter == forgotten) cache.put(picture, drawn)
+    }
 
     // Asked again for as long as the picture is wanted while the source says to try later, never shown as no
     // picture. Cancelling the caller stops the fetch.
@@ -84,8 +98,9 @@ object Pictures {
     private suspend fun fetchAndDecode(source: PictureSource, picture: DrawnPicture): ImageBitmap? {
         var wait = FIRST_RETRY_WAIT_MS
         while (true) {
+            val fetchedAfter = synchronized(cache) { forgotten }
             when (val attempt = places.withPermit { attempt(source, picture) }) {
-                is Attempt.Drawn -> return attempt.picture.also { cache.put(picture, it) }
+                is Attempt.Drawn -> return attempt.picture.also { keep(picture, it, fetchedAfter) }
                 Attempt.Missing -> return null
                 Attempt.Later -> delay(wait)
             }
@@ -115,6 +130,7 @@ object Pictures {
         val stored = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, stored)
         if (stored.outWidth <= 0 || stored.outHeight <= 0) return null
+        if (stored.outWidth.toLong() * stored.outHeight > LARGEST_PICTURE_PIXELS) return null
         val turn = Turn.of(bytes)
         val (width, height) = fitted(turn.shown(stored.outWidth, stored.outHeight), picture)
         // Halved to no more than twice the fitted size each way, whatever the picture's shape, before it is decoded.
