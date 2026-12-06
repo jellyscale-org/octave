@@ -62,7 +62,7 @@ class ShowPageTest {
         assertEquals(RESUME, compose.focusedName())
         compose.assertRingAroundControl()
         compose.onAllNodes(hasText("22 min left, ends at 22:02")).onFirst().assertIsDisplayed()
-        compose.onNode(hasText("2023 to now, 3 seasons")).assertIsDisplayed()
+        compose.onNode(hasText("Show · 2023 · 3 seasons")).assertIsDisplayed()
         compose.card("Season 2").assertIsSelected()
         compose.card("Season 1").assertIsNotSelected()
         compose.card("Season 3").assertIsNotSelected()
@@ -177,6 +177,45 @@ class ShowPageTest {
         compose.assertFocused("Season 1")
     }
 
+    // Moved up, the title's top is at the top safe edge (SP1) whichever season is open: neither it nor the tabs move
+    // as another season shows, its cards fewer or shorter.
+    @Test
+    fun theTitleAndTabsStayPutAsTheSeasonChanges() {
+        compose.openSaltmarshRadio()
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(PAGE_SAFE_TOP.toFloat(), titleTop(), 1f)
+        val tabs = compose.card("Season 2").fetchSemanticsNode().boundsInRoot
+
+        listOf(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT).forEach { key ->
+            compose.press(key)
+            compose.mainClock.advanceTimeBy(SETTLE)
+            assertEquals(PAGE_SAFE_TOP.toFloat(), titleTop(), 1f)
+            assertEquals(tabs, compose.card("Season 2").fetchSemanticsNode().boundsInRoot)
+            compose.assertFocusedInsideTheSafeArea("a season's tab", roomHangs = true)
+        }
+        compose.card("Season 1").assertIsSelected()
+    }
+
+    // Right held along the cards stops at the last, the row scrolled to keep it whole inside the safe area; Left
+    // reaches the card before, whole too.
+    @Test
+    fun heldRightStopsAtTheLastCardInView() {
+        compose.openSaltmarshRadio()
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+
+        compose.pressTogether(*IntArray(8) { KEYCODE_DPAD_RIGHT })
+        compose.mainClock.advanceTimeBy(SETTLE)
+
+        compose.assertFocused("7, Low Pressure")
+        compose.assertRingAroundFocus(STILL_WIDTH)
+        compose.assertFocusedInsideTheSafeArea("the last card")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        compose.assertFocused("6, Last Request")
+        compose.assertFocusedInsideTheSafeArea("the sixth card")
+    }
+
     // Left then Down straight after one another enter the season focused once it shows, at its first episode.
     @Test
     fun downStraightAfterMovingAlongTheTabsEntersTheNewSeason() {
@@ -239,7 +278,6 @@ class ShowPageTest {
 
     // With one season its heading stands alone, taking no focus: Down from the choices reaches its card at the
     // viewer's place, here the sixth and last, whole inside the safe area; Up from a card returns to the first choice.
-    // A show that ran within one year gives that year alone.
     @Test
     fun withOneSeasonItsHeadingStandsAlone() {
         compose.openShows()
@@ -248,7 +286,7 @@ class ShowPageTest {
         compose.assertFocused("Signal Fires")
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("2025, 1 season")).assertIsDisplayed()
+        compose.onNode(hasText("Show · 2025 · 1 season")).assertIsDisplayed()
 
         compose.onNode(hasText("Season 1") and isHeading()).assertHasNoClickAction()
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
@@ -359,6 +397,19 @@ class ShowPageTest {
         compose.press(KEYCODE_DPAD_LEFT)
         assertEquals("Quality, Automatic", compose.focusedName())
         compose.assertFocusedInsideTheSafeArea("Quality")
+    }
+
+    // At large text a show that ran within one year gives that year alone, after its seasons.
+    @Test
+    @Config(fontScale = 2f)
+    fun atTheLargestTextAShowOfOneYearGivesThatYear() {
+        compose.openShows()
+        repeat(8) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Signal Fires")
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.onNode(hasText("1 season, 2025")).assertIsDisplayed()
     }
 
     // At the largest text the action, with another season open, still names only its episode; it and its second line

@@ -86,7 +86,7 @@ internal fun FilmStage(state: FilmPageState) {
     // Where the words are, for the scrim; until they are laid out it covers the leading half.
     var words by remember { mutableStateOf(STAGE_WORDS_UNPLACED) }
     var castFoot by remember { mutableIntStateOf(0) }
-    val shift = pageShift(state.pageMovedUp, castFoot)
+    val shift = pageShift(state.pageMovedUp, clearOfTheFoot(castFoot))
     Box(
         Modifier
             .fillMaxSize()
@@ -111,13 +111,20 @@ internal fun Modifier.placedOnCanvas(onPlaced: (Rect) -> Unit): Modifier {
     }
 }
 
-// How far the page is moved up: while `moved`, enough that what ends `foot` pixels from the screen's top, with a
-// ring round it, ends inside the safe area. It eases there and back; with reduced motion it jumps.
+// How far the page must move up, in pixels, so that what ends `foot` pixels from the screen's top, with a ring round
+// it, ends inside the safe area.
 @Composable
-internal fun pageShift(moved: Boolean, foot: Int): Int {
+internal fun clearOfTheFoot(foot: Int): Int {
     val safeFoot = with(LocalDensity.current) { (CANVAS_HEIGHT - Tokens.sysSpaceInsetY).tvDp.roundToPx() }
     val ring = with(LocalDensity.current) { (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp.roundToPx() }
-    val target = if (moved) max(0, foot + ring - safeFoot) else 0
+    return max(0, foot + ring - safeFoot)
+}
+
+// How far the page is moved up: `distance` pixels while `moved`. It eases there and back; with reduced motion it
+// jumps.
+@Composable
+internal fun pageShift(moved: Boolean, distance: Int): Int {
+    val target = if (moved) distance else 0
     val tokens = OctaveTokens
     val easing = tokens.sysMotionEasingEnter
     val shift by animateIntAsState(
