@@ -50,7 +50,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.octave.tv.grid.Icon
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
@@ -58,6 +57,7 @@ import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.TightText
 import dev.octave.tv.ui.theme.capLineBelow
+import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
@@ -196,6 +196,8 @@ internal fun PageSheet(
     width: Int = Tokens.sysSizeSheetWidth,
     // Close under the heading, in secondary words, such as an episode's running time.
     underHeading: String? = null,
+    // The heading's gaps measured as seen, for content that keeps room for its first control's ring.
+    measured: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = OctaveTokens
@@ -235,15 +237,37 @@ internal fun PageSheet(
                     bottom = Tokens.sysSpaceInsetY.tvDp,
                 ),
         ) {
-            val meta = OctaveType.meta
-            val small = Tokens.sysSpaceS.tvDp
-            kicker?.let { OctaveText(it, meta, Modifier.capLineBelow(0.dp, meta), colors.textSecondary) }
-            val aboveHeading = if (kicker == null) 0.dp else small
-            TightText(heading, headingStyle, Modifier.capLineBelow(aboveHeading, headingStyle).semantics { heading() })
-            underHeading?.let { OctaveText(it, meta, Modifier.capLineBelow(small, meta), colors.textSecondary) }
-            // The content keeps room for the ring round its first control inside this gap.
-            Spacer(Modifier.height(Tokens.sysSpaceL.tvDp - SHEET_RING_ROOM))
+            if (measured) {
+                MeasuredHeading(kicker, heading, headingStyle, underHeading)
+            } else {
+                BoxedHeading(kicker, heading, headingStyle, underHeading)
+            }
             content()
         }
+    }
+}
+
+// The heading's words placed as seen: `s` from one baseline to the next cap line, then `l` to the first control,
+// whose ring the content keeps room for inside that gap. The first line keeps its line box's place.
+@Composable
+private fun MeasuredHeading(kicker: String?, heading: String, style: TextStyle, underHeading: String?) {
+    val meta = OctaveType.meta
+    val small = Tokens.sysSpaceS.tvDp
+    val secondary = OctaveColors.textSecondary
+    kicker?.let { OctaveText(it, meta, Modifier.endsOnBaseline(), secondary) }
+    val placed = if (kicker == null) Modifier.endsOnBaseline() else Modifier.capLineBelow(small, style)
+    TightText(heading, style, placed.semantics { heading() })
+    underHeading?.let { OctaveText(it, meta, Modifier.capLineBelow(small, meta), secondary) }
+    Spacer(Modifier.height(Tokens.sysSpaceL.tvDp - SHEET_RING_ROOM))
+}
+
+// The heading's words spaced by their line boxes, for content that keeps no room for a ring above it.
+@Composable
+private fun BoxedHeading(kicker: String?, heading: String, style: TextStyle, underHeading: String?) {
+    val tiny = Tokens.sysSpaceXs.tvDp
+    Column(Modifier.padding(bottom = Tokens.sysSpaceL.tvDp), verticalArrangement = Arrangement.spacedBy(tiny)) {
+        kicker?.let { OctaveText(it, OctaveType.meta, color = OctaveColors.textSecondary) }
+        TightText(heading, style, Modifier.semantics { heading() })
+        underHeading?.let { OctaveText(it, OctaveType.meta, color = OctaveColors.textSecondary) }
     }
 }

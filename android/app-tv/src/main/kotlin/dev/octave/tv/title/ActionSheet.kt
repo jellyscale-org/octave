@@ -36,7 +36,6 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.focusRing
-import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -131,7 +130,7 @@ internal fun ActionSheetLayer(
         openGate()
     }
     if (!sheet.open) return
-    PageSheet(true, heading, { sheet.open }, kicker, headingStyle, width, underHeading) {
+    PageSheet(true, heading, { sheet.open }, kicker, headingStyle, width, underHeading, measured = true) {
         // Where it is taller than the screen, as at large text, it scrolls to keep the focused action whole, and
         // shows only whole items.
         val shown = remember { ShownArea() }
@@ -142,13 +141,11 @@ internal fun ActionSheetLayer(
             Column(
                 Modifier
                     .weight(1f, fill = false)
-                    // The actions' words sit on the heading's edge, their rings hanging out.
-                    .hangsOut(ACTION_PADDING_X)
                     .showsItemsIn(shown)
                     .verticalScroll(rememberScrollState(), enabled = false)
                     .padding(vertical = SHEET_RING_ROOM),
             ) {
-                Column(Modifier.padding(start = ACTION_PADDING_X), content = header)
+                header()
                 // Wide enough apart that no action's 48 dp touch target reaches its neighbour's.
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
                     sheet.actions.forEach { action -> SheetActionRow(sheet, action) { onAction(action) } }

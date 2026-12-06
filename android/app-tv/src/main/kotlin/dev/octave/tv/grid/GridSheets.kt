@@ -40,16 +40,14 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
 import dev.octave.tv.R
 import dev.octave.tv.home.clockTime
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
-import dev.octave.tv.ui.theme.capLineBelow
+import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.focusRing
-import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -150,20 +148,19 @@ private fun SideSheet(
                     top = Tokens.sysSpaceInsetY.tvDp,
                     bottom = Tokens.sysSpaceInsetY.tvDp,
                 ),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
         ) {
+            // `l` from the heading's baseline to the first row.
             OctaveText(
                 heading,
                 OctaveType.heading,
                 Modifier
-                    .padding(bottom = Tokens.sysSpaceL.tvDp)
-                    .capLineBelow(0.dp, OctaveType.heading)
+                    .padding(bottom = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceXs.tvDp)
+                    .endsOnBaseline()
                     .semantics { heading() },
             )
-            // The rows' words sit on the heading's edge, their rings hanging out.
-            Column(Modifier.hangsOut(ROW_PADDING_X), verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp)) {
-                // Read as focus moves, not as last drawn, so a row can take focus as the sheet opens.
-                rows { grid.sheet == which }
-            }
+            // Read as focus moves, not as last drawn, so a row can take focus as the sheet opens.
+            rows { grid.sheet == which }
         }
     }
 }

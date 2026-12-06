@@ -10,9 +10,16 @@ import android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
 import android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
 import android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
 import android.view.KeyEvent.KEYCODE_MEDIA_REWIND
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import dev.octave.player.SubtitleChoice
 import dev.octave.tv.player.Players
@@ -31,6 +38,21 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 private const val FILM = "Nine Winters North"
+
+// Where each track row in Subtitles and audio is laid out.
+private fun AndroidComposeTestRule<*, *>.trackRowBounds(): List<Rect> =
+    onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        .fetchSemanticsNodes()
+        .map { it.boundsInRoot }
+
+// Whether the words shown end cut, with an ellipsis or lines that don't fit.
+private fun AndroidComposeTestRule<*, *>.isCut(words: String): Boolean {
+    val node = onNode(hasText(words), useUnmergedTree = true).fetchSemanticsNode()
+    val layouts = mutableListOf<TextLayoutResult>()
+    node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+    val layout = layouts.single()
+    return layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1)
+}
 
 // Nine Winters North's place, 51% of the way, in the test film.
 private const val PLACE_MS = 45_900L
@@ -170,6 +192,40 @@ class PlayerTest {
         compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_RIGHT, times = 1)
         compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 1)
         assertEquals("French", compose.focusedName())
+    }
+
+    // Each row keeps room for the check, so the check arriving on a long name moves nothing in the lists. At 105% the
+    // long name fits one line until the check takes its room, and two lines are taller than a row.
+    @Test
+    @Config(fontScale = 1.05f)
+    fun choosingALongNameMovesNothingWhenTheListOpensAgain() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+        val before = compose.trackRowBounds()
+
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertEquals("Subtitles and audio", compose.focusedName())
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        assertEquals("English, signs and foreign words only", compose.focusedName())
+        assertEquals(before, compose.trackRowBounds())
+    }
+
+    // At large text a long track name is never cut: its row grows to hold it.
+    @Test
+    @Config(fontScale = 2f)
+    fun aLongTrackNameIsWholeAtLargeText() {
+        compose.openNineWintersNorth(large = true)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+
+        assertEquals("English, signs and foreign words only", compose.focusedName())
+        assertFalse(compose.isCut("English, signs and foreign words only"))
+        compose.assertRingAroundControl()
     }
 
     // On the timeline Left and Right choose a place without moving the film; Select plays from it.
