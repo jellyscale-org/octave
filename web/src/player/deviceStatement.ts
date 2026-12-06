@@ -41,6 +41,15 @@ const audioProbes: readonly AudioProbe[] = [
   { codec: "eac3", type: 'audio/mp4; codecs="ec-3"' },
 ];
 
+// The contract's name for each container, and the type the browser is asked about. The server lets mkv
+// cover webm and mp4 cover mov, so a browser that plays only WebM or only QuickTime still says so.
+const containerProbes = [
+  { container: "mp4", type: "video/mp4" },
+  { container: "mov", type: "video/quicktime" },
+  { container: "mkv", type: "video/x-matroska" },
+  { container: "webm", type: "video/webm" },
+];
+
 // Largest first: the first the browser plays smoothly is the one stated.
 const sizes = [
   { width: 3840, height: 2160, bitrate: 40_000_000 },
@@ -115,11 +124,8 @@ export interface BrowserReport {
 
 // The statement without cannotPlay, which changes as files fail.
 export async function readStatement(report: BrowserReport): Promise<DeviceStatement> {
-  // List mkv only for a player that plays Matroska, and mp4 for one that plays MP4.
-  const containers = [
-    ...(report.canPlayType("video/mp4") === "" ? [] : ["mp4"]),
-    ...(report.canPlayType("video/x-matroska") === "" ? [] : ["mkv"]),
-  ];
+  // canPlayType's "" means the browser can't play the type; "maybe" and "probably" both mean it may.
+  const containers = containerProbes.filter((probe) => report.canPlayType(probe.type) !== "").map((probe) => probe.container);
   const video = await Promise.all(videoProbes.map((probe) => videoCapability(probe, report.decodes, report.displayShowsHdr)));
   const audio = await Promise.all(audioProbes.map((probe) => audioCapability(probe, report.decodes)));
   return {
