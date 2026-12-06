@@ -254,3 +254,22 @@ test("while Films answers late, its row keeps its room, so the row below never m
   await expect(row(page, "Films").locator(".poster-card")).toHaveCount(20);
   expect(await pageTop(shows)).toBe(before);
 });
+
+test("the loading words are said once, kept in one place when Continue watching answers before the rows", async ({ page }) => {
+  const releaseContinue = await holdUntilReleased(page, isList("continue-watching"));
+  const releaseFilms = await holdUntilReleased(page, isList("films"));
+  const releaseShows = await holdUntilReleased(page, isList("shows"));
+  await openHome(page);
+  const loading = page.getByRole("status").filter({ hasText: "Loading" });
+  await expect(loading).toHaveCount(1);
+  await loading.evaluate((element) => element.setAttribute("data-first-said", ""));
+
+  releaseContinue();
+  await expect(page.getByRole("region", { name: "The Harbour" })).toBeVisible();
+  // A live region removed and drawn again is announced again; the same one is not.
+  await expect(loading).toHaveCount(1);
+  await expect(loading).toHaveAttribute("data-first-said", "");
+  releaseFilms();
+  releaseShows();
+  await expect(loading).toHaveCount(0);
+});

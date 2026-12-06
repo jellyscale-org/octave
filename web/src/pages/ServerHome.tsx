@@ -184,10 +184,12 @@ function Rows({ rows, continueRow, askedTogether, onRetryAll }: RowsProps) {
   }
   // Until Continue watching first answers, only the lead's place shows: the lead, or the words saying there is
   // nothing to continue, would otherwise land above rows already drawn and push them down.
+  // The loading words stay first in both forms, so React keeps the one element and a screen reader says them once.
+  const loadingWords = <p className="visually-hidden" role="status">{words["state.loading"]()}</p>;
   if (continueRow.shelf.status === "loading" && !continueRow.retried) {
     return (
       <>
-        <p className="visually-hidden" role="status">{words["state.loading"]()}</p>
+        {loadingWords}
         <LeadPlaceholder />
       </>
     );
@@ -204,11 +206,11 @@ function Rows({ rows, continueRow, askedTogether, onRetryAll }: RowsProps) {
   const shown = rows.map((row) => ({ ...row, shelf: holdProblem(row.shelf) }));
   return (
     <>
+      {loading && loadingWords}
       <ContinueLead shelf={continueRow.shelf} retried={continueRow.retried} />
       {empty && <EmptyLibrary />}
       {!empty && (
         <div className="home__rows">
-          {loading && <p className="visually-hidden" role="status">{words["state.loading"]()}</p>}
           <ContinueRow {...continueRow} shelf={holdProblem(continueRow.shelf)} />
           {shown.map((row) => <NewestRow key={row.kind} {...row} />)}
         </div>
