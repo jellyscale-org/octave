@@ -120,21 +120,45 @@ function colourArrived(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.dataset.colourArrived !== undefined);
 }
 
-test.describe("a title's card in a wide window", () => {
+test.describe("a title's stage in a wide window", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("with only a poster, shows it whole beside the words, and the page takes the poster's colour once it loads", async ({ page }) => {
+  test("with only a poster, shows it whole against the trailing edge, and the page takes the poster's colour once it loads", async ({ page }) => {
     await open(page, `#/title/${quietCoast}`);
     await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
     await expectDrawn(page.locator(".title-card__poster img"), quietCoastPoster);
     // Opened by its own link, the page knew no colour: it took it as the poster arrived.
     await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);
     expect(await colourArrived(page)).toBe(true);
-    // The poster never lies under a word or control.
+    // It stands against the window's trailing edge, its top under the top bar.
     const poster = await page.locator(".title-card__poster img").boundingBox();
-    const actions = await page.locator(".title-card__actions").boundingBox();
-    expect((actions?.x ?? 0) + (actions?.width ?? 0)).toBeLessThanOrEqual(poster?.x ?? 0);
+    const header = await page.locator(".header").boundingBox();
+    expect((poster?.x ?? 0) + (poster?.width ?? 0)).toBeCloseTo(await page.evaluate(() => document.documentElement.clientWidth), 0);
+    expect(poster?.y).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
   });
+
+  // Down to the narrowest wide stage, and with doubled text in a very wide window.
+  for (const { width, height, text } of [{ width: 1440, height: 900, text: "100%" }, { width: 1001, height: 1000, text: "100%" }, { width: 1100, height: 560, text: "100%" }, { width: 2560, height: 1000, text: "200%" }]) {
+    test(`at ${width} by ${height} with ${text} text, the poster lies under no word, control or focus ring`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, `#/title/${quietCoast}`);
+      await expectDrawn(page.locator(".title-card__poster img"), quietCoastPoster);
+      await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), text);
+      await expect(page.locator(".title-card")).toBeVisible();
+      const ring = 6;
+      const overlaps = await page.locator(".title-card__body button, .title-card__body p, .title-card__body h1").evaluateAll((elements, room) => {
+        const poster = document.querySelector(".title-card__poster")?.getBoundingClientRect();
+        if (!poster) return ["no poster"];
+        return elements.flatMap((element) => {
+          const box = element.getBoundingClientRect();
+          const clear = box.right + room <= poster.left || box.top - room >= poster.bottom;
+          return clear ? [] : [element.textContent ?? element.tagName];
+        });
+      }, ring);
+      expect(overlaps).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    });
+  }
 
   test("a screen with no title stays neutral, and the page's colour goes with it", async ({ page }) => {
     await open(page, `#/title/${harbour}`);
@@ -185,7 +209,7 @@ test.describe("a title's card in a wide window", () => {
     expect(after).toEqual(before);
   });
 
-  test("the poster-only card has no serious accessibility finding", async ({ page }) => {
+  test("the poster-only stage has no serious accessibility finding", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, `#/title/${harbour}`);
     await expect.poll(() => screenColour(page)).toMatch(/^\d+$/);

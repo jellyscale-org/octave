@@ -2,14 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { appAddress, goesStraightToRobin } from "./servers.ts";
 
-// A film's and a show's page in a wide window: one card, the picture behind the words. The narrow layout is in titles.spec.ts.
+// A film's and a show's page in a wide window: a stage edge to edge, the picture behind the words. The narrow layout is in titles.spec.ts.
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const film = `${appAddress}#/title/glasshouse`;
 const show = `${appAddress}#/title/saltmarsh-radio`;
-// A film whose action row fits on one line, so its round buttons rest as circles.
-const oneLineFilm = `${appAddress}#/title/the-long-quiet`;
+// A title whose action row fits on one line, so its round buttons rest as circles.
+const oneLine = `${appAddress}#/title/the-cartographer`;
 
 // Whether a round button's words can be seen: shown, and not clipped away to the circle.
 function wordsShown(button: Locator): Promise<boolean> {
@@ -73,6 +73,23 @@ test.describe("at a known time", () => {
   });
 });
 
+for (const { width, height } of [{ width: 1440, height: 900 }, { width: 2560, height: 1440 }, { width: 1001, height: 700 }]) {
+  test(`at ${width} by ${height} the stage runs edge to edge under the top bar, and the page never scrolls sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openCard(page, film);
+    const stage = await page.locator(".title-card").boundingBox();
+    const header = await page.locator(".header").boundingBox();
+    const window = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth }));
+    expect(stage?.x).toBe(0);
+    expect(stage?.width).toBeCloseTo(window.width, 0);
+    expect(stage?.y).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
+    expect(window.scrolls).toBe(false);
+    // The section beneath peeks above the fold.
+    const below = await page.getByRole("heading", { name: "Cast and crew" }).boundingBox();
+    expect(below?.y).toBeLessThan(height);
+  });
+}
+
 test("a film's card works from the keyboard alone, in screen order", async ({ page }) => {
   await openCard(page, film);
   await page.getByRole("heading", { level: 1, name: "Glasshouse" }).focus();
@@ -117,7 +134,7 @@ test("More opens the whole description in place as Less, keeping focus, and the 
 });
 
 test("a round button shows its words on hover and keyboard focus, and Escape hides them until the next", async ({ page }) => {
-  await openCard(page, oneLineFilm);
+  await openCard(page, oneLine);
   const mark = page.getByRole("button", { name: "Mark as watched" });
   expect(await wordsShown(mark)).toBe(false);
 
@@ -130,7 +147,8 @@ test("a round button shows its words on hover and keyboard focus, and Escape hid
   expect(await wordsShown(mark)).toBe(true);
   await page.mouse.move(0, 0);
 
-  await page.getByRole("button", { name: /^Subtitles / }).focus();
+  await mark.focus();
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(mark).toBeFocused();
   expect(await wordsShown(mark)).toBe(true);
@@ -141,14 +159,14 @@ test("a round button shows its words on hover and keyboard focus, and Escape hid
   await page.keyboard.press("Shift+Tab");
   expect(await wordsShown(mark)).toBe(true);
 
-  // Pressing it marks the film, and its words say what it will do next.
+  // Pressing it marks what it plays, and its words say what it will do next.
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveText("Marked as watched.");
   await expect(page.getByRole("button", { name: "Mark as not watched" })).toBeFocused();
 });
 
 test("at rest only the circle answers the pointer, so the space a round button keeps presses nothing", async ({ page }) => {
-  await openCard(page, oneLineFilm);
+  await openCard(page, oneLine);
   const mark = page.getByRole("button", { name: "Mark as watched" });
   const box = await mark.boundingBox();
   if (!box) throw new Error("no button to press");
