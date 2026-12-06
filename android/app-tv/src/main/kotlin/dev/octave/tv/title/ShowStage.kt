@@ -30,17 +30,23 @@ import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.tvDp
+import kotlin.math.max
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 // A show's page below 130% (the TV supplement, SP1): the stage, its words at its foot as a film's, then the season
-// tabs and the open season's cards. Down from the choices moves the page up as one piece, so the cards end inside the
-// safe area, and Up moves it back; with reduced motion it jumps.
+// tabs and the open season's cards. Down from the choices moves the page up as one piece, so the title's top is at the
+// top safe edge whichever season is open, and Up moves it back; with reduced motion it jumps.
 @Composable
 internal fun ShowStage(state: ShowPageState) {
     var words by remember { mutableStateOf(STAGE_WORDS_UNPLACED) }
-    var episodesFoot by remember { mutableIntStateOf(0) }
-    val shift = pageShift(state.pageMovedUp, episodesFoot)
+    var tallestFoot by remember { mutableIntStateOf(0) }
+    val titleToTheTop = with(LocalDensity.current) {
+        (words.top.toInt() - Tokens.sysSpaceInsetY).coerceAtLeast(0).tvDp.roundToPx()
+    }
+    // shortcut: above the default text size the title's rule leaves taller cards past the safe area's foot, so the
+    // page moves as far as the tallest row seen needs; SP13's larger-text layout replaces this.
+    val shift = pageShift(state.pageMovedUp, max(titleToTheTop, clearOfTheFoot(tallestFoot)))
     Box(
         Modifier
             .fillMaxSize()
@@ -48,7 +54,7 @@ internal fun ShowStage(state: ShowPageState) {
     ) {
         Stage(state.page.show.title, state.page.art, words)
         ShowStageWords(state, Modifier.placedOnCanvas { words = it })
-        Episodes(state) { episodesFoot = it }
+        Episodes(state) { tallestFoot = max(tallestFoot, it) }
     }
 }
 
@@ -93,20 +99,24 @@ private fun noteMore(state: ShowPageState) = StageMore(
     onOpen = state::openNote,
 )
 
-// "2024 to now · 3 seasons"; the seasons alone where the server gives no year.
+// The fact line: kind, year, then seasons, each only where reported, "Show · 2023 · 3 seasons". The server gives no
+// genre for a show yet.
 @Composable
 private fun showFacts(page: SampleShowPage): String {
-    val seasons = sharedWords(SharedR.string.format_season_count, "count" to page.seasons.size)
-    val years = showYears(page) ?: return seasons
-    return twoFacts(years, seasons)
+    val facts = listOfNotNull(
+        sharedWords(SharedR.string.kind_show),
+        page.firstYear?.toString(),
+        sharedWords(SharedR.string.format_season_count, "count" to page.seasons.size),
+    )
+    return facts.reduce { first, rest -> sharedWords(SharedR.string.format_fact_pair, "first" to first, "rest" to rest) }
 }
 
 // Under the stage: the tabs, their cap line at y 964, then the cards `l` under them. `onFoot` hears where the cards
-// end, from the screen's top, in pixels, so the page can move up to show them whole.
+// end, from the screen's top, in pixels.
 @Composable
 private fun Episodes(state: ShowPageState, onFoot: (Int) -> Unit) {
     val stageFoot = with(LocalDensity.current) { STAGE_HEIGHT.tvDp.roundToPx() }
-    // Measured whole, past the screen's foot, so the page can move up by what it needs.
+    // Measured whole, past the screen's foot, so the page can move up to show them.
     Column(
         Modifier
             .fillMaxWidth()
