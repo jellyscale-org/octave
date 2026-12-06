@@ -9,6 +9,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import dev.octave.tv.sample.SampleQualities
 import dev.octave.tv.sample.SampleTracks
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal enum class ChoiceKind { Audio, Subtitles, Version, Quality }
 
@@ -39,6 +41,16 @@ internal class ChoiceMenus(val choices: List<Choice>) {
     val kinds: List<ChoiceKind> get() = choices.map { it.kind }
 
     fun choice(kind: ChoiceKind): Choice = choices.first { it.kind == kind }
+
+    // On a choices row that wraps: the choice on the line above (`step` -1) or below (1), the nearest across; none
+    // past the first or last line.
+    fun onLine(kind: ChoiceKind, step: Int): ChoiceKind? {
+        val across = choice(kind).rowBounds.center.x
+        val lines = choices.groupBy { it.rowBounds.top.roundToInt() }.toSortedMap().values.toList()
+        val line = lines.indexOfFirst { onIt -> onIt.any { it.kind == kind } }
+        val next = lines.getOrNull(line + step) ?: return null
+        return next.minBy { abs(it.rowBounds.center.x - across) }.kind
+    }
 
     // Opens on the value in use, focused.
     fun open(choice: Choice) {

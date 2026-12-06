@@ -26,8 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// An episode on a show's page: Select plays it; holding Select, the Menu key or an accessibility action opens its
-// menu, which reaches its page (the TV supplement, SP4, SP5, SP12 and EP1 to EP3). At 21:40 on the test evening.
+// An episode's card on a show's page: Select plays it; holding Select, the Menu key or an accessibility action opens
+// its menu, which reaches its page (the TV supplement, SP4, SP5, SP12 and EP1 to EP3). At 21:40 on the test evening.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P)
@@ -56,7 +56,7 @@ class EpisodeMenuTest {
         restoreTheClock()
     }
 
-    // Select on a row plays that episode, from the start where it isn't under way (4 presses from Resume).
+    // Select on a card plays that episode, from the start where it isn't under way (6 presses from Resume).
     @Test
     fun selectOnAnEpisodePlaysIt() {
         onEpisodeSix()
@@ -77,7 +77,7 @@ class EpisodeMenuTest {
     }
 
     // Holding Select opens the menu on Play, headed by which episode it is, its running time, when it ends and its
-    // whole description; the rest of the hold plays nothing. Back returns to the row.
+    // whole description; the rest of the hold plays nothing. Back returns to the card.
     @Test
     fun holdingSelectOpensTheEpisodeMenu() {
         onEpisodeSix()
@@ -88,7 +88,7 @@ class EpisodeMenuTest {
         compose.assertRingAroundControl()
         compose.assertFocusedInsideTheSafeArea("Play")
         listOf("Season 2, episode 6", "51 min, ends at 22:31").forEach { compose.onNode(hasText(it)).assertIsDisplayed() }
-        // The whole description, in the menu as well as on the row behind it.
+        // The whole description, in the menu as well as on the card behind it.
         compose.onAllNodes(hasText(LAST_REQUEST_NOTE)).onLast().assertIsDisplayed()
         compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("Mark as watched", compose.focusedName())
@@ -102,8 +102,8 @@ class EpisodeMenuTest {
         compose.assertFocused("6, Last Request")
     }
 
-    // The Menu key opens the same menu; marking changes the row at once, says so, and the menu offers the opposite
-    // (6 presses from Resume).
+    // The Menu key opens the same menu; marking changes the card at once, says so, and the menu offers the opposite
+    // (8 presses from Resume, as with holding Select).
     @Test
     fun theMenuKeyOpensTheMenuAndMarkingChangesTheRow() {
         onEpisodeSix()
@@ -123,7 +123,7 @@ class EpisodeMenuTest {
     // server can't carry out yet are left out. Marking it watched keeps its place: Resume still comes first.
     @Test
     fun theEpisodeUnderWayKeepsItsPlaceWhenMarked() {
-        compose.press(KEYCODE_DPAD_RIGHT)
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
 
         compose.holdSelect()
         assertEquals(listOf("Resume", "Mark as watched", "Start over", "Episode page"), offered())
@@ -148,12 +148,12 @@ class EpisodeMenuTest {
         }
     }
 
-    // A row offers the menu's actions to accessibility services, and names its hold.
+    // A card offers the menu's actions to accessibility services, and names its hold.
     @Test
-    fun aRowOffersTheMenusActionsToAccessibilityServices() {
+    fun aCardOffersTheMenusActionsToAccessibilityServices() {
         onEpisodeSix()
-        val row = compose.onNode(isFocused())
-        val config = row.fetchSemanticsNode().config
+        val card = compose.onNode(isFocused())
+        val config = card.fetchSemanticsNode().config
 
         val labels = config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
         assertEquals(listOf("Play", "Mark as watched", "Episode page"), labels)
@@ -165,10 +165,10 @@ class EpisodeMenuTest {
         assertTrue(compose.focusedName().startsWith("6, Last Request, Watched"))
     }
 
-    // Episode page, at the menu's end, opens a page laid out as a film's; its watched button marks the row too, and
-    // Back returns to the row (7 presses from Resume).
+    // Episode page, at the menu's end, opens a page laid out as a film's; its watched button marks the card too, and
+    // Back returns to the card (9 presses from Resume), and Back again to Resume (1).
     @Test
-    fun theEpisodePageOpensFromTheMenuAndBackReturnsToTheRow() {
+    fun theEpisodePageOpensFromTheMenuAndBackReturnsToTheCard() {
         onEpisodeSix()
         compose.holdSelect()
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
@@ -193,13 +193,13 @@ class EpisodeMenuTest {
         compose.assertFocused("6, Last Request")
         assertTrue(compose.focusedName().startsWith("6, Last Request, Watched"))
         compose.press(KEYCODE_BACK)
-        compose.assertFocused("Season 2")
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume episode 4"))
     }
 
-    // From Resume: Right, Down twice.
+    // From Resume: Down three times to the viewer's place, Right twice.
     private fun onEpisodeSix() {
-        compose.press(KEYCODE_DPAD_RIGHT)
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("6, Last Request")
     }
 

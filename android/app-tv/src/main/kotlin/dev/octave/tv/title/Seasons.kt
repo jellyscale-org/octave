@@ -57,13 +57,7 @@ private val RING_ROOM = 8.tvDp
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Seasons(state: ShowPageState, modifier: Modifier) {
-    val focusedSeason = (state.spot as? ShowSpot.Season)?.season
-    val dwell = OctaveTokens.sysMotionDurationDwell.toLong()
-    LaunchedEffect(state, focusedSeason) {
-        val season = focusedSeason ?: return@LaunchedEffect
-        delay(dwell)
-        state.showSeason(season)
-    }
+    ShowSeasonOnRest(state)
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberRingInView()) {
         Column(
             modifier
@@ -76,6 +70,18 @@ internal fun Seasons(state: ShowPageState, modifier: Modifier) {
             // watching, once the server has place actions.
             state.page.seasons.forEachIndexed { index, season -> SeasonItem(state, index, season) }
         }
+    }
+}
+
+// The episodes follow the season with focus once focus rests there for `duration.dwell`.
+@Composable
+internal fun ShowSeasonOnRest(state: ShowPageState) {
+    val focusedSeason = (state.spot as? ShowSpot.Season)?.season
+    val dwell = OctaveTokens.sysMotionDurationDwell.toLong()
+    LaunchedEffect(state, focusedSeason) {
+        val season = focusedSeason ?: return@LaunchedEffect
+        delay(dwell)
+        state.showSeason(season)
     }
 }
 

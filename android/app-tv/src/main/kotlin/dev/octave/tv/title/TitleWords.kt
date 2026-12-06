@@ -62,10 +62,11 @@ internal fun showMeta(page: SampleShowPage): String {
 
 // "2023 to now"; "2019 to 2024"; only the first year where the server gives no more; none where it gives none.
 @Composable
-private fun showYears(page: SampleShowPage): String? {
+internal fun showYears(page: SampleShowPage): String? {
     val first = page.firstYear ?: return null
     if (!page.lastYearKnown) return first.toString()
     val last = page.lastYear ?: return stringResource(R.string.format_years_running, first)
+    if (last == first) return first.toString()
     return stringResource(R.string.format_years, first, last)
 }
 

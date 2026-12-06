@@ -7,8 +7,14 @@ import android.view.KeyEvent
 internal sealed interface Expected {
     val name: String
 
-    // A card is read as its title and then its facts. Its sizes are in dp.
-    data class Card(override val name: String, val width: Int, val pictureHeight: Int) : Expected
+    // A card is read as its title and then its facts. Its sizes are in dp. A Home or grid card keeps its two lines of
+    // words drawn under its picture (`captioned`); an episode card's words are its own.
+    data class Card(
+        override val name: String,
+        val width: Int,
+        val pictureHeight: Int,
+        val captioned: Boolean = true,
+    ) : Expected
 
     data class Tab(override val name: String) : Expected
 

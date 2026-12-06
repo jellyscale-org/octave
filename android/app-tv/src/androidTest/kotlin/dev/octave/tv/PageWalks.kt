@@ -111,24 +111,24 @@ private fun soundSwitchWalk(): List<Step> = buildList {
 }
 
 // From a show's page whose episodes are known by number, two seasons of six: Audio's menu chosen from, Subtitles'
-// menu closed with Back, nothing below Subtitles; the list to its end, the seasons, the other season entered, and
-// Left and Down together; the Menu key's menu marking and unmarking; a held Select's menu to an episode's page and
-// back to its row; Left to the details, and Back out.
+// menu closed with Back, nothing after Subtitles; the tabs to the last, the other season entered, its cards to their
+// end, Back to Play and Down to the tabs again, and Left and Down together; the Menu key's menu marking and
+// unmarking; a held Select's menu to an episode's page and back to its card; Back to Play, and Back out.
 private fun numberedShowWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
-    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_DOWN))
-    add(Step.Tap(KEYCODE_DPAD_RIGHT))
-    add(Step.Hold(KEYCODE_DPAD_DOWN, 8))
-    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_UP, KEYCODE_BACK))
-    add(Step.Tap(KEYCODE_DPAD_UP))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
+    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN))
+    add(Step.Hold(KEYCODE_DPAD_RIGHT, 3))
+    add(Step.Tap(KEYCODE_DPAD_DOWN))
+    add(Step.Hold(KEYCODE_DPAD_RIGHT, 8))
+    addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
     add(Step.Burst(listOf(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN)))
     addAll(taps(KEYCODE_MENU, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
     add(HOLD_SELECT)
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
     addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP))
     addAll(taps(KEYCODE_DPAD_UP, KEYCODE_BACK))
-    addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_BACK))
+    addAll(taps(KEYCODE_BACK, KEYCODE_BACK))
 }
 
 // From Films' first card: Nine Winters North, the third row's last card, its page, and back to the first card.
@@ -141,8 +141,8 @@ internal fun filmFromFilms(): List<Step> = buildList {
     addAll(times(2, KEYCODE_DPAD_UP))
 }
 
-// From Shows' first card: Saltmarsh Radio, under way in its second season, then Orrery Lane, whose seven seasons
-// all sit at the right, each page and back to the first card.
+// From Shows' first card: Saltmarsh Radio, under way in its second season, then Orrery Lane, whose seven seasons'
+// tabs all fit on its page, each page and back to the first card.
 internal fun showsFromShows(): List<Step> = buildList {
     addAll(times(2, KEYCODE_DPAD_DOWN))
     addAll(times(4, KEYCODE_DPAD_RIGHT))
@@ -158,33 +158,38 @@ internal fun showsFromShows(): List<Step> = buildList {
     add(Step.Tap(KEYCODE_DPAD_UP))
 }
 
-// Audio's menu chosen from; Quality's menu along and closed; the note's More, its sheet and Back; the list from the
-// place to its end, the seasons to the last, and Left into the season listed; a held Select's menu on the place,
-// marking it and back; to the episode's page, More's sheet there, the rows, and Back to the row; Down and Left
-// together into another season, and Back out.
+// Audio's menu chosen from; Quality's menu along and closed; the watched button on and off; the note's More, its
+// sheet and Back; the open season's tab and its cards from the place to their end; the tabs to the last, that season
+// entered, and Down from the open season's tab at the place; a held Select's menu on the place, marking it and back;
+// to the episode's page, More's sheet there, the choices, and Back to the card; Right and Down together into another
+// season, and Back out.
 private fun showUnderWayWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
-    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP))
-    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_BACK))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT))
-    add(Step.Hold(KEYCODE_DPAD_DOWN, 5))
-    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
+    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+    addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
+    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
+    add(Step.Hold(KEYCODE_DPAD_RIGHT, 5))
+    addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_UP))
+    add(Step.Hold(KEYCODE_DPAD_RIGHT, 3))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN))
     add(HOLD_SELECT)
     addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
     add(HOLD_SELECT)
     addAll(times(4, KEYCODE_DPAD_DOWN))
     addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
-    addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
-    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_RIGHT))
-    add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT)))
+    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
+    addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK))
+    addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
+    add(Step.Burst(listOf(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN)))
     addAll(taps(KEYCODE_BACK, KEYCODE_BACK))
 }
 
-// The seven seasons to the last, which stops there, a season entered, and Back out.
+// The choices to the seven seasons' tabs, along them to the last, which stops there, that season entered, the one
+// before it entered from its tab, and Back out.
 private fun manySeasonsWalk(): List<Step> = buildList {
-    addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT))
-    add(Step.Hold(KEYCODE_DPAD_DOWN, 8))
-    addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN))
+    add(Step.Hold(KEYCODE_DPAD_RIGHT, 8))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK))
 }

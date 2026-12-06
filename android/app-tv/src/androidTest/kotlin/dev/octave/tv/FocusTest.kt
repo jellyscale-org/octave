@@ -413,6 +413,7 @@ class FocusTest {
         val safe = bounds.left >= px(SAFE_SIDE) && bounds.right <= screenshot.width - px(SAFE_SIDE)
         if (!safe || bounds.bottom > px(SAFE_FOOT)) return "OUTSIDE THE SAFE AREA"
         if (!ringIsVisible(screenshot, bounds, card)) return "NO VISIBLE FOCUS RING"
+        if (!card.captioned) return null
         return problemWithCaption(bounds, screenshot)
     }
 

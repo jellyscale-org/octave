@@ -76,7 +76,7 @@ internal fun actFromRow(state: ShowPageState, at: EpisodeAt, name: String, actio
     }
 }
 
-private fun markAndSay(state: ShowPageState, at: EpisodeAt, watched: Boolean) {
+internal fun markAndSay(state: ShowPageState, at: EpisodeAt, watched: Boolean) {
     state.mark(at, watched)
     state.toast.show(if (watched) SharedR.string.toast_marked_watched else SharedR.string.toast_marked_not_watched)
 }

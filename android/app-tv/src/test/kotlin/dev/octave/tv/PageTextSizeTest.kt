@@ -132,29 +132,64 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.openSaltmarshRadio(large)
 
         assertFocusedWhole("Resume episode 4, 22 minutes left, ends at 22:02")
+        if (large) walkTheLargeShowPage() else walkTheShowStage()
+    }
+
+    // The stage: the watched button beside Resume, the choices along a row, then the tabs and the cards below it.
+    private fun walkTheShowStage() {
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertFocusedWhole("Watched")
+        compose.press(KEYCODE_DPAD_DOWN)
+        listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEachIndexed { index, choice ->
+            if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
+            assertFocusedWhole(choice, roomHangs = true)
+        }
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertSubtitlesMenuWhole()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        settle()
+        assertFocusedWhole("Season 2", roomHangs = true)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertFocusedWhole("Season 3", roomHangs = true)
+        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
+        assertFocusedWhole("Season 1", roomHangs = true)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        settle()
+
+        compose.press(KEYCODE_DPAD_DOWN)
+        val cards = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
+        cards.forEachIndexed { index, card ->
+            if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
+            settle()
+            assertEpisodeWhole(card)
+        }
+        repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
+        settle()
+        assertEpisodeMenuWhole()
+        compose.press(KEYCODE_BACK)
+        settle()
+        assertFocusedWhole("Resume episode 4")
+    }
+
+    // From 130%, one column: the rows under Resume, then the episodes, with the seasons at their right.
+    private fun walkTheLargeShowPage() {
         listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEach { row ->
             compose.press(KEYCODE_DPAD_DOWN)
             assertFocusedWhole(row)
         }
         compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_CENTER)
-        listOf("Off", "English", "English for deaf and hard of hearing").forEachIndexed { index, value ->
-            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
-            assertFocusedWhole(value)
-        }
-        compose.press(KEYCODE_BACK)
+        assertSubtitlesMenuWhole()
 
-        // The episodes: Right beside the details; Down from Quality from 130%.
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(if (large) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
         val rows = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
         rows.forEachIndexed { index, row ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
             settle()
-            assertFocusedWhole(row)
+            assertEpisodeWhole(row)
         }
 
-        // The seasons.
         compose.press(KEYCODE_DPAD_RIGHT)
         settle()
         assertFocusedWhole("Season 2")
@@ -165,20 +200,42 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.press(KEYCODE_DPAD_DOWN)
         settle()
 
-        // The episode menu, held open from the viewer's place.
         compose.press(KEYCODE_DPAD_LEFT)
         settle()
-        assertFocusedWhole("4, The Night Ferry")
+        assertEpisodeMenuWhole()
+        compose.press(KEYCODE_BACK)
+        settle()
+        assertFocusedWhole("Season 2")
+    }
+
+    // From Subtitles: its menu's values, then Back to it.
+    private fun assertSubtitlesMenuWhole() {
+        compose.press(KEYCODE_DPAD_CENTER)
+        listOf("Off", "English", "English for deaf and hard of hearing").forEachIndexed { index, value ->
+            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
+            assertFocusedWhole(value)
+        }
+        compose.press(KEYCODE_BACK)
+    }
+
+    // The episode menu, held open from the viewer's place; Back returns to it.
+    private fun assertEpisodeMenuWhole() {
+        assertEpisodeWhole("4, The Night Ferry")
         compose.holdSelect()
         assertFocusedWhole("Resume")
         repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
         assertFocusedWhole("Episode page")
         compose.press(KEYCODE_BACK)
         settle()
-        assertFocusedWhole("4, The Night Ferry")
-        compose.press(KEYCODE_BACK)
-        settle()
-        assertFocusedWhole("Season 2")
+        assertEpisodeWhole("4, The Night Ferry")
+    }
+
+    // An episode: from 130% a row, ringed all round; below it a card, ringed round its still.
+    private fun assertEpisodeWhole(name: String) {
+        if (large) return assertFocusedWhole(name)
+        assertTrue("$name, focused ${compose.focusedName()}", compose.focusedName().startsWith(name))
+        compose.assertFocusedInsideTheSafeArea("$name at ${textScale * 100}%")
+        compose.assertRingAroundFocus(STILL_WIDTH)
     }
 
     private fun settle() = compose.mainClock.advanceTimeBy(SETTLE)
@@ -212,6 +269,9 @@ class PageTextSizeTest(private val textScale: Float) {
         private const val LARGEST_TEXT = 2f
         private const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         private const val SETTLE = 1_000L
+
+        // An episode card's still, which its ring goes round.
+        private const val STILL_WIDTH = 344
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "text at {0}")
