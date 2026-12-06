@@ -36,6 +36,8 @@ async function measureColdLoad(browser: Browser, options: BrowserContextOptions)
     }).observe({ type: "layout-shift", buffered: true });
   });
   await page.goto(appAddress, { waitUntil: "networkidle" });
+  // On a busy machine the first frame can be shown after the network goes quiet; read the paint once it is reported.
+  await page.waitForFunction(() => window.vitals.largestPaint > 0, undefined, { timeout: 10_000 });
   const vitals = await page.evaluate(() => window.vitals);
   await context.close();
   return vitals;
