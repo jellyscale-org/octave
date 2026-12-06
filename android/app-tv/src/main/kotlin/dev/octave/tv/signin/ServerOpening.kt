@@ -6,6 +6,7 @@ import dev.octave.catalog.Catalog
 import dev.octave.session.ApprovalSignIn
 import dev.octave.session.SignIns
 import dev.octave.session.TvSignIn
+import dev.octave.tv.Account
 import dev.octave.tv.Opening
 import dev.octave.tv.library.CatalogLibrary
 import dev.octave.tv.library.Plays
@@ -36,5 +37,5 @@ internal suspend fun serverOpening(
     val signIns = heldSignIns(context)
     val library = CatalogLibrary(Catalog(SignedInCall(signIns)), plays(signIns), ServerPictures(signIns))
     val signIn = guard(ApprovalSignIn(Build.MODEL, signIns))
-    return Opening(library, signIn, signedIn = signIns.signedIn.value.isNotEmpty())
+    return Opening(library, signIn, signedIn = signIns.signedIn.value.isNotEmpty(), account = Account(signIns))
 }

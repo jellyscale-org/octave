@@ -95,8 +95,8 @@ class MainActivity : ComponentActivity() {
     private suspend fun open(): Opening {
         val built = buildOpening(applicationContext, intent)
         val library = (application as? LibraryOwner)?.library ?: built.library
-        val owner = application as? SignInOwner ?: return Opening(library, built.signIn, built.signedIn)
-        return Opening(library, owner.signIn, owner.startsSignedIn)
+        val owner = application as? SignInOwner ?: return Opening(library, built.signIn, built.signedIn, built.account)
+        return Opening(library, owner.signIn, owner.startsSignedIn, owner.account)
     }
 }
 
@@ -129,12 +129,15 @@ internal interface SignInOwner {
 
     // Whether a sign-in is held as Octave opens, so Home opens at once.
     val startsSignedIn: Boolean get() = false
+
+    // The account Settings can sign out; none where the tests' sign-in holds nothing to end.
+    val account: Account? get() = null
 }
 
 // The app's screens. `signInEnded` is called once the server says the TV's sign-in has ended; null in a build that
-// can't sign in.
+// can't sign in. `account` gives Settings its Account group, where the build signs in.
 @Composable
-internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
+internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: AccountChoices? = null) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val scope = rememberCoroutineScope()
     val lists = remember(library) { LibraryLists(library, scope) }
@@ -233,7 +236,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?) {
     var settingsClosed by remember { mutableStateOf(false) }
     val settings = remember(settingsOpen) {
         if (!settingsOpen) return@remember null
-        SettingsState(playback, scope, { latestChoices }, holdPresses = gate::close)
+        SettingsState(playback, scope, { latestChoices }, holdPresses = gate::close, account = account)
     }
 
     fun openSettings() {
