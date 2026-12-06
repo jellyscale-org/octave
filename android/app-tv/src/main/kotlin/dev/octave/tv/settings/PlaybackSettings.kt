@@ -53,6 +53,10 @@ internal class PlaybackSettings(private val store: DataStore<Preferences>) {
         return save { it[SKIP_STEP] = seconds }
     }
 
+    // "Autoplay next episode" is the person's own, so signing them out returns it to the default; the skip step is the
+    // TV's (screen 09).
+    suspend fun forgetPersonChoices(): Boolean = save { it.remove(AUTOPLAY) }
+
     private suspend fun save(change: (MutablePreferences) -> Unit): Boolean =
         try {
             store.edit(change)

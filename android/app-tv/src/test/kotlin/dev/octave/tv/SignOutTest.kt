@@ -21,6 +21,7 @@ import dev.octave.session.SignInState
 import dev.octave.tv.library.CatalogLibrary
 import dev.octave.tv.library.Plays
 import dev.octave.tv.library.SignedInCall
+import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.signin.RememberedServer
 import dev.octave.tv.signin.shownAddress
 import java.net.InetAddress
@@ -124,6 +125,22 @@ class SignOutTest {
         compose.waitUntil(TIMEOUT) { app.signIns.signedIn.value.isEmpty() }
         compose.waitUntil(TIMEOUT) { app.jellyscale.signOuts.isNotEmpty() }
         assertEquals("Bearer credential-1", app.jellyscale.signOuts.single().authorization)
+    }
+
+    // "Autoplay next episode" is the person's own, so signing out returns it to on; the skip step is the TV's and stays
+    // (screen 09, B12).
+    @Test
+    fun signingOutForgetsTheirAutoplayButNotTheTvsSkipStep() {
+        val settings = PlaybackSettings.of(app)
+        runBlocking {
+            settings.toggleAutoplay()
+            settings.chooseSkipStep(30)
+        }
+        signOut()
+
+        compose.waitForFocus(ADD_A_PERSON)
+        compose.waitUntil(TIMEOUT) { runBlocking { settings.choices.first().autoplay } }
+        assertEquals(30, runBlocking { settings.choices.first().skipStep })
     }
 
     // A sign-out the server never hears still signs this TV out.
@@ -261,7 +278,7 @@ internal class SignOutApp : Application(), SignInOwner, LibraryOwner {
 
     override val signIn = ScriptedSignIn()
     override val startsSignedIn = true
-    override val account = Account(signIns)
+    override val account = Account(signIns) { PlaybackSettings.of(this).forgetPersonChoices() }
     override val library = CatalogLibrary(Catalog(SignedInCall(signIns)), Plays.Nothing)
 
     override fun onCreate() {
