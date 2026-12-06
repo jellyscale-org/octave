@@ -12,7 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import dev.octave.tv.pictures.Fetched
+import dev.octave.tv.pictures.LARGEST_PICTURE_PIXELS
 import dev.octave.tv.pictures.LocalPictureSource
+import dev.octave.tv.pictures.Turn
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,27 +34,35 @@ internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Bo
     val loaded = remember(name, width, height, rtl) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(name, width, height, rtl) {
         val fetched = source.fetch(name) as? Fetched.Bytes ?: return@LaunchedEffect
-        val decoded = withContext(Dispatchers.Default) { decodeCovering(fetched.bytes, width, height, rtl) }
+        val decoded = withContext(Dispatchers.Default) { decodeStagePicture(fetched.bytes, width, height, rtl) }
         loaded.value = decoded?.asImageBitmap()
     }
     return loaded.value
 }
 
-// The part of the picture the stage shows, halved while still at least twice its drawn size, then scaled to it.
-// Right to left, the trailing side is the left.
+// The part of the picture the stage shows, stood upright as it says, halved while still at least twice its drawn
+// size, then scaled to it. Right to left, the trailing side is the left. Anything that isn't a picture of a sensible
+// size, or that the TV has no memory left for, draws nothing.
+internal fun decodeStagePicture(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): Bitmap? = try {
+    decodeCovering(bytes, width, height, rtl)
+} catch (full: OutOfMemoryError) {
+    null
+}
+
 private fun decodeCovering(bytes: ByteArray, width: Int, height: Int, rtl: Boolean): Bitmap? {
     if (width <= 0 || height <= 0) return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    if (bounds.outWidth.toLong() * bounds.outHeight > LARGEST_PICTURE_PIXELS) return null
+    val turn = Turn.of(bytes)
+    val (shownWidth, shownHeight) = turn.shown(bounds.outWidth, bounds.outHeight)
     val across = if (rtl) 1 - ACROSS else ACROSS
-    val crop = coverCrop(bounds.outWidth, bounds.outHeight, width, height, across)
-    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(crop, width, height) }
+    val crop = turn.stored(coverCrop(shownWidth, shownHeight, width, height, across), bounds.outWidth, bounds.outHeight)
+    val (storedWidth, storedHeight) = turn.shown(width, height)
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(crop, storedWidth, storedHeight) }
     val region = decodeRegion(bytes, crop, options) ?: return null
-    if (region.width == width && region.height == height) return region
-    val scaled = Bitmap.createScaledBitmap(region, width, height, true)
-    region.recycle()
-    return scaled
+    return turn.upright(region, width, height)
 }
 
 // The source's rectangle that covers the stage's shape, kept at `across` and DOWN.

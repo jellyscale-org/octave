@@ -1,8 +1,12 @@
 package dev.octave.tv.pictures
 
+import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.Rect
+import android.graphics.RectF
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
+import kotlin.math.roundToInt
 
 // How a picture is turned and mirrored to stand upright, as its EXIF orientation says. The server sends a poster as
 // stored, its orientation kept, and a camera's picture is often stored on its side.
@@ -15,6 +19,30 @@ internal class Turn private constructor(private val degrees: Float, private val 
     fun matrix(): Matrix = Matrix().apply {
         setRotate(degrees)
         if (mirrored) postScale(-1f, 1f)
+    }
+
+    // A rectangle of the picture as it stands, as the same pixels where the picture is stored.
+    fun stored(shown: Rect, storedWidth: Int, storedHeight: Int): Rect {
+        val standing = matrix()
+        val whole = RectF(0f, 0f, storedWidth.toFloat(), storedHeight.toFloat()).also { standing.mapRect(it) }
+        standing.postTranslate(-whole.left, -whole.top)
+        val back = Matrix().also { standing.invert(it) }
+        val area = RectF(shown).also { back.mapRect(it) }
+        return Rect(
+            area.left.roundToInt().coerceIn(0, storedWidth),
+            area.top.roundToInt().coerceIn(0, storedHeight),
+            area.right.roundToInt().coerceIn(0, storedWidth),
+            area.bottom.roundToInt().coerceIn(0, storedHeight),
+        )
+    }
+
+    // Turned upright, then scaled to the size it is drawn, in one step.
+    fun upright(decoded: Bitmap, width: Int, height: Int): Bitmap {
+        val (turnedWidth, turnedHeight) = shown(decoded.width, decoded.height)
+        val scaling = matrix().apply { postScale(width.toFloat() / turnedWidth, height.toFloat() / turnedHeight) }
+        val drawn = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, scaling, true)
+        if (drawn !== decoded) decoded.recycle()
+        return drawn
     }
 
     companion object {

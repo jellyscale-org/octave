@@ -25,7 +25,7 @@ private const val BYTES_PER_PIXEL = 4
 
 // A picture with more pixels than this is not drawn: a few compressed bytes can name billions of pixels, and every row
 // is read to decode even a small copy. It is larger than an 8K picture (33 megapixels), far past any poster.
-private const val LARGEST_PICTURE_PIXELS = 40_000_000L
+internal const val LARGEST_PICTURE_PIXELS = 40_000_000L
 
 // How many pictures are fetched and decoded at once, so their bytes in memory stay bounded. A picture no longer
 // wanted, its slot gone from the screen, gives its place up at once.
@@ -137,7 +137,7 @@ object Pictures {
         val (storedWidth, storedHeight) = turn.shown(width, height)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(stored, storedWidth, storedHeight) }
         val sampled = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
-        return toSize(sampled, turn, width, height)
+        return turn.upright(sampled, width, height)
     }
 
     // The largest the picture is inside its slot, its shape kept: a picture of another shape is never stretched.
@@ -156,15 +156,6 @@ object Pictures {
             size *= 2
         }
         return size
-    }
-
-    // Turned upright as the picture says, then scaled to the size it is drawn, in one step.
-    private fun toSize(decoded: Bitmap, turn: Turn, width: Int, height: Int): Bitmap {
-        val (turnedWidth, turnedHeight) = turn.shown(decoded.width, decoded.height)
-        val matrix = turn.matrix().apply { postScale(width.toFloat() / turnedWidth, height.toFloat() / turnedHeight) }
-        val drawn = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-        if (drawn !== decoded) decoded.recycle()
-        return drawn
     }
 }
 

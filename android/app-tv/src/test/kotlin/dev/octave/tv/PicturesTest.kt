@@ -122,10 +122,10 @@ class PicturesTest {
     }
 }
 
-private fun shapeOf(drawn: Bitmap): String = if (drawn.width > drawn.height) "wide" else "tall"
+internal fun shapeOf(drawn: Bitmap): String = if (drawn.width > drawn.height) "wide" else "tall"
 
 // The one corner drawn red, looked at a few pixels in.
-private fun redCornerOf(drawn: Bitmap): String {
+internal fun redCornerOf(drawn: Bitmap): String {
     val inset = 4
     val right = drawn.width - 1 - inset
     val bottom = drawn.height - 1 - inset
@@ -147,7 +147,7 @@ private fun png(width: Int, height: Int): ByteArray {
 }
 
 // A one-bit grey PNG of nothing but black, so its pixels compress to almost nothing.
-private fun thinPng(width: Int, height: Int): ByteArray {
+internal fun thinPng(width: Int, height: Int): ByteArray {
     val pixels = ByteArrayOutputStream()
     DeflaterOutputStream(pixels).use { deflating ->
         // Each row: no filter, then one bit for each pixel.
@@ -170,7 +170,7 @@ private fun ByteArrayOutputStream.chunk(type: String, data: ByteArray) {
     write(ByteBuffer.allocate(4).putInt(CRC32().apply { update(typed) }.value.toInt()).array())
 }
 
-private fun jpeg(
+internal fun jpeg(
     width: Int,
     height: Int,
     orientation: Int = ExifInterface.ORIENTATION_NORMAL,
