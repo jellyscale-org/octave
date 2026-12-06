@@ -47,6 +47,14 @@
       "reason": "Published name: the Android resource generated from settings.licences, which the Android TV app reads."
     },
     {
+      "word": "one colour throughout",
+      "reason": "Published name: the Android TV app's tests look up this shared ambient hue case by its name."
+    },
+    {
+      "word": "octave.web.colours",
+      "reason": "Published name: the browser storage key that holds viewers' kept poster colors; renaming it would orphan what is stored, and signing out would no longer clear it."
+    },
+    {
       "word": "ariaLabelledByElements",
       "reason": "Published name: a browser API property."
     }

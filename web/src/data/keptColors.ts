@@ -5,7 +5,7 @@ import type { HueBin } from "./ambientHue.ts";
 // cleared whenever who is watching may have changed, in every tab, and never hold more than a fixed number.
 export const keptAtMost = 2_000;
 
-const storageKey = "octave.web.colors";
+const storageKey = "octave.web.colours";
 // A link is a path on its server; anything longer isn't one Octave made.
 const longestKey = 4_096;
 

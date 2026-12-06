@@ -136,7 +136,7 @@ test("hiding history reaches every tab; showing it again changes only its own", 
 });
 
 test("posters' colors are kept once they load, and go from every tab when the question comes back", async ({ context }) => {
-  const keptColors = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("octave.web.colors") ?? "[]").length as number);
+  const keptColors = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("octave.web.colours") ?? "[]").length as number);
   const first = await context.newPage();
   const second = await context.newPage();
   for (const page of [first, second]) {

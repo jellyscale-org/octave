@@ -27,7 +27,7 @@ async function seriousFindings(page: Page) {
   return results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
 }
 
-const colorsKey = "octave.web.colors";
+const colorsKey = "octave.web.colours";
 
 // A poster's color kept from earlier browsing on this device.
 async function keepEarlierColor(page: Page, server: string) {

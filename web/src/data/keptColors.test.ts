@@ -76,7 +76,7 @@ test("clearing forgets every color in the page and in storage, and a write still
 
 test("stored entries that aren't a link and a bin are ignored", () => {
   const area = storage();
-  area.setItem("octave.web.colors", JSON.stringify([
+  area.setItem("octave.web.colours", JSON.stringify([
     [`${server} /posters/a`, 30],
     [`${server} /posters/b`, "red"],
     [`${server} /posters/c`, 2.5],
@@ -89,6 +89,6 @@ test("stored entries that aren't a link and a bin are ignored", () => {
   assert.equal(store.kept(server, "/posters/c"), undefined);
   assert.equal(store.kept(server, "/posters/d"), 7);
 
-  area.setItem("octave.web.colors", "{not json");
+  area.setItem("octave.web.colours", "{not json");
   assert.equal(pageOver(area).store.kept(server, "/posters/d"), undefined);
 });
