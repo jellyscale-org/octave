@@ -1,0 +1,9 @@
+{
+  "$description": "The American English check's scope and exceptions. Every value in shared/words/*.en.json is always checked. 'sweptPaths' lists tracked paths whose code and documents a sweep has renamed; each sweep adds its own. Each exception says why it keeps its spelling.",
+  "sweptPaths": [],
+  "exceptions": [
+    { "path": "android/app-tv/src/main/assets/licences/", "reason": "Quoted text: third-party license texts, as published." },
+    { "path": "android/player/src/main/assets/ffmpeg/NOTICE.txt", "reason": "Quoted text: FFmpeg's notice, as published." },
+    { "path": "web/patches/", "reason": "Patches to vendored code keep that code's spelling." }
+  ]
+}

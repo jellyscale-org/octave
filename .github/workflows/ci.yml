@@ -68,4 +68,5 @@ jobs:
         with:
           node-version: "24"
       - run: node shared/tools/generate.mjs --check
+      - run: node shared/tools/spelling.mjs
       - run: node --test shared/tools/*.test.mjs
