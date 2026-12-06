@@ -33,7 +33,7 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 // A token `px` is a pixel of the 1920x1080 canvas: half a dp on Android TV.
 val Int.tvDp: Dp get() = (this / 2f).dp
 
-private fun tokenColor(hex: String, alpha: Double = 1.0): Color =
+internal fun tokenColor(hex: String, alpha: Double = 1.0): Color =
     Color(android.graphics.Color.parseColor(hex)).copy(alpha = alpha.toFloat())
 
 class OctavePalette(tokens: TvDarkTokens) {
