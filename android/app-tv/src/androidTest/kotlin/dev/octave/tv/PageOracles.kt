@@ -155,7 +155,7 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
         ShowOracle(
             ShowModel(
                 title = "Saltmarsh Radio",
-                action = ShowAction("Resume", episode = 4, season = 2),
+                action = ShowAction("Resume", episode = 4),
                 seasons = listOf(
                     numbered(
                         "Dead Air", "The Shipping Forecast", "Long Wave", "Static on the Line", "High Water",
@@ -178,9 +178,9 @@ internal val PAGES: Map<String, () -> PageOracle> = mapOf(
         )
     },
     "The Understudies" to {
-        ShowOracle(ShowModel("The Understudies", ShowAction("Play", 1, 1), List(2) { numbersOnly(6) }))
+        ShowOracle(ShowModel("The Understudies", ShowAction("Play", 1), List(2) { numbersOnly(6) }))
     },
     "Orrery Lane" to {
-        ShowOracle(ShowModel("Orrery Lane", ShowAction("Play", 1, 1), List(7) { numbersOnly(6) }))
+        ShowOracle(ShowModel("Orrery Lane", ShowAction("Play", 1), List(7) { numbersOnly(6) }))
     },
 )

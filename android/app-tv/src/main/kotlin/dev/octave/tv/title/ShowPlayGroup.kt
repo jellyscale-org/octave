@@ -1,36 +1,69 @@
 package dev.octave.tv.title
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.octave.tv.sample.episode
 import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.tvDp
+import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 private val ROWS_TOP = 24.tvDp
 
-// The action naming the episode it plays, the play button the column's width, carrying that episode's place and
-// when it ends; then the choice rows.
+// From 130%: the action naming the episode it plays, the play button the column's width, carrying that episode's
+// place and when it ends; then the choice rows.
 @Composable
 internal fun ShowActions(state: ShowPageState, modifier: Modifier) {
-    val now = currentMinute()
-    val action = showAction(state)
     Column(modifier) {
-        PlayButton(
-            action,
-            actionLine(state, now, spoken = false),
-            spokenPlay(action, actionLine(state, now, spoken = true)),
-            actionPlace(state),
-            state.action,
-            Modifier.fillMaxWidth().drawnOnlyWhole(),
-            onFocused = { state.focused(ShowSpot.Action) },
-        ) { state.playEpisode(state.next, fromPlace = true) }
+        ShowPlayButton(state, Modifier.fillMaxWidth())
         ChoiceRows(state.menus, state.source, Modifier.padding(top = ROWS_TOP)) { state.focused(ShowSpot.Row(it)) }
     }
+}
+
+// On the stage: the action, then the watched button, which marks the episode the action plays, on one row.
+// shortcut: the show's More (Remove from Continue watching; Mark as watched for the whole show) joins them once the
+// server has place actions and can mark a whole show; until then it would hold nothing, so it isn't shown.
+@Composable
+internal fun ShowStageActions(state: ShowPageState, modifier: Modifier) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShowPlayButton(state, Modifier)
+        val watched = state.isWatched(state.next)
+        RoundButton(
+            SharedR.drawable.ic_check,
+            stringResource(if (watched) SharedR.string.state_watched else SharedR.string.action_mark_watched_short),
+            stringResource(SharedR.string.state_watched),
+            state.watched,
+            onFocused = { state.focused(ShowSpot.Watched) },
+            onClick = state::toggleWatched,
+            on = watched,
+        )
+    }
+}
+
+@Composable
+private fun ShowPlayButton(state: ShowPageState, modifier: Modifier) {
+    val now = currentMinute()
+    val action = showAction(state)
+    PlayButton(
+        action,
+        actionLine(state, now, spoken = false),
+        spokenPlay(action, actionLine(state, now, spoken = true)),
+        actionPlace(state),
+        state.action,
+        modifier.drawnOnlyWhole(),
+        onFocused = { state.focused(ShowSpot.Action) },
+    ) { state.playEpisode(state.next, fromPlace = true) }
 }
 
 private fun actionPlace(state: ShowPageState): Float? {
@@ -39,21 +72,14 @@ private fun actionPlace(state: ShowPageState): Float? {
     return facts.place?.watched
 }
 
-// "Resume episode 4"; "Resume season 2, episode 4" while another season is listed.
+// "Resume episode 4", whichever season is open; "Play episode 1" for one not started.
 @Composable
 private fun showAction(state: ShowPageState): String {
-    val next = state.next
-    val facts = state.page.episode(next)
+    val facts = state.page.episode(state.next)
     val underWay = facts.place != null && !facts.watched
-    val season = "season" to state.page.seasons[next.season].number.toString()
     val episode = "episode" to facts.number.toString()
-    val listed = state.season == next.season
-    return when {
-        listed && underWay -> sharedWords(SharedR.string.action_resume_episode_number, episode)
-        listed -> sharedWords(SharedR.string.action_play_episode_number, episode)
-        underWay -> sharedWords(SharedR.string.action_resume_season_episode_number, season, episode)
-        else -> sharedWords(SharedR.string.action_play_season_episode_number, season, episode)
-    }
+    if (underWay) return sharedWords(SharedR.string.action_resume_episode_number, episode)
+    return sharedWords(SharedR.string.action_play_episode_number, episode)
 }
 
 // The action's second line: "Watched" for a show watched to the end; else the episode's place and when it ends, or

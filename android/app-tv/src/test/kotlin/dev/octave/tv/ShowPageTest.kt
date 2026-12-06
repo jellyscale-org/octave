@@ -1,5 +1,7 @@
 package dev.octave.tv
 
+import android.provider.Settings
+import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -8,11 +10,14 @@ import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -48,7 +53,8 @@ class ShowPageTest {
     @After
     fun restore() = restoreTheClock()
 
-    // The seasons at the right each say their state: watched, how many episodes, or how many are new.
+    // The stage opens on the action, carrying the episode's place; under it the tabs, the action's season open, and
+    // its cards, each with its meta line.
     @Test
     fun aShowUnderWayOpensOnTheEpisodeItResumes() {
         compose.openSaltmarshRadio()
@@ -56,127 +62,202 @@ class ShowPageTest {
         assertEquals(RESUME, compose.focusedName())
         compose.assertRingAroundControl()
         compose.onAllNodes(hasText("22 min left, ends at 22:02")).onFirst().assertIsDisplayed()
+        compose.onNode(hasText("2023 to now, 3 seasons")).assertIsDisplayed()
         compose.card("Season 2").assertIsSelected()
-        compose.card("Season 1, Watched").assertIsDisplayed()
-        compose.card("Season 2, 7 episodes").assertIsDisplayed()
-        compose.card("Season 3, 2 new").assertIsDisplayed()
+        compose.card("Season 1").assertIsNotSelected()
+        compose.card("Season 3").assertIsNotSelected()
+        compose.onNode(hasText("Episode 4, 22 min left")).assertExists()
+        compose.onNode(hasText("Episode 1, 51 min, Watched")).assertExists()
     }
 
-    // Up and Down run along the details; Right from any of them enters the episodes at the viewer's place, and Left
-    // from an episode returns to the control left.
+    // The stage's keys (the TV supplement, SP6 to SP9): Up reaches the note's More; the action and the watched button
+    // share a row; Down from either reaches the first choice; the choices run Left and Right; Up from them returns to
+    // the action. The show's More would hold nothing the server can carry out yet, so it isn't there.
     @Test
-    fun theDetailsAndTheEpisodesBesideThem() {
+    fun theStageRunsFromTheNotesMoreThroughTheActionsAndChoices() {
         compose.openSaltmarshRadio()
 
         compose.press(KEYCODE_DPAD_UP)
         assertEquals("More", compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
-        listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEach { row ->
-            compose.press(KEYCODE_DPAD_DOWN)
-            assertEquals(row, compose.focusedName())
-        }
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertEquals("Quality, Automatic", compose.focusedName())
-
-        compose.press(KEYCODE_DPAD_RIGHT)
-        assertTrue(compose.focusedName().startsWith("4, The Night Ferry, 22 minutes left, ends at 22:02, you stopped"))
         compose.assertRingAroundControl()
-        compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_LEFT)
-        assertEquals("Quality, Automatic", compose.focusedName())
         compose.press(KEYCODE_DPAD_UP)
+        assertEquals("More", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals(RESUME, compose.focusedName())
+        compose.press(KEYCODE_DPAD_LEFT)
+        assertEquals(RESUME, compose.focusedName())
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("4, The Night Ferry")
+        assertEquals("Watched", compose.focusedName())
+        compose.assertRingAroundControl()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals("Watched", compose.focusedName())
+        compose.onNode(hasContentDescription("More")).assertDoesNotExist()
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals("the note's More", "More", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals(CHOICES.first(), compose.focusedName())
+
+        CHOICES.drop(1).forEach { choice ->
+            compose.press(KEYCODE_DPAD_RIGHT)
+            assertEquals(choice, compose.focusedName())
+            compose.assertFocusedInsideTheSafeArea(choice, roomHangs = true)
+        }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertEquals(CHOICES.last(), compose.focusedName())
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals(RESUME, compose.focusedName())
     }
 
-    // Right from an episode reaches the open season; Down moves along the seasons and the episodes follow once focus
-    // rests, the action then naming its season; Left enters the season focused at its first episode (3 presses from
-    // episode 6). From the seasons, Left into the open one returns to the viewer's place.
+    // Down from the choices reaches the open season's tab and moves the page up (SP9); Down again its card at the
+    // viewer's place (SP10). Left and Right run along the cards, the row scrolling to keep the focused one whole
+    // inside the safe area, and stop at its ends; Up returns to the tab, and Up again to the first choice, the page
+    // moving back.
     @Test
-    fun theSeasonsAtTheRight() {
+    fun downFromTheChoicesMovesThePageUpToTheTabsAndCards() {
         compose.openSaltmarshRadio()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
-        compose.assertFocused("6, Last Request")
+        val title = titleTop()
+        compose.press(KEYCODE_DPAD_DOWN)
 
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.mainClock.advanceTimeBy(SETTLE)
         compose.assertFocused("Season 2")
         compose.assertRingAroundControl()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("Season 2")
-        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocusedInsideTheSafeArea("the open season's tab", roomHangs = true)
+        assertTrue("the page moved up", titleTop() < title)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        compose.assertFocused("4, The Night Ferry")
+        compose.assertRingAroundFocus(STILL_WIDTH)
+        compose.assertFocusedInsideTheSafeArea("the viewer's place")
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("4, The Night Ferry")
 
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+        compose.assertFocused("7, Low Pressure")
+        compose.assertFocusedInsideTheSafeArea("the last card")
+        repeat(7) { compose.press(KEYCODE_DPAD_LEFT) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+        compose.assertFocused("1, Back on Air")
+        compose.assertFocusedInsideTheSafeArea("the first card")
+
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("Season 2")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(CHOICES.first(), compose.focusedName())
+        assertEquals("the page moved back", title, titleTop())
+    }
+
+    // Left and Right along the tabs move focus at once and stop at the ends; the cards follow once focus rests
+    // (SP11). The action keeps naming its episode whichever season is open (SP3). Down enters the season shown at
+    // its first episode; Up returns to its tab.
+    @Test
+    fun theTabsShowEachSeasonOnceFocusRests() {
+        compose.openSaltmarshRadio()
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("Season 3")
+        compose.card("Season 2").assertIsSelected()
         compose.mainClock.advanceTimeBy(DWELL)
         compose.card("Season 3").assertIsSelected()
-        compose.onNode(hasText("Resume season 2, episode 4")).assertIsDisplayed()
-        compose.onNode(hasText("New, 55 min")).assertIsDisplayed()
-        compose.press(KEYCODE_DPAD_LEFT)
+        compose.onNode(hasText("Episode 1, New, 55 min")).assertExists()
+        compose.onNode(hasText("Resume episode 4")).assertExists()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Season 3")
+
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("1, New Frequency")
         compose.press(KEYCODE_DPAD_UP)
-        compose.assertFocused("1, New Frequency")
-    }
-
-    // The show's More would hold only Remove from Continue watching, which the server can't carry out yet, so it
-    // doesn't show: Down from the last season does nothing.
-    @Test
-    fun noShowsMoreWhileItWouldHoldNothing() {
-        compose.openSaltmarshRadio()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_RIGHT)
-        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
-
         compose.assertFocused("Season 3")
-        compose.onNode(hasContentDescription("More")).assertDoesNotExist()
+        repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
+        compose.assertFocused("Season 1")
     }
 
-    // Back from an episode reaches the open season; Back from the seasons leaves the page.
+    // Left then Down straight after one another enter the season focused once it shows, at its first episode.
     @Test
-    fun backStepsOutAPartAtATime() {
+    fun downStraightAfterMovingAlongTheTabsEntersTheNewSeason() {
         compose.openSaltmarshRadio()
-        compose.press(KEYCODE_DPAD_RIGHT)
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+
+        compose.pressTogether(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN)
+
+        compose.assertFocused("1, Dead Air")
+        compose.card("Season 1").assertIsSelected()
+    }
+
+    // Back from a card or a tab returns to the action, the page moving back (SP10, SP10a); Back from the action
+    // leaves the page.
+    @Test
+    fun backReturnsToTheActionThenLeaves() {
+        compose.openSaltmarshRadio()
+        val title = titleTop()
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("6, Last Request")
-        compose.assertRingAroundControl()
-        compose.assertFocusedInsideTheSafeArea("the sixth episode")
 
         compose.press(KEYCODE_BACK)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(RESUME, compose.focusedName())
+        assertEquals("the page moved back", title, titleTop())
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         compose.assertFocused("Season 2")
+        compose.press(KEYCODE_BACK)
+        assertEquals(RESUME, compose.focusedName())
         compose.press(KEYCODE_BACK)
         compose.assertFocused("Saltmarsh Radio")
         compose.assertFocusedCaption()
     }
 
-    // The list keeps the row after the focused one in view; at the last row Down does nothing.
+    // The page glides up to the tabs and back; with the device asking for less motion it jumps both ways.
     @Test
-    fun heldDownStopsAtTheLastEpisodeInView() {
+    fun withReducedMotionThePageJumpsToTheTabsAndBack() {
         compose.openSaltmarshRadio()
-        compose.press(KEYCODE_DPAD_RIGHT)
-
-        compose.pressTogether(*IntArray(8) { KEYCODE_DPAD_DOWN })
-
-        compose.assertFocused("7, Low Pressure")
-        compose.assertRingAroundControl()
-        compose.assertFocusedInsideTheSafeArea("the last episode")
+        val title = titleTop()
+        compose.press(KEYCODE_DPAD_DOWN)
+        val gliding = titleTopsAfter(KEYCODE_DPAD_DOWN)
+        assertTrue("the page jumped with full motion: $gliding", gliding.drop(1).distinct().size > 1)
         compose.press(KEYCODE_DPAD_UP)
-        compose.assertFocused("6, Last Request")
-        compose.assertFocusedInsideTheSafeArea("the sixth episode")
+        compose.mainClock.advanceTimeBy(SETTLE)
+
+        compose.runOnUiThread {
+            Settings.Global.putFloat(compose.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        }
+        val down = titleTopsAfter(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Season 2")
+        val up = titleTopsAfter(KEYCODE_DPAD_UP)
+
+        // The first frames may still show the page where it was; it is never anywhere between.
+        assertTrue("the page did not move up", down.last() < title)
+        assertTrue("the page glided down: $down", setOf(title, down.last()).containsAll(down))
+        assertEquals("the page did not move back", title, up.last())
+        assertTrue("the page glided back: $up", setOf(down.last(), title).containsAll(up))
     }
 
-    // Right and Down straight after one another enter the season focused once it is listed.
+    // With one season its heading stands alone, taking no focus: Down from the choices reaches its card at the
+    // viewer's place, here the sixth and last, whole inside the safe area; Up from a card returns to the first choice.
+    // A show that ran within one year gives that year alone.
     @Test
-    fun leftStraightAfterMovingAlongTheSeasonsEntersTheNewOne() {
-        compose.openSaltmarshRadio()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_RIGHT)
+    fun withOneSeasonItsHeadingStandsAlone() {
+        compose.openShows()
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Signal Fires")
+        compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.pressTogether(KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN)
+        compose.onNode(hasText("2025, 1 season")).assertIsDisplayed()
 
-        compose.assertFocused("2, The Shipping Forecast")
-        compose.card("Season 1").assertIsSelected()
+        compose.onNode(hasText("Season 1") and isHeading()).assertHasNoClickAction()
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.mainClock.advanceTimeBy(SETTLE)
+        compose.assertFocused("6, The Last Beacon")
+        compose.assertRingAroundFocus(STILL_WIDTH)
+        compose.assertFocusedInsideTheSafeArea("the viewer's place")
+        compose.press(KEYCODE_DPAD_UP)
+        assertEquals(CHOICES.first(), compose.focusedName())
     }
 
     // Presses that arrive before the page is drawn act on the page, and those before the screen left is back act
@@ -187,7 +268,7 @@ class ShowPageTest {
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
 
-        compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN)
+        compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, Off", compose.focusedName())
         compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER)
         assertEquals("Subtitles, English", compose.focusedName())
@@ -200,8 +281,7 @@ class ShowPageTest {
         compose.assertFocused("Saltmarsh Radio")
     }
 
-    // A show not started plays its first episode; its episodes are known by number alone, and it isn't on Continue
-    // watching, so it has no More of its own.
+    // A show not started plays its first episode; its episodes are known by number alone.
     @Test
     fun aShowNotStartedPlaysItsFirstEpisode() {
         compose.press(KEYCODE_DPAD_DOWN)
@@ -211,31 +291,30 @@ class ShowPageTest {
 
         assertEquals("Play episode 1, Ends at 22:24", compose.focusedName())
         compose.onNode(hasText("Ends at 22:24")).assertIsDisplayed()
-        compose.press(KEYCODE_DPAD_RIGHT)
+        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
         assertEquals("1, Episode 1, 44 min", compose.focusedName())
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Season 1")
-        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Season 2")
     }
 
-    // Seven seasons all sit at the right; the last is reached whole inside the safe area.
+    // Seven seasons' tabs all fit; the last is reached whole inside the safe area, and entered at its first episode.
     @Test
-    fun aShowWithManySeasonsListsThemAll() {
+    fun aShowWithManySeasonsShowsEveryTab() {
         compose.openShows()
         compose.press(KEYCODE_DPAD_DOWN)
         repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Orrery Lane")
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("Season 1, 6 episodes")
-        repeat(6) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.assertFocused("Season 1")
+        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Season 7")
         compose.assertRingAroundControl()
-        compose.assertFocusedInsideTheSafeArea("the seventh season")
-        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocusedInsideTheSafeArea("the seventh season", roomHangs = true)
+        compose.press(KEYCODE_DPAD_DOWN)
         assertEquals("1, Episode 1, 47 min", compose.focusedName())
         compose.card("Season 7").assertIsSelected()
     }
@@ -282,11 +361,11 @@ class ShowPageTest {
         compose.assertFocusedInsideTheSafeArea("Quality")
     }
 
-    // At the largest text the action, naming its season while another is open, wraps inside the play button rather
-    // than being cut, and the button stays whole inside the safe area.
+    // At the largest text the action, with another season open, still names only its episode; it and its second line
+    // wrap inside the play button rather than being cut, and the button stays whole inside the safe area.
     @Test
     @Config(fontScale = 2f)
-    fun atTheLargestTextALongActionIsNeverCut() {
+    fun atTheLargestTextTheActionIsNeverCut() {
         compose.openSaltmarshRadio(large = true)
         repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
         compose.press(KEYCODE_DPAD_RIGHT)
@@ -299,11 +378,11 @@ class ShowPageTest {
         repeat(3) { compose.press(KEYCODE_DPAD_UP) }
         compose.mainClock.advanceTimeBy(SETTLE)
 
-        assertEquals("Resume season 2, episode 4, 22 minutes left, ends at 22:02", compose.focusedName())
+        assertEquals(RESUME, compose.focusedName())
         compose.assertFocusedInsideTheSafeArea("Resume")
         compose.assertRingAroundControl()
         val button = compose.focusedBounds()
-        listOf("Resume season 2, episode 4", "22 min left, ends at 22:02").forEach { words ->
+        listOf("Resume episode 4", "22 min left, ends at 22:02").forEach { words ->
             val node = compose.onNode(hasText(words), useUnmergedTree = true).fetchSemanticsNode()
             val layouts = mutableListOf<TextLayoutResult>()
             node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
@@ -315,12 +394,36 @@ class ShowPageTest {
         }
     }
 
+    // The title's top, which moves with the page.
+    private fun titleTop() = compose.onNode(hasText("Saltmarsh Radio") and isHeading()).fetchSemanticsNode().boundsInRoot.top
+
+    // Presses the key with the clock stopped, and gives the title's top in each of the frames after.
+    private fun titleTopsAfter(key: Int): List<Float> {
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        }
+        val tops = List(FRAMES_WATCHED) {
+            compose.mainClock.advanceTimeByFrame()
+            titleTop()
+        }
+        compose.mainClock.autoAdvance = true
+        return tops
+    }
+
     private companion object {
         const val RESUME = "Resume episode 4, 22 minutes left, ends at 22:02"
+        val CHOICES = listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic")
 
         // The dwell, and a little more.
         const val DWELL = 300L
         const val SETTLE = 1_000L
+        const val FRAMES_WATCHED = 40
+
+        // A card's still, which the ring goes round; its words below are outside it.
+        const val STILL_WIDTH = 344
         const val NIGHT_FERRY_NOTE =
             "The night ferry hasn’t run in twenty years. Tonight someone is waiting for it on the slipway."
         const val NOTE_ENDING = "starts receiving calls from someone who should not be alive."

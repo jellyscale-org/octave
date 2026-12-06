@@ -127,9 +127,9 @@ internal fun EpisodeRow(
     }
 }
 
-// The episode menu's actions, each its own accessibility action on the row.
+// The episode menu's actions, each its own accessibility action on the row or card.
 @Composable
-private fun rowActions(state: ShowPageState, at: EpisodeAt, title: String): List<CustomAccessibilityAction> {
+internal fun rowActions(state: ShowPageState, at: EpisodeAt, title: String): List<CustomAccessibilityAction> {
     return episodeActions(state, at).map { action ->
         CustomAccessibilityAction(stringResource(action.words)) {
             actFromRow(state, at, title, action)

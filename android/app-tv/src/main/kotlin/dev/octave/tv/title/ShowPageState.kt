@@ -23,18 +23,24 @@ internal sealed interface ShowSpot {
 
     data object Action : ShowSpot
 
+    // On the stage, the watched button beside the action.
+    data object Watched : ShowSpot
+
     data class Row(val kind: ChoiceKind) : ShowSpot
 
+    // An episode's row; on the stage, its card.
     data class Episode(val at: EpisodeAt) : ShowSpot
 
+    // A season; on the stage, its tab.
     data class Season(val season: Int) : ShowSpot
 
     // The whole note, in its sheet.
     data object Note : ShowSpot
 }
 
-// A show's page: the details at the left, the episodes of the season open in the middle, the seasons at the right
-// (the TV supplement, SP1 to SP13). An episode's page opens over it from the episode menu.
+// A show's page (the TV supplement, SP1 to SP13): below 130% the stage, then the season tabs and the open season's
+// episode cards; from 130% one column, the details, then the episodes with the seasons at their right. An episode's
+// page opens over it from the episode menu.
 internal class ShowPageState(
     val page: SampleShowPage,
     private val gate: KeyGate,
@@ -48,7 +54,7 @@ internal class ShowPageState(
 
     val source = ChoiceSource(page.tracks, qualities = page.qualities)
     val menus = titleChoices(page.tracks, versions = 0, page.qualities)
-    private val rows: List<ChoiceKind> = menus.kinds
+    val rows: List<ChoiceKind> = menus.kinds
 
     // The season whose episodes are listed: the action's, as the page opens.
     var season by mutableIntStateOf(next.season)
@@ -64,6 +70,7 @@ internal class ShowPageState(
     var lineHeight = 0f
 
     val action = FocusRequester()
+    val watched = FocusRequester()
     val noteMore = FocusRequester()
     val noteWords = FocusRequester()
     val seasons = List(page.seasons.size) { FocusRequester() }
@@ -71,6 +78,16 @@ internal class ShowPageState(
     val columnScroll = ScrollState(0)
     val noteScroll = ScrollState(0)
     private val episodes = mutableMapOf<EpisodeAt, FocusRequester>()
+
+    // On the stage, each season's row of cards, scrolled along.
+    private val cardRows = mutableMapOf<Int, ScrollState>()
+
+    fun cardRow(season: Int): ScrollState = cardRows.getOrPut(season) { ScrollState(0) }
+
+    // On the stage, the page moves up while the tabs or the cards have focus, and back when focus leaves them.
+    val pageMovedUp: Boolean get() = inList()
+
+    private val stageKeys = ShowStageKeys(this)
 
     // Episodes marked on this page, over what the server said.
     // shortcut: marking changes this page only; send it to the server once its place actions exist.
@@ -182,7 +199,8 @@ internal class ShowPageState(
             menus.open != null -> menus.press(key)
             episodeMenu.open -> episodeMenu.press(key)
             noteOpen -> scrollNote(key)
-            else -> pressOn(spot, key)
+            large -> pressOn(spot, key)
+            else -> stageKeys.press(spot, key)
         }
         return true
     }
@@ -194,7 +212,7 @@ internal class ShowPageState(
             is ShowSpot.Row -> pressOnRow(at.kind, key)
             is ShowSpot.Episode -> pressOnEpisode(at.at, key)
             is ShowSpot.Season -> pressOnSeason(at.season, key)
-            ShowSpot.Note -> Unit
+            ShowSpot.Note, ShowSpot.Watched -> Unit
         }
     }
 
@@ -222,7 +240,7 @@ internal class ShowPageState(
         }
     }
 
-    private fun focusRow(kind: ChoiceKind) {
+    fun focusRow(kind: ChoiceKind) {
         menus.choice(kind).row.requestFocus()
     }
 
@@ -259,7 +277,7 @@ internal class ShowPageState(
         }
     }
 
-    private fun focusEpisode(at: EpisodeAt) {
+    fun focusEpisode(at: EpisodeAt) {
         episode(at).requestFocus()
     }
 
@@ -337,8 +355,8 @@ internal class ShowPageState(
         focusEpisode(to)
     }
 
-    // Back steps out a part at a time: the episode's page, a menu or sheet, then the episodes to the seasons, then
-    // the page.
+    // Back steps out a part at a time: the episode's page, a menu or sheet; on the stage, the tabs and cards to the
+    // action; from 130%, the episodes to the seasons; then the page.
     override fun back(): Boolean {
         episodePage?.let { shown ->
             if (!shown.back()) closeEpisodePage()
@@ -346,10 +364,14 @@ internal class ShowPageState(
         }
         if (menus.close()) return true
         if (closeSheet()) return true
+        if (!large) return stageKeys.back()
         if (listFocus() == null) return false
         focusSeason(season)
         return true
     }
+
+    // The watched button marks the episode the action plays, says so, and keeps focus.
+    fun toggleWatched() = markAndSay(this, next, !isWatched(next))
 
     // A sheet closes before focus returns to what opened it: focus can't leave a sheet while it is open.
     private fun closeSheet(): Boolean {

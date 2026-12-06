@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,17 +21,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
-import dev.octave.tv.home.Artwork
 import dev.octave.tv.rememberOpenGate
 import dev.octave.tv.ui.theme.OctaveColors
-import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.isLargeText
@@ -40,10 +33,6 @@ import dev.octave.tv.ui.theme.tvDp
 import kotlinx.coroutines.flow.filterNotNull
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
-// The details at the left, the episodes from x 624, the seasons from x 1576 to the right safe edge.
-private const val DETAILS_WIDTH = 480
-private const val LIST_WIDTH = 920
-private val DETAILS_GAP = 48.tvDp
 private val SEASONS_GAP = 32.tvDp
 private val COLUMN_GAP = 12.tvDp
 private val ACTIONS_TOP = 12.tvDp
@@ -56,17 +45,11 @@ private const val LARGEST_MEASURE = 1100
 private const val LARGEST_TEXT = 2f
 private const val LARGE_SEASONS_WIDTH = 440
 
-// A note stops at three lines, then More.
-private const val NOTE_LINES = 3
-
-// A menu beside a show's choice row, over the episodes, in canvas pixels: as wide as a film's.
+// A menu beside a show's choice, in canvas pixels: as wide as a film's.
 private const val MENU_WIDTH = 616
 
-private enum class Part { Words, Picture }
-
-// A show's page: the details, the episodes of the season open, the seasons at the far right. From 130% it is one
-// column: the details first, then the episodes with the seasons at their right; once focus is in them the details
-// scroll away. An episode's page opens over it.
+// A show's page: below 130% the stage (ShowStage). From 130% it is one column: the details first, then the episodes
+// with the seasons at their right; once focus is in them the details scroll away. An episode's page opens over it.
 @Composable
 internal fun ShowPage(state: ShowPageState) {
     EpisodePageFocus(state)
@@ -77,19 +60,7 @@ internal fun ShowPage(state: ShowPageState) {
     }
     val large = isLargeText()
     SideEffect { state.large = large }
-    if (large) {
-        LargeShowPage(state)
-    } else {
-        Row(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
-        ) {
-            ShowColumn(state, Modifier.width(DETAILS_WIDTH.tvDp).fillMaxHeight())
-            EpisodeList(state, Modifier.padding(start = DETAILS_GAP).width(LIST_WIDTH.tvDp).fillMaxHeight())
-            Seasons(state, Modifier.padding(start = SEASONS_GAP).weight(1f).fillMaxHeight())
-        }
-    }
+    if (large) LargeShowPage(state) else ShowStage(state)
     ChoiceMenuLayer(state.menus, MENU_WIDTH) { choiceValues(state.source, it.kind) }
     NoteSheet(state)
     EpisodeMenuSheet(state)
@@ -118,37 +89,7 @@ private fun EpisodePageFocus(state: ShowPageState) {
     }
 }
 
-// The picture, then the words, the action and the choice rows. A title or note that would push Quality past the
-// safe area narrows the picture first, staying 16:9: pictures give way before words.
-@Composable
-private fun ShowColumn(state: ShowPageState, modifier: Modifier) {
-    SubcomposeLayout(modifier) { constraints ->
-        val width = constraints.maxWidth
-        val words = subcompose(Part.Words) { ShowWords(state, Modifier.padding(top = COLUMN_GAP)) }.single()
-            .measure(Constraints(maxWidth = width))
-        val room = constraints.maxHeight - words.height
-        val pictureWidth = width.coerceAtMost(room * 16 / 9).coerceAtLeast(0)
-        val pictureHeight = pictureWidth * 9 / 16
-        val picture = if (pictureWidth > 0) {
-            subcompose(Part.Picture) { ShowPicture(state, pictureWidth.toDp()) }.single()
-                .measure(Constraints.fixed(pictureWidth, pictureHeight))
-        } else {
-            null
-        }
-        layout(width, constraints.maxHeight) {
-            picture?.place(0, 0)
-            words.place(0, pictureHeight)
-        }
-    }
-}
-
-@Composable
-private fun ShowPicture(state: ShowPageState, width: Dp) {
-    val page = state.page
-    Artwork(page.show.title, page.art, wide = true, width, width * 9 / 16, corner = OctaveCorners.large)
-}
-
-// The title, the seasons and years, the note cut at three lines with More, then the action and the choice rows.
+// The title, the seasons and years, the note whole, then the action and the choice rows.
 @Composable
 private fun ShowWords(state: ShowPageState, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
@@ -162,22 +103,7 @@ private fun ShowWords(state: ShowPageState, modifier: Modifier) {
 @Composable
 private fun ShowNote(state: ShowPageState) {
     val note = state.page.note ?: return
-    val large = isLargeText()
-    Column(Modifier.drawnOnlyWhole()) {
-        BasicText(
-            note,
-            style = OctaveType.note.copy(color = OctaveColors.textSecondary),
-            maxLines = if (large) Int.MAX_VALUE else NOTE_LINES,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { state.noteCut = it.hasVisualOverflow },
-        )
-        QuietMore(
-            cut = { state.noteCut },
-            requester = state.noteMore,
-            onFocused = { state.focused(ShowSpot.NoteMore) },
-            onClick = state::openNote,
-        )
-    }
+    OctaveText(note, OctaveType.note, Modifier.drawnOnlyWhole(), OctaveColors.textSecondary)
 }
 
 // One column: the title, the note whole, the action and the choice rows, then the episodes with the seasons at

@@ -12,8 +12,6 @@ import dev.octave.tv.player.KIND_EPISODE
 import dev.octave.tv.player.KIND_FILM
 import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.SampleFilmPage
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import dev.octave.design.R as SharedR
 
 // The actions, left to right: Resume (or Play), the watched button and More. On the stage they share a row; from 130%
@@ -220,18 +218,9 @@ internal class FilmPageState(
         when (key) {
             Key.DirectionLeft -> rows.getOrNull(index - 1)?.let(::focusRow)
             Key.DirectionRight -> rows.getOrNull(index + 1)?.let(::focusRow)
-            Key.DirectionUp -> choiceOnLine(kind, step = -1)?.let(::focusRow) ?: focusButton(FilmButton.Primary)
-            Key.DirectionDown -> choiceOnLine(kind, step = 1)?.let(::focusRow) ?: focusCast()
+            Key.DirectionUp -> menus.onLine(kind, step = -1)?.let(::focusRow) ?: focusButton(FilmButton.Primary)
+            Key.DirectionDown -> menus.onLine(kind, step = 1)?.let(::focusRow) ?: focusCast()
         }
-    }
-
-    // The choice on the wrapped line above or below, the nearest across; none past the first or last line.
-    private fun choiceOnLine(kind: ChoiceKind, step: Int): ChoiceKind? {
-        val across = menus.choice(kind).rowBounds.center.x
-        val lines = menus.choices.groupBy { it.rowBounds.top.roundToInt() }.toSortedMap().values.toList()
-        val line = lines.indexOfFirst { choices -> choices.any { it.kind == kind } }
-        val next = lines.getOrNull(line + step) ?: return null
-        return next.minBy { abs(it.rowBounds.center.x - across) }.kind
     }
 
     private fun focusCast() {
