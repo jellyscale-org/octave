@@ -85,6 +85,8 @@ test("a server film plays as it is from its page, reports while playing and paus
   expect(body.device.delivery).toEqual(["file"]);
   expect(body.device.file.choosesAudio).toBe(false);
   expect(body.device.file.containers).toContain("mp4");
+  // Chromium and Firefox both play WebM.
+  expect(body.device.file.containers).toContain("webm");
 
   await startPlaying(page);
   await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
