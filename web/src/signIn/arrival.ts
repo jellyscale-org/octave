@@ -25,6 +25,8 @@ interface Settled {
 
 const returnNames = ["state", "code", "proof", "reason", "action"];
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+// The contract gives a proof no shape: any URL-safe text of a sensible length, sent only in Approve's body.
+const proofPattern = /^[A-Za-z0-9._~-]{16,512}$/;
 // A reason in the query, without a state, is shown only for these, and never starts a sign-in.
 const queryReasons = ["invalid-request", "wrong-origin"];
 // The address a TV shows: the app's own folder, then "tv". The app shows it at its route of the same name.
@@ -48,14 +50,14 @@ function fromProof(params: URLSearchParams, trip: PendingProof): Settled {
   const reason = single(params, "reason");
   const proof = single(params, "proof");
   if (reason !== null) return { arrival: { kind: "proof-refused", reason, trip }, route: approvalRoute };
-  if (proof === null || !tokenPattern.test(proof)) return { arrival: { kind: "proof-refused", reason: "failed", trip }, route: approvalRoute };
+  if (proof === null || !proofPattern.test(proof)) return { arrival: { kind: "proof-refused", reason: "failed", trip }, route: approvalRoute };
   return { arrival: { kind: "proof", proof, trip }, route: approvalRoute };
 }
 
 // A proof counts only from a sign-in this tab started to prove who the person is for a TV's code.
 function proofWith(params: URLSearchParams, pending: PendingSignIn): string | null {
   const proof = single(params, "proof");
-  if (pending.proveFor === null || proof === null || !tokenPattern.test(proof)) return null;
+  if (pending.proveFor === null || proof === null || !proofPattern.test(proof)) return null;
   return proof;
 }
 

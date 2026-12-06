@@ -1,7 +1,7 @@
 import { decodeTvApproval } from "../contract/answers.ts";
 import { arrival, openedTvLink } from "./arrival.ts";
 import { callServer, leaveForSignIn } from "./client.ts";
-import { beginProof, forgetTvCode, forgetTvOutcome, keepTvCode, keepTvOutcome, readTvCode, readTvOutcome } from "./pageKey.ts";
+import { beginProof, forgetTvCode, forgetTvOutcome, keepTvCode, keepTvOutcome, readSignIn, readTvCode, readTvOutcome } from "./pageKey.ts";
 import { returnAddress } from "./returnAddress.ts";
 import { startSignIn } from "./session.ts";
 
@@ -43,16 +43,18 @@ export type Approval =
 
 export { forgetTvOutcome, keepTvCode, readTvCode };
 
-// A proof for one code, from the trip that just came back.
+// A proof for one code, from the trip that just came back, and the sign-in it was first used under: its time of
+// signing in, which names no one. Null until then, as a sign-in that proves who approves finishes after it arrives.
 interface Held {
   code: string;
   proof: string;
+  usedUnder: number | null;
 }
 
 function arrivedProof(): Held | null {
-  if (arrival.kind === "proof") return { code: arrival.trip.code, proof: arrival.proof };
+  if (arrival.kind === "proof") return { code: arrival.trip.code, proof: arrival.proof, usedUnder: null };
   if (arrival.kind === "code" && arrival.proof !== null && arrival.pending.proveFor !== null) {
-    return { code: arrival.pending.proveFor, proof: arrival.proof };
+    return { code: arrival.pending.proveFor, proof: arrival.proof, usedUnder: null };
   }
   return null;
 }
@@ -65,9 +67,20 @@ let leaveOnce = openedTvLink;
 // The proof trip refused at the sign-in page, said once on the page it came back to.
 let refusedAtSignIn: string | null = arrival.kind === "proof-refused" ? arrival.reason : null;
 
+// The proof held, for whoever is signed in now: one first used under another sign-in is forgotten, so a page kept
+// in the back-forward cache shows nothing of one person's approval to the next.
+function ownHeld(): Held | null {
+  const current = readSignIn()?.signedInAt ?? null;
+  if (held === null || current === null) return held;
+  if (held.usedUnder === null) held = { ...held, usedUnder: current };
+  if (held.usedUnder === current) return held;
+  forgetProof();
+  return null;
+}
+
 // The code a proof is held for, if any.
 export function heldCode(): string | null {
-  return held?.code ?? null;
+  return ownHeld()?.code ?? null;
 }
 
 // Whether this is the question's first showing for the proof held.
@@ -146,7 +159,7 @@ export async function leaveToApprove(code: string, signedIn: boolean, askDevice:
   refusedAtSignIn = null;
   leaveOnce = false;
   if (useSample) {
-    held = { code, proof: "sample" };
+    held = { code, proof: "sample", usedUnder: null };
     questionShown = false;
     return "held";
   }
@@ -191,7 +204,8 @@ const proofKeptThrough = ["too-many-codes", "not-signed-in"];
 
 // Sends the held proof once. The tab notes that it is approving first, so a reload never sends it again.
 export async function approve(device: TvDevice): Promise<Approval> {
-  const proof = held?.code === device.code ? held.proof : null;
+  const own = ownHeld();
+  const proof = own?.code === device.code ? own.proof : null;
   if (proof === null) return { kind: "proof-ended" };
   if (useSample) {
     forgetProof();
