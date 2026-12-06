@@ -14,7 +14,7 @@ const britishSpellings = [
   ["catalogu(?:e|es|ed|ing)", "catalog"],
   ["grey(?:s|ed|ing|er|est|ish|ness)?", "gray"],
   ["(?:cancel|label|model|travel|signal|channel|level|fuel|total|dial|marvel|tunnel|counsel|jewel)l(?:ed|ing|er|ers)", "one l: canceled, labeled"],
-  ["(?:normal|custom|organ|recogn|real|priorit|minim|maxim|optim|personal|summar|apolog|author|final|initial|synchron|categor|visual|emphas|util|standard|special|memor|character|capital|symbol|serial|local|global|stabil|familiar|critic|sanit|central|neutral|random)is(?:e|es|ed|ing|er|ers|ation|ations)", "-ize, -ization"],
+  ["(?:colour|normal|custom|organ|recogn|real|priorit|minim|maxim|optim|personal|summar|apolog|author|final|initial|synchron|categor|visual|emphas|util|standard|special|memor|character|capital|symbol|serial|local|global|stabil|familiar|critic|sanit|central|neutral|random)is(?:e|es|ed|ing|er|ers|ation|ations)", "-ize, -ization"],
   ["(?:analy|paraly|cataly)s(?:e|ed|ing)", "-yze"],
   ["programmes?", "program"],
   ["ageing", "aging"],
@@ -32,8 +32,12 @@ const britishSpellings = [
   ["whilst", "while"],
 ].map(([source, american]) => ({ pattern: new RegExp(`\\b${source}\\b`, "gi"), american }));
 
-function splitCamelCase(text) {
-  return text.replace(/([a-z])([A-Z])/g, "$1 $2");
+// \b treats underscores and digits as word characters, so split identifiers into words first.
+function splitIdentifiers(text) {
+  return text
+    .replace(/[_\d]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2");
 }
 
 function removeExceptionWords(text, exceptions) {
@@ -43,7 +47,7 @@ function removeExceptionWords(text, exceptions) {
 }
 
 export function findBritish(text, exceptions = []) {
-  const prepared = splitCamelCase(removeExceptionWords(text, exceptions));
+  const prepared = splitIdentifiers(removeExceptionWords(text, exceptions));
   return britishSpellings.flatMap(({ pattern, american }) =>
     [...prepared.matchAll(pattern)].map((match) => ({ word: match[0], american })),
   );

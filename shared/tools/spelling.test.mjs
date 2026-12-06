@@ -23,11 +23,20 @@ test("American spellings and look-alike words pass", () => {
   assert.deepEqual(findFailures([{ where: "sample", text }]), []);
 });
 
-test("an exception keeps its spelling", () => {
-  const text = "Play Colour Me Kubrick";
-  const titleException = { word: "Colour Me Kubrick", reason: "A film's title." };
-  assert.equal(findFailures([{ where: "sample", text }]).length, 1);
-  assert.deepEqual(findFailures([{ where: "sample", text }], [titleException]), []);
+test("an underscore, a digit or an acronym cannot hide a British word", () => {
+  for (const text of ["settings_licences", "colour_scheme", "colour2", "HTMLColour", "COLOURScheme", "colourise"]) {
+    assert.equal(findFailures([{ where: "sample", text }]).length, 1, text);
+  }
+});
+
+test("the TV's kept key keeps its spelling, and nothing else around it does", () => {
+  const text = "settings.licences and settings_licences";
+  assert.equal(findFailures([{ where: "sample", text }]).length, 2);
+  assert.deepEqual(findFailures([{ where: "sample", text }], exceptions), []);
+  assert.equal(findFailures([{ where: "sample", text: "settings_licences shows Licences" }], exceptions).length, 1);
+});
+
+test("a third-party license text is not checked", () => {
   assert.ok(isExceptedPath("android/app-tv/src/main/assets/licences/okhttp.txt", exceptions));
   assert.ok(!isExceptedPath("android/app-tv/src/main/kotlin/Settings.kt", exceptions));
 });
