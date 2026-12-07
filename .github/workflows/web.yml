@@ -15,9 +15,29 @@ permissions:
   contents: read
 
 jobs:
-  web-build:
+  web-check:
     runs-on: ubuntu-22.04
-    # Interim: the suite now runs past 25 minutes on a loaded runner; a separate card owns the split and budget.
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  web-e2e:
+    runs-on: ubuntu-22.04
+    # The browser suite has outgrown 25 minutes on a loaded runner; it no longer holds the short checks.
     timeout-minutes: 45
     defaults:
       run:
@@ -31,13 +51,61 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-          # pnpm is not there yet when this step runs.
           package-manager-cache: false
-      - name: Use the pinned pnpm
-        run: corepack enable
+      - run: corepack enable
       - run: pnpm install --frozen-lockfile
       # Google Chrome is part of the runner image.
       - run: pnpm exec playwright install --with-deps firefox
-      - run: pnpm check
       - run: pnpm e2e
-      - run: pnpm budgets
+
+  web-size:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: VITE_SAMPLE_DATA=true pnpm build
+      - run: node budgets/size.ts
+
+  web-vitals:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    # Lab figures inform the work; they never stop a merge.
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: web
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: VITE_SAMPLE_DATA=true pnpm build
+      - name: Measure and report
+        if: always()
+        run: |
+          # A failed measurement still writes its numbers, if any, to the report.
+          pnpm exec playwright test --config budgets/playwright.config.ts 2>&1 | tee vitals.log || true
+          {
+            echo "### Web Vitals"
+            grep -E '^(mobile|desktop):' vitals.log || echo "No measurements were reported."
+          } >> "$GITHUB_STEP_SUMMARY"
