@@ -108,8 +108,10 @@ async function actOnLeadFlip(page: Page, act: "focus search" | "blur") {
   }, act);
 }
 
+// The flip follows the window's new size within a frame or two; a missed one names itself in seconds instead of
+// hanging until the test's own timeout says only that something took too long.
 async function awaitLeadFlip(page: Page) {
-  await page.waitForFunction(() => (window as unknown as { leadFlipped?: boolean }).leadFlipped === true);
+  await page.waitForFunction(() => (window as unknown as { leadFlipped?: boolean }).leadFlipped === true, undefined, { timeout: 5000 });
 }
 
 test("when Home's lead changes layout, the search field keeps focus", async ({ page }) => {
