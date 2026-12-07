@@ -89,13 +89,13 @@ for (const { text, ...size } of [
   });
 }
 
-test("at 200% text, the search field keeps focus while Home's lead changes layout", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("when Home's lead changes layout, the search field keeps focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1001, height: 900 });
   await page.goto(appAddress);
   await screenReady(page, "Home");
   await page.getByRole("heading", { level: 1, name: "Home" }).focus();
   // The lead's layout flips as soon as the probe reports it; the viewer reaches Search before that flip draws.
-  await page.evaluate(async () => {
+  const flipped = page.evaluate(async () => {
     const probe = document.querySelector(".title-layout-probe");
     if (!probe) throw new Error("no lead to flip");
     await new Promise((resolve) => {
@@ -106,20 +106,21 @@ test("at 200% text, the search field keeps focus while Home's lead changes layou
         resolve(undefined);
       });
       observer.observe(probe, { attributes: true });
-      document.documentElement.style.setProperty("font-size", "200%");
     });
   });
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await flipped;
   await expect(page.getByRole("combobox", { name: "Search films and shows" })).toBeFocused();
 });
 
-test("at 200% text, a viewer's blur is left alone while Home's lead changes layout", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("a viewer's blur is left alone when Home's lead changes layout", async ({ page }) => {
+  await page.setViewportSize({ width: 1001, height: 900 });
   await page.goto(appAddress);
   await screenReady(page, "Home");
   const heading = page.getByRole("heading", { level: 1, name: "Home" });
   await heading.focus();
   // The lead's layout flips as soon as the probe reports it; the viewer blurs before that flip draws.
-  await page.evaluate(async () => {
+  const flipped = page.evaluate(async () => {
     const probe = document.querySelector(".title-layout-probe");
     if (!probe) throw new Error("no lead to flip");
     await new Promise((resolve) => {
@@ -130,9 +131,10 @@ test("at 200% text, a viewer's blur is left alone while Home's lead changes layo
         resolve(undefined);
       });
       observer.observe(probe, { attributes: true });
-      document.documentElement.style.setProperty("font-size", "200%");
     });
   });
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await flipped;
   await expect(heading).not.toBeFocused();
   await expect(page.locator("body")).toBeFocused();
 });
