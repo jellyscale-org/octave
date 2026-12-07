@@ -10,7 +10,8 @@ function guessWide(): boolean {
 
 // Whether a film's or show's page draws its card. The page's stylesheet decides, with the same container query as the
 // narrow layout (in rem, so a zoomed or larger-text window takes the narrow layout sooner): it hides the probe at or
-// under the breakpoint. A control that had focus keeps it when the other layout draws it, else the heading takes it.
+// under the breakpoint. A control the flip removes gets focus back by its focus key, or the heading when it has none;
+// focus the viewer still has, or has blurred or moved meanwhile, is left alone.
 export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement> } {
   const [wide, setWide] = useState(guessWide);
   const focused = useRef<HTMLElement | undefined>(undefined);
@@ -35,9 +36,8 @@ export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement>
     const was = focused.current;
     focused.current = undefined;
     if (!was) return;
-    // The viewer may have moved on since the flip began; only a control the other layout took away comes back.
-    const active = document.activeElement;
-    if (active !== was && active !== document.body) return;
+    // Only a control the other layout removed comes back; the one the viewer still has, blurred or moved away from, stays as it is.
+    if (was.isConnected || document.activeElement !== document.body) return;
     const key = was.closest<HTMLElement>("[data-focus-key]")?.dataset["focusKey"];
     const target = key ? document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`) : null;
     (target ?? document.querySelector<HTMLElement>("main h1"))?.focus({ preventScroll: true });
