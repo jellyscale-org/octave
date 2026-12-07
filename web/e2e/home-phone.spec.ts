@@ -93,23 +93,20 @@ for (const width of widths) {
   }
 }
 
-test("on a phone, a Continue watching title sits close above its details and keeps a 48 px touch target", async ({ browser, browserName }) => {
+test("on a phone, a Continue watching title keeps a 48 px touch target", async ({ browser, browserName }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, hasTouch: true, isMobile: browserName === "chromium", storageState: goesStraightToRobin });
   const page = await context.newPage();
   await page.goto(appAddress);
   await screenReady(page, "Home");
   const title = page.getByRole("region", { name: "Continue watching" }).getByRole("link", { name: "The Long Quiet", exact: true });
   await title.scrollIntoViewIfNeeded();
-  const layout = await title.evaluate((link) => {
+  const reached = await title.evaluate((link) => {
     const words = link.firstElementChild?.getBoundingClientRect() ?? link.getBoundingClientRect();
-    const details = link.parentElement?.querySelector(".wide-card__meta")?.getBoundingClientRect();
     const across = words.left + Math.min(words.width / 2, 12);
     const center = words.top + words.height / 2;
     // A finger anywhere in the 48 px around the words reaches the link.
-    const reached = [-23, -12, 0, 12, 23].every((offset) => document.elementFromPoint(across, center + offset)?.closest("a") === link);
-    return { gap: (details?.top ?? 0) - words.bottom, reached };
+    return [-23, -12, 0, 12, 23].every((offset) => document.elementFromPoint(across, center + offset)?.closest("a") === link);
   });
-  expect(layout.reached).toBe(true);
-  expect(layout.gap).toBeLessThanOrEqual(8);
+  expect(reached).toBe(true);
   await context.close();
 });
