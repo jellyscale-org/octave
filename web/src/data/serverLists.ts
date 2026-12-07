@@ -4,7 +4,7 @@ import { filmLetters, filmPage, showLetters, showPage, type CatalogOrder, type C
 import { letterOf, type BrowseKind, type SortId } from "./browse.ts";
 import type { DisplayTitle } from "./display.ts";
 import { answersEra, keptAnswers, leavesKept } from "./keptAnswers.ts";
-import { posterArt } from "./posters.ts";
+import { posterArt, wideArt } from "./posters.ts";
 import { cleanName } from "./untrusted.ts";
 
 // Vite replaces this at build time: sample builds keep their invented library, every other build asks the server.
@@ -37,12 +37,19 @@ const serverOrder: Record<SortId, Required<Pick<CatalogRequest, "sort" | "order"
 
 const pageSize = 100;
 
-type Listed = Pick<Film | Show, "id" | "name" | "year" | "poster"> & Partial<Pick<Film, "label">>;
+type Listed = Pick<Film | Show, "id" | "name" | "year" | "poster" | "widePicture"> & Partial<Pick<Film, "label">>;
 
-// The list tells only a name, a year, a film's label and its poster; everything else waits for the title's own page.
+function listedArt(entry: Listed): DisplayTitle["art"] {
+  const poster = posterArt(entry.poster)?.poster;
+  const wide = wideArt(entry.widePicture);
+  if (poster === undefined && wide === undefined) return undefined;
+  return { ...(poster === undefined ? {} : { poster }), ...(wide === undefined ? {} : { wide }) };
+}
+
+// The list tells a name, a year, a film's label and its pictures; everything else waits for the title's own page.
 export function displayed(entry: Listed, kind: DisplayTitle["kind"]): DisplayTitle {
   const label = cleanName(entry.label ?? "") || undefined;
-  return { id: entry.id, name: entry.name, kind, year: entry.year ?? 0, minutes: 0, seed: 0, label, listOnly: true, art: posterArt(entry.poster) };
+  return { id: entry.id, name: entry.name, kind, year: entry.year ?? 0, minutes: 0, seed: 0, label, listOnly: true, art: listedArt(entry) };
 }
 
 // The index has no place for other scripts; they file under # there, as the app files them.

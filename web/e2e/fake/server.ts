@@ -455,7 +455,8 @@ function addShow(id: string, name: string, year: number | null, seasons: SeasonD
 
 for (const name of ["film", "show", "season", "episode"] as const) {
   const example = titleExamples[name].value;
-  titleDetails.set(String(example.id), example);
+  // The fake's titles have no wide picture, so a test that injects one is the only way a stage gets it.
+  titleDetails.set(String(example.id), { ...example, widePicture: null });
 }
 titleDetails.set("film-rooms", film("film-rooms", "12 Rooms", 2004, [
   ready("rooms-4k", 112, 3840, "dolby-vision", [

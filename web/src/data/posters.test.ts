@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { currentPoster, posterArt, posterOutcome, retryWait } from "./posters.ts";
+import { currentPoster, posterArt, posterOutcome, retryWait, wideArt } from "./posters.ts";
 
 const origin = "https://octave.example";
 const stale = `${origin}/api/stream/v1/pictures/one/old`;
@@ -38,6 +38,15 @@ function answers(...given: Array<{ status: number; body: unknown }>): void {
 function refusal(reason: string, action: string) {
   return { service: "jellyscale", reason, action };
 }
+
+const wide = { link: "/api/stream/v1/pictures/one/wide/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab", width: 3840, height: 2160, lettering: false };
+
+test("a server's wide picture is resolved on this origin, unless it carries the title's lettering", () => {
+  assert.equal(wideArt(wide), `${origin}${wide.link}`);
+  assert.equal(wideArt(null), undefined);
+  assert.equal(wideArt({ ...wide, lettering: true }), undefined);
+  assert.equal(wideArt({ ...wide, link: "https://elsewhere.example/wide" }), undefined);
+});
 
 test("a poster's path is used as given against this origin, and a link anywhere else is no poster", () => {
   assert.deepEqual(posterArt(current), { poster: `${origin}${current}` });
