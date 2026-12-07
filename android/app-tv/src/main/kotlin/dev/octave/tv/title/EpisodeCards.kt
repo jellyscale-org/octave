@@ -33,6 +33,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -64,8 +66,18 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 // An episode card's still, in canvas pixels.
-private const val CARD_WIDTH = 344
-private const val CARD_HEIGHT = 194
+internal const val EPISODE_PICTURE = "episode-picture"
+internal const val CARD_WIDTH = 344
+internal const val CARD_HEIGHT = 194
+
+// Above the default text size the cards grow with the text, so their words stay whole (SP13).
+internal class CardSize(val width: Int, val height: Int)
+
+internal fun cardSize(fontScale: Float): CardSize = when {
+    fontScale >= 2f -> CardSize(620, 349)
+    fontScale > 1f -> CardSize(447, 252)
+    else -> CardSize(CARD_WIDTH, CARD_HEIGHT)
+}
 
 // A card's description runs one line, two above the default text size.
 private const val DESCRIPTION_LINES = 1
@@ -136,11 +148,12 @@ private fun CardRow(state: ShowPageState, season: Int, episodes: List<SampleEpis
 private fun FollowFocusedCard(state: ShowPageState, season: Int, scroll: ScrollState) {
     val reducedMotion = isReducedMotion()
     val density = LocalDensity.current
-    LaunchedEffect(state, season, reducedMotion) {
+    val width = cardSize(density.fontScale).width
+    LaunchedEffect(state, season, reducedMotion, width) {
         val row = with(density) {
             CardRowGeometry(
-                width = CARD_WIDTH.tvDp.roundToPx(),
-                stride = (CARD_WIDTH + Tokens.sysSpaceGutter).tvDp.roundToPx(),
+                width = width.tvDp.roundToPx(),
+                stride = (width + Tokens.sysSpaceGutter).tvDp.roundToPx(),
                 inset = Tokens.sysSpaceInsetX.tvDp.roundToPx(),
                 screen = STAGE_WIDTH.tvDp.roundToPx(),
             )
@@ -178,11 +191,12 @@ private fun EpisodeCard(state: ShowPageState, at: EpisodeAt, facts: SampleEpisod
     val name = listOfNotNull(spokenEpisode(shown, now), facts.note).joinToString(", ")
     val actions = rowActions(state, at, title)
     val openMenu = stringResource(SharedR.string.a11y_open_episode_menu)
-    val gap = Tokens.sysSpaceS.tvDp
+    val gap = stageGaps().lines
     val lines = if (LocalDensity.current.fontScale > 1f) LARGER_DESCRIPTION_LINES else DESCRIPTION_LINES
+    val size = cardSize(LocalDensity.current.fontScale)
     Column(
         Modifier
-            .width(CARD_WIDTH.tvDp)
+            .width(size.width.tvDp)
             .focusRequester(state.episode(at))
             // Only the open season's cards, not one fading out.
             .focusProperties { canFocus = listed() }
@@ -202,7 +216,7 @@ private fun EpisodeCard(state: ShowPageState, at: EpisodeAt, facts: SampleEpisod
                 onLongClick = { state.openEpisodeMenu(at, title) },
             ) { state.playEpisode(at, fromPlace = true) },
     ) {
-        CardStill(facts.still, placeShown(facts, shown.watched), focused)
+        CardStill(facts.still, placeShown(facts, shown.watched), focused, size.width, size.height)
         OctaveText(cardMeta(shown), OctaveType.time, Modifier.capLineBelow(gap, OctaveType.time), OctaveColors.textSecondary, 1)
         OctaveText(title, OctaveType.cardTitle, Modifier.capLineBelow(gap, OctaveType.cardTitle), maxLines = captionLines())
         facts.note?.let {
@@ -211,24 +225,34 @@ private fun EpisodeCard(state: ShowPageState, at: EpisodeAt, facts: SampleEpisod
     }
 }
 
+// The episode menu's actions, each its own accessibility action on the card.
+@Composable
+internal fun rowActions(state: ShowPageState, at: EpisodeAt, title: String): List<CustomAccessibilityAction> {
+    return episodeActions(state, at).map { action ->
+        CustomAccessibilityAction(stringResource(action.words)) {
+            actFromRow(state, at, title, action)
+            true
+        }
+    }
+}
+
 // The rose bar on a card's foot: full for a watched episode, to the viewer's place for one under way, none otherwise.
-private fun placeShown(facts: SampleEpisodeFacts, watched: Boolean): Float? {
+internal fun placeShown(facts: SampleEpisodeFacts, watched: Boolean): Float? {
     if (watched) return 1f
     return facts.place?.watched
 }
 
 // The still, or the placeholder tone where there is none, with the place bar on its foot and the ring round it.
 @Composable
-private fun CardStill(still: String?, place: Float?, focused: Boolean) {
-    val width = CARD_WIDTH.tvDp
-    val height = CARD_HEIGHT.tvDp
-    Box(Modifier.size(width, height).focusRing(focused, OctaveColors.focusRing)) {
+internal fun CardStill(still: String?, place: Float?, focused: Boolean, width: Int, height: Int) {
+    val size = Modifier.size(width.tvDp, height.tvDp).testTag(EPISODE_PICTURE)
+    Box(size.focusRing(focused, OctaveColors.focusRing)) {
         if (still == null) {
-            Box(Modifier.size(width, height).background(OctaveColors.placeholder, cornerShape(OctaveCorners.small)))
+            Box(size.background(OctaveColors.placeholder, cornerShape(OctaveCorners.small)))
         } else {
-            Artwork("", SampleArt(wide = still), wide = true, width, height)
+            Artwork("", SampleArt(wide = still), wide = true, width.tvDp, height.tvDp)
         }
-        place?.let { PlaceLine(it, width, Modifier.align(Alignment.BottomStart)) }
+        place?.let { PlaceLine(it, width.tvDp, Modifier.align(Alignment.BottomStart)) }
     }
 }
 

@@ -31,8 +31,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import dev.octave.tv.title.stage.STAGE_HEIGHT
 import dev.octave.tv.title.stage.STAGE_WIDTH
 import dev.octave.tv.title.stage.OnStage
@@ -43,23 +41,11 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.capLineBelow
-import dev.octave.tv.ui.theme.capTopBelow
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.tvDp
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import dev.octave.design.OctaveTokensTvDark as Tokens
-
-// A poster's place keeps `gutter` between it and the words' column, and at 200% a description may run wider.
-private const val POSTER_GAP = 48
-private const val LARGEST_NOTE_WIDTH = 1300
-
-// The description shows one whole line at rest until the layout works out how many fit.
-private const val NOTE_LINES_AT_REST = 1
-
-// The chevron under a description cut short, and the gap above it.
-private val CHEVRON_GAP = Tokens.sysSpaceXs.tvDp
 
 // From 130% text a title's page is the stage still: the words end `l` above its foot and grow upward, and once they
 // outgrow it they start `l` under the top safe edge and the stage grows to hold them. A lone poster's place gives way
@@ -115,98 +101,24 @@ internal fun FilmLargePage(state: FilmPageState) {
     }
 }
 
-// Where the words and a lone poster's place meet, in canvas pixels: the column the words may take and the 2:3 place
-// left for a poster. The place is worked out from the stage's height by design, so a grown stage never widens the
-// column back: the poster keeps the size the design gives it.
-private class WordsPlace(val words: Int, val posterWidth: Int, val posterHeight: Int)
-
-private fun pagePlace(wanted: Int): WordsPlace {
-    val inset = Tokens.sysSpaceInsetX
-    val full = STAGE_HEIGHT - Tokens.sysSpaceInsetY
-    val room = (STAGE_WIDTH - 2 * inset - wanted - POSTER_GAP) * 3 / 2
-    val tall = max(minOf(full, room), full / 2)
-    val posterWidth = tall * 2 / 3
-    val words = minOf(wanted, STAGE_WIDTH - 2 * inset - POSTER_GAP - posterWidth)
-    return WordsPlace(words, posterWidth, tall)
-}
-
 // At 200% the description takes the whole lines that leave Resume on the first screen, with a chevron where more
-// follow; Up from Resume reads the rest as one block. Everything else stacks on the rhythm's gaps.
+// follow; Up from Resume reads the rest as one block.
 @Composable
 private fun LargeWords(state: FilmPageState, gaps: StageGaps, modifier: Modifier) {
-    val line = with(LocalDensity.current) { OctaveType.body.fontSize.toPx() * OctaveType.body.lineHeight.value }
-    SideEffect { state.lineHeight = line }
-    val linePx = line.toInt()
-    val actionsGapPx = with(LocalDensity.current) { gaps.actions.roundToPx() }
-    val hasNote = state.page.note != null
-    val shownLines = remember { mutableIntStateOf(NOTE_LINES_AT_REST) }
-    val cut = noteCut(state, shownLines.intValue)
-    // The description's first baseline, measured as it is drawn, so its cap line can sit the design's gap under
-    // the fact line rather than a line box's edge under another.
-    val measurer = rememberTextMeasurer()
-    val noteWidth = with(LocalDensity.current) { LARGEST_NOTE_WIDTH.tvDp.roundToPx() }
-    val noteBaseline = state.page.note?.let { note ->
-        remember(note, noteWidth, measurer) {
-            measurer.measure(note, OctaveType.body, constraints = Constraints(maxWidth = noteWidth))
-                .firstBaseline.roundToInt()
-        }
-    }
-    val noteShift = noteBaseline?.let { baseline ->
-        with(LocalDensity.current) { capTopBelow(gaps.lines, OctaveType.body, baseline) }
-    } ?: 0
-    val heading = @Composable { Column { StageHeading(state, gaps) } }
-    val description = @Composable { DescriptionBlock(state, shownLines, cut, Modifier) }
-    val chevronBelow = @Composable { MoreBelow(shown = cut) }
-    val actions = @Composable { StageActions(state, Modifier) }
-    val choices = @Composable {
-        ChoicesRow(state.menus, state.source, Modifier.capLineBelow(gaps.choices, OctaveType.meta)) {
-            state.focused(FilmSpot.Row(it))
-        }
-    }
-    val contents = if (hasNote) {
-        listOf(heading, description, chevronBelow, actions, choices)
-    } else {
-        listOf(heading, actions, choices)
-    }
-    val actionsAt = if (hasNote) 3 else 1
-    Layout(contents = contents, modifier = modifier) { children, constraints ->
-        val width = constraints.maxWidth
-        val placedHeading = children[0].single().measure(Constraints(maxWidth = width))
-        val placedActions = children[actionsAt].single().measure(Constraints(maxWidth = width))
-        val placedChoices = children[actionsAt + 1].single().measure(Constraints(maxWidth = width))
-        val placedChevron = if (hasNote) children[2].single().measure(Constraints()) else null
-        // The room the words have on the first screen, from `l` under the safe edge to `l` above the stage's foot.
-        val room = STAGE_WORDS_END - (Tokens.sysSpaceInsetY + Tokens.sysSpaceL)
-        // The heading ends on the fact line's baseline, and the nodes that follow carry their own gap: the
-        // description reaches its cap line by the measured baseline, the choices by `capLineBelow`, the rest by
-        // the actions' step. No gap is a line box's edge.
-        val aboveDescription = placedHeading.height
-        val belowDescription = actionsGapPx + placedActions.height + placedChoices.height +
-            (if (hasNote) CHEVRON_GAP.roundToPx() + (placedChevron?.height ?: 0) else 0)
-        val lines = floor((room - aboveDescription - belowDescription).toFloat() / line).toInt().coerceAtLeast(1)
-        shownLines.intValue = lines
-        val placedDescription = if (hasNote) {
-            children[1].single().measure(Constraints(maxWidth = width, maxHeight = lines * linePx))
-        } else {
-            null
-        }
-        val height = aboveDescription + belowDescription + (placedDescription?.height ?: 0)
-        layout(width, height) {
-            var y = 0
-            placedHeading.place(0, y)
-            if (placedDescription != null) {
-                y += placedHeading.height + noteShift
-                placedDescription.place(0, y)
-                y += placedDescription.height + CHEVRON_GAP.roundToPx()
-                placedChevron?.place(0, y)
-                y += placedChevron?.height ?: 0
+    StageWordStack(
+        note = state.page.note,
+        gaps = gaps,
+        onLineHeight = { state.lineHeight = it },
+        heading = { Column { StageHeading(state, gaps) } },
+        description = { lines, cut -> DescriptionBlock(state, lines, cut, Modifier) },
+        actions = { StageActions(state, Modifier) },
+        choices = {
+            ChoicesRow(state.menus, state.source, Modifier.capLineBelow(gaps.choices, OctaveType.meta)) {
+                state.focused(FilmSpot.Row(it))
             }
-            y += actionsGapPx
-            placedActions.place(0, y)
-            y += placedActions.height
-            placedChoices.place(0, y)
-        }
-    }
+        },
+        modifier = modifier,
+    )
 }
 
 // The description as one block: the whole lines that fit, ending in an ellipsis where more follow. Up from Resume
@@ -234,18 +146,6 @@ private fun DescriptionBlock(state: FilmPageState, lines: IntState, cut: Boolean
         color = OctaveColors.textSecondary,
         maxLines = if (focused) Int.MAX_VALUE else lines.intValue,
     )
-}
-
-// Whether the description has more lines than the block shows at rest. Measured as the block is drawn, at the width
-// its words take.
-@Composable
-private fun noteCut(state: FilmPageState, lines: Int): Boolean {
-    val note = state.page.note ?: return false
-    val measurer = rememberTextMeasurer()
-    val width = with(LocalDensity.current) { LARGEST_NOTE_WIDTH.tvDp.roundToPx() }
-    return remember(note, lines, width, measurer) {
-        measurer.measure(note, OctaveType.body, constraints = Constraints(maxWidth = width)).lineCount > lines
-    }
 }
 
 // A film with no people shows its facts under the stage, as one item that opens About: nothing the page knows is

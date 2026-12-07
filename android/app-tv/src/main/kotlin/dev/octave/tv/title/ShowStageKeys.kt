@@ -3,33 +3,33 @@ package dev.octave.tv.title
 import androidx.compose.ui.input.key.Key
 import dev.octave.tv.sample.EpisodeAt
 
-// A show's stage (the TV supplement, SP6 to SP10a): the note's More; the action and the watched button on a row; the
-// choices on a row under them; the season tabs, with one season its heading alone; the open season's cards.
+// A show's page (the TV supplement, SP6 to SP10a): the note's More or its block; the action and the watched button on
+// a row; the choices on a row under them; the season tabs, with one season its heading alone; the open season's cards.
 internal class ShowStageKeys(private val state: ShowPageState) {
     private val oneSeason: Boolean get() = state.page.seasons.size == 1
 
     fun press(at: ShowSpot, key: Key) {
         when (at) {
             ShowSpot.NoteMore -> if (key == Key.DirectionDown) state.action.requestFocus()
+            ShowSpot.Note -> state.pressOnNoteBlock(key)
             ShowSpot.Action -> pressOnButton(key, before = null, after = { state.watched.requestFocus() })
             ShowSpot.Watched -> pressOnButton(key, before = { state.action.requestFocus() }, after = null)
             is ShowSpot.Row -> pressOnChoice(at.kind, key)
             is ShowSpot.Season -> pressOnTab(at.season, key)
             is ShowSpot.Episode -> pressOnCard(at.at, key)
-            ShowSpot.Note -> Unit
         }
     }
 
     // From the tabs or the cards, Back returns to the action, and the page moves back. Answers whether it stayed.
     fun back(): Boolean {
         if (!state.inList()) return false
-        state.action.requestFocus()
+        state.leaveTheList(ShowSpot.Action)
         return true
     }
 
     private fun pressOnButton(key: Key, before: (() -> Unit)?, after: (() -> Unit)?) {
         when (key) {
-            Key.DirectionUp -> if (state.noteCut) state.noteMore.requestFocus()
+            Key.DirectionUp -> state.focusAboveActions()
             Key.DirectionDown -> state.rows.firstOrNull()?.let(state::focusRow) ?: below()
             Key.DirectionLeft -> before?.invoke()
             Key.DirectionRight -> after?.invoke()
@@ -51,7 +51,7 @@ internal class ShowStageKeys(private val state: ShowPageState) {
     // The open season's tab; with one season, its row at the viewer's place.
     private fun below() {
         if (oneSeason) return state.enterSeason(state.season)
-        state.focusSeason(state.season)
+        state.pickUpSeason(state.season)
     }
 
     // Left and Right along the tabs, stopping at the ends; Down enters the season, as Select does.
@@ -76,7 +76,7 @@ internal class ShowStageKeys(private val state: ShowPageState) {
 
     // The first choice; with none, the action.
     private fun aboveTheTabs() {
-        state.rows.firstOrNull()?.let { return state.focusRow(it) }
-        state.action.requestFocus()
+        val first = state.rows.firstOrNull()
+        state.leaveTheList(if (first == null) ShowSpot.Action else ShowSpot.Row(first))
     }
 }

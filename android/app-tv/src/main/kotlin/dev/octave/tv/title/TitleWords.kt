@@ -52,14 +52,6 @@ internal fun spokenLength(minutes: Int): String {
 @Composable
 internal fun twoFacts(first: String, second: String): String = stringResource(R.string.format_two_facts, first, second)
 
-// "3 seasons, 2023 to now".
-@Composable
-internal fun showMeta(page: SampleShowPage): String {
-    val seasons = sharedWords(SharedR.string.format_season_count, "count" to page.seasons.size)
-    val years = showYears(page) ?: return seasons
-    return twoFacts(seasons, years)
-}
-
 // "2023 to now"; "2019 to 2024"; only the first year where the server gives no more; none where it gives none.
 @Composable
 internal fun showYears(page: SampleShowPage): String? {

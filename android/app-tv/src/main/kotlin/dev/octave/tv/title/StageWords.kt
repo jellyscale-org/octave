@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,8 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import dev.octave.tv.title.stage.STAGE_HEIGHT
 import dev.octave.tv.title.stage.OnStage
+import dev.octave.tv.title.stage.STAGE_HEIGHT
+import dev.octave.tv.title.stage.STAGE_WIDTH
 import dev.octave.tv.title.stage.Stage
 import dev.octave.tv.title.stage.StageMarks
 import dev.octave.tv.title.stage.wordsMark
@@ -59,11 +62,14 @@ import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.TightText
 import dev.octave.tv.ui.theme.capLineBelow
+import dev.octave.tv.ui.theme.capTopBelow
 import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.roundToInt
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
@@ -82,6 +88,24 @@ private const val STAGE_WIDTH_HALF = 960f
 
 // The heading under the stage, Cast and crew or a show's season tabs, has its cap line at y 964.
 internal const val UNDER_STAGE_CAP_LINE = 964
+
+// A poster's place keeps `gutter` between it and the words' column.
+private const val POSTER_GAP = 48
+
+// Where the words and a lone poster's place meet, in canvas pixels: the column the words may take and the 2:3 place
+// left for a poster. The place is worked out from the stage's height by design, so a grown stage never widens the
+// column back: the poster keeps the size the design gives it.
+internal class WordsPlace(val words: Int, val posterWidth: Int, val posterHeight: Int)
+
+internal fun pagePlace(wanted: Int): WordsPlace {
+    val inset = Tokens.sysSpaceInsetX
+    val full = STAGE_HEIGHT - Tokens.sysSpaceInsetY
+    val room = (STAGE_WIDTH - 2 * inset - wanted - POSTER_GAP) * 3 / 2
+    val tall = max(minOf(full, room), full / 2)
+    val posterWidth = tall * 2 / 3
+    val words = minOf(wanted, STAGE_WIDTH - 2 * inset - POSTER_GAP - posterWidth)
+    return WordsPlace(words, posterWidth, tall)
+}
 
 // A control's words, semibold.
 private val MORE_WORDS = OctaveType.label.copy(fontWeight = FontWeight.SemiBold)
@@ -172,6 +196,106 @@ internal fun stageGaps(): StageGaps {
         actions = (if (large) Tokens.sysSpaceXl else Tokens.sysSpaceL).tvDp,
         choices = (if (largest) Tokens.sysSpace2xl else Tokens.sysSpaceXl).tvDp,
     )
+}
+
+// At 200% a note may run wider than the words' column, as a film's description does.
+internal const val LARGEST_NOTE_WIDTH = 1300
+
+// The note's block shows one whole line at rest until the layout works out how many fit.
+private const val NOTE_LINES_AT_REST = 1
+
+// The chevron under a note cut short, and the gap above it.
+private val CHEVRON_GAP = Tokens.sysSpaceXs.tvDp
+
+// At 200% the words of a title's page: the heading; the note as one block, the whole lines that leave the action on
+// the first screen, with a chevron where more follow; the actions; then the choices. Each gap is the design's, from a
+// baseline to the next cap line as it is seen. `onLineHeight` hears the height of one line of the note, which Up and
+// Down scroll the block by.
+@Composable
+internal fun StageWordStack(
+    note: String?,
+    gaps: StageGaps,
+    onLineHeight: (Float) -> Unit,
+    heading: @Composable () -> Unit,
+    description: @Composable (lines: IntState, cut: Boolean) -> Unit,
+    actions: @Composable () -> Unit,
+    choices: @Composable () -> Unit,
+    modifier: Modifier,
+) {
+    val line = with(LocalDensity.current) { OctaveType.body.fontSize.toPx() * OctaveType.body.lineHeight.value }
+    SideEffect { onLineHeight(line) }
+    val linePx = line.toInt()
+    val actionsGapPx = with(LocalDensity.current) { gaps.actions.roundToPx() }
+    val shownLines = remember { mutableIntStateOf(NOTE_LINES_AT_REST) }
+    val cut = noteHasMoreLines(note, shownLines.intValue)
+    // The note's first baseline, measured as it is drawn, so its cap line sits the design's gap under the heading.
+    val measurer = rememberTextMeasurer()
+    val noteWidth = with(LocalDensity.current) { LARGEST_NOTE_WIDTH.tvDp.roundToPx() }
+    val noteBaseline = note?.let { words ->
+        remember(words, noteWidth, measurer) {
+            measurer.measure(words, OctaveType.body, constraints = Constraints(maxWidth = noteWidth))
+                .firstBaseline.roundToInt()
+        }
+    }
+    val noteShift = noteBaseline?.let { baseline ->
+        with(LocalDensity.current) { capTopBelow(gaps.lines, OctaveType.body, baseline) }
+    } ?: 0
+    val chevron = @Composable { MoreBelow(shown = cut) }
+    val block = @Composable { description(shownLines, cut) }
+    val contents = if (note != null) {
+        listOf(heading, block, chevron, actions, choices)
+    } else {
+        listOf(heading, actions, choices)
+    }
+    val actionsAt = if (note != null) 3 else 1
+    Layout(contents = contents, modifier = modifier) { children, constraints ->
+        val width = constraints.maxWidth
+        val placedHeading = children[0].single().measure(Constraints(maxWidth = width))
+        val placedActions = children[actionsAt].single().measure(Constraints(maxWidth = width))
+        val placedChoices = children[actionsAt + 1].single().measure(Constraints(maxWidth = width))
+        val placedChevron = if (note != null) children[2].single().measure(Constraints()) else null
+        // The room the words have on the first screen, from `l` under the safe edge to `l` above the stage's foot.
+        val room = STAGE_WORDS_END - (Tokens.sysSpaceInsetY + Tokens.sysSpaceL)
+        // The heading ends on its last baseline, and the nodes that follow carry their own gap: the note reaches its
+        // cap line by the measured baseline, the choices by `capLineBelow`, the rest by the actions' step.
+        val aboveDescription = placedHeading.height
+        val belowDescription = actionsGapPx + placedActions.height + placedChoices.height +
+            (if (note != null) CHEVRON_GAP.roundToPx() + (placedChevron?.height ?: 0) else 0)
+        val lines = floor((room - aboveDescription - belowDescription).toFloat() / line).toInt().coerceAtLeast(1)
+        shownLines.intValue = lines
+        val placedDescription = if (note != null) {
+            children[1].single().measure(Constraints(maxWidth = width, maxHeight = lines * linePx))
+        } else {
+            null
+        }
+        val height = aboveDescription + belowDescription + (placedDescription?.height ?: 0)
+        layout(width, height) {
+            var y = 0
+            placedHeading.place(0, y)
+            if (placedDescription != null) {
+                y += placedHeading.height + noteShift
+                placedDescription.place(0, y)
+                y += placedDescription.height + CHEVRON_GAP.roundToPx()
+                placedChevron?.place(0, y)
+                y += placedChevron?.height ?: 0
+            }
+            y += actionsGapPx
+            placedActions.place(0, y)
+            y += placedActions.height
+            placedChoices.place(0, y)
+        }
+    }
+}
+
+// Whether the note has more lines than its block shows at rest, measured at the width its words take.
+@Composable
+internal fun noteHasMoreLines(note: String?, lines: Int): Boolean {
+    if (note == null) return false
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { LARGEST_NOTE_WIDTH.tvDp.roundToPx() }
+    return remember(note, lines, width, measurer) {
+        measurer.measure(note, OctaveType.body, constraints = Constraints(maxWidth = width)).lineCount > lines
+    }
 }
 
 // From the top: an episode's show line, the title, the fact line, the description and its More, the actions, then

@@ -373,31 +373,32 @@ class ShowPageTest {
         assertEquals("More", compose.focusedName())
     }
 
-    // At large text the picture gives way and the page is one column: Down from Quality reaches the episodes at the
-    // viewer's place; once focus is in them the details scroll away, the seasons staying at their right.
+    // At the largest text the tabs and the cards take the page with only the title above them: Down from the choices
+    // moves up to the open season's tab, then to its card at the viewer's place; Up returns to the tab and then to the
+    // first choice, the words coming back (SP13).
     @Test
     @Config(fontScale = 2f)
-    fun atTheLargestTextTheDetailsScrollAwayInTheList() {
+    fun atTheLargestTextTheCardsTakeThePageWithOnlyTheTitleAboveThem() {
         compose.openSaltmarshRadio(large = true)
         compose.onNode(hasText("Saltmarsh Radio")).assertIsDisplayed()
 
-        repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
+        leaveTheChoices()
+        compose.assertFocused("Season 2")
+        compose.assertFocusedInsideTheSafeArea("the open season's tab", roomHangs = true)
+        compose.onNode(hasText("Saltmarsh Radio")).assertIsDisplayed()
+        compose.onNode(hasText("Show · 2023 · 3 seasons")).assertDoesNotExist()
+        compose.onNode(hasText("Resume episode 4")).assertDoesNotExist()
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("4, The Night Ferry")
-        compose.onNode(hasText("Saltmarsh Radio")).assertIsNotDisplayed()
-        compose.card("Season 2").assertIsDisplayed()
         compose.assertFocusedInsideTheSafeArea("the place")
         compose.onNode(hasText(NIGHT_FERRY_NOTE)).assertIsDisplayed()
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.assertFocused("Season 2")
-        compose.assertFocusedInsideTheSafeArea("the seasons")
-        compose.press(KEYCODE_DPAD_LEFT)
-        compose.press(KEYCODE_DPAD_UP)
-        compose.assertFocused("3, The Lighthouse Keeper")
-        compose.assertFocusedInsideTheSafeArea("the third episode")
 
-        compose.press(KEYCODE_DPAD_LEFT)
-        assertEquals("Quality, Automatic", compose.focusedName())
-        compose.assertFocusedInsideTheSafeArea("Quality")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("Season 2")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        assertEquals(CHOICES.first(), compose.focusedName())
+        compose.onNode(hasText("Show · 2023 · 3 seasons")).assertIsDisplayed()
     }
 
     // At large text a show that ran within one year gives that year alone, after its seasons.
@@ -410,7 +411,7 @@ class ShowPageTest {
         compose.assertFocused("Signal Fires")
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("1 season, 2025")).assertIsDisplayed()
+        compose.onNode(hasText("Show · 2025 · 1 season")).assertIsDisplayed()
     }
 
     // At the largest text the action, with another season open, still names only its episode; it and its second line
@@ -419,15 +420,16 @@ class ShowPageTest {
     @Config(fontScale = 2f)
     fun atTheLargestTextTheActionIsNeverCut() {
         compose.openSaltmarshRadio(large = true)
-        repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.press(KEYCODE_DPAD_DOWN)
+        leaveTheChoices()
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Season 3")
         compose.mainClock.advanceTimeBy(DWELL)
-        repeat(2) { compose.press(KEYCODE_DPAD_LEFT) }
-        assertEquals("Quality, Automatic", compose.focusedName())
-
-        repeat(3) { compose.press(KEYCODE_DPAD_UP) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("1, New Frequency")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(SETTLE)
+        compose.press(KEYCODE_DPAD_UP)
         compose.mainClock.advanceTimeBy(SETTLE)
 
         assertEquals(RESUME, compose.focusedName())
@@ -444,6 +446,16 @@ class ShowPageTest {
             assertTrue("$words is inside the button", button.contains(node.boundsInRoot.topLeft))
             assertTrue("$words is inside the button", button.contains(node.boundsInRoot.bottomRight - Offset(1f, 1f)))
         }
+    }
+
+    // Down from the choices' last line reaches the open season's tab; where they wrap, one press a line.
+    private fun leaveTheChoices() {
+        var presses = 0
+        while (presses < 3 && !compose.focusedName().startsWith("Season")) {
+            compose.press(KEYCODE_DPAD_DOWN)
+            presses++
+        }
+        compose.mainClock.advanceTimeBy(SETTLE)
     }
 
     // The title's top, which moves with the page.
