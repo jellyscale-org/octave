@@ -15,14 +15,25 @@ import { Icon } from "./Icons.tsx";
 import type { MenuPoint } from "./menuPlacement.ts";
 import { pointBelow, ProfileMenu, type ProfileMenuItem } from "./ProfileMenu.tsx";
 
-// Hiding or showing history keeps the page where it was, even as the line under the header comes or goes.
-export function keepInPlace(change: () => void) {
+// What a change can hold still: each of the page's sections in view under the top bar, in order, then the page.
+function anchors(): HTMLElement[] {
   const content = document.getElementById("content");
-  const before = content?.getBoundingClientRect().top;
+  if (!content) return [];
+  const barFoot = document.querySelector(".header")?.getBoundingClientRect().bottom ?? 0;
+  const inView = Array.from(content.querySelectorAll("section")).filter((section) => section.getBoundingClientRect().bottom > barFoot);
+  return [...inView, content];
+}
+
+// Hiding or showing history keeps the viewer's place: the first section in view that is still there afterward, else
+// the page, stays where it stood, as the line under the header or rows above it, such as Home's lead, come or go.
+export function keepInPlace(change: () => void) {
+  const before = anchors().map((element) => ({ element, top: element.getBoundingClientRect().top }));
   flushSync(change);
-  const after = content?.isConnected ? content.getBoundingClientRect().top : undefined;
-  if (before === undefined || after === undefined || before === after) return;
-  window.scrollBy({ top: after - before, behavior: "instant" });
+  const kept = before.find(({ element }) => element.isConnected);
+  if (!kept) return;
+  const shift = kept.element.getBoundingClientRect().top - kept.top;
+  if (shift === 0) return;
+  window.scrollBy({ top: shift, behavior: "instant" });
 }
 
 interface Actions {
