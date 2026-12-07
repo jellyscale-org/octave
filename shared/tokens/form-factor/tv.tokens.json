@@ -262,7 +262,7 @@
       },
       "poster-width": {
         "$value": {
-          "value": 240,
+          "value": 208,
           "unit": "px"
         }
       },
@@ -291,7 +291,7 @@
           "value": 216,
           "unit": "px"
         },
-        "$description": "A poster in one of Home's rows (216 × 324), smaller than the Films grid's 240 so a focused row and its captions fit under the plate."
+        "$description": "A poster in one of Home's rows (216 × 324); the Films grid's is 208 × 312 so a focused row and its captions fit under the plate."
       },
       "wide-card-width": {
         "$value": {
@@ -355,7 +355,7 @@
     "layout": {
       "$type": "number",
       "columns": {
-        "$value": 6,
+        "$value": 7,
         "$description": "Poster grid columns; 0 means as many as fit."
       }
     },
