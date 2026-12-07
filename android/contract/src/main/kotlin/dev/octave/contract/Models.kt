@@ -120,6 +120,7 @@ data class Film(
     val label: String?,
     val name: String,
     val poster: String?,
+    val widePicture: WidePicture?,
     val year: Int?,
 )
 
@@ -132,6 +133,7 @@ data class FilmDetails(
     val poster: String?,
     val ready: Boolean,
     val versions: List<Version>,
+    val widePicture: WidePicture?,
     val year: Int?,
 )
 
@@ -279,6 +281,7 @@ data class Show(
     val id: String,
     val name: String,
     val poster: String?,
+    val widePicture: WidePicture?,
     val year: Int?,
 )
 
@@ -289,6 +292,7 @@ data class ShowDetails(
     val name: String,
     val poster: String?,
     val seasons: List<Season>,
+    val widePicture: WidePicture?,
     val year: Int?,
 )
 
@@ -408,6 +412,14 @@ data class WebSignInRequest(
     val code: String,
     val name: String? = null,
     val pageKey: String,
+)
+
+@Serializable
+data class WidePicture(
+    val height: Int,
+    val lettering: Boolean,
+    val link: String,
+    val width: Int,
 )
 
 const val service = "jellyscale"
