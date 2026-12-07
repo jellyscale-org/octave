@@ -29,7 +29,7 @@ import { Icon } from "../components/Icons.tsx";
 import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
-import { chosenSubtitle, chosenTrack, PlayGroup, TrackRows, TrackRowsWaiting } from "../components/PlayGroup.tsx";
+import { chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups, TrackRows, TrackRowsWaiting } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
 import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
 import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
@@ -43,8 +43,9 @@ interface ShowPageProps {
   // A sample build's own extras: its pictures, note, and the viewer's places in it. A server gives none of them yet.
   sample?: DisplayTitle;
   seasonId?: string;
-  // A wide window draws the card; a narrow one, the one-column layout.
+  // A wide window draws the wide stage; a compact one, the same stage filling the window; a narrow one, the one-column layout.
   wide: boolean;
+  compact: boolean;
 }
 
 interface Located {
@@ -73,7 +74,7 @@ function episodeToPlay(seasons: readonly Season[], sample: DisplayTitle | undefi
   return season && episode ? { season, episode } : undefined;
 }
 
-export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
+export function ShowPage({ details, sample, seasonId, wide, compact }: ShowPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
   const location = useLocation();
@@ -88,6 +89,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
   const facts = factLine({ kind: "show", genre: sample?.genre, year: details.year, extent: words["format.seasonCount"]({ count: seasons.length }) });
   const own = sample ? sampleEpisodes(sample) : noSampleEpisodes;
   const toPlay = episodeToPlay(seasons, sample);
+  const staged = wide || compact;
   const season = seasonAt(seasons, seasonId ?? (toPlay ? seasonSlug(toPlay.season) : undefined));
   const episodes = orderedEpisodes(season?.episodes ?? []);
   const episodeCount = episodes.length;
@@ -159,7 +161,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
     if (sample && !playAt) return undefined;
     const otherSeason = season === toPlay.season ? undefined : toPlay.season;
     const playWords = episodeAction(toPlay.episode, Boolean(place), otherSeason);
-    if (wide) {
+    if (staged) {
       return (
         <PlayButton
           action={playWords}
@@ -194,7 +196,7 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
         showDetails: false,
       }}
     >
-      {wide ? (
+      {staged ? (
         <RoundButton icon="more" label={words["action.more"]()} opens="right" data-focus-key="title/more" data-menu-open />
       ) : (
         <button className="icon-button title-page__more" type="button" data-focus-key="title/more" data-menu-open aria-label={words["action.more"]()} title={words["action.more"]()}>
@@ -214,8 +216,12 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
       <p>{words["empty.seasonBody"]()}</p>
     </div>
   );
+  // The compact stage keeps every choice one step away, behind one button.
+  const compactGroups = compact
+    ? trackGroups(audio, subtitles, chosenAudio, chosenSubtitles, setChosenAudio, setChosenSubtitles)
+    : [];
 
-  if (wide) {
+  if (staged) {
     const primary = action();
     // Its audio and subtitles can wrap the action row, so the words wait for them.
     return (
@@ -229,21 +235,24 @@ export function ShowPage({ details, sample, seasonId, wide }: ShowPageProps) {
           note={place && toPlay ? dotted([episodeTitle(toPlay.episode)]) : undefined}
           people={sample?.people}
           settling={settling}
+          compact={compact}
           actions={(
             <>
               {primary}
               {primary && audio.length > 0 && toPlay?.episode.ready && (
-                <div className="card-choices">
-                  <TrackRows
-                    audio={audio}
-                    subtitles={subtitles}
-                    chosenAudio={chosenTrack(audio, chosenAudio)?.track.id}
-                    chosenSubtitles={chosenSubtitle(subtitles, chosenSubtitles)}
-                    onAudio={setChosenAudio}
-                    onSubtitles={setChosenSubtitles}
-                    Row={CardChoice}
-                  />
-                </div>
+                compact ? <SubtitlesAndAudio groups={compactGroups} /> : (
+                  <div className="card-choices">
+                    <TrackRows
+                      audio={audio}
+                      subtitles={subtitles}
+                      chosenAudio={chosenTrack(audio, chosenAudio)?.track.id}
+                      chosenSubtitles={chosenSubtitle(subtitles, chosenSubtitles)}
+                      onAudio={setChosenAudio}
+                      onSubtitles={setChosenSubtitles}
+                      Row={CardChoice}
+                    />
+                  </div>
+                )
               )}
             </>
           )}

@@ -304,7 +304,7 @@ test("a show's Play plays its episode, named on the band under the show", async 
 });
 
 test.describe("choosing an episode in a narrow window", () => {
-  test.use({ viewport: { width: 1000, height: 800 } });
+  test.use({ viewport: { width: 599, height: 800 } });
 
   test("a row plays its own episode, from the start the first time and from the viewer's place once part-watched, and Back returns to it", async ({ page }) => {
     await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);

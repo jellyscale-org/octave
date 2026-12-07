@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 
-// Title pages here are in the narrow layout, at the breakpoint; the card is in titles-card.spec.ts.
-test.use({ viewport: { width: 1000, height: 800 } });
+// Title pages here are in the narrow layout, under 600 px wide; the compact stage is in titles-compact.spec.ts, the
+// wide stage in titles-card.spec.ts.
+test.use({ viewport: { width: 599, height: 800 } });
 
 async function expectInsideWindow(page: Page) {
   const box = await page.getByRole("menu").boundingBox();

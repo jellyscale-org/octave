@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { NamedTrack } from "../data/titleDetails.ts";
 import { words } from "../words.ts";
-import { ChoiceMenu, type Choice } from "./ChoiceMenu.tsx";
+import { ChoiceMenu, type Choice, type ChoiceGroup } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
 import { usePatience } from "./usePatience.ts";
 
@@ -107,6 +107,54 @@ export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAu
         />
       )}
     </>
+  );
+}
+
+// The compact stage's groups: Audio, Subtitles and, where there is more than one ready version, Version, each with
+// the choice in use checked.
+export function trackGroups(
+  audio: readonly NamedTrack[],
+  subtitles: readonly NamedTrack[],
+  chosenAudio: string | undefined,
+  chosenSubtitles: string | undefined,
+  onAudio: (id: string) => void,
+  onSubtitles: (id: string) => void,
+): ChoiceGroup[] {
+  const playingAudio = chosenTrack(audio, chosenAudio);
+  const subtitle = chosenSubtitle(subtitles, chosenSubtitles);
+  const groups: ChoiceGroup[] = [];
+  if (playingAudio) {
+    groups.push({
+      name: words["heading.audio"](),
+      onPick: onAudio,
+      choices: audio.map((named) => ({ id: named.track.id, label: named.name, selected: named === playingAudio })),
+    });
+  }
+  if (playingAudio || subtitles.length > 0) {
+    groups.push({
+      name: words["heading.subtitles"](),
+      onPick: onSubtitles,
+      choices: subtitles.length === 0
+        ? [{ id: "none", label: words["details.noSubtitlesInFile"](), selected: true, disabled: true }]
+        : [
+            { id: subtitlesOff, label: words["tracks.off"](), selected: subtitle === subtitlesOff },
+            ...subtitles.map((named) => ({ id: named.track.id, label: named.name, selected: named.track.id === subtitle })),
+          ],
+    });
+  }
+  return groups;
+}
+
+// The compact stage's one choice: Subtitles and audio opens every group in one menu.
+export function SubtitlesAndAudio({ groups }: { groups: readonly ChoiceGroup[] }) {
+  return (
+    <ChoiceMenu
+      name={words["heading.subtitlesAndAudio"]()}
+      className="card-choice"
+      closesOnTab
+      button={<><Icon name="subtitles-and-audio" /><span>{words["action.subtitlesAndAudio"]()}</span></>}
+      groups={groups}
+    />
   );
 }
 

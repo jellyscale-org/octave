@@ -6,8 +6,8 @@ import { addPersonButton, recordRequests, seedSignIn } from "./signIn.ts";
 // A release build signed in to the local fake of jellyscale, which answers getTitle with the contract's examples
 // and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
 // numbers or none, and episodes not ready. The Quiet Coast and The Harbour have posters; no title has a wide picture or a note yet.
-// The narrow layout, at the breakpoint; the card in a wide window is tested at the end.
-test.use({ storageState: emptyBrowser, viewport: { width: 1000, height: 800 } });
+// The narrow layout, under 600 px wide; the wide stage is tested at the end.
+test.use({ storageState: emptyBrowser, viewport: { width: 599, height: 800 } });
 
 const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";

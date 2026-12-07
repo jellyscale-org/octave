@@ -17,6 +17,20 @@
   }
 }
 
+/* The compact stage's probe draws only at a page at least 600 px wide, at most the wide stage's breakpoint, and in a
+   window at least as wide as tall. */
+.title-layout-probe--compact {
+  display: none;
+}
+
+@container page (min-width: calc(@breakpoint(ref.breakpoint.width.lead-stacked-max) + 1px)) and (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
+  @media (min-aspect-ratio: 1/1) {
+    .title-layout-probe--compact {
+      display: block;
+    }
+  }
+}
+
 .main > .title-page--card {
   /* The words keep the page's leading edge. */
   --stage-inset: var(--page-edge);
@@ -30,6 +44,8 @@
 .title-card {
   /* Tall enough that the section beneath peeks above the fold, never under 540 px; it grows to hold its words. */
   --stage-height: max(540px, calc(100svh - var(--sys-size-nav-height) - var(--sys-size-stage-peek)));
+  --stage-words: var(--sys-size-stage-words);
+  --stage-words-min: var(--sys-size-stage-words-min);
   --scrim: var(--sys-color-ground);
   --scrim-towards: to right;
   position: relative;
@@ -39,6 +55,14 @@
   min-block-size: var(--stage-height);
   /* Its foot is the whole gap to the section beneath, which adds none. */
   padding: var(--sys-space-xl) var(--stage-inset);
+}
+
+/* Compact: the stage fills the window under the top bar, its words at most 36 rem wide, never shorter than them. The
+   column and its least are the tablet form factor's stage sizes; the web's token sheet carries the desktop ones. */
+.title-card--compact {
+  --stage-height: calc(100svh - var(--sys-size-nav-height));
+  --stage-words: 36rem;
+  --stage-words-min: 22rem;
 }
 
 .title-card:dir(rtl) {
@@ -129,6 +153,25 @@
 }
 
 /*
+ * Compact: one band from the leading edge across the stage's whole height, full strength to just past the words, then
+ * fading to clear over 18% of the width.
+ */
+.title-card--compact .title-card__scrim {
+  --fade: 18%;
+  mask-image: linear-gradient(
+    var(--scrim-towards),
+    #000 var(--across),
+    rgb(0 0 0 / 93%) calc(var(--across) + var(--fade) * 0.15),
+    rgb(0 0 0 / 72%) calc(var(--across) + var(--fade) * 0.35),
+    rgb(0 0 0 / 45%) calc(var(--across) + var(--fade) * 0.55),
+    rgb(0 0 0 / 20%) calc(var(--across) + var(--fade) * 0.75),
+    rgb(0 0 0 / 6%) calc(var(--across) + var(--fade) * 0.9),
+    transparent calc(var(--across) + var(--fade))
+  );
+  mask-composite: add;
+}
+
+/*
  * Only a poster: no scrim; every word is on the title's color, which runs edge to edge, and the poster stands whole
  * in a 2:3 place against the trailing edge, as tall as the first screen. Where that would leave the words less than
  * their least column and a gutter, the place is shorter, never under half; past that the words' column narrows.
@@ -137,7 +180,7 @@
   --gutter: var(--sys-space-inset-x);
   --place-height: clamp(
     calc(var(--stage-height) / 2),
-    calc((100cqi - var(--stage-inset) - var(--gutter) - var(--sys-size-stage-words-min)) * 1.5),
+    calc((100cqi - var(--stage-inset) - var(--gutter) - var(--stage-words-min)) * 1.5),
     var(--stage-height)
   );
 }
@@ -172,7 +215,7 @@
 /* The title, facts, description, actions, note and credits, at the foot on the leading side. */
 .title-card__body {
   position: relative;
-  inline-size: min(100%, var(--sys-size-stage-words));
+  inline-size: min(100%, var(--stage-words));
   min-inline-size: 0;
 }
 
@@ -182,7 +225,7 @@
 }
 
 .title-card--poster .title-card__body {
-  inline-size: min(100%, var(--sys-size-stage-words), calc(100cqi - var(--stage-inset) - var(--gutter) - var(--place-height) * 2 / 3));
+  inline-size: min(100%, var(--stage-words), calc(100cqi - var(--stage-inset) - var(--gutter) - var(--place-height) * 2 / 3));
 }
 
 .title-card__intro {

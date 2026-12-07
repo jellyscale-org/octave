@@ -88,6 +88,8 @@ interface TitleCardProps {
   people?: readonly Person[];
   // Something still to come could change the words' height: they are drawn, and focusable, but not yet shown.
   settling?: boolean;
+  // The compact stage, in a window at most the wide stage's breakpoint wide and at least as wide as tall.
+  compact?: boolean;
 }
 
 // Whether the round buttons have wrapped to start a line of the action row: then they show their words, so the
@@ -110,10 +112,10 @@ function useRoundsWrapped() {
 }
 
 // A film's or show's page on the wide stage.
-export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people, settling = false }: TitleCardProps) {
+export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people, settling = false, compact = false }: TitleCardProps) {
   const { row, wrapped } = useRoundsWrapped();
   return (
-    <Stage title={title} settling={settling}>
+    <Stage title={title} settling={settling} compact={compact}>
       <div className="title-card__intro">
         <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
         {label && <p className="title-card__label">{label}</p>}

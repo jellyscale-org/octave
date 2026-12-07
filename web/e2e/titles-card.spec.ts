@@ -278,16 +278,26 @@ test("a show's page works from the keyboard alone: action, choices, mark and Mor
   await expect(page.getByRole("link", { name: "Episode 4, \u2068Storm Signal\u2069, 52 min, Watched" })).toBeVisible();
 });
 
-test("the layout follows the window: the card above the breakpoint, the narrow layout at it, keeping focus", async ({ page }) => {
+test("the layout follows the window: the wide stage above 1000 px, the compact stage down to 600, and the one-column layout under 600 px or taller than wide, keeping focus", async ({ page }) => {
   await openCard(page, film);
   const resume = page.getByRole("button", { name: "Glasshouse, Resume" });
   await resume.focus();
+
+  await page.setViewportSize({ width: 1001, height: 900 });
+  await expect(page.getByRole("button", { name: "Audio English 5.1" })).toBeVisible();
+  await expect(resume).toBeFocused();
+
   await page.setViewportSize({ width: 1000, height: 900 });
-  await expect(page.locator(".title-card")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Subtitles and audio" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Audio English 5.1" })).toHaveCount(0);
+  await expect(resume).toBeFocused();
+
+  await page.setViewportSize({ width: 599, height: 900 });
   await expect(page.locator(".play-group")).toBeVisible();
   await expect(resume).toBeFocused();
-  await page.setViewportSize({ width: 1001, height: 900 });
-  await expect(page.locator(".title-card")).toBeVisible();
+
+  await page.setViewportSize({ width: 900, height: 1000 });
+  await expect(page.locator(".play-group")).toBeVisible();
   await expect(resume).toBeFocused();
 });
 
