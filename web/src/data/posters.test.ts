@@ -46,6 +46,8 @@ test("a server's wide picture is resolved on this origin, unless it carries the 
   assert.equal(wideArt(null), undefined);
   assert.equal(wideArt({ ...wide, lettering: true }), undefined);
   assert.equal(wideArt({ ...wide, link: "https://elsewhere.example/wide" }), undefined);
+  assert.equal(wideArt({ ...wide, width: 2000, height: 3000 }), undefined);
+  assert.equal(wideArt({ ...wide, width: 1000, height: 1000 }), undefined);
 });
 
 test("a poster's path is used as given against this origin, and a link anywhere else is no poster", () => {
