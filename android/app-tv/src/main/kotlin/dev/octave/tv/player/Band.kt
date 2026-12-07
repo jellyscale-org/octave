@@ -1,6 +1,7 @@
 package dev.octave.tv.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,8 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,7 @@ import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.cornerShape
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
@@ -41,11 +44,15 @@ import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
+// The band's stack, measured from type: the ground's top to the title's cap line, the title's baseline to the line
+// under it, that line to the timeline's track, the track to its times, and the times to the buttons.
 private val BAND_TOP = Tokens.sysSpaceL.tvDp
-private val PART_GAP = Tokens.sysSpaceM.tvDp
-private val BUTTON_GAP = Tokens.sysSpaceS.tvDp
-private val BUTTON_PADDING_X = 28.tvDp
-private val ICON_GAP = 14.tvDp
+private val STATUS_GAP = Tokens.sysSpaceS.tvDp
+private val BUTTONS_GAP = Tokens.sysSpaceM.tvDp
+// The outlined button's words sit 32 px past its edge, as the design's frames draw it.
+private val BUTTON_PADDING_X = 16.tvDp
+private val ICON_GAP = Tokens.sysSpaceS.tvDp
+private val OUTLINE = 2.tvDp
 
 // The band along the foot of the screen, on its solid ground: the title, a line saying what is happening, the
 // timeline, then the buttons. It is always composed, so that a key can focus a control in the same step as the band
@@ -66,10 +73,8 @@ internal fun BoxScope.Band(title: String, controls: PlayerControls, waiting: Boo
             .padding(
                 start = Tokens.sysSpaceInsetX.tvDp,
                 end = Tokens.sysSpaceInsetX.tvDp,
-                top = BAND_TOP,
                 bottom = Tokens.sysSpaceInsetY.tvDp,
             ),
-        verticalArrangement = Arrangement.spacedBy(PART_GAP),
     ) {
         TitleLines(title, statusLine(controls, waiting))
         Timeline(controls)
@@ -77,12 +82,27 @@ internal fun BoxScope.Band(title: String, controls: PlayerControls, waiting: Boo
     }
 }
 
-// The title, and under it what is happening, if anything: a wait, or where the film resumed.
+// The title, and under it what is happening, if anything: a wait, or where the film resumed. Its cap line is `l`
+// under the ground's top, and the line under it `s` under the title's baseline.
 @Composable
 private fun TitleLines(title: String, status: String?) {
+    val style = OctaveType.subheading
     Column {
-        OctaveText(title, OctaveType.subheading, color = OctaveColors.playerTextPrimary, maxLines = 1)
-        status?.let { OctaveText(it, OctaveType.meta, color = OctaveColors.playerTextSecondary) }
+        OctaveText(
+            title,
+            style,
+            Modifier.capLineBelow(BAND_TOP, style),
+            color = OctaveColors.playerTextPrimary,
+            maxLines = 1,
+        )
+        status?.let {
+            OctaveText(
+                it,
+                OctaveType.meta,
+                Modifier.capLineBelow(STATUS_GAP, OctaveType.meta),
+                color = OctaveColors.playerTextSecondary,
+            )
+        }
     }
 }
 
@@ -98,8 +118,17 @@ private fun statusLine(controls: PlayerControls, waiting: Boolean): String? {
 private fun BandButtons(controls: PlayerControls, modifier: Modifier) {
     val step = (controls.skipMs() / 1000).toInt()
     val playing = !controls.paused
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
+    Row(
+        modifier.fillMaxWidth().padding(top = BUTTONS_GAP),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The transport's glyphs sit on the left safe edge, their rooms hanging `s` into the margin: the row starts
+        // `s` left of it, each room a control wide, so the glyphs are `l` apart with their rooms `xs` apart.
+        Row(
+            Modifier.offset(x = -Tokens.sysSpaceS.tvDp),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceXs.tvDp),
+        ) {
             IconButton(
                 controls,
                 BandControl.SkipBack,
@@ -143,16 +172,33 @@ private fun skipForwardIcon(seconds: Int): Int = when (seconds) {
     else -> SharedR.drawable.ic_skip_forward_10
 }
 
+// A bare glyph with a control's room drawn round it, only with focus: nothing moves as focus moves.
 @Composable
 private fun IconButton(controls: PlayerControls, control: BandControl, icon: Int, name: String) {
-    BandButton(controls, control, name, Modifier.widthIn(min = controlSize())) {
+    BandButton(
+        controls,
+        control,
+        name,
+        Modifier.size(controlSize()),
+        look = { focused ->
+            if (focused) Modifier.background(OctaveColors.surfaceControl, cornerShape(OctaveCorners.small)) else Modifier
+        },
+    ) {
         Icon(icon, iconSize(), OctaveColors.playerTextPrimary)
     }
 }
 
+// A worded button: an outlined shape at rest, `s` from the transport, ending on the right safe edge.
 @Composable
 private fun TextButton(controls: PlayerControls, control: BandControl, icon: Int, label: String) {
-    BandButton(controls, control, label, Modifier.padding(horizontal = BUTTON_PADDING_X)) {
+    BandButton(
+        controls,
+        control,
+        label,
+        Modifier.padding(horizontal = BUTTON_PADDING_X),
+        corner = controlSize() / 2,
+        look = { Modifier.border(OUTLINE, OctaveColors.lineStrong, cornerShape(controlSize() / 2)) },
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(ICON_GAP), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, iconSize(), OctaveColors.playerTextPrimary)
             OctaveText(label, OctaveType.label, color = OctaveColors.playerTextPrimary)
@@ -160,13 +206,15 @@ private fun TextButton(controls: PlayerControls, control: BandControl, icon: Int
     }
 }
 
-// A button on the control tone, the ring round it when focused.
+// A button in the band: `look` draws what it is at rest or with focus, and the ring goes round the same shape.
 @Composable
 private fun BandButton(
     controls: PlayerControls,
     control: BandControl,
     name: String,
-    inner: Modifier,
+    inner: Modifier = Modifier,
+    corner: Dp = OctaveCorners.small,
+    look: @Composable (focused: Boolean) -> Modifier = { Modifier },
     content: @Composable BoxScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -182,8 +230,8 @@ private fun BandButton(
             }
             .semantics { contentDescription = name }
             .clickable(interactionSource = null, indication = null, role = Role.Button) { controls.activate(control) }
-            .focusRing(focused, colors.focusRing)
-            .background(colors.surfaceControl, cornerShape(OctaveCorners.small))
+            .focusRing(focused, colors.focusRing, corner)
+            .then(look(focused))
             .then(inner),
         contentAlignment = Alignment.Center,
         content = content,

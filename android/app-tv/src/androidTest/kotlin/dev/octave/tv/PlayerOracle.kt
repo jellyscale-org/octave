@@ -8,7 +8,10 @@ import android.view.KeyEvent
 private const val CONTROL = 36
 
 // The timeline's track and thumb, as tall as what is drawn of it; Android reports it at a touch target's height.
-private const val TIMELINE_HEIGHT = 20
+private const val TIMELINE_HEIGHT = 14
+
+// A bare control's room hangs this far into the safe area's side margin.
+private const val ROOM_HANG = 8
 
 // The test film's tracks as the player names them, in the file's order. Until the viewer chooses subtitles the player
 // picks them for the sound in use, as Media3's automatic choice does: the forced English ones with the English sound,
@@ -52,7 +55,7 @@ internal class PlayerOracle(private val title: String) {
     private fun bandExpected(): Expected {
         if (spot == TIMELINE) return Expected.Control("Timeline", height = TIMELINE_HEIGHT)
         if (spot == TRACKS_BUTTON) return Expected.Control("Subtitles and audio", height = CONTROL)
-        return Expected.Control(buttons[spot], width = CONTROL, height = CONTROL)
+        return Expected.Control(buttons[spot], width = CONTROL, height = CONTROL, hangs = ROOM_HANG)
     }
 
     private fun trackList() = if (inSubtitles) SUBTITLES else AUDIO

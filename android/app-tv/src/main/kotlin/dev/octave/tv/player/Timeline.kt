@@ -36,17 +36,23 @@ import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.tvDp
+import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-private val TRACK_AREA = 40.tvDp
 private val TRACK_HEIGHT = 12.tvDp
 private val TRACK_LINE = 2.tvDp
 private val THUMB = 28.tvDp
+// The room the thumb needs, the track centred in it, and how far the track's edges sit inside that room.
+private val TRACK_AREA = THUMB
+private val TRACK_INSET = (TRACK_AREA - TRACK_HEIGHT) / 2
+// From the line above the timeline to the track's top edge, and from the track's foot to the times' cap line.
+private val TIMELINE_GAP = Tokens.sysSpaceL.tvDp - TRACK_INSET
+private val TIMES_CAP_GAP = Tokens.sysSpaceS.tvDp - TRACK_INSET
+private val TIMES_APART = Tokens.sysSpaceM.tvDp
 private val MARK_WIDTH = 4.tvDp
-private val TIMES_GAP = 24.tvDp
-private val TIMES_TOP = 8.tvDp
 
 // The timeline: a hollow track, the rose fill to the place and the thumb, with the times either side. On it Left and
 // Right choose a place, marked by the thumb, the old place marked until Select.
@@ -60,7 +66,7 @@ internal fun Timeline(controls: PlayerControls) {
     val spoken = spokenTimeOf(shownAt, duration)
     val name = sharedWords(SharedR.string.player_timeline)
     val trackColors = TrackColors(colors.playerTextSecondary, colors.playerFill, colors.scrubberThumb)
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(top = TIMELINE_GAP)) {
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -124,22 +130,34 @@ private fun DrawScope.drawTrack(colors: TrackColors, place: Float, oldPlace: Flo
     )
 }
 
-// The time played at the left; at the right when the film ends and the time left, with a minus.
+// The time played at the left; at the right when the film ends and the time left, with a minus. Each starts on its
+// cap line `s` under the track's foot, so the times end on their own baseline.
 @Composable
 private fun Times(at: Long, duration: Long?) {
     val colors = OctaveColors
+    val style = OctaveType.time
     Row(
-        Modifier.fillMaxWidth().padding(top = TIMES_TOP),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OctaveText(clockOf(at), OctaveType.time, color = colors.playerTextPrimary)
+        OctaveText(clockOf(at), style, Modifier.capLineBelow(TIMES_CAP_GAP, style), color = colors.playerTextPrimary)
         if (duration == null) return@Row
         val left = (duration - at).coerceAtLeast(0)
-        Row(horizontalArrangement = Arrangement.spacedBy(TIMES_GAP)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(TIMES_APART)) {
             val ends = clockTime(TonightClock.now() + left)
-            OctaveText(sharedWords(SharedR.string.player_ends_at, "time" to ends), OctaveType.time, color = colors.playerTextSecondary)
-            OctaveText(sharedWords(SharedR.string.player_remaining, "time" to clockOf(left)), OctaveType.time, color = colors.playerTextPrimary)
+            OctaveText(
+                sharedWords(SharedR.string.player_ends_at, "time" to ends),
+                style,
+                Modifier.capLineBelow(TIMES_CAP_GAP, style),
+                color = colors.playerTextSecondary,
+            )
+            OctaveText(
+                sharedWords(SharedR.string.player_remaining, "time" to clockOf(left)),
+                style,
+                Modifier.capLineBelow(TIMES_CAP_GAP, style),
+                color = colors.playerTextPrimary,
+            )
         }
     }
 }
