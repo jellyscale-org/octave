@@ -512,6 +512,27 @@ test("a converted stream the browser can't decode names the version, asked of it
   session.close();
 }));
 
+test("a version that fails again after being named is not asked for again: the player says it failed, with Try again", withTimers(async () => {
+  const cannotPlay: CannotPlay[] = [];
+  // The server sends the named version anyway.
+  const { server, started, ended } = fakeServer({ answer: converted });
+  const states: SessionState[] = [];
+  const session = createSession({ titleId: "film" }, server, (state) => states.push(state), cannotPlay, origin);
+  session.attach(new FakeVideo());
+  session.open();
+  await settle();
+  await session.videoFailed(3);
+  await settle();
+  assert.equal(started.length, 2);
+
+  await session.videoFailed(3);
+  await settle();
+  assert.equal(started.length, 2);
+  assert.deepEqual(cannotPlay, [{ versionId: "version", trackId: null }]);
+  assert.equal(states.at(-1)?.status, "failed");
+  assert.deepEqual(ended.map((end) => end.id), ["p1", "p2"]);
+}));
+
 test("a delivery this app never stated is refused as one this browser can't play, and its playback ends", withTimers(async () => {
   const { server, ended } = fakeServer({ answer: (answer) => ({ ...answer, delivery: "teleport" }) });
   const states: SessionState[] = [];

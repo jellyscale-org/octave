@@ -160,17 +160,32 @@ test("a browser without Media Source Extensions lists no hls, and the converted 
   await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeFocused();
 });
 
-test("a converted stream the browser fails on is named in cannotPlay, and the refusal that follows says why with Back", async ({ page }) => {
+test("a converted stream the browser can't decode is named in cannotPlay once; failing again, the player stops and offers Try again", async ({ page }) => {
+  // This fake sends the named version again, so only the app can stop asking.
   await cookie(page, "fake-film", "converted-broken");
   const bodies = playBodies(page);
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
 
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
-  await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeFocused();
+  await expect(alert).toContainText(words["reason.octave.player-failed.body"]());
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
   expect(bodies).toHaveLength(2);
   expect(bodies[0]?.device.cannotPlay).toEqual([]);
   expect(bodies[1]?.device.cannotPlay).toEqual([{ versionId: quietCoastVersion, trackId: null }]);
+  // Nothing more is asked by itself.
+  await page.waitForTimeout(2_000);
+  expect(bodies).toHaveLength(2);
+});
+
+test("a converted film Play gives no length runs to the film's end: the stream's own length and where it starts", async ({ page }) => {
+  await cookie(page, "fake-film", "converted");
+  await cookie(page, "fake-length", "0");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  const streamLength = await video(page).evaluate((element: HTMLVideoElement) => element.duration);
+  expect(streamLength).toBeGreaterThan(27);
+  await expect(page.getByRole("slider", { name: words["player.timeline"]() })).toHaveAttribute("max", String(streamLength + streamStartMs / 1000));
 });
 
 test("a delivery from a newer server that this app never stated says it can't play here, with Back, and ends the playback", async ({ page }) => {

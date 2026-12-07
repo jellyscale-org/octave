@@ -551,7 +551,7 @@ function getTitle(request: IncomingMessage, response: ServerResponse, id: string
 // that reason (or with an action no app knows), `fake-film=broken` sends bytes no player decodes,
 // `fake-film=late` sends a film whose own clock starts at 2 s, `fake-film=converted` is a film whose sound no browser
 // plays, sent converted as an HLS stream to a device that lists hls and refused to any other (`fake-film=converted-broken`:
-// the same, its segments bytes no player decodes), `fake-delivery` answers
+// the same, its playlist naming a picture no browser here decodes, and sent again whatever cannotPlay says), `fake-delivery` answers
 // with that delivery, `fake-length=0` says a length of 0, and `fake-report-every` and `fake-silence` set the answer's times.
 type FilmFile = "film" | "broken" | "late" | "converted" | "converted-broken";
 
@@ -671,7 +671,9 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   const ready = versionsOf(details).filter((version) => version.state === "ready");
   const asked = body.versionId === undefined ? undefined : versionsOf(details).find((version) => version.id === body.versionId);
   if (body.versionId !== undefined && !asked) return refuse(response, "version-not-found");
-  const failed = new Set(list(body.device.cannotPlay).map((entry) => (entry as { versionId?: unknown }).versionId));
+  // A server that sends a version the app named anyway, so a test proves the app stops by itself.
+  const named = filmFile(request) === "converted-broken" ? [] : list(body.device.cannotPlay);
+  const failed = new Set(named.map((entry) => (entry as { versionId?: unknown }).versionId));
   const candidates = [...(asked?.state === "ready" ? [asked] : []), ...ready].filter((version) => !failed.has(version.id));
   const version = candidates[0];
   if (!version) return refuse(response, ready.length === 0 ? "not-ready" : "device-cannot-play");
@@ -766,11 +768,13 @@ const mediaHeaders = { "Cache-Control": "private, no-store", "Referrer-Policy": 
 // The multivariant playlist: one stream, p, and where to start when the playback starts after the stream's start.
 function sendPlaylist(response: ServerResponse, playback: FakePlayback) {
   const offset = (playback.startMs - streamStartMs) / 1000;
+  // Dolby Vision profile 5, which neither browser decodes.
+  const codecs = playback.file === "converted-broken" ? "dvh1.05.06,opus" : "vp09.00.10.08,opus";
   const lines = [
     "#EXTM3U",
     "#EXT-X-VERSION:7",
     ...(offset > 0 ? [`#EXT-X-START:TIME-OFFSET=${offset.toFixed(3)}`] : []),
-    `#EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=320x180,FRAME-RATE=24.000,CODECS="vp09.00.10.08,opus"`,
+    `#EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=320x180,FRAME-RATE=24.000,CODECS="${codecs}"`,
     "p/index.m3u8",
     "",
   ];
@@ -786,8 +790,7 @@ function sendStream(response: ServerResponse, secret: string, name: string) {
   const path = join(convertedFolder, "p", name);
   if (!existsSync(path)) return refuse(response, "not-offered");
   const type = name === "index.m3u8" ? "application/vnd.apple.mpegurl" : "video/mp4";
-  const broken = playback.file === "converted-broken" && type === "video/mp4";
-  const bytes = broken ? brokenFilm : readFileSync(path);
+  const bytes = readFileSync(path);
   response.writeHead(200, { ...mediaHeaders, "Content-Type": type, "Content-Length": bytes.length });
   response.end(bytes);
 }

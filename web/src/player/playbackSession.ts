@@ -288,8 +288,10 @@ export function createSession(
     if (playback !== current) return;
     if (interrupts(result)) return refused(result);
     const decoder = code === decodeError || code === sourceNotSupported;
+    // A version already named failed again, so the server sent it anyway: asking again could only repeat it.
+    const named = cannotPlay.some((entry) => entry.versionId === playback.versionId && entry.trackId === null);
     // The playback lives and its file or stream still answers, so this browser can't play what it said it plays.
-    if (result.kind === "live" && decoder && (await server.linkAnswers(currentLink, currentKind))) {
+    if (result.kind === "live" && decoder && !named && (await server.linkAnswers(currentLink, currentKind))) {
       if (playback !== current) return;
       cannotPlay.push({ versionId: playback.versionId, trackId: null });
       return restart(false);

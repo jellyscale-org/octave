@@ -45,6 +45,14 @@ function perform(action: PlayerAction, controls: Controls) {
   actions[action]?.();
 }
 
+// A browser's own duration can be wrong for a file whose clock starts after 0, so the server's length is taken first.
+// Without it, a stream runs from where it starts in the film to the film's end.
+function filmLength(browserSeconds: number, source: PlayerSource): number {
+  if (source.lengthMs !== undefined && source.lengthMs > 0) return source.lengthMs / 1000;
+  if (browserSeconds <= 0) return 0;
+  return browserSeconds + (source.streamStart ?? 0);
+}
+
 // Subtitles and the menus keep clear of the band, whose height changes as it wraps.
 function useBandSize(band: HTMLElement | null, container: HTMLElement | null) {
   useEffect(() => {
@@ -68,9 +76,7 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
   const { singleKeys, skipStep } = useViewer().preferences;
 
   const shown = useVideoState(video);
-  // A browser's own duration can be wrong for a file whose clock starts after 0: the server's length is taken first.
-  const fromPlay = source.lengthMs !== undefined && source.lengthMs > 0;
-  const state = fromPlay ? { ...shown, duration: (source.lengthMs ?? 0) / 1000 } : shown;
+  const state = { ...shown, duration: filmLength(shown.duration, source) };
   const controls = useControls(video, container, skipStep, state.duration);
   const engine = useEngine(video, source, takeError);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);

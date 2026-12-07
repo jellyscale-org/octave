@@ -14,15 +14,18 @@ function containersFor(answers: Record<string, string>) {
   return readStatement(report).then((statement) => statement.file?.containers);
 }
 
-// A browser that decodes H.264 and AAC in a file, and through Media Source Extensions only what `overMediaSource` allows.
-function deliveriesFor(mediaSource: boolean, overMediaSource: (configuration: MediaDecodingConfiguration) => boolean) {
-  const plays = (type: string | undefined) => Boolean(type?.includes("avc1.640034") || type?.includes("mp4a.40.2"));
+// A browser that decodes the given types in a file, and through Media Source Extensions only what `overMediaSource` allows.
+const h264AndAac = ['video/mp4; codecs="avc1.640034"', 'audio/mp4; codecs="mp4a.40.2"'];
+
+function deliveriesFor(mediaSource: boolean, overMediaSource: (configuration: MediaDecodingConfiguration) => boolean, types = h264AndAac) {
   const report = {
     canPlayType: () => "maybe",
     decodes: (configuration: MediaDecodingConfiguration) => {
-      const type = configuration.video?.contentType ?? configuration.audio?.contentType;
-      if (!plays(type)) return Promise.resolve(false);
-      return Promise.resolve(configuration.type === "file" || overMediaSource(configuration));
+      if (configuration.type === "file") {
+        const type = configuration.video?.contentType ?? configuration.audio?.contentType ?? "";
+        return Promise.resolve(types.includes(type));
+      }
+      return Promise.resolve(overMediaSource(configuration));
     },
     displayShowsHdr: false,
     mediaSource,
@@ -30,17 +33,27 @@ function deliveriesFor(mediaSource: boolean, overMediaSource: (configuration: Me
   return readStatement(report).then((statement) => statement.delivery);
 }
 
+// Media Source Extensions that decode H.264 and AAC, as Chrome's decode no MP3 in MP4 and none decode Vorbis in it.
+const mediaSourceTypes = h264AndAac;
+const fromMediaSource = (configuration: MediaDecodingConfiguration) =>
+  mediaSourceTypes.includes(configuration.video?.contentType ?? configuration.audio?.contentType ?? "");
+
 test("a browser whose Media Source Extensions decode all it plays as a file also takes converted streams", async () => {
-  assert.deepEqual(await deliveriesFor(true, () => true), ["file", "hls"]);
+  assert.deepEqual(await deliveriesFor(true, fromMediaSource), ["file", "hls"]);
 });
 
 test("a browser without Media Source Extensions takes only whole files", async () => {
-  assert.deepEqual(await deliveriesFor(false, () => true), ["file"]);
+  assert.deepEqual(await deliveriesFor(false, fromMediaSource), ["file"]);
 });
 
 test("a browser whose Media Source Extensions decode less than a file takes only whole files", async () => {
-  const noSurround = (configuration: MediaDecodingConfiguration) => configuration.audio === undefined || configuration.audio.channels === "2";
-  assert.deepEqual(await deliveriesFor(true, noSurround), ["file"]);
+  const stereoOnly = (configuration: MediaDecodingConfiguration) => fromMediaSource(configuration) && (configuration.audio === undefined || configuration.audio.channels === "2");
+  assert.deepEqual(await deliveriesFor(true, stereoOnly), ["file"]);
+});
+
+test("MP3 and Vorbis, which a browser plays as a file, don't keep it from taking converted streams", async () => {
+  const filePlays = [...h264AndAac, "audio/mpeg", 'audio/webm; codecs="vorbis"'];
+  assert.deepEqual(await deliveriesFor(true, fromMediaSource, filePlays), ["file", "hls"]);
 });
 
 test("a browser that plays WebM but not Matroska lists webm and not mkv", async () => {
