@@ -12,8 +12,10 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.octave.tv.title.EPISODE_PICTURE
+import dev.octave.tv.title.EPISODE_ROW
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -208,7 +210,22 @@ class PageTextSizeTest(private val textScale: Float) {
             .fetchSemanticsNode().boundsInRoot
         assertEquals("a card's still", cardWidth.toFloat(), still.width, 1f)
         assertEquals("a card's still", cardHeight.toFloat(), still.height, 1f)
+        // The row rests on whole cards, the least that shows episode 4 whole, so no card is cut at its left.
+        assertEquals("the row's rest", wholeCardRest(3).toFloat(), rowOffset(), 1f)
     }
+
+    // Where the row rests for a card, in canvas pixels: the least whole-card offset that shows it wholly inside the
+    // safe area.
+    private fun wholeCardRest(card: Int): Int {
+        val stride = cardWidth + CARD_GUTTER
+        val least = (card * stride + cardWidth + 2 * PAGE_SAFE_LEFT - SCREEN_WIDTH).coerceAtLeast(0)
+        return (least + stride - 1) / stride * stride
+    }
+
+    // How far the open season's row has scrolled, as a screen reader is told.
+    private fun rowOffset(): Float =
+        compose.onNode(hasTestTag(EPISODE_ROW)).fetchSemanticsNode()
+            .config[SemanticsProperties.HorizontalScrollAxisRange].value()
 
     // From Subtitles: its menu's values, then Back to it.
     private fun assertSubtitlesMenuWhole() {
@@ -296,6 +313,8 @@ class PageTextSizeTest(private val textScale: Float) {
         private const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         private const val SETTLE = 1_000L
         private const val MOST_LINES = 40
+        private const val SCREEN_WIDTH = 1920
+        private const val CARD_GUTTER = 32
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "text at {0}")
