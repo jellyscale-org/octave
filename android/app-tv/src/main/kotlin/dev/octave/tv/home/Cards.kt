@@ -58,6 +58,9 @@ internal fun peekPictureWidth(wide: Boolean): Dp =
 @Composable
 internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 else 2
 
+// A card's caption, as the tests and the screen's layout read it.
+internal const val CAPTION_TAG = "card-caption"
+
 // How far the ring reaches past a picture.
 internal val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
 
@@ -102,7 +105,7 @@ internal fun CardCaption(
         Modifier
             .graphicsLayer { alpha = if (showWords()) 1f else 0f }
             .fillMaxWidth()
-            .clearAndSetSemantics { testTag = "card-caption" },
+            .clearAndSetSemantics { testTag = CAPTION_TAG },
     ) {
         val titleStyle = OctaveType.cardTitle
         OctaveText(
