@@ -44,11 +44,15 @@ private sealed interface Attempt {
     data object Missing : Attempt
 }
 
+// A picture of one server: two servers can give their pictures the same name, and one server's picture is never
+// drawn for another's title.
+private data class OfServer(val server: String, val picture: DrawnPicture)
+
 // Pictures, each decoded at the size it is drawn and never larger, its shape kept, off the main thread, and kept
 // while there is room.
 object Pictures {
-    private val cache = object : LruCache<DrawnPicture, ImageBitmap>(CACHE_BYTES) {
-        override fun sizeOf(key: DrawnPicture, value: ImageBitmap) = value.width * value.height * BYTES_PER_PIXEL
+    private val cache = object : LruCache<OfServer, ImageBitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: OfServer, value: ImageBitmap) = value.width * value.height * BYTES_PER_PIXEL
     }
 
     private val places = Semaphore(AT_ONCE)
@@ -59,7 +63,7 @@ object Pictures {
         var wanting = 0
     }
 
-    private val wanted = HashMap<DrawnPicture, Wanted>()
+    private val wanted = HashMap<OfServer, Wanted>()
 
     // Where pictures are decoded: off the main thread. Tests decode where they ask, to draw each frame alike.
     internal var decodeContext: CoroutineContext = Dispatchers.IO
@@ -67,7 +71,7 @@ object Pictures {
     // How many times every picture was forgotten: a picture fetched before the latest time is not kept.
     private var forgotten = 0
 
-    fun cached(picture: DrawnPicture): ImageBitmap? = cache.get(picture)
+    fun cached(server: String, picture: DrawnPicture): ImageBitmap? = cache.get(OfServer(server, picture))
 
     // Every decoded picture is forgotten, as when the server they came from is no longer the one signed in.
     fun forgetAll() = synchronized(cache) {
@@ -75,32 +79,33 @@ object Pictures {
         cache.evictAll()
     }
 
-    private fun keep(picture: DrawnPicture, drawn: ImageBitmap, fetchedAfter: Int) = synchronized(cache) {
-        if (fetchedAfter == forgotten) cache.put(picture, drawn)
+    private fun keep(ofServer: OfServer, drawn: ImageBitmap, fetchedAfter: Int) = synchronized(cache) {
+        if (fetchedAfter == forgotten) cache.put(ofServer, drawn)
     }
 
     // Asked again for as long as the picture is wanted while the source says to try later, never shown as no
     // picture. Cancelling the caller stops the fetch.
     suspend fun load(source: PictureSource, picture: DrawnPicture): ImageBitmap? {
-        cached(picture)?.let { return it }
-        return oneAtATime(picture) { cached(picture) ?: fetchAndDecode(source, picture) }
+        val ofServer = OfServer(source.server, picture)
+        cached(source.server, picture)?.let { return it }
+        return oneAtATime(ofServer) { cache.get(ofServer) ?: fetchAndDecode(source, ofServer) }
     }
 
-    private suspend fun <T> oneAtATime(picture: DrawnPicture, load: suspend () -> T): T {
-        val entry = synchronized(wanted) { wanted.getOrPut(picture, ::Wanted).also { it.wanting++ } }
+    private suspend fun <T> oneAtATime(ofServer: OfServer, load: suspend () -> T): T {
+        val entry = synchronized(wanted) { wanted.getOrPut(ofServer, ::Wanted).also { it.wanting++ } }
         try {
             return entry.turn.withLock { load() }
         } finally {
-            synchronized(wanted) { if (--entry.wanting == 0) wanted.remove(picture) }
+            synchronized(wanted) { if (--entry.wanting == 0) wanted.remove(ofServer) }
         }
     }
 
-    private suspend fun fetchAndDecode(source: PictureSource, picture: DrawnPicture): ImageBitmap? {
+    private suspend fun fetchAndDecode(source: PictureSource, ofServer: OfServer): ImageBitmap? {
         var wait = FIRST_RETRY_WAIT_MS
         while (true) {
             val fetchedAfter = synchronized(cache) { forgotten }
-            when (val attempt = places.withPermit { attempt(source, picture) }) {
-                is Attempt.Drawn -> return attempt.picture.also { keep(picture, it, fetchedAfter) }
+            when (val attempt = places.withPermit { attempt(source, ofServer.picture) }) {
+                is Attempt.Drawn -> return attempt.picture.also { keep(ofServer, it, fetchedAfter) }
                 Attempt.Missing -> return null
                 Attempt.Later -> delay(wait)
             }
@@ -163,9 +168,10 @@ object Pictures {
 @Composable
 fun rememberPicture(picture: DrawnPicture?): ImageBitmap? {
     val source = LocalPictureSource.current
-    // Keyed by the picture, so a slot never shows the picture it showed before for a frame.
-    val loaded = remember(picture) { mutableStateOf(picture?.let(Pictures::cached)) }
-    LaunchedEffect(picture) {
+    // Keyed by the server and the picture, so a slot never shows the picture it showed before for a frame, nor one
+    // server's picture for another's title.
+    val loaded = remember(source.server, picture) { mutableStateOf(picture?.let { Pictures.cached(source.server, it) }) }
+    LaunchedEffect(source.server, picture) {
         if (picture == null || loaded.value != null) return@LaunchedEffect
         loaded.value = Pictures.load(source, picture)
     }
