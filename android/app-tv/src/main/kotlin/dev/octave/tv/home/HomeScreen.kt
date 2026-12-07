@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.NoChasing
 import dev.octave.tv.title.TitleColored
+import dev.octave.tv.title.TitleSubject
 import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.capLineBelow
@@ -93,7 +94,7 @@ internal fun HomeScreen(
         HomePage(home, onOpen, onRetry)
         return
     }
-    key(lead.id) { TitleColored(lead.title, lead.art) { HomePage(home, onOpen, onRetry) } }
+    key(lead.id) { TitleColored(TitleSubject(lead.title, lead.art)) { HomePage(home, onOpen, onRetry) } }
 }
 
 @Composable
