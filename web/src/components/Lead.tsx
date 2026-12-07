@@ -8,9 +8,13 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Picture } from "./Picture.tsx";
 import { playDetail, PlayButton } from "./PlayButton.tsx";
+import { Stage } from "./Stage.tsx";
+import { CardDescription } from "./TitleCard.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { isLongTitle } from "./TitleName.tsx";
 import { useMinuteClock } from "./useClock.ts";
+import { TitleColor } from "./useTitleColor.ts";
+import { useWideTitle } from "./useWideTitle.ts";
 
 // The lead's fact line. A title known only from the server's list has no running time or seasons yet.
 function leadFacts(title: DisplayTitle): string {
@@ -46,6 +50,7 @@ export function Lead({ title }: { title: DisplayTitle }) {
   const episodeNote = hasPlace ? placeEpisode(title)?.episode.note : undefined;
   const note = episodeNote ?? title.note;
   const episode = leadEpisode(title, hasPlace);
+  const { wide, probe } = useWideTitle();
   // The lead is the title most likely opened next; Home's own lists are asked for first.
   useEffect(() => {
     const timer = window.setTimeout(() => askAhead(title.id), askAheadPause);
@@ -61,27 +66,53 @@ export function Lead({ title }: { title: DisplayTitle }) {
     (resume ?? nextRow)?.focus();
   };
 
-  const lead = (
-    <section className="lead" aria-labelledby="lead-title">
+  const facts = leadFacts(title);
+  const actions = (
+    <>
+      <PlayButton
+        action={play}
+        title={title.name}
+        titleFirst={false}
+        detail={playDetail(now, place, leadMinutes(title))}
+        place={place}
+        focusKey="lead/resume"
+        onClick={() => navigate(watchPath(title))}
+      />
+      <Link className="button button--secondary" to={`/title/${title.id}`} data-focus-key="lead/details">{words["action.details"]()}</Link>
+    </>
+  );
+
+  // A wide window sets the lead on the stage a title's page has there; a narrower one keeps its picture above or
+  // beside the words, as a title's page does.
+  const stage = (
+    <Stage title={title}>
+      <div className="title-card__intro">
+        <h2 className="title-card__name" id="lead-title">{title.name}</h2>
+        {episode && <p className="title-card__label">{episode}</p>}
+        {facts && <p className="title-card__facts">{facts}</p>}
+        {note && <CardDescription text={note} />}
+      </div>
+      <div className="title-card__actions">{actions}</div>
+    </Stage>
+  );
+  const inset = (
+    <>
       <h2 className={isLongTitle(title.name) ? "lead__title lead__title--long" : "lead__title"} id="lead-title">{title.name}</h2>
-      <p className="lead__facts">{leadFacts(title)}</p>
+      <p className="lead__facts">{facts}</p>
       {episode && <p className="lead__what">{episode}</p>}
       {note && <p className="lead__note">{note}</p>}
-      <div className="lead__actions">
-        <PlayButton
-          action={play}
-          title={title.name}
-          titleFirst={false}
-          detail={playDetail(now, place, leadMinutes(title))}
-          place={place}
-          focusKey="lead/resume"
-          onClick={() => navigate(watchPath(title))}
-        />
-        <Link className="button button--secondary" to={`/title/${title.id}`} data-focus-key="lead/details">{words["action.details"]()}</Link>
-      </div>
+      <div className="lead__actions">{actions}</div>
       <div className="lead__picture">
-        <Picture title={title} shape="wide" priority />
+        <Picture title={title} shape="wide" priority initialOnly />
       </div>
+    </>
+  );
+
+  const lead = (
+    <section className={wide ? "lead lead--stage" : "lead"} aria-labelledby="lead-title">
+      <TitleColor key={title.id} title={title} />
+      <span className="title-layout-probe" ref={probe} aria-hidden="true" />
+      {wide ? stage : inset}
     </section>
   );
 

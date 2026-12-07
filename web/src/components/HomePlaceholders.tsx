@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { words } from "../words.ts";
 import { fitCards } from "./rowFit.ts";
 import { usePatience } from "./usePatience.ts";
+import { useWideTitle } from "./useWideTitle.ts";
 
 const placeholderCount = 8;
 
@@ -12,15 +13,18 @@ export interface RowHead {
   seeAll: boolean;
 }
 
-// The lead's picture in the placeholder tone, after a moment. Nothing is drawn below it until Continue watching
-// answers, so whatever the lead turns out to be, nothing already seen moves.
+// The lead's picture in the placeholder tone, after a moment: in a wide window, the stage's. Nothing is drawn below
+// it until Continue watching answers, so whatever the lead turns out to be, nothing already seen moves.
 export function LeadPlaceholder() {
   const shown = usePatience();
+  const { wide, probe } = useWideTitle();
+  const picture = <span className="picture picture--wide" />;
   return (
-    <div className="lead lead--waiting" aria-hidden="true" data-placeholders={shown ? "" : undefined}>
-      <div className="lead__picture">
-        <span className="picture picture--wide" />
-      </div>
+    <div className={wide ? "lead lead--stage lead--waiting" : "lead lead--waiting"} aria-hidden="true" data-placeholders={shown ? "" : undefined}>
+      <span className="title-layout-probe" ref={probe} />
+      {wide
+        ? <div className="title-card"><div className="title-card__art">{picture}</div></div>
+        : <div className="lead__picture">{picture}</div>}
     </div>
   );
 }

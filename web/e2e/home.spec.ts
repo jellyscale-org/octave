@@ -37,6 +37,20 @@ test("a keyboard-only journey reaches Resume, then a title's page", async ({ pag
   expect(await violations()).toEqual([]);
 });
 
+test("in a wide window, a lead with a wide picture shows it, and its Resume and Details are reached by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(appAddress);
+  await initialScreenReady(page, "Home");
+  const lead = page.getByRole("region", { name: "Saltmarsh Radio" });
+  await expect.poll(() => lead.locator("img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+
+  await page.getByRole("main").focus();
+  await page.keyboard.press("Tab");
+  await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(lead.getByRole("link", { name: "Details" })).toBeFocused();
+});
+
 test("Continue watching holds the titles after the lead's; a picture resumes and its title opens the page", async ({ page }) => {
   await page.goto(appAddress);
   const continueWatching = row(page, "Continue watching");
@@ -361,8 +375,10 @@ test("removing every title from Continue watching through the lead keeps focus o
 
 test("the browser's text size reaches the lead and every card's words", async ({ page }) => {
   await page.goto(appAddress);
+  // The lead's words, on the stage in a wide window or beside their picture once larger text narrows it in text widths.
   const sizes = () => page.evaluate(() => Object.fromEntries([
-    ".lead__title", ".lead__facts", ".lead__what", ".lead__note", ".play-button__detail", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
+    "#lead-title", ".lead__facts, .lead .title-card__facts", ".lead__what, .lead .title-card__label", ".lead__note, .lead .card-description__text",
+    ".play-button__detail", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
   ].map((selector) => {
     const element = document.querySelector(selector);
     return [selector, element ? Number.parseFloat(getComputedStyle(element).fontSize) : 0];
@@ -374,7 +390,7 @@ test("the browser's text size reaches the lead and every card's words", async ({
   for (const [selector, size] of Object.entries(standard)) {
     expect(size, selector).toBeGreaterThan(0);
     // The lead's title grows too, though with less room in text widths it steps down from hero to the title size.
-    if (selector === ".lead__title") expect(larger[selector], selector).toBeGreaterThan(size * 1.25);
+    if (selector === "#lead-title") expect(larger[selector], selector).toBeGreaterThan(size * 1.25);
     else expect(larger[selector], selector).toBeCloseTo(size * 2, 0);
   }
 });

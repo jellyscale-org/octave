@@ -248,3 +248,69 @@ test.describe("a title's stage in a wide window", () => {
     expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
   });
 });
+
+// Home's lead is The Harbour, which has only a poster; 12 Rooms, further down Continue watching, has no picture.
+function homeLead(page: Page, name = "The Harbour") {
+  return page.getByRole("region", { name });
+}
+
+// Continue watching with only 12 Rooms in it, so it leads.
+async function leadWithNoPicture(page: Page) {
+  await page.route((address) => address.pathname === "/api/v1/continue-watching", async (route) => {
+    const answer = await (await route.fetch()).json();
+    const entries = answer.entries.filter((entry: { film?: { id: string } }) => entry.film?.id === "film-rooms");
+    await route.fulfill({ json: { entries, next: null } });
+  });
+}
+
+test.describe("Home's lead in a wide window", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("with only a poster, shows it, and Home takes the lead's color, which a screen with no title leaves", async ({ page }) => {
+    await open(page, "");
+    const lead = homeLead(page);
+    await expect(lead.getByRole("heading", { level: 2, name: "The Harbour" })).toBeVisible();
+    await expectDrawn(lead.locator("img"), harbourPoster);
+    await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
+
+    await page.getByRole("link", { name: "Films", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
+    expect(await screenColor(page)).toBeNull();
+  });
+
+  test("with no picture, shows its type card", async ({ page }) => {
+    await leadWithNoPicture(page);
+    await open(page, "");
+    const lead = homeLead(page, "12 Rooms");
+    await expect(lead.getByRole("heading", { level: 2, name: "12 Rooms" })).toBeVisible();
+    await expect(lead.locator(".type-card")).toBeVisible();
+    await expect(lead.locator("img")).toHaveCount(0);
+  });
+
+  test("with nothing to continue, Home stays neutral", async ({ page }) => {
+    await page.route((address) => address.pathname === "/api/v1/continue-watching", (route) => route.fulfill({ json: { entries: [], next: null } }));
+    await open(page, "");
+    await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+    const card = page.getByRole("region", { name: "Shows" }).getByRole("link", { name: "The Harbour 2012", exact: true });
+    await card.scrollIntoViewIfNeeded();
+    await expectDrawn(card.locator("img"), harbourPoster);
+    expect(await screenColor(page)).toBeNull();
+  });
+});
+
+test.describe("Home's lead at 200% zoom", () => {
+  test.use({ viewport: { width: 720, height: 450 } });
+
+  test("keeps every word and control without scrolling sideways, and Resume and Details are reached by keyboard", async ({ page }) => {
+    await open(page, "");
+    const lead = homeLead(page);
+    const resume = lead.getByRole("button", { name: /^Resume/ });
+    await expect(resume).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await resume.focus();
+    await expect(resume).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Tab");
+    await expect(lead.getByRole("link", { name: "Details" })).toBeFocused();
+    await expect(lead.getByRole("link", { name: "Details" })).toBeInViewport({ ratio: 1 });
+  });
+});

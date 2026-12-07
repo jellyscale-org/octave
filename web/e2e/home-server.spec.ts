@@ -231,15 +231,16 @@ async function holdUntilReleased(page: Page, matches: (address: URL) => boolean)
 test("while Continue watching answers late, only the lead's place is drawn, and the lead's picture lands in it", async ({ page }) => {
   const release = await holdUntilReleased(page, isList("continue-watching"));
   await openHome(page);
-  const place = page.locator("[data-placeholders] .picture");
-  await expect(place).toBeVisible();
+  // In a wide window the place is the stage's.
+  const place = page.locator("[data-placeholders] .title-card");
+  await expect(place.locator(".picture")).toBeVisible();
   await expect(page.getByRole("region")).toHaveCount(0);
   const waiting = await place.boundingBox();
 
   release();
-  const picture = page.getByRole("region", { name: "The Harbour" }).locator(".lead__picture > *");
-  await expect(picture).toBeVisible();
-  expect(await picture.boundingBox()).toEqual(waiting);
+  const stage = page.getByRole("region", { name: "The Harbour" }).locator(".title-card");
+  await expect(stage).toBeVisible();
+  expect(await stage.boundingBox()).toEqual(waiting);
   await expect(row(page, "Shows").locator(".poster-card")).toHaveCount(4);
 });
 

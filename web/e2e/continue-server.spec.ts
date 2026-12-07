@@ -222,7 +222,9 @@ test("watching with others and back, after a Try again, keeps Home's rows, scrol
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => document.body.dataset.sawLoading)).toBeUndefined();
   await expect(films.locator(".poster-card")).toHaveCount(20);
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(400);
+  // While watching with others the page is shorter by the lead, so the browser can keep the scroll only to within it.
+  const leadHeight = (await lead(page).boundingBox())?.height ?? 0;
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(leadHeight);
 });
 
 test("Home with Continue watching has no serious accessibility finding", async ({ page }) => {

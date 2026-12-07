@@ -19,6 +19,21 @@
   margin-block-end: var(--sys-space-xl);
 }
 
+/* In a wide window, the stage of a title's page (titleCard.css), edge to edge under the top bar. */
+.lead--stage {
+  /* The words keep the page's leading edge. */
+  --stage-inset: var(--page-edge);
+  display: block;
+  margin: calc(-1 * var(--sys-space-l)) 0 0;
+}
+
+/* Waiting, the stage's picture place is the placeholder. */
+.lead--stage .title-card__art .picture {
+  block-size: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
 /* Geist Serif at hero, or at title where hero won't fit; smaller than that, the display weight. */
 .lead__title {
   grid-area: title;
@@ -88,6 +103,11 @@
 
 .lead__picture .picture {
   border-radius: var(--ref-radius-large);
+}
+
+/* Only a poster: whole and centered on the title's ground tone, as on a title's page. */
+.lead__picture .picture--poster-in-wide {
+  background: var(--sys-color-ground);
 }
 
 /* Waiting for Continue watching: the picture's place, drawn once patience is over. */

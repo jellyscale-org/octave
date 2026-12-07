@@ -3,9 +3,8 @@ import type { DisplayTitle, Person } from "../data/display.ts";
 import { words } from "../words.ts";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
-import { Picture } from "./Picture.tsx";
 import type { ChoiceRowProps } from "./PlayGroup.tsx";
-import { useStage, type StageForm } from "./stage/useStage.ts";
+import { Stage } from "./Stage.tsx";
 
 const nameList = new Intl.ListFormat("en", { type: "unit", style: "short" });
 const mostStars = 3;
@@ -28,7 +27,7 @@ export function CardChoice({ label, value, choices, onPick }: ChoiceRowProps) {
 }
 
 // Two lines, then More at the end of the second; More opens the rest in place and becomes Less.
-function CardDescription({ text }: { text: string }) {
+export function CardDescription({ text }: { text: string }) {
   const note = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
@@ -77,7 +76,7 @@ function Credits({ people }: { people: readonly Person[] }) {
 interface TitleCardProps {
   name: string;
   headingRef: Ref<HTMLHeadingElement>;
-  // Its pictures: a wide one behind the words, else the poster whole beside them, else its type card.
+  // Its pictures fill the stage.
   title: DisplayTitle;
   label?: string;
   facts: string;
@@ -110,45 +109,23 @@ function useRoundsWrapped() {
   return { row, wrapped };
 }
 
-function cardForm(title: DisplayTitle): StageForm {
-  if (title.art?.wide) return "wide";
-  if (title.art?.poster) return "poster";
-  return "plain";
-}
-
-// A film's or show's page on the wide stage, edge to edge under the top bar: its wide picture behind the words, else
-// the poster whole against the trailing edge, else its type card; the words at the foot on the leading side.
+// A film's or show's page on the wide stage.
 export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people, settling = false }: TitleCardProps) {
   const { row, wrapped } = useRoundsWrapped();
-  const form = cardForm(title);
-  const { stage, body, scrim, picture } = useStage(form);
-  const wide = title.art?.wide;
   return (
-    <div className={`title-card title-card--${form}`} ref={stage}>
-      {form === "poster" ? (
-        // The place, not the poster, sets the layout, so the poster arriving moves nothing.
-        <div className="title-card__poster" aria-hidden="true"><Picture title={title} shape="poster" priority /></div>
-      ) : (
-        <div className="title-card__art" aria-hidden="true">
-          {wide && <img className="title-card__picture" ref={picture} src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
-          {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
-        </div>
-      )}
-      <div className="title-card__scrim" ref={scrim} aria-hidden="true" />
-      <div className="title-card__body" ref={body} data-settling={settling || undefined}>
-        <div className="title-card__intro">
-          <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
-          {label && <p className="title-card__label">{label}</p>}
-          {facts && <p className="title-card__facts">{facts}</p>}
-          {description && <CardDescription text={description} />}
-        </div>
-        <div className="title-card__actions" ref={row} data-wrapped={wrapped || undefined}>
-          {actions}
-          {rounds && <div className="card-rounds">{rounds}</div>}
-        </div>
-        {note && <p className="title-card__note">{note}</p>}
-        {people && <Credits people={people} />}
+    <Stage title={title} settling={settling}>
+      <div className="title-card__intro">
+        <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
+        {label && <p className="title-card__label">{label}</p>}
+        {facts && <p className="title-card__facts">{facts}</p>}
+        {description && <CardDescription text={description} />}
       </div>
-    </div>
+      <div className="title-card__actions" ref={row} data-wrapped={wrapped || undefined}>
+        {actions}
+        {rounds && <div className="card-rounds">{rounds}</div>}
+      </div>
+      {note && <p className="title-card__note">{note}</p>}
+      {people && <Credits people={people} />}
+    </Stage>
   );
 }
