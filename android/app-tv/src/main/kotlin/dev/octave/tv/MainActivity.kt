@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -297,20 +299,18 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
 
     // Down from the top bar, to what the screen had focused last. It waits for the chosen screen: moving before
     // then would enter the one before, and change its place.
-    fun goDown(): Boolean {
-        if (!isComposed(tab)) return false
+    fun goDown() {
+        if (!isComposed(tab)) return
         if (tab == Tab.Home && home != null) {
-            home.focusFirstRow()
-            return true
+            home.focusBelowTopBar()
+            return
         }
         gridOn(tab)?.let {
             it.focusLast()
-            return true
+            return
         }
         // Down reaches a refusal's button; while titles load, or where there are none, focus stays on the tab.
-        val list = listOn(tab) ?: return true
-        if (list !is Loaded.Problem) return false
-        return messageButton.requestFocus()
+        if (listOn(tab) is Loaded.Problem) messageButton.requestFocus()
     }
 
     // A grid's sheet, controls and letters take Back first. Then Home scrolls back to its top; a grid stays on the
@@ -321,7 +321,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
         stays = { playerBack() || pageBack() || settingsBack() || gridOn(tab)?.back() == true },
         leavesTopBar = ::closeSettings,
     ) {
-        if (tab == Tab.Home) home?.showRow(0)
+        if (tab == Tab.Home) home?.showTop()
         topBar.focus(tab)
     }
 
@@ -345,13 +345,18 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
             key(shownPage) { TitlePage(shownPage, onRetry = ::retryPage, onBack = ::closePage) }
             return@Box
         }
+        // Home lies under the top bar, which moves up with its page; the other screens start under it.
+        val shownHome = home?.takeIf { tab == Tab.Home }
+        shownHome?.let { HomeScreen(it, ::openPage, lists::loadHome) }
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(top = Tokens.sysSpaceInsetY.tvDp),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
+            // The bar's rooms are a control tall, so the screens below it start a step closer than before.
+            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
         ) {
             TopBar(
+                modifier = Modifier.offset { IntOffset(0, -(shownHome?.barShift() ?: 0)) },
                 state = topBar,
                 current = tab,
                 accountInitial = library.accountInitial,
@@ -366,12 +371,13 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
                 onAccount = ::openSettings,
                 onDown = ::goDown,
             )
+            if (shownHome != null) return@Column
             val list = listOn(tab)
             if (home == null && shownGrid == null && list != null) {
                 ListState(tab, list, messageButton, onRetry = { retry(tab) }, onEmpty = { topBar.focus(tab) })
                 return@Column
             }
-            Screen(tab, home, shownGrid, ::openPage, lists::loadHome)
+            Screen(tab, shownGrid, ::openPage)
         }
         // Nothing drawn for one grid is carried over to the other.
         if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }
@@ -380,17 +386,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
 }
 
 @Composable
-private fun Screen(
-    tab: Tab,
-    home: HomeState?,
-    grid: GridState?,
-    onOpen: (id: String, name: String) -> Unit,
-    onRetryHome: () -> Unit,
-) {
-    if (tab == Tab.Home && home != null) {
-        HomeScreen(home, onOpen, onRetryHome)
-        return
-    }
+private fun Screen(tab: Tab, grid: GridState?, onOpen: (id: String, name: String) -> Unit) {
     if (grid == null) {
         PlaceholderScreen(stringResource(tab.label))
         return

@@ -33,7 +33,7 @@ class ReducedMotionQuickPressTest(textScale: Float) : HomeQuickPresses(textScale
     fun quickRightDownUpReturnsToTheNewCard() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP)
 
     @Test
-    fun quickRightBackDownReturnsToTheNewCard() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_BACK, KEYCODE_DPAD_DOWN)
+    fun quickRightBackDownReachesResume() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_BACK, KEYCODE_DPAD_DOWN)
 
     @Test
     fun quickLeftTwiceThenRightTwice() {
@@ -44,6 +44,15 @@ class ReducedMotionQuickPressTest(textScale: Float) : HomeQuickPresses(textScale
     @Test
     fun fourRightsAFrameApartReachTheEnd() =
         frameApart(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT)
+
+    // Back on the lead with the first row's place at its last card, Down jumps the page to that row and shows that
+    // card, at large text where the row is laid out anew as focus reaches it.
+    @Test
+    fun quickLeftDownRightFromDetailsReachesTheFirstRowsPlace() {
+        slow(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_UP)
+        slow(KEYCODE_DPAD_RIGHT)
+        quick(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT)
+    }
 
     // Seeded, so every run presses the same keys.
     @Test
@@ -57,8 +66,8 @@ class ReducedMotionQuickPressTest(textScale: Float) : HomeQuickPresses(textScale
             val pressed = mutableListOf<Int>()
             repeat(random.nextInt(2, 6)) {
                 var key = keys.random(random)
-                // Up from the first row would leave the rows.
-                if (key == KEYCODE_DPAD_UP && expected.row == 0) key = KEYCODE_DPAD_DOWN
+                // Up from the lead would leave Home for the top bar.
+                if (key == KEYCODE_DPAD_UP && expected.onLead) key = KEYCODE_DPAD_DOWN
                 pressed += key
                 expected.press(key)
             }

@@ -55,11 +55,10 @@ internal enum class Naming { Whole, Start }
 private class Row(val width: Int, val pictureHeight: Int, val titles: List<String>)
 
 private val ROWS = listOf(
-    // Continue watching: wide cards.
+    // Continue watching: wide cards, without the lead's title, which Home shows above them.
     Row(
         176, 99,
         listOf(
-            "Saltmarsh Radio",
             "Nine Winters North",
             "Glasshouse",
             "Velvet Static",
@@ -69,7 +68,7 @@ private val ROWS = listOf(
     ),
     // Recently added: row posters.
     Row(
-        108, 162,
+        99, 148,
         listOf(
             "The Long Quiet",
             "East of the Orchard",
@@ -100,7 +99,10 @@ private const val SHOWS = 2
 private val ACCOUNT = TABS.size
 
 internal class HomeOracle {
-    private var inRows = true
+    // The lead's two buttons, above the rows.
+    private var onLead = true
+    private var onDetails = false
+    private var inRows = false
     private var row = 0
     private var barStop = HOME
     private var currentTab = HOME
@@ -120,7 +122,7 @@ internal class HomeOracle {
     )
     private val grid get() = grids[currentTab]
 
-    val inBar get() = !inRows && settings == null
+    val inBar get() = !inRows && !onLead && settings == null
 
     // Whether Down from the top bar has somewhere to go.
     val hasContent get() = currentTab == HOME || grid != null
@@ -129,6 +131,7 @@ internal class HomeOracle {
     val maySelect: Boolean
         get() {
             page?.let { return it.maySelect }
+            if (onLead) return true
             if (!inRows) return true
             return grid?.maySelect ?: maySelectInRows()
         }
@@ -141,9 +144,19 @@ internal class HomeOracle {
         get() {
             page?.let { return it.movingKeys }
             if (settings != null) return SETTINGS_KEYS
+            if (onLead) return leadKeys()
             if (!inRows) return barKeys()
             return grid?.movingKeys ?: rowKeys()
         }
+
+    // Right from Resume reaches Details; Down leaves for the first row, Up for the top bar.
+    private fun leadKeys() = buildList {
+        add(KeyEvent.KEYCODE_DPAD_UP)
+        add(KeyEvent.KEYCODE_DPAD_DOWN)
+        add(if (onDetails) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT)
+        add(KeyEvent.KEYCODE_BACK)
+        if (maySelect) add(KeyEvent.KEYCODE_DPAD_CENTER)
+    }
 
     private fun rowKeys() = buildList {
         if (columns[row] > 0) add(KeyEvent.KEYCODE_DPAD_LEFT)
@@ -165,6 +178,11 @@ internal class HomeOracle {
         get() {
             page?.let { return it.expected }
             settings?.let { return it.expected }
+            if (onLead) {
+                if (onDetails) return Expected.Control("Details", height = DETAILS_HEIGHT)
+                // Resume's name adds the place's words, which hold a clock time.
+                return Expected.Control("Resume, ", height = PLAY_BUTTON_HEIGHT, named = Naming.Start)
+            }
             if (inRows) {
                 grid?.let { return it.expected }
                 return Expected.Card(ROWS[row].titles[columns[row]], ROWS[row].width, ROWS[row].pictureHeight)
@@ -176,6 +194,7 @@ internal class HomeOracle {
     fun press(key: Int) {
         val shownPage = page
         if (shownPage != null) {
+            // Back from a page returns to the button or card that opened it.
             if (shownPage.press(key)) page = null
             return
         }
@@ -186,8 +205,29 @@ internal class HomeOracle {
         }
         val shownGrid = grid
         if (inRows && shownGrid != null) return pressInGrid(shownGrid, key)
+        if (onLead) return pressOnLead(key)
         if (inRows) return pressInRows(key)
         pressInBar(key)
+    }
+
+    // Resume and Details: Right and Left between them, Down to the first row, Up to the bar.
+    private fun pressOnLead(key: Int) {
+        when (key) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> onDetails = false
+            KeyEvent.KEYCODE_DPAD_RIGHT -> onDetails = true
+            KeyEvent.KEYCODE_DPAD_DOWN -> enterRows()
+            KeyEvent.KEYCODE_DPAD_UP -> enterBar()
+            KeyEvent.KEYCODE_BACK -> enterBar()
+            // Resume does nothing yet; Details opens the lead's page.
+            KeyEvent.KEYCODE_DPAD_CENTER -> if (onDetails) openPage("Saltmarsh Radio")
+        }
+    }
+
+    private fun enterRows() {
+        onLead = false
+        onDetails = false
+        inRows = true
+        row = 0
     }
 
     private fun pressInGrid(shownGrid: GridOracle, key: Int) {
@@ -228,11 +268,16 @@ internal class HomeOracle {
     }
 
     private fun up() {
-        if (row == 0) return enterBar()
+        if (row == 0) {
+            onLead = true
+            inRows = false
+            return
+        }
         row -= 1
     }
 
     private fun enterBar() {
+        onLead = false
         inRows = false
         barStop = currentTab
     }
@@ -255,10 +300,15 @@ internal class HomeOracle {
         barStop = ACCOUNT
     }
 
-    // Down from the top bar enters Home's first row, or a grid at what it had focused last. Search has nothing to
-    // press.
+    // Down from the top bar enters Home's lead, or a grid at what it had focused last. Search has nothing to press.
     private fun down() {
         if (!hasContent) return
+        if (currentTab == HOME) {
+            onLead = true
+            onDetails = false
+            inRows = false
+            return
+        }
         inRows = true
         row = 0
         grid?.enterFromBar()
@@ -278,10 +328,12 @@ internal class HomeOracle {
             return
         }
         if (currentTab != HOME) return
-        // Choosing Home opens it afresh.
+        // Choosing Home opens it afresh, on its lead.
         columns.fill(0)
         row = 0
-        inRows = true
+        inRows = false
+        onLead = true
+        onDetails = false
     }
 
     companion object {

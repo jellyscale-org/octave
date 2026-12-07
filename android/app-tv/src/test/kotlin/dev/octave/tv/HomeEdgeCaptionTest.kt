@@ -22,7 +22,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import dev.octave.design.R as SharedR
 import dev.octave.tv.home.HomeState
-import dev.octave.tv.home.RowState
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.sample.SampleRow
@@ -76,7 +75,7 @@ class HomeEdgeCaptionTest {
 
     // A screen a little wider than 1080p's leaves a poster at rest wholly on screen, in the right margin.
     @Test
-    @Config(qualifiers = "w1040dp-h585dp-land-television-xhdpi-notouch-dpad")
+    @Config(qualifiers = "w1080dp-h608dp-land-television-xhdpi-notouch-dpad")
     fun aCardAtRestInTheRightMarginShowsItsCaption() {
         compose.showToRemote(compose.activityRule.scenario, longRowHome(CARDS))
         compose.mainClock.advanceTimeByFrame()
@@ -102,7 +101,7 @@ private fun longTitledHome(): HomeState {
     val posters = List(CARDS) {
         SampleCard("Poster ${it + 1}, whose title fills two lines", SampleKind.Film(2000 + it), "A note.")
     }
-    return HomeState(listOf(RowState(SampleRow(SharedR.string.heading_recently_added, false, posters))))
+    return HomeState.of(listOf(SampleRow(SharedR.string.heading_recently_added, false, posters)))
 }
 
 // Every card laid out in the row, with the words drawn in its caption, which is the foot of the card.

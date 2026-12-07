@@ -6,9 +6,13 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 
 private const val REPEAT_MILLIS = 50L
+
+// How long after a key the accessibility tree may take to report the focus the app has already drawn.
+private const val TREE_AGAIN_MILLIS = 10L
 
 // `content` is where the node that names it is drawn: the control's own bounds, or those of the child Compose gives
 // its name to, which for a small control are what is drawn, not the larger touch target the control reports.
@@ -57,6 +61,21 @@ internal class Remote(private val automation: UiAutomation) {
     fun focusNow(): Focused? {
         automation.clearCache()
         val node = automation.rootInActiveWindow?.deepestFocused() ?: return null
+        return focused(node)
+    }
+
+    // The read straight after a key, and nothing more: a row that takes focus while the page moves to it can leave
+    // the accessibility tree without a focused node for a frame, with the ring already drawn. Where that happens, one
+    // more read 10 ms later answers, and says it did; focus that is really lost is lost on both.
+    fun focusRightAfterKey(): Focused? {
+        focusNow()?.let { return it }
+        SystemClock.sleep(TREE_AGAIN_MILLIS)
+        val again = focusNow()
+        Log.i("FocusTest", "focus came back to the tree ${TREE_AGAIN_MILLIS} ms after the key: ${again?.label}")
+        return again
+    }
+
+    private fun focused(node: AccessibilityNodeInfo): Focused {
         val bounds = Rect().also(node::getBoundsInScreen)
         val named = node.namer()
         val content = Rect().also { (named ?: node).getBoundsInScreen(it) }

@@ -12,8 +12,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.robolectric.RuntimeEnvironment
 
+// Continue watching without the lead's title, then Recently added.
 private val ROWS = listOf(
-    listOf("Saltmarsh Radio", "Nine Winters North", "Glasshouse", "Velvet Static", "Harbour Lights", "Signal Fires"),
+    listOf("Nine Winters North", "Glasshouse", "Velvet Static", "Harbour Lights", "Signal Fires"),
     listOf(
         "The Long Quiet",
         "East of the Orchard",
@@ -35,30 +36,62 @@ private val ROWS = listOf(
     ),
 )
 
-// Where a viewer expects focus on Home: each row keeps its own place.
+// The lead's Resume and Details, above the rows.
+private const val LEAD = -1
+
+// Where a viewer expects focus on Home: the lead's buttons, then the rows, each keeping its own place.
 internal class ExpectedHome {
-    var row = 0
+    var row = LEAD
+    private var onDetails = false
     private var onTopBar = false
     private val places = IntArray(ROWS.size)
-    val card get() = ROWS[row][places[row]]
+
+    val onLead get() = row == LEAD
+
+    // The focused card's title, or the lead's button's name.
+    val card: String
+        get() {
+            if (row != LEAD) return ROWS[row][places[row]]
+            return if (onDetails) "Details" else "Resume"
+        }
 
     fun press(key: Int) {
         when (key) {
-            KEYCODE_DPAD_LEFT -> places[row] = (places[row] - 1).coerceAtLeast(0)
-            KEYCODE_DPAD_RIGHT -> places[row] = (places[row] + 1).coerceAtMost(ROWS[row].lastIndex)
-            KEYCODE_DPAD_UP -> row = 0
+            KEYCODE_DPAD_LEFT -> sideways(-1)
+            KEYCODE_DPAD_RIGHT -> sideways(1)
+            KEYCODE_DPAD_UP -> up()
             KEYCODE_DPAD_DOWN -> down()
-            // Back goes to the top bar, from which Down returns to the first row.
+            // Back goes to the top bar, from which Down returns to Resume.
             KEYCODE_BACK -> {
                 onTopBar = true
-                row = 0
+                row = LEAD
+                onDetails = false
             }
         }
     }
 
+    private fun sideways(step: Int) {
+        if (row == LEAD) {
+            onDetails = step > 0
+            return
+        }
+        places[row] = (places[row] + step).coerceIn(0, ROWS[row].lastIndex)
+    }
+
+    // Up from the first row lands on Resume. Up from the lead would leave for the top bar, which no test presses.
+    private fun up() {
+        onDetails = false
+        row = (row - 1).coerceAtLeast(LEAD)
+    }
+
     private fun down() {
-        row = if (onTopBar) 0 else 1
-        onTopBar = false
+        if (onTopBar) {
+            onTopBar = false
+            row = LEAD
+            onDetails = false
+            return
+        }
+        row = (row + 1).coerceAtMost(ROWS.lastIndex)
     }
 }
 
@@ -70,10 +103,12 @@ abstract class HomeQuickPresses(private val textScale: Float) {
 
     internal val expected = ExpectedHome()
 
+    // Each test starts on Continue watching's first card, Down from Resume.
     @Before
     fun open() {
         RuntimeEnvironment.setFontScale(textScale)
         compose.openWithRemote(compose.activityRule.scenario)
+        slow(KEYCODE_DPAD_DOWN)
     }
 
     protected fun slow(vararg keys: Int) {
@@ -109,6 +144,11 @@ abstract class HomeQuickPresses(private val textScale: Float) {
         compose.waitForIdle()
         compose.assertFocused(expected.card)
         val bounds = compose.focusedBounds()
+        if (expected.onLead) {
+            val inside = bounds.left >= SAFE_SIDE && bounds.right <= SAFE_RIGHT && bounds.bottom <= SAFE_FOOT
+            assertTrue("$where: ${expected.card} is at $bounds", inside && bounds.top >= SAFE_TOP)
+            return
+        }
         val whole = bounds.width >= fullWidth() && bounds.left >= SAFE_SIDE && bounds.right <= SAFE_RIGHT
         assertTrue("$where: ${expected.card} is at $bounds", whole && bounds.bottom <= SAFE_FOOT)
         compose.assertRingAroundFocus(pictureWidth())
@@ -129,8 +169,9 @@ abstract class HomeQuickPresses(private val textScale: Float) {
         const val SAFE_SIDE = 96
         const val SAFE_RIGHT = 1920 - 96
         const val SAFE_FOOT = 1080 - 54
+        const val SAFE_TOP = 54
         const val WIDE_CARD = 352
-        const val POSTER_CARD = 216
+        const val POSTER_CARD = 198
         const val LARGE_PICTURE = 448
     }
 }

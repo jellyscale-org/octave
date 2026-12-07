@@ -48,19 +48,19 @@ internal fun toneBounds(tokens: TvDarkTokens): ToneBounds {
 }
 
 // The least strength the picture under the marks allows, reading its source at its own pixels; 94% where it can't be
-// read before `deadline` (System.nanoTime). `stageHeight` is the drawn stage's, for its foot fade.
+// read before `deadline` (System.nanoTime). `fades` are the drawn stage's, for the picture's share under each mark.
 internal suspend fun strengthFor(
     source: StageSource,
     marks: List<Mark>,
     tones: ToneBounds,
-    stageHeight: Float,
+    fades: StageFades,
     deadline: Long,
 ): Float {
     val boxes = marks.map { source.under(it.box) }
     val bytes = source.bytes() ?: return SAFE_STRENGTH
     val brightest = readBrightest(bytes, boxes, deadline) ?: return SAFE_STRENGTH
     val needs = marks.mapIndexed { index, mark ->
-        val share = pictureShare(mark.box.top, stageHeight)
+        val share = pictureShare(mark.box.top, fades.height, fades.unit, fades.fadeIn)
         // The picture fades onto the page's tone at the stage's foot; with none of it under the mark, the tone alone.
         val under = brightest.brightest(index)?.let { brighter(over(it, tones.backdrop, share), tones.backdrop) }
         // A see-through fill takes the title's control tone once its color arrives: taken at its brightest.
@@ -74,12 +74,12 @@ internal suspend fun strengthFor(
 // When the marks move, it rises to 94% at once and is read again once they have held still for `duration.dwell`.
 // With more contrast, and while there is nothing to read, it stays at 94%. With reduced motion it jumps.
 @Composable
-internal fun scrimStrength(source: StageSource?, marks: StageMarks, stageHeight: Float): Float {
+internal fun scrimStrength(source: StageSource?, marks: StageMarks, fades: StageFades): Float {
     val strength = remember { Animatable(SAFE_STRENGTH) }
     val tokens = OctaveTokens
     val tones = remember(tokens) { toneBounds(tokens) }
     val higherContrast = isHigherContrast()
-    LaunchedEffect(source, higherContrast, tokens, stageHeight) {
+    LaunchedEffect(source, higherContrast, tokens, fades) {
         strength.snapTo(SAFE_STRENGTH)
         if (source == null || higherContrast) return@LaunchedEffect
         snapshotFlow { marks.onStage() }
@@ -90,7 +90,7 @@ internal fun scrimStrength(source: StageSource?, marks: StageMarks, stageHeight:
                 delay(tokens.sysMotionDurationDwell.toLong())
                 val deadline = System.nanoTime() + READ_LIMIT_NANOS
                 val target = withContext(Dispatchers.Default) {
-                    strengthFor(source, placed, tones, stageHeight, deadline)
+                    strengthFor(source, placed, tones, fades, deadline)
                 }
                 val curve = tokens.sysMotionEasingStandard
                 val easing = CubicBezierEasing(curve[0], curve[1], curve[2], curve[3])

@@ -28,7 +28,7 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // A row the server couldn't give (screen 05, A row fails): its heading, then in its place the reason's words and one
 // button, as a list's message has: Try again asks once more; OK leaves the words to be read. Up and Down leave it for
-// the rows around it, Left and Right go nowhere, and the plate keeps what it showed.
+// the rows around it, and Left and Right go nowhere.
 @Composable
 internal fun FailedRow(
     state: RowState,
@@ -36,6 +36,8 @@ internal fun FailedRow(
     onFocus: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    // Where the heading sits in the row's room.
+    headingPlace: Modifier = Modifier,
 ) {
     val shown = Loaded.Problem(problem.reason, problem.action)
     val button = buttonFor(shown)
@@ -54,7 +56,7 @@ internal fun FailedRow(
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
     ) {
-        OctaveText(stringResource(state.row.heading), OctaveType.subheading, Modifier.semantics { heading() })
+        OctaveText(stringResource(state.row.heading), OctaveType.subheading, headingPlace.semantics { heading() })
         Message(
             reasonHeading(shown),
             reasonBody(shown),

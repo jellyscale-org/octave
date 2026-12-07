@@ -32,10 +32,10 @@ internal fun times(count: Int, key: Int): List<Step> = List(count) { Step.Tap(ke
 // Select held past the long-press time.
 private val HOLD_SELECT = Step.Hold(KEYCODE_DPAD_CENTER, 6)
 
-// From Continue watching's first card: Recently added's first film opens its page, quickly too, and Back returns
-// to the card; then a show of numbered episodes. It ends where it began.
+// From Home's opening on Resume: Recently added's first film opens its page, quickly too, and Back returns to the
+// card; then a show of numbered episodes. It ends where it began, on Resume.
 internal fun homePages(): List<Step> = buildList {
-    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+    addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
     addAll(filmWalk(rows = 2, hasMore = false, descriptionCut = false))
     add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN)))
     add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_RIGHT)))
@@ -45,7 +45,7 @@ internal fun homePages(): List<Step> = buildList {
     add(Step.Tap(KEYCODE_DPAD_CENTER))
     addAll(numberedShowWalk())
     add(Step.Hold(KEYCODE_DPAD_LEFT, 8))
-    add(Step.Tap(KEYCODE_DPAD_UP))
+    addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP))
 }
 
 // From a film's page on Resume: the player and back; the description's More and About where it is cut; along the

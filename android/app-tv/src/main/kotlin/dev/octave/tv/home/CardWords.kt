@@ -61,7 +61,7 @@ internal fun endsAtLine(card: SampleCard): String? {
     return sharedWords(SharedR.string.format_ends_at, "length" to length, "time" to ends)
 }
 
-// What the title is, where there is room for words: the plate and the large card.
+// What the title is, where there is room for words: Home's lead and a large card.
 @Composable
 internal fun leadLine(card: SampleCard): String = when (val kind = card.kind) {
     is SampleKind.Film -> kindLine(SharedR.string.kind_film, kind.year?.toString())

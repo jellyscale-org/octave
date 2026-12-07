@@ -61,8 +61,8 @@ internal class CatalogLibrary(
     // Continue watching, then Recently added: the newest films, then the newest shows.
     // shortcut: the lists don't say when each title was added, so films and shows can't share one order, and the row
     // says no order; merge them once the server gives one.
-    // shortcut: with nothing to continue the row is left out, where screen 05 says "Nothing to continue yet"; Home
-    // has no empty row yet.
+    // shortcut: with nothing to continue the row is left out, and Home says "Nothing to continue yet" in the lead's
+    // place.
     override fun home(): Loaded<List<SampleRow>> {
         val newest = newestFirst.copy(limit = RECENTLY_ADDED_EACH)
         val continuing = catalog.continueWatchingPage(limit = CONTINUE_WATCHING_MOST).loaded { page ->

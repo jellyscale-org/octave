@@ -14,8 +14,11 @@ import java.util.Date
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -42,38 +45,52 @@ class HomeNavigationTest {
     fun open() = compose.openWithRemote(compose.activityRule.scenario)
 
     @Test
-    fun opensOnTheFirstCardWithAVisibleRing() {
-        compose.assertFocused("Saltmarsh Radio")
-        compose.assertRingAroundFocus()
-        assertPlateShows("Season 2, episode 4: The Night Ferry")
+    fun opensOnResumeUnderTheLeadsWords() {
+        compose.assertFocused("Resume")
+        compose.onNode(hasText("Saltmarsh Radio") and isHeading()).assertIsDisplayed()
+        compose.onNode(hasText("Season 2, episode 4: The Night Ferry")).assertIsDisplayed()
+        // The lead's title leaves Continue watching, which counts the titles after it.
+        compose.card("Saltmarsh Radio").assertDoesNotExist()
+        compose.onNode(hasText("5 more")).assertIsDisplayed()
     }
 
-    // Where the running time is known, the plate says when the title ends if it is started now.
+    // Resume says when the title ends if it is resumed now.
     @Test
-    fun thePlateSaysWhenTheTitleEnds() {
+    fun resumeSaysWhenTheTitleEnds() {
         compose.mainClock.advanceTimeBy(1_000)
-        assertPlateShowsOneOf(endings("22 min left", minutes = 22))
+        // A clock time never breaks from its AM or PM.
+        val lines = endings("22 min left", minutes = 22).map { it.replace(" AM", "\u00A0AM").replace(" PM", "\u00A0PM") }
+        val anyLine = lines.map { hasText(it) }.reduce { either, other -> either or other }
+        compose.onNode(anyLine, true).assertIsDisplayed()
+    }
 
+    @Test
+    fun theLeadStaysAsFocusMovesAlongTheRows() {
         compose.press(KEYCODE_DPAD_DOWN)
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        compose.onNode(hasText("Saltmarsh Radio") and isHeading()).assertIsDisplayed()
+        compose.onNode(hasText("Harbour Lights") and isHeading()).assertDoesNotExist()
+    }
+
+    @Test
+    fun leftAndRightStopAtTheLeadsButtons() {
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("Resume")
         compose.press(KEYCODE_DPAD_RIGHT)
-        compose.mainClock.advanceTimeBy(1_000)
-        assertPlateShowsOneOf(endings("2 h 4 min", minutes = 124))
-    }
-
-    @Test
-    fun aShowWithoutARunningTimeSaysNoEnd() {
-        compose.press(KEYCODE_DPAD_DOWN)
-        repeat(8) { compose.press(KEYCODE_DPAD_RIGHT) }
-        compose.assertFocused("The Understudies")
-        assertPlateShows("Show, 2 seasons")
-        compose.onNode(hasText("ends at", substring = true) and hasAnyAncestor(hasTestTag("plate")), true)
-            .assertDoesNotExist()
+        compose.assertFocused("Details")
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Details")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("Resume")
     }
 
     @Test
     fun eachRowKeepsItsPlaceAndStopsAtItsEnds() {
+        compose.press(KEYCODE_DPAD_DOWN)
         // Far enough right that Continue watching scrolls.
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Signal Fires")
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Signal Fires")
@@ -90,24 +107,71 @@ class HomeNavigationTest {
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Signal Fires")
         compose.assertRingAroundFocus()
-        assertPlateShows("When every network")
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("Paper Lanterns")
     }
 
     @Test
-    fun upReachesTheCurrentTabAndDownReturns() {
+    fun downFromEitherButtonReachesTheFirstRowAndUpReturnsToResume() {
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Nine Winters North")
+        compose.assertFocusedCaption()
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_RIGHT)
+
+        // From any card of the first row, Up lands on Resume, whichever button is nearer.
+        compose.press(KEYCODE_DPAD_UP)
+        compose.assertFocused("Resume")
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Velvet Static")
+    }
+
+    // The lead's page is two presses from opening: Right to Details, then Select. Back returns to Details.
+    @Test
+    fun theLeadsPageOpensInTwoPresses() {
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("Details")
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume episode 4"))
+
+        compose.press(KEYCODE_BACK)
+        compose.assertFocused("Details")
+    }
+
+    // The newest title's page is three presses from Home's opening.
+    @Test
+    fun theNewestTitlesPageOpensInThreePresses() {
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("The Long Quiet")
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Play, Ends at"))
+        compose.onNode(hasText("The Long Quiet") and isHeading()).assertIsDisplayed()
+    }
+
+    // Films is three presses from Home's opening: Up to the top bar, Right, Select.
+    @Test
+    fun filmsOpensInThreePresses() {
+        compose.press(KEYCODE_DPAD_UP)
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.assertFocused("Bumper Cars")
+    }
+
+    @Test
+    fun upReachesTheCurrentTabAndDownReturnsToResume() {
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Home")
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.assertFocused("Glasshouse")
+        compose.assertFocused("Resume")
     }
 
     @Test
     fun choosingATabKeepsFocusThereAndChoosingHomeOpensItAfresh() {
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_UP)
         repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_CENTER)
@@ -117,17 +181,21 @@ class HomeNavigationTest {
 
         repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.assertFocused("Saltmarsh Radio")
+        compose.assertFocused("Resume")
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Nine Winters North")
     }
 
     @Test
     fun backGoesToTheTopBarAndASecondBackLeaves() {
         compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_BACK)
         compose.assertFocused("Home")
-        // Scrolled back to the top: Continue watching sits under the plate again.
-        compose.onNode(hasText("Continue watching")).assertIsDisplayed()
+        // Scrolled back to the top: the lead under the top bar again.
+        compose.onNode(hasText("Saltmarsh Radio") and isHeading()).assertIsDisplayed()
+        compose.card("Resume").assertIsDisplayed()
         assertFalse(compose.activity.isFinishing)
 
         compose.press(KEYCODE_BACK)
@@ -160,22 +228,25 @@ class HomeNavigationTest {
     }
 
     @Test
-    fun downAfterBackFromALowerRowEntersTheFirstRow() {
+    fun downAfterBackFromALowerRowReachesResume() {
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_BACK)
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.assertFocused("Nine Winters North")
+        compose.assertFocused("Resume")
 
         // And with nothing drawn between the two presses.
         compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.pressTogether(KEYCODE_BACK, KEYCODE_DPAD_DOWN)
-        compose.assertFocused("Nine Winters North")
-        compose.assertFocusedCaption()
+        compose.assertFocused("Resume")
+        compose.card("Resume").assertIsDisplayed()
     }
 
     @Test
     fun quickUpThenDownKeepsTheLowerRowInPlace() {
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_DOWN)
         val top = compose.focusedBounds().top
 
@@ -189,24 +260,45 @@ class HomeNavigationTest {
     @Test
     fun theFocusedCardIsOnScreenAtOnceGoingUpARow() {
         compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.mainClock.autoAdvance = false
 
         compose.press(KEYCODE_DPAD_UP)
         compose.mainClock.advanceTimeByFrame()
 
-        compose.card("Saltmarsh Radio").assertIsDisplayed()
+        compose.card("Nine Winters North").assertIsDisplayed()
+    }
+
+    // Down from the lead moves the page up, the top bar with it, so the first row's captions end inside the safe
+    // area; Up moves it back.
+    @Test
+    fun downFromTheLeadMovesThePageAndTheTopBarUp() {
+        val tab = compose.card("Home").fetchSemanticsNode().boundsInRoot.top
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.mainClock.advanceTimeBy(1_000)
+
+        val moved = tab - compose.card("Home").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the top bar moved $moved px", moved > 0)
+        assertTrue("the row ends at ${compose.focusedArea("card-caption").bottom}", compose.focusedArea("card-caption").bottom <= SAFE_FOOT)
+
+        compose.press(KEYCODE_DPAD_UP)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(tab, compose.card("Home").fetchSemanticsNode().boundsInRoot.top, 1f)
     }
 
     @Test
     fun choosingHomeAgainKeepsTheCardsWords() {
         // Both rows scrolled until their first cards are cut.
+        compose.press(KEYCODE_DPAD_DOWN)
         repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_DOWN)
         repeat(7) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_BACK)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.assertFocused("Saltmarsh Radio")
+        compose.assertFocused("Resume")
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.assertFocused("Nine Winters North")
         compose.assertFocusedCaption()
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("The Long Quiet")
@@ -222,20 +314,22 @@ class HomeNavigationTest {
     fun justBelowLargeTextACardTheRightEdgeCutsShowsItsCaption() = assertTheRightCutCardShowsItsCaption()
 
     private fun assertTheRightCutCardShowsItsCaption() {
-        val cut = compose.card("Harbour Lights").fetchSemanticsNode().boundsInRoot
+        compose.press(KEYCODE_DPAD_DOWN)
+        val cut = compose.card("Signal Fires").fetchSemanticsNode().boundsInRoot
         assertEquals("the card is not cut by the edge", SCREEN_WIDTH, cut.right, 0f)
 
         // The caption's lines are the foot of the card, drawn right up to the edge; none are drawn on the picture.
         val screen = compose.screen()
         screen.assertWords(cut.copy(top = cut.bottom - CAPTION_FOOT))
-        val picture = hasTestTag("card-picture") and hasAnyAncestor(control("Harbour Lights"))
+        val picture = hasTestTag("card-picture") and hasAnyAncestor(control("Signal Fires"))
         screen.assertNoWords(compose.onNode(picture, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
     fun aCardTheLeftEdgeCutsShowsItsCaption() {
-        // Far enough right that the second card is partly off the screen.
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        // Far enough right that the first card is partly off the screen.
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         val cut = compose.card("Nine Winters North").fetchSemanticsNode().boundsInRoot
 
@@ -244,29 +338,24 @@ class HomeNavigationTest {
     }
 
     @Test
-    fun thePlateWaitsForFocusToRest() {
-        compose.mainClock.autoAdvance = false
-        compose.press(KEYCODE_DPAD_RIGHT)
-        compose.mainClock.advanceTimeBy(200)
-        assertPlateNowShows("A late-night presenter")
-        compose.onNode(hasText("A surveyor sent", substring = true), true).assertDoesNotExist()
-
+    fun screenReadersHearTheLeadAndEachCardInFullWords() {
         compose.mainClock.advanceTimeBy(1_000)
-        assertPlateNowShows("A surveyor sent")
-    }
+        val resume = compose.onNode(isFocused())
+        resume.assert(SemanticsMatcher("names Resume and the place") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any {
+                it.startsWith("Resume, 22 minutes left")
+            }
+        })
+        compose.card("Details").assertExists()
 
-    @Test
-    fun screenReadersHearEachCardInFullWords() {
-        val card = compose.card("Saltmarsh Radio")
-
-        card.assertContentDescriptionEquals("Saltmarsh Radio, season 2, episode 4, 22 minutes left")
+        val card = compose.card("Nine Winters North")
+        card.assertContentDescriptionEquals("Nine Winters North, 2021, 1 hour 12 minutes left")
         card.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         // Select resumes it, as the play mark on its picture shows.
         card.assert(SemanticsMatcher("Select resumes") { it.config[SemanticsActions.OnClick].label == "Resume" })
-        compose.card("Nine Winters North")
-            .assertContentDescriptionEquals("Nine Winters North, 2021, 1 hour 12 minutes left")
 
         // A title with no picture says so.
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_DOWN)
         repeat(16) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.card("The Glass Sea").assertContentDescriptionEquals("The Glass Sea, no picture, 2020")
@@ -276,6 +365,7 @@ class HomeNavigationTest {
 
     @Test
     fun theSameCardHasFocusAfterAndroidRebuildsTheScreen() {
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_DOWN)
         repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
 
@@ -300,7 +390,8 @@ class HomeNavigationTest {
         assertEveryCardStaysInTheSafeArea()
 
     private fun assertEveryCardStaysInTheSafeArea() {
-        listOf(6, 17).forEach { cards ->
+        compose.press(KEYCODE_DPAD_DOWN)
+        listOf(5, 17).forEach { cards ->
             repeat(cards) { index ->
                 if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
                 compose.mainClock.advanceTimeBy(1_000)
@@ -314,27 +405,11 @@ class HomeNavigationTest {
     }
 
     // The time and when it ends, as the device shows clock times: counted from this minute or the one before, in
-    // case the minute turned since the plate was drawn.
+    // case the minute turned since Resume was drawn.
     private fun endings(length: String, minutes: Int): List<String> {
         val format = DateFormat.getTimeFormat(ApplicationProvider.getApplicationContext())
         val ends = System.currentTimeMillis() + minutes * 60_000L
         return listOf(ends, ends - 60_000L).map { "$length, ends at ${format.format(Date(it))}" }
-    }
-
-    private fun assertPlateShowsOneOf(lines: List<String>) {
-        val anyLine = lines.map { hasText(it) }.reduce { either, other -> either or other }
-        compose.onNode(anyLine and hasAnyAncestor(hasTestTag("plate")), true).assertIsDisplayed()
-    }
-
-    // The plate follows once focus has rested, then crossfades.
-    private fun assertPlateShows(words: String) {
-        compose.mainClock.advanceTimeBy(1_000)
-        assertPlateNowShows(words)
-    }
-
-    private fun assertPlateNowShows(words: String) {
-        compose.onNode(hasText(words, substring = true) and hasAnyAncestor(hasTestTag("plate")), true)
-            .assertIsDisplayed()
     }
 
     private companion object {
