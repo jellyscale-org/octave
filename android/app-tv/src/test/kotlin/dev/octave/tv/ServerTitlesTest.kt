@@ -6,6 +6,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -31,14 +32,15 @@ class ServerTitlesTest {
     @Before
     fun open() = compose.openWithRemote(compose.activityRule.scenario)
 
-    // Home opens on Continue watching: each card says what plays and, where the server knows the length, the time
-    // left. Recently added follows, newest first.
+    // Home opens on Continue watching's first title, leading the page, with Resume focused. The rest of Continue
+    // watching follows, each card saying what plays, then Recently added, newest first.
     @Test
     fun homeOpensOnContinueWatchingThenTheNewestTitles() {
-        compose.waitForFocus("The Quiet Coast")
-        assertEquals("The Quiet Coast, no picture, 1961, 1 hour 2 minutes left", compose.focusedName())
+        compose.waitForFocus("Resume")
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume, 1 hour 2 minutes left"))
+        compose.onNode(hasText("The Quiet Coast") and isHeading()).assertExists()
 
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.waitForFocus("The Harbour")
         assertEquals("The Harbour, no picture, season 2, episode 4", compose.focusedName())
 
@@ -49,7 +51,7 @@ class ServerTitlesTest {
 
     @Test
     fun aFilmOpensOnPlayWithWhatTheServerReports() {
-        compose.waitForCard("The Quiet Coast")
+        compose.waitForFocus("Resume")
         compose.openFilms()
         compose.waitForCard("The Quiet Coast")
         compose.assertFocused("The Quiet Coast")
@@ -69,8 +71,9 @@ class ServerTitlesTest {
     // in its place.
     @Test
     fun playOnAServersFilmStaysOnThePage() {
-        compose.waitForFocus("The Quiet Coast")
+        compose.waitForFocus("Resume")
         // Recently added's card opens the film's page.
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.waitForFocus("The Quiet Coast, 1961")
         compose.press(KEYCODE_DPAD_CENTER)
@@ -83,7 +86,7 @@ class ServerTitlesTest {
 
     @Test
     fun aShowOpensWithItsEpisodes() {
-        compose.waitForCard("The Quiet Coast")
+        compose.waitForFocus("Resume")
         compose.openShows()
         compose.waitForCard("The Harbour")
         compose.press(KEYCODE_DPAD_CENTER)

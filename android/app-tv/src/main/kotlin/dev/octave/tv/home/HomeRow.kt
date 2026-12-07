@@ -68,14 +68,17 @@ private enum class CardLayout { Card, Large, Peeking }
 internal fun LazyItemScope.HomeRow(
     state: RowState,
     large: Boolean,
-    // Rows below the one under the plate show their pictures only.
+    // Rows below the one with focus show their pictures only.
     captioned: () -> Boolean,
     // The height a large card's words may take: from under the row's heading to the foot of the safe area.
     listHeight: Dp,
     onFocus: () -> Unit,
-    onFocusCard: (Int) -> Unit,
     onOpen: (id: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    // Where the heading sits in the row's room.
+    headingPlace: Modifier = Modifier,
+    // Under the lead, Continue watching counts the titles after the lead's: "5 more".
+    countsMore: Boolean = false,
 ) {
     val heading = stringResource(state.row.heading)
     val cards = state.row.cards
@@ -103,7 +106,7 @@ internal fun LazyItemScope.HomeRow(
     val wordsHeight = largeWordsHeight(heading, listHeight)
     RestAtPlaceWhenRelaidOut(state, layout)
     Column(modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocus() }) {
-        RowHeading(state, heading, layout)
+        RowHeading(state, heading, layout, countsMore, headingPlace)
         // The follower scrolls the row, not Compose's own bring-into-view.
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
             LazyRow(
@@ -153,7 +156,6 @@ internal fun LazyItemScope.HomeRow(
                                 if (!it.isFocused) return@onFocusChanged
                                 state.place = index
                                 follower.follow(index)
-                                onFocusCard(index)
                             }
                             .semantics { contentDescription = name }
                             // Select resumes a card with a place, and opens any other's page.
@@ -200,16 +202,17 @@ private fun RestAtPlaceWhenRelaidOut(state: RowState, layout: CardLayout) {
 // What the row holds, how many, and its order. At large text the focused row's count gives the focused card's
 // place, and a row below gives none.
 @Composable
-private fun RowHeading(state: RowState, heading: String, layout: CardLayout) {
+private fun RowHeading(state: RowState, heading: String, layout: CardLayout, countsMore: Boolean, place: Modifier) {
     val count = state.row.cards.size
     val counted = when (layout) {
+        CardLayout.Card if countsMore -> sharedWords(SharedR.string.home_more_count, "count" to count)
         CardLayout.Card -> count.toString()
         CardLayout.Large ->
             sharedWords(SharedR.string.home_card_position, "position" to state.place + 1, "count" to count)
         CardLayout.Peeking -> null
     }
     Row(
-        Modifier.padding(horizontal = Tokens.sysSpaceInsetX.tvDp),
+        place.padding(horizontal = Tokens.sysSpaceInsetX.tvDp),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
     ) {
         val secondary = OctaveColors.textSecondary

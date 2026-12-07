@@ -323,6 +323,7 @@ class ShowPageTest {
     @Test
     fun aShowNotStartedPlaysItsFirstEpisode() {
         compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
         repeat(8) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("The Understudies")
         compose.press(KEYCODE_DPAD_CENTER)

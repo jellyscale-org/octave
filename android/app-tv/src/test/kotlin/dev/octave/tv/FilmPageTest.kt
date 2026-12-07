@@ -302,6 +302,7 @@ class FilmPageTest {
     @Test
     fun homeOpensAPageAndBackReturnsToTheSameCard() {
         compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_DOWN)
         repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Midnight Laundromat")
         val before = compose.focusedBounds()
@@ -362,7 +363,7 @@ class FilmPageTest {
     // On Continue watching Select resumes, which needs the player: it opens no page.
     @Test
     fun continueWatchingOpensNoPage() {
-        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
 
         compose.assertFocused("Nine Winters North")

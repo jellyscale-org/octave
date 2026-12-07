@@ -89,6 +89,16 @@ class ScrimContrastTest {
         assertEquals(shares.sortedDescending(), shares)
     }
 
+    // The picture fades in from the stage's top, so a word higher up sees less of it.
+    @Test
+    fun lessOfThePictureShowsTowardTheStagesTop() {
+        val shares = listOf(0f, 48f, 96f).map { pictureShare(it, 780f, fadeIn = 96f) }
+
+        assertEquals(0f, shares[0])
+        assertEquals(0.5f, shares[1], 0.01f)
+        assertEquals(1f, shares[2], 0.01f)
+    }
+
     private fun contrast(first: Rgb, second: Rgb): Double {
         val (light, dark) = listOf(luminance(first), luminance(second)).sortedDescending()
         return (light + 0.05) / (dark + 0.05)

@@ -1,15 +1,9 @@
 package dev.octave.tv
 
-import android.view.KeyEvent
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import dev.octave.tv.home.HomeState
-import dev.octave.tv.sample.SampleHomeData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,15 +15,14 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 private const val CARDS = 40
-private const val POSTER_STRIDE = 248
+private const val POSTER_STRIDE = 230
 private const val LARGE_STRIDE = 1760
 private const val GUTTER = 32
 
 // The ring's top and bottom, each as wide as the ring reaches past the picture: 2 x 4 px x 8 px.
 private const val RING_PIXELS = 64
 
-// With the device asking for less motion, Home's rows jump to the focused card instead of gliding, and the plate
-// changes without a fade, once focus has rested as long as ever.
+// With the device asking for less motion, Home's rows jump to the focused card instead of gliding.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P)
@@ -61,20 +54,6 @@ class ReducedMotionTest {
     @Config(fontScale = 2f)
     fun aHeldKeyJumpsAlongARowOfLargeCardsWithReducedMotion() = assertHeldKeyJumps(LARGE_STRIDE, presses = 8)
 
-    @Test
-    fun thePlateCrossfadesWithFullMotion() {
-        val (resting, changing) = plateTitlesAfterRight(reducedMotion = false)
-        assertEquals("the plate changed before focus rested", listOf(FIRST), resting)
-        assertEquals("the plate did not crossfade", listOf(FIRST, SECOND), changing)
-    }
-
-    @Test
-    fun thePlateChangesAtOnceWithReducedMotion() {
-        val (resting, changing) = plateTitlesAfterRight(reducedMotion = true)
-        assertEquals("the plate changed before focus rested", listOf(FIRST), resting)
-        assertEquals("the plate faded", listOf(SECOND), changing)
-    }
-
     private fun assertHeldKeyJumps(stride: Int, presses: Int) {
         val home = longRowHome(CARDS)
         compose.showToRemote(compose.activityRule.scenario, home, reducedMotion = true)
@@ -105,28 +84,5 @@ class ReducedMotionTest {
             assertTrue("frame $index has no ring: $frame", frame.ring >= RING_PIXELS)
             assertTrue("frame $index cuts the focused card: $frame", frame.visible >= stride - GUTTER)
         }
-    }
-
-    // The titles the plate shows a little before focus has rested on the next card, and a little after.
-    private fun plateTitlesAfterRight(reducedMotion: Boolean): Pair<List<String>, List<String>> {
-        compose.showToRemote(compose.activityRule.scenario, HomeState.of(SampleHomeData.rows), reducedMotion)
-        compose.runOnUiThread {
-            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KEYCODE_DPAD_RIGHT))
-            compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KEYCODE_DPAD_RIGHT))
-        }
-        compose.mainClock.advanceTimeBy(200)
-        val resting = plateTitles()
-        compose.mainClock.advanceTimeBy(150)
-        return resting to plateTitles()
-    }
-
-    private fun plateTitles(): List<String> = listOf(FIRST, SECOND).filter { title ->
-        val inPlate = hasText(title) and hasAnyAncestor(hasTestTag("plate"))
-        compose.onAllNodes(inPlate, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    }
-
-    private companion object {
-        const val FIRST = "Saltmarsh Radio"
-        const val SECOND = "Nine Winters North"
     }
 }

@@ -111,12 +111,15 @@ class ServerPostersTest {
     @Before
     fun open() = compose.openWithRemote(compose.activityRule.scenario)
 
-    // Continue watching shows the poster whole on its wide card, and Recently added on its poster card. A title with
-    // no poster is a type card, which a screen reader is told.
+    // The lead's stage shows its title's poster, and Recently added shows it on its poster card. A title with no
+    // poster is a type card, which a screen reader is told.
     @Test
     fun homeShowsEachTitlesPoster() {
-        compose.waitForFocus("The Quiet Coast")
-        compose.assertFocusedPictureShows(QUIET_COAST_COLOUR)
+        compose.waitForFocus("Resume")
+        compose.waitForIdle()
+        val stage = compose.onAllNodes(hasTestTag(PICTURE), useUnmergedTree = true).fetchSemanticsNodes()
+            .minBy { it.boundsInRoot.top }
+        assertDrawn(compose.screen().count(stage.boundsInRoot, QUIET_COAST_COLOUR), stage.boundsInRoot)
 
         compose.press(KEYCODE_DPAD_DOWN)
         compose.waitForFocus("The Quiet Coast")
@@ -130,7 +133,7 @@ class ServerPostersTest {
 
     @Test
     fun theListsAndATitlesPageShowItsPoster() {
-        compose.waitForFocus("The Quiet Coast")
+        compose.waitForFocus("Resume")
         compose.openFilms()
         compose.waitForFocus("The Quiet Coast")
         compose.assertFocusedPictureShows(QUIET_COAST_COLOUR)
@@ -158,6 +161,8 @@ class BusyPostersTest {
     @Test
     fun aPosterTheServerIsTooBusyForShowsOnceItIsSent() {
         val app = compose.activity.application as BusyPostersApp
+        compose.waitForFocus("Resume")
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.waitForFocus("The Quiet Coast")
         // Half a minute of too busy: the card waits for its poster all the while.
         advanceSeconds(30)
@@ -196,8 +201,7 @@ internal class HangingPosterApp : Application(), LibraryOwner {
     override val library = CatalogLibrary(Catalog(serverWithPoster(QUIET_COAST, HANGING_HARBOUR)), posters = posters)
 }
 
-// A poster that never comes holds back neither the plate, which shows the focused title after a moment's patience
-// in the placeholder tone, nor the cards around it; and the card and the plate never ask for it twice at once.
+// A poster that never comes holds back none of the cards around it, and is never asked for twice at once.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P, application = HangingPosterApp::class)
@@ -209,34 +213,29 @@ class HangingPosterTest {
     fun open() = compose.openWithRemote(compose.activityRule.scenario)
 
     @Test
-    fun thePlateShowsTheFocusedTitleWhileItsPosterHangs() {
+    fun aPosterThatHangsHoldsBackNoCardAndIsAskedForOnce() {
         val app = compose.activity.application as HangingPosterApp
-        compose.waitForFocus("The Quiet Coast")
+        compose.waitForFocus("Resume")
         compose.press(KEYCODE_DPAD_DOWN)
         compose.waitForFocus("The Quiet Coast, 1961")
 
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.waitForFocus("The Harbour")
-        settlePlate()
-        compose.onNode(hasText("The Harbour") and hasAnyAncestor(hasTestTag("plate")), useUnmergedTree = true)
-            .assertExists()
+        waitSeconds(2)
 
         compose.press(KEYCODE_DPAD_LEFT)
         compose.waitForFocus("The Quiet Coast, 1961")
-        settlePlate()
-        compose.onNode(hasText("The Quiet Coast") and hasAnyAncestor(hasTestTag("plate")), useUnmergedTree = true)
-            .assertExists()
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.waitForFocus("The Harbour")
+        waitSeconds(2)
         assertEquals(1, app.mostAtOnce.get())
     }
 
-    private fun settlePlate() = repeat(PLATE_SETTLES_SECONDS) {
+    private fun waitSeconds(seconds: Int) = repeat(seconds) {
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
     }
 }
-
-// Dwell, then patience, then the crossfade, with room to spare.
-private const val PLATE_SETTLES_SECONDS = 2
 
 private const val PICTURE = "card-picture"
 

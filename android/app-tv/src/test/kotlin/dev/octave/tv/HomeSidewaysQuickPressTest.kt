@@ -47,8 +47,8 @@ class HomeSidewaysQuickPressTest(textScale: Float) : HomeQuickPresses(textScale)
             val pressed = mutableListOf<Int>()
             repeat(random.nextInt(2, 6)) {
                 var key = keys.random(random)
-                // Up from the first row would leave the rows.
-                if (key == KEYCODE_DPAD_UP && expected.row == 0) key = KEYCODE_DPAD_DOWN
+                // Up from the lead would leave Home for the top bar.
+                if (key == KEYCODE_DPAD_UP && expected.onLead) key = KEYCODE_DPAD_DOWN
                 pressed += key
                 expected.press(key)
             }

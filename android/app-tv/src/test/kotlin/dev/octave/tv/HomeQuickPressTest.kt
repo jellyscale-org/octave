@@ -10,8 +10,8 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// Quick moves between Home's rows and to the top bar, at default and at the largest text: a row is entered at the
-// card just reached.
+// Quick moves between Home's lead, its rows and the top bar, at default and at the largest text: a row is entered at
+// the card just reached, and the lead at Resume.
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = TV_1080P)
@@ -20,7 +20,17 @@ class HomeQuickPressTest(textScale: Float) : HomeQuickPresses(textScale) {
     fun quickRightDownUpReturnsToTheNewCard() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_UP)
 
     @Test
-    fun quickRightBackDownReturnsToTheNewCard() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_BACK, KEYCODE_DPAD_DOWN)
+    fun quickRightBackDownReachesResume() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_BACK, KEYCODE_DPAD_DOWN)
+
+    @Test
+    fun quickUpDownReturnsToTheFirstRowsCard() = quick(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_UP, KEYCODE_DPAD_DOWN)
+
+    @Test
+    fun quickUpRightDownLeavesDetailsForTheFirstRow() = quick(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_DOWN)
+
+    @Test
+    fun quickDownsThenUpsReachResume() =
+        quick(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_UP, KEYCODE_DPAD_UP)
 
     @Test
     fun quickDownRightUpDownKeepsTheLowerRowsNewCard() =

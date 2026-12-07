@@ -163,6 +163,11 @@ internal class HeldSignInApp : Application(), SignInOwner, LibraryOwner {
     override val library = libraryOf(examples)
 }
 
+// The server's titles, with nothing to continue.
+internal class NothingToContinueApp : Application(), LibraryOwner {
+    override val library = libraryOf(examples)
+}
+
 private const val CONTINUE_WATCHING = "/api/v1/continue-watching"
 
 // Continue watching is unavailable until the test lets it answer; the lists answer as the examples give them.

@@ -3,15 +3,14 @@ package dev.octave.tv.home
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import dev.octave.tv.keepOnScreen
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleRow
+import dev.octave.design.R as SharedR
 
 // One row's place, kept above the LazyColumn: a lazy list forgets the items it is not showing.
 internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, scrolledBy: Int = 0) {
@@ -47,49 +46,116 @@ internal class RowState(val row: SampleRow, place: Int = 0, scrolled: Int = 0, s
     }
 }
 
-// A new one is Home as it opens. It has at least one row with cards, and `topRow` is one unless the viewer had moved
-// to a failed row before Android rebuilt the screen.
-internal class HomeState(val rows: List<RowState>, topRow: Int = firstWithCards(rows)) {
-    // The row that sits under the plate.
-    var topRow by mutableIntStateOf(topRow)
-    val list = LazyListState(topRow)
+// What places the page, in pixels: the safe area's inset at the screen's top and foot, and how far a ring reaches
+// past a picture. At large text every row sits at the top of the safe area, so the next row peeks under it.
+internal data class PageMeasures(val safe: Int, val ring: Int, val rowsAtTop: Boolean)
 
-    // Counts moves between rows: the list scrolls after each, wherever the last drawn frame left it.
+// Where focus is on Home: the lead's buttons, else the index of a row.
+internal const val ON_LEAD = -1
+
+// A new one is Home as it opens: on the lead's Resume, or with nothing to continue on the first row with cards.
+// `lead` is Continue watching's first title, which its row then leaves out. `nothingToContinue` is true where there is
+// no lead and Continue watching didn't fail.
+internal class HomeState(
+    val lead: SampleCard?,
+    val nothingToContinue: Boolean,
+    val rows: List<RowState>,
+    topRow: Int = openingRow(lead, rows),
+) {
+    // The lead's buttons, or the row with focus.
+    var topRow by mutableIntStateOf(topRow)
+    val list = LazyListState(firstItem(topRow))
+
+    // Counts moves between rows: the list moves after each, wherever the last drawn frame left it.
     var rowMoves by mutableIntStateOf(0)
         private set
 
-    // The card the plate shows. A failed row has none, so the plate keeps what it showed.
-    var focused by mutableStateOf(openingCard(rows, topRow))
+    val resume = FocusRequester()
+    val details = FocusRequester()
 
-    // A row above is wholly out of view, so the list jumps to it as focus moves: scrolling there over several
-    // frames would leave nothing on screen with focus. The row below already peeks, and is scrolled to smoothly.
+    // Whether Details was the lead's button last focused, so that Back from the lead's page returns to it.
+    var onDetails = false
+
+    // The drawn height of what sits above the rows: the top bar's band, and the lead or the empty message.
+    var headHeight by mutableIntStateOf(0)
+
+    // Set as the screen is drawn.
+    var measures = PageMeasures(0, 0, rowsAtTop = false)
+
+    // The list moves at once to a row that isn't on screen as focus reaches it: moving there over several frames
+    // would leave nothing on screen with focus. One already on screen is moved to smoothly.
     fun showRow(index: Int) {
         if (index == topRow) return
-        list.keepOnScreen(row = index, item = index, rowAtTop = list.firstVisibleItemIndex)
         topRow = index
         rowMoves++
+        val item = itemOf(index)
+        if (list.layoutInfo.visibleItemsInfo.any { it.index == item }) return
+        val (target, offset) = pagePlace()
+        list.requestScrollToItem(target, offset)
     }
 
-    // Opening, or coming back after Android rebuilt the screen: the card of the row under the plate. Rebuilt at
-    // another text size, the row's saved scroll may not reach that card: the row is brought to it and asked again
-    // in the same step, so that nothing the viewer has done since is undone.
+    // The top of Home, as it opens: with Back to the top bar.
+    fun showTop() = showRow(openingRow(lead, rows))
+
+    // How far the top bar has moved up with the page, in pixels: once the band is out of view, by all of what sits
+    // above the rows.
+    fun barShift(): Int {
+        if (list.firstVisibleItemIndex > 0) return headHeight
+        return list.firstVisibleItemScrollOffset
+    }
+
+    // The list's item and offset for the place of focus. The lead's buttons show the page from its top. The first row
+    // moves the page up just far enough that its captions, with a ring, end inside the safe area; any other row, and
+    // at large text the first too, sits at the top of the safe area, the rows below peeking.
+    fun pagePlace(): Pair<Int, Int> {
+        val row = topRow
+        if (row == ON_LEAD) return 0 to 0
+        if (row > 0 || measures.rowsAtTop) return itemOf(row) to -measures.safe
+        val foot = headHeight + (rows.firstOrNull()?.height ?: 0) + measures.ring
+        val safeFoot = list.layoutInfo.viewportSize.height - measures.safe
+        return 0 to maxOf(0, foot - safeFoot)
+    }
+
+    // Opening, or coming back from a page or after Android rebuilt the screen: the lead's button last focused, or the
+    // card of the row with focus. Rebuilt at another text size, the row's saved scroll may not reach that card: the
+    // row is brought to it and asked again in the same step, so that nothing the viewer has done since is undone.
     fun focusTopRow() {
+        if (topRow == ON_LEAD && onDetails) {
+            details.requestFocus()
+            return
+        }
+        if (topRow == ON_LEAD) {
+            resume.requestFocus()
+            return
+        }
         val row = rows[topRow]
         if (row.focusPlace() || row.failed) return
         row.scroll.jumpToRest(row.place)
         row.focusPlace()
     }
 
-    // Down from the top bar: the first row, at the card it last had.
+    // Down from the top bar, or from the lead: Resume from the bar where there is a lead, else the first row at the
+    // card it last had.
+    fun focusBelowTopBar() {
+        if (lead != null) {
+            resume.requestFocus()
+            return
+        }
+        focusFirstRow()
+    }
+
     fun focusFirstRow() {
-        rows.first().focusPlace()
+        rows.firstOrNull()?.focusPlace()
     }
 
     companion object {
-        // Home opens on Continue watching's first card; where that row failed, on the next row's.
-        fun of(rows: List<SampleRow>) = HomeState(rows.map { RowState(it) })
+        fun of(shown: List<SampleRow>): HomeState {
+            val lead = leadOf(shown)
+            val rows = rowsUnder(lead, shown).map { RowState(it) }
+            return HomeState(lead, nothingToContinue(lead, shown), rows)
+        }
 
-        // The row under the plate, then each row's place and scroll, for these rows.
+        // The place of focus, then each row's place and scroll, for these rows.
         fun saver(shown: List<SampleRow>): Saver<HomeState, Any> = listSaver(
             save = { home ->
                 listOf(home.topRow) + home.rows.flatMap {
@@ -97,19 +163,41 @@ internal class HomeState(val rows: List<RowState>, topRow: Int = firstWithCards(
                 }
             },
             restore = { saved ->
+                val lead = leadOf(shown)
                 val places = saved.drop(1).chunked(3)
-                val rows = shown.zip(places) { row, (place, scrolled, scrolledBy) ->
+                val rows = rowsUnder(lead, shown).zip(places) { row, (place, scrolled, scrolledBy) ->
                     RowState(row, place, scrolled, scrolledBy)
                 }
-                HomeState(rows, topRow = saved.first())
+                HomeState(lead, nothingToContinue(lead, shown), rows, topRow = saved.first())
             },
         )
     }
 }
 
-private fun firstWithCards(rows: List<RowState>): Int = rows.indexOfFirst { !it.failed }
+// The list's first item is what sits above the rows; each row follows.
+private fun itemOf(row: Int): Int = if (row == ON_LEAD) 0 else row + 1
 
-private fun openingCard(rows: List<RowState>, topRow: Int): SampleCard {
-    val row = rows[topRow].takeIf { !it.failed } ?: rows[firstWithCards(rows)]
-    return row.row.cards[row.place]
+private fun firstItem(topRow: Int): Int = if (topRow <= 0) 0 else itemOf(topRow)
+
+internal fun isContinueWatching(row: SampleRow?): Boolean = row?.heading == SharedR.string.heading_continue_watching
+
+private fun leadOf(rows: List<SampleRow>): SampleCard? {
+    val first = rows.firstOrNull()?.takeIf { isContinueWatching(it) && it.problem == null }
+    return first?.cards?.firstOrNull()
+}
+
+// The rows without the lead's title; Continue watching hides itself while it holds only that.
+private fun rowsUnder(lead: SampleCard?, rows: List<SampleRow>): List<SampleRow> {
+    if (lead == null) return rows
+    val rest = rows.first().cards.drop(1)
+    if (rest.isEmpty()) return rows.drop(1)
+    return listOf(rows.first().copy(cards = rest)) + rows.drop(1)
+}
+
+private fun nothingToContinue(lead: SampleCard?, rows: List<SampleRow>): Boolean =
+    lead == null && !isContinueWatching(rows.firstOrNull())
+
+private fun openingRow(lead: SampleCard?, rows: List<RowState>): Int {
+    if (lead != null) return ON_LEAD
+    return rows.indexOfFirst { !it.failed }
 }

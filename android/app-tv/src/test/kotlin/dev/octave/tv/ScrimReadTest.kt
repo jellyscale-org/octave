@@ -12,6 +12,7 @@ import dev.octave.tv.title.stage.Mark
 import dev.octave.tv.title.stage.Rgb
 import dev.octave.tv.title.stage.SAFE_STRENGTH
 import dev.octave.tv.title.stage.SourceBox
+import dev.octave.tv.title.stage.StageFades
 import dev.octave.tv.title.stage.StageSource
 import dev.octave.tv.title.stage.StoredPicture
 import dev.octave.tv.title.stage.WORDS_RATIO
@@ -86,7 +87,7 @@ class ScrimReadTest {
         val source = sourceOf(picture { })
 
         val passed = System.nanoTime() - 1
-        val late = runBlocking { strengthFor(source, listOf(title), tones, STAGE_HEIGHT.toFloat(), passed) }
+        val late = runBlocking { strengthFor(source, listOf(title), tones, StageFades(STAGE_HEIGHT.toFloat(), 1f, 0f), passed) }
 
         assertEquals(SAFE_STRENGTH, late)
     }
@@ -157,7 +158,7 @@ class ScrimReadTest {
     private fun strength(bytes: ByteArray): Float = strengthOf(sourceOf(bytes))
 
     private fun strengthOf(source: StageSource): Float =
-        runBlocking { strengthFor(source, listOf(title), tones, STAGE_HEIGHT.toFloat(), Long.MAX_VALUE) }
+        runBlocking { strengthFor(source, listOf(title), tones, StageFades(STAGE_HEIGHT.toFloat(), 1f, 0f), Long.MAX_VALUE) }
 
     private fun sourceOf(bytes: ByteArray, refetch: suspend () -> ByteArray? = { bytes }): StageSource =
         checkNotNull(decodeStagePicture(bytes, STAGE_WIDTH, STAGE_HEIGHT, rtl = false, refetch)).source

@@ -210,7 +210,7 @@ class SettingsTest {
         compose.onNode(hasText("Settings")).assertDoesNotExist()
 
         compose.press(KEYCODE_DPAD_DOWN)
-        assertTrue(compose.focusedName().startsWith("Saltmarsh Radio"))
+        assertTrue(compose.focusedName(), compose.focusedName().startsWith("Resume"))
     }
 
     // Leaving a licence's text, focus stays in Settings in the same step, before the list it returns to is drawn.
