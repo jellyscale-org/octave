@@ -14,7 +14,7 @@ import { ShortcutList } from "./ShortcutList.tsx";
 import { StillWatching } from "./StillWatching.tsx";
 import { useBand } from "./useBand.ts";
 import { useControls, type Controls } from "./useControls.ts";
-import { useCountdown, opensBeforeEndSeconds } from "./useCountdown.ts";
+import { countdownLeft, opensBeforeEndSeconds } from "./useCountdown.ts";
 import { useEngine, type EngineHandle, type ErrorTaker } from "./useEngine.ts";
 import { useVideoState } from "./useVideoState.ts";
 import { useWatchdog } from "./useWatchdog.ts";
@@ -84,6 +84,8 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
   const [countdownStopped, setCountdownStopped] = useState(false);
   // Three pages ran on with nothing pressed, so the next one waits for an answer.
   const [asking, setAsking] = useState(false);
+  // The countdown took this page there: it says which episode now plays, and the keyboard goes to the transport.
+  const [arrived, setArrived] = useState(false);
   const lastSubtitle = useRef<string | undefined>(undefined);
   const pause = useRef<HTMLButtonElement>(null);
   // On touch a tap shows or hides the band; with a mouse a click plays or pauses.
@@ -99,12 +101,16 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
   // jellyscale marks no credits for the web yet, so the end stands in for them.
   const atCredits = next !== undefined && autoplay && state.duration > 0 && state.time >= state.duration - opensBeforeEndSeconds;
   const counting = atCredits && !countdownStopped && !asking;
-  const left = useCountdown(counting, startNext);
+  const left = counting ? countdownLeft(state.time, state.duration) : undefined;
   const band = useBand(state.paused || menu !== undefined || bandHeld || counting || asking);
   useBandSize(bandBox, container);
 
   // A page the viewer opened starts the run of untouched pages again; one the countdown started carries it on.
-  useEffect(() => opened(id), [id]);
+  useEffect(() => {
+    if (!opened(id)) return;
+    setArrived(true);
+    pause.current?.focus();
+  }, [id]);
 
   function playNext() {
     if (!next) return;
@@ -124,8 +130,9 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
     pause.current?.focus();
   }
 
-  // The end of the page: the next one, if the countdown took it, has already replaced this; else back to the title.
+  // The episode's own end: with the offer on, the next one plays as its zero says (B13); else back to the title (B15).
   function atTheEnd() {
+    if (counting) return startNext();
     navigate(back.to, { replace: true });
   }
 
@@ -156,6 +163,8 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
       const action = actionFor(event, singleKeys);
       if (!action) return;
       event.preventDefault();
+      // A key is a press, even with nothing focused in the page (after the countdown took it there).
+      pressed();
       band.show();
       if (action === "hideBand") {
         if (counting) return stopCountdown();
@@ -245,6 +254,11 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
           onPlay={() => playNext()}
           onBack={atTheEnd}
         />
+      )}
+      {arrived && (
+        <p className="visually-hidden" role="status">
+          {episode ?? title}
+        </p>
       )}
       {shortcuts && <ShortcutList singleKeysOn={singleKeys} skipSeconds={skipStep} onClose={() => setShortcuts(false)} />}
     </div>

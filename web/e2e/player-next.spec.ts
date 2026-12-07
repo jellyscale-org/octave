@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { words } from "../src/words.ts";
+import { untrusted } from "../src/data/untrusted.ts";
 import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 
@@ -25,12 +26,16 @@ async function startPlaying(page: Page) {
 
 // The band hides after 5 s without a pointer; moving the pointer brings it back. Setting the timeline's value presses
 // nothing, so the run of pages played without a press is kept.
-async function seekNearTheEnd(page: Page) {
+async function seekNearTheEnd(page: Page, secondsLeft = 12) {
   await page.mouse.move(120, 120);
   const timeline = page.getByRole("slider", { name: words["player.timeline"]() });
   await timeline.waitFor();
   const length = Number(await timeline.getAttribute("max"));
-  await timeline.fill(String(length - 15));
+  await timeline.fill(String(length - secondsLeft));
+}
+
+function seriousOrCritical(results: { violations: { impact?: string | null }[] }) {
+  return results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""));
 }
 
 // The page the next episode opens on runs from its own beginning, playing; the URL turns over before React swaps the
@@ -62,23 +67,60 @@ test("the next episode is offered near the end of an episode, and Play now takes
   await expect(offer).toContainText("The Listener");
   await expect(offer).toContainText(words["player.nextIn"]({ seconds: 10 }));
   await expect(offer.getByRole("button", { name: words["action.playNow"]() })).toBeFocused();
+  expect(seriousOrCritical(await new AxeBuilder({ page }).analyze())).toEqual([]);
 
   await offer.getByRole("button", { name: words["action.playNow"]() }).click();
   await expect(page).toHaveURL(next);
   await playingTheNewPage(page);
-
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""))).toEqual([]);
 });
 
-test("at zero the next episode plays by itself", async ({ page }) => {
+test("at zero the next episode plays by itself, and the offer is read out once at its start and once at its end", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto(episode(2, 4));
   await startPlaying(page);
-  await seekNearTheEnd(page);
-  await expect(nextOffer(page)).toBeVisible();
+  // Ten seconds left, held still: the number is the episode's own seconds, not a count of its own.
+  await seekNearTheEnd(page, 10);
+  await page.getByRole("button", { name: words["action.pause"]() }).click();
+  await expect.poll(() => isPaused(page)).toBe(true);
+  const offer = nextOffer(page);
+  await expect(offer).toBeVisible();
+  await expect(offer).toContainText(words["player.nextIn"]({ seconds: 10 }));
 
-  await expect(page).toHaveURL(next, { timeout: 15_000 });
+  const label = words["format.episodeShortWithName"]({ season: 2, episode: 5, title: untrusted("The Listener") ?? "" });
+  const opening = `${words["player.nextUp"]({ episode: label })}. ${words["player.nextIn"]({ seconds: 10 })}`;
+  const readOut = page.getByRole("status").filter({ hasText: words["player.nextUp"]({ episode: words["format.episodeShort"]({ season: 2, episode: 5 }) }) });
+  await expect(readOut).toHaveText(opening);
+  // The number below falls every second; what is read out does not.
+  await page.waitForTimeout(2000);
+  await expect(readOut).toHaveText(opening);
+
+  // The picture runs on and the number follows it down.
+  await page.getByRole("button", { name: words["action.play"](), exact: true }).click();
+  await seekNearTheEnd(page, 5);
+  await expect(offer).toContainText(words["player.nextIn"]({ seconds: 5 }));
+
+  await expect(page).toHaveURL(next, { timeout: 20_000 });
   await playingTheNewPage(page);
+  // The episode now playing is read out, and the keyboard is on its transport, never on the page.
+  await expect(page.getByRole("status").filter({ hasText: words["format.episodeLong"]({ season: 2, episode: 5, title: "The Listener" }) })).toBeVisible();
+  const transport = page.getByRole("button", { name: words["action.pause"](), exact: true }).or(page.getByRole("button", { name: words["action.play"](), exact: true }));
+  await expect(transport).toBeFocused();
+});
+
+test("a sheet over the offer keeps its Close pressable with the pointer", async ({ page }) => {
+  await page.goto(episode(2, 4));
+  await startPlaying(page);
+  // Twenty seconds left: the offer opens here and the whole window is left to act in.
+  await seekNearTheEnd(page, 20);
+  const offer = nextOffer(page);
+  await expect(offer).toBeVisible();
+
+  await page.getByRole("button", { name: words["action.subtitlesAndAudio"]() }).click();
+  const sheet = page.getByRole("dialog", { name: words["heading.subtitlesAndAudio"]() });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: words["action.close"]() }).click();
+  await expect(sheet).toBeHidden();
+  await expect(offer).toBeVisible();
 });
 
 test("Watch the credits stops the offer and the episode plays on, and it is not offered again", async ({ page }) => {
@@ -100,10 +142,12 @@ test("Watch the credits stops the offer and the episode plays on, and it is not 
   await expect(page).toHaveURL(episode(2, 4));
 });
 
-test("Escape stops the offer before it hides the band", async ({ page }) => {
+test("Escape stops the offer as soon as it opens, before it hides the band", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto(episode(2, 4));
   await startPlaying(page);
-  await seekNearTheEnd(page);
+  // Twenty seconds left, the whole window: stopping it holds for all of it.
+  await seekNearTheEnd(page, 20);
   const offer = nextOffer(page);
   await expect(offer).toBeVisible();
 
@@ -113,6 +157,10 @@ test("Escape stops the offer before it hides the band", async ({ page }) => {
   await expect(page.getByRole("button", { name: words["action.pause"]() })).toBeFocused();
   await expect(page.locator(".player")).toHaveAttribute("data-band", "shown");
   expect(await isPaused(page)).toBe(false);
+
+  await page.waitForTimeout(3000);
+  await expect(offer).toBeHidden();
+  await expect(page).toHaveURL(episode(2, 4));
 });
 
 test("with Autoplay next episode off the next episode is not offered", async ({ page }) => {
@@ -130,7 +178,7 @@ test("with Autoplay next episode off the next episode is not offered", async ({ 
 });
 
 test("Still watching? asks before a fourth episode starts, and Play takes the one it names", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await page.goto(episode(2, 1));
   await startPlaying(page);
 
@@ -138,21 +186,49 @@ test("Still watching? asks before a fourth episode starts, and Play takes the on
   for (const number of [2, 3, 4]) {
     await seekNearTheEnd(page);
     await expect(nextOffer(page)).toBeVisible();
-    await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 15_000 });
+    await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 25_000 });
   }
   await seekNearTheEnd(page);
   await expect(nextOffer(page)).toBeVisible();
 
   const dialog = page.getByRole("dialog", { name: stillWatching });
-  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect(dialog).toBeVisible({ timeout: 25_000 });
   await expect(dialog).toContainText(words["player.stillWatchingBody"]());
   const play = dialog.getByRole("button", { name: words["action.playEpisode"]({ season: 2, episode: 5 }) });
   await expect(play).toBeFocused();
   await expect(dialog.getByRole("button", { name: words["action.backToShow"]() })).toBeVisible();
+  expect(seriousOrCritical(await new AxeBuilder({ page }).analyze())).toEqual([]);
 
   await play.click();
   await expect(page).toHaveURL(next);
   await playingTheNewPage(page);
+});
+
+test("Space or K on each of three episodes is a press, so the fourth plays without asking", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto(episode(2, 1));
+  await startPlaying(page);
+
+  // A viewer pausing with the keyboard on each of three episodes that started by themselves, and playing on again.
+  const pauses: [number, string][] = [[2, "Space"], [3, "k"], [4, "Space"]];
+  for (const [number, key] of pauses) {
+    // The keyboard is on the page itself, as it is after the countdown took it there.
+    await playingTheNewPage(page);
+    await page.keyboard.press(key);
+    await expect.poll(() => isPaused(page), { message: key }).toBe(true);
+    await page.keyboard.press(key);
+    await expect.poll(() => isPaused(page), { message: key }).toBe(false);
+
+    await seekNearTheEnd(page);
+    await expect(nextOffer(page)).toBeVisible();
+    await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 25_000 });
+  }
+
+  // Three presses behind it, the fourth episode plays on by itself, with no question.
+  await seekNearTheEnd(page);
+  await expect(nextOffer(page)).toBeVisible();
+  await expect(page).toHaveURL(next, { timeout: 25_000 });
+  await expect(page.getByRole("dialog", { name: stillWatching })).toHaveCount(0);
 });
 
 test("the end of an episode with nothing next opens the show's page", async ({ page }) => {
@@ -177,16 +253,19 @@ test("in a short window at 200% zoom every control is inside the window and reac
   const playNow = offer.getByRole("button", { name: words["action.playNow"]() });
   const watchCredits = offer.getByRole("button", { name: words["action.watchCredits"]() });
   await expect(playNow).toBeFocused();
+  // Both of the offer's buttons are inside the window before anything is focused to bring them into view.
+  expect(await insideWindow(playNow)).toBe(true);
+  expect(await insideWindow(watchCredits)).toBe(true);
+  // The offer opens on Play now, and Tab keeps to its own two buttons.
   await page.keyboard.press("Tab");
   await expect(watchCredits).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(playNow).toBeFocused();
-  expect(await insideWindow(playNow)).toBe(true);
-  expect(await insideWindow(watchCredits)).toBe(true);
 
-  // The offer is an overlay; once it closes, every control of the band is in the window and takes a press.
+  // Closed, it leaves the transport its keyboard; every control of the band is inside the window before it is focused.
   await page.keyboard.press("Escape");
   await expect(offer).toBeHidden();
+  await expect(page.getByRole("button", { name: words["action.pause"]() })).toBeFocused();
 
   const names = [
     words["action.backToShow"](),
@@ -199,13 +278,11 @@ test("in a short window at 200% zoom every control is inside the window and reac
     words["action.subtitlesAndAudio"](),
     words["action.howItPlays"](),
   ];
-  const reached: string[] = [];
   for (const name of names) {
     const control = page.getByRole("button", { name, exact: true }).or(page.getByRole("slider", { name, exact: true })).or(page.getByRole("link", { name, exact: true }));
     expect(await control.count(), name).toBeGreaterThan(0);
-    await control.first().focus();
     expect(await insideWindow(control.first()), name).toBe(true);
-    reached.push(name);
+    await control.first().focus();
+    await expect(control.first(), name).toBeFocused();
   }
-  expect(reached).toEqual(names);
 });
