@@ -1,6 +1,7 @@
 package dev.octave.tv.title
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -28,13 +29,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import dev.octave.tv.sample.EpisodeAt
@@ -95,6 +99,17 @@ internal fun ShowStage(state: ShowPageState) {
     ) {
         Stage(state.page.show.title, state.page.art, words, marks, shape)
         OnStage(marks) {
+            if (state.noEpisodes) {
+                NoEpisodesWords(
+                    state,
+                    Modifier
+                        .endingWithinTheScreen(STAGE_WORDS_END)
+                        .padding(start = Tokens.sysSpaceInsetX.tvDp)
+                        .placedOnCanvas { words = it }
+                        .widthIn(max = place.words.tvDp),
+                )
+                return@OnStage
+            }
             ShowStageWords(
                 state,
                 Modifier
@@ -105,7 +120,7 @@ internal fun ShowStage(state: ShowPageState) {
                     .onSizeChanged { wordsHeight = (it.height / unit).roundToInt() },
             )
         }
-        Episodes(state, height) { tallestFoot = max(tallestFoot, it) }
+        if (!state.noEpisodes) Episodes(state, height) { tallestFoot = max(tallestFoot, it) }
     }
 }
 
@@ -221,6 +236,84 @@ private fun ShowNoteBlock(state: ShowPageState, lines: IntState, cut: Boolean, m
     )
 }
 
+// A show with no episodes: the title, the fact line, the note and its More, then "No episodes yet" and what happens
+// next, with no action, choices or tabs. The message takes focus as one reading block.
+@Composable
+private fun NoEpisodesWords(state: ShowPageState, modifier: Modifier) {
+    val small = Tokens.sysSpaceS.tvDp
+    val large = Tokens.sysSpaceL.tvDp
+    // Known before the page takes its opening focus, which is the note's More when it is cut.
+    val noteCut = rememberNoteCut(state.page.note)
+    SideEffect { state.noteCut = noteCut }
+    Column(modifier) {
+        StageTitle(state.page.show.title, Modifier.endsOnBaseline())
+        OctaveText(
+            showFacts(state.page),
+            OctaveType.meta,
+            Modifier.capLineBelow(large, OctaveType.meta).drawnOnlyWhole(),
+            OctaveColors.textSecondary,
+        )
+        StageDescription(state.page.note, noteMore(state), Modifier.capLineBelow(small, OctaveType.body))
+        // The frame draws the message in the note's measure, so it wraps as its frame does.
+        NoEpisodes(state, Modifier.padding(top = large).widthIn(max = Tokens.sysSizeNoteMeasure.tvDp))
+    }
+}
+
+// Places the words so their foot is at `foot` while they fit above it; past that they start at the top safe edge, so
+// no line leaves the screen. There is nothing below an empty show's words to make room for.
+private fun Modifier.endingWithinTheScreen(foot: Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val top = max(Tokens.sysSpaceInsetY.tvDp.roundToPx(), foot.tvDp.roundToPx() - placeable.height)
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top) }
+}
+
+// Whether a note runs past the two lines the stage shows, measured as the stage lays it out.
+@Composable
+private fun rememberNoteCut(note: String?): Boolean {
+    if (note == null) return false
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { Tokens.sysSizeNoteMeasure.tvDp.roundToPx() }
+    return remember(note, width, measurer) {
+        val measured = measurer.measure(
+            note,
+            OctaveType.body,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = STAGE_DESCRIPTION_LINES,
+            constraints = Constraints(maxWidth = width),
+        )
+        measured.hasVisualOverflow
+    }
+}
+
+// "No episodes yet", then what happens next, focused and read as one block.
+@Composable
+private fun NoEpisodes(state: ShowPageState, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    val heading = sharedWords(SharedR.string.empty_show_title)
+    val body = sharedWords(SharedR.string.empty_show_body)
+    Column(
+        modifier
+            .focusRequester(state.noEpisodesWords)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) state.focused(ShowSpot.NoEpisodes)
+            }
+            .focusable()
+            .clearAndSetSemantics { contentDescription = "$heading. $body" }
+            .focusRing(focused, OctaveColors.focusRing)
+            // Room for the ring under the last line's descenders.
+            .padding(bottom = Tokens.sysSpaceS.tvDp),
+    ) {
+        OctaveText(heading, OctaveType.subheading, Modifier.endsOnBaseline(), OctaveColors.textDisplay)
+        OctaveText(
+            body,
+            OctaveType.body,
+            Modifier.capLineBelow(Tokens.sysSpaceS.tvDp, OctaveType.body).drawnOnlyWhole(),
+            OctaveColors.textSecondary,
+        )
+    }
+}
+
 // The note's More opens the whole note.
 private fun noteMore(state: ShowPageState) = StageMore(
     state.noteMore,
@@ -237,7 +330,7 @@ private fun showFacts(page: SampleShowPage): String {
     val facts = listOfNotNull(
         sharedWords(SharedR.string.kind_show),
         page.firstYear?.toString(),
-        sharedWords(SharedR.string.format_season_count, "count" to page.seasons.size),
+        page.seasons.size.takeIf { it > 0 }?.let { sharedWords(SharedR.string.format_season_count, "count" to it) },
     )
     return facts.reduce { first, rest -> sharedWords(SharedR.string.format_fact_pair, "first" to first, "rest" to rest) }
 }

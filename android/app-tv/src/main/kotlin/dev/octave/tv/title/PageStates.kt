@@ -13,10 +13,8 @@ import dev.octave.tv.ProblemButton
 import dev.octave.tv.buttonFor
 import dev.octave.tv.reasonBody
 import dev.octave.tv.reasonHeading
-import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
-import dev.octave.design.R as SharedR
 
 // The picture's place while a page loads, as wide as a film page's picture.
 private const val PICTURE_WIDTH = 1024
@@ -35,19 +33,10 @@ internal fun LoadingTitle(state: LoadingPage) {
 }
 
 // A refusal as a screen (screen 04, B11), its button following the refusal's action: Try again asks again; OK and
-// Back close the page. A show with no episode yet says so (screen 03, B11), with no button.
+// Back close the page.
 @Composable
 internal fun MessageTitle(state: MessagePage, onRetry: () -> Unit, onBack: () -> Unit) {
     val problem = state.problem
-    if (problem == null) {
-        Message(
-            sharedWords(SharedR.string.empty_season_title),
-            sharedWords(SharedR.string.empty_season_body),
-            button = null,
-            modifier = pageInsets,
-        )
-        return
-    }
     val choice = buttonFor(problem)
     val onClick = if (choice == ProblemButton.TryAgain) onRetry else onBack
     Message(reasonHeading(problem), reasonBody(problem), MessageButton(choice.words, state.button, onClick), pageInsets)

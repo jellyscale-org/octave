@@ -441,6 +441,8 @@
   <string name="empty_library_body">Films and shows appear here as soon as they’re added to your library.</string>
   <string name="empty_season_title">No episodes in this season yet</string>
   <string name="empty_season_body">Episodes appear here as soon as they’re added to your library.</string>
+  <string name="empty_show_title">No episodes yet</string>
+  <string name="empty_show_body">Episodes appear here as soon as they are added to your server.</string>
   <string name="empty_filtered">{kind, select, show {No shows match these filters} other {No films match these filters}}</string>
   <string name="error_load_films">Couldn’t load films.</string>
   <string name="error_load_shows">Couldn’t load shows.</string>

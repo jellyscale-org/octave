@@ -12,6 +12,7 @@ internal class ShowStageKeys(private val state: ShowPageState) {
         when (at) {
             ShowSpot.NoteMore -> if (key == Key.DirectionDown) state.action.requestFocus()
             ShowSpot.Note -> state.pressOnNoteBlock(key)
+            ShowSpot.NoEpisodes -> Unit
             ShowSpot.Action -> pressOnButton(key, before = null, after = { state.watched.requestFocus() })
             ShowSpot.Watched -> pressOnButton(key, before = { state.action.requestFocus() }, after = null)
             is ShowSpot.Row -> pressOnChoice(at.kind, key)
