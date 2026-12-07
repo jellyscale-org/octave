@@ -13,7 +13,7 @@ function guessWide(): boolean {
 // under the breakpoint. A control that had focus keeps it when the other layout draws it, else the heading takes it.
 export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement> } {
   const [wide, setWide] = useState(guessWide);
-  const focused = useRef<string | undefined>(undefined);
+  const focused = useRef<HTMLElement | undefined>(undefined);
 
   const probe = useCallback((element: HTMLElement | null) => {
     if (!element) return;
@@ -22,8 +22,8 @@ export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement>
       const before = element.dataset["wide"];
       element.dataset["wide"] = String(next);
       if (before !== undefined && before !== String(next)) {
-        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        focused.current = active?.closest("main") ? (active.closest<HTMLElement>("[data-focus-key]")?.dataset["focusKey"] ?? "") : undefined;
+        const active = document.activeElement;
+        focused.current = active instanceof HTMLElement && active.closest("main") ? active : undefined;
       }
       setWide(next);
     });
@@ -32,9 +32,13 @@ export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement>
   }, []);
 
   useLayoutEffect(() => {
-    const key = focused.current;
+    const was = focused.current;
     focused.current = undefined;
-    if (key === undefined) return;
+    if (!was) return;
+    // The viewer may have moved on since the flip began; only a control the other layout took away comes back.
+    const active = document.activeElement;
+    if (active !== was && active !== document.body) return;
+    const key = was.closest<HTMLElement>("[data-focus-key]")?.dataset["focusKey"];
     const target = key ? document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`) : null;
     (target ?? document.querySelector<HTMLElement>("main h1"))?.focus({ preventScroll: true });
   }, [wide]);
