@@ -380,6 +380,7 @@ class FocusTest {
         val side = px(SAFE_SIDE - control.hangs)
         val safe = drawn.left >= side && drawn.right <= screenshot.width - side
         if (!safe || drawn.top < 0 || drawn.bottom > px(SAFE_FOOT)) return "OUTSIDE THE SAFE AREA"
+        if (control.roomEdge != null && !isAbout(drawn.left, control.roomEdge)) return "OFF ITS EDGE"
         val ringed = isRinged(screenshot, drawn, halfWidth + px(RING_MIDDLE), halfHeight + px(RING_MIDDLE))
         if (!ringed) return "NO VISIBLE FOCUS RING"
         if (control.name == "Any time") anyTimeMiddle = middleY

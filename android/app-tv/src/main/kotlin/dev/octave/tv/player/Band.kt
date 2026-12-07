@@ -49,9 +49,10 @@ import dev.octave.design.R as SharedR
 private val BAND_TOP = Tokens.sysSpaceL.tvDp
 private val STATUS_GAP = Tokens.sysSpaceS.tvDp
 private val BUTTONS_GAP = Tokens.sysSpaceM.tvDp
-// The outlined button's words sit 32 px past its edge, as the design's frames draw it.
-private val BUTTON_PADDING_X = 16.tvDp
-private val ICON_GAP = Tokens.sysSpaceS.tvDp
+// The outlined button's content sits 32 px inside its edge, as the design's frames draw it (`0 32px`).
+private val BUTTON_PADDING_X = 32.tvDp
+// An icon to its words is `xs`, foundations §4; the frames draw the worded button's words alone.
+private val ICON_GAP = Tokens.sysSpaceXs.tvDp
 private val OUTLINE = 2.tvDp
 
 // The band along the foot of the screen, on its solid ground: the title, a line saying what is happening, the
@@ -188,7 +189,8 @@ private fun IconButton(controls: PlayerControls, control: BandControl, icon: Int
     }
 }
 
-// A worded button: an outlined shape at rest, `s` from the transport, ending on the right safe edge.
+// A worded button: an outlined shape at rest, `s` from the transport, ending on the right safe edge, its content
+// 32 px in from each edge.
 @Composable
 private fun TextButton(controls: PlayerControls, control: BandControl, icon: Int, label: String) {
     BandButton(

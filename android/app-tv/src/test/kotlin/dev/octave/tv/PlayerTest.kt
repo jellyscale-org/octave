@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import android.graphics.Bitmap
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -11,11 +12,14 @@ import android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
 import android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
 import android.view.KeyEvent.KEYCODE_MEDIA_REWIND
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -36,6 +40,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.abs
 
 private const val FILM = "Nine Winters North"
 
@@ -255,6 +261,43 @@ class PlayerTest {
 
         assertEquals(PLACE_MS, player.position)
         assertEquals(FILM, compose.focusedName())
+    }
+
+    // The outlined button ends on the right safe edge, its content 32 in from each edge as the frame draws it, the
+    // icon then its words `xs` apart.
+    @Test
+    fun theWordedButtonEndsOnTheEdgeItsContentPaddedIn() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_DOWN)
+        val button = compose.card("Subtitles and audio").fetchSemanticsNode().boundsInRoot
+        val words = compose.onNode(
+            hasText("Subtitles and audio") and hasAnyAncestor(hasContentDescription("Subtitles and audio")),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode().boundsInRoot
+        saveCapture(compose.screen(), "band-worded-button.png")
+
+        assertEquals("the button ends at ${button.right}", 1824f, button.right, 1f)
+        assertEquals("the button is a control tall", 72f, button.height, 1f)
+        assertEquals("the words end 32 in from its edge", 32f, button.right - words.right, 1f)
+        assertEquals("the icon and its gap start 32 in", 80f, words.left - button.left, 1f)
+    }
+
+    // The frame draws no seek state. The ring round the timeline's room ends on the times' cap line, the room's inset
+    // below the track, and never covers the digits: the capture shows it a row above their ink.
+    @Test
+    fun theTimelinesRingEndsAboveItsTimes() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_UP)
+        val timeline = compose.focusedBounds()
+        val screen = compose.screen()
+        saveCapture(screen, "band-timeline-focused.png")
+        val ring = (timeline.bottom.toInt() until timeline.bottom.toInt() + 16)
+            .filter { screen.hasRingAt(it, timeline.left.toInt() until timeline.right.toInt()) }
+        val inkTop = (timeline.bottom.toInt() until timeline.bottom.toInt() + 80)
+            .first { row -> screen.inkIn(Rect(96f, row.toFloat(), 300f, row + 1f)) > 0 }
+
+        assertTrue("the timeline draws no ring below its room", ring.isNotEmpty())
+        assertTrue("the ring ends at ${ring.last()}, the times' ink starts at $inkTop", ring.last() < inkTop)
     }
 
     @Test
@@ -504,6 +547,21 @@ class PlayerTest {
 
         assertEquals(0L, player.media?.startPositionMs)
     }
+}
+
+// The pixels of a row, where the rose ring is drawn; anti-aliasing puts the row's edge a shade off.
+private fun Bitmap.hasRingAt(row: Int, columns: IntRange): Boolean {
+    val pink = StandardColors.focusRing.toArgb()
+    return columns.any { x ->
+        val pixel = getPixel(x, row)
+        listOf(16, 8, 0).all { shift -> abs((pixel shr shift and 0xFF) - (pink shr shift and 0xFF)) <= 4 }
+    }
+}
+
+// What the band looked like, kept out of the repository for the design review.
+private fun saveCapture(screen: Bitmap, name: String) {
+    val folder = File("build/outputs/band").apply { mkdirs() }
+    FileOutputStream(File(folder, name)).use { screen.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
 
 private const val BAND_MS = 5_000L
