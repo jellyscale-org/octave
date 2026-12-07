@@ -5,15 +5,16 @@ interface StageForm {
   compact: boolean;
 }
 
-// The first guess, before the probes are drawn: the window's width in CSS pixels against each breakpoint, and its
-// shape.
+// The first guess, before the probes are drawn: the window's size against each breakpoint, and its shape. Measured as
+// the layout viewport the probes' media queries use, so a classic scrollbar's width can't draw the wrong form first.
 function guessForm(): StageForm {
   const root = getComputedStyle(document.documentElement);
   const wideMost = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-title-stacked-max"));
   const compactLeast = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-lead-stacked-max"));
-  const width = window.innerWidth;
-  const wide = width > wideMost && width >= window.innerHeight;
-  const compact = !wide && width > compactLeast && width <= wideMost && width >= window.innerHeight;
+  const width = document.documentElement.clientWidth;
+  const height = document.documentElement.clientHeight;
+  const wide = width > wideMost && width >= height;
+  const compact = !wide && width > compactLeast && width <= wideMost && width >= height;
   return { wide, compact };
 }
 

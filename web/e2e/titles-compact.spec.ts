@@ -132,6 +132,32 @@ test("at 200% zoom the compact stage keeps its button and never scrolls sideways
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
 
+test("a classic scrollbar's width never draws the wide stage before the compact one", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  // A classic scrollbar counts in innerWidth, but not in the layout viewport the probes' media queries read.
+  await page.addInitScript(() => {
+    const drawn: string[] = [];
+    (window as unknown as { drawnStages: string[] }).drawnStages = drawn;
+    Object.defineProperty(window, "innerWidth", { value: 1015, configurable: true });
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          for (const card of [node, ...node.querySelectorAll(".title-card")]) {
+            if (card.classList.contains("title-card")) drawn.push(card.className);
+          }
+        }
+      }
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(film);
+  await page.locator(".title-card--compact").waitFor();
+  const drawn = await page.evaluate(() => (window as unknown as { drawnStages: string[] }).drawnStages);
+  expect(drawn.length).toBeGreaterThan(0);
+  expect(drawn.filter((name) => !name.includes("title-card--compact"))).toEqual([]);
+});
+
 for (const address of [film, show]) {
   test(`${new URL(address).hash} on the compact stage has no serious accessibility finding`, async ({ page }) => {
     await page.goto(address);
