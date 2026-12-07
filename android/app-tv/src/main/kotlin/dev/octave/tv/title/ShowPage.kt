@@ -42,7 +42,6 @@ private val RING_REACH = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).
 // right of the episodes.
 private const val MEASURE = 900
 private const val LARGEST_MEASURE = 1100
-private const val LARGEST_TEXT = 2f
 private const val LARGE_SEASONS_WIDTH = 440
 
 // A menu beside a show's choice, in canvas pixels: as wide as a film's.

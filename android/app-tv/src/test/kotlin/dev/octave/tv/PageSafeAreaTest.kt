@@ -74,6 +74,11 @@ class PageSafeAreaTest(private val textScale: Float) {
         assertEquals("$context: words above the safe area", 0, screen.inkIn(Rect(0f, 0f, WIDTH, ABOVE)))
         assertEquals("$context: words below the safe area", 0, screen.inkIn(Rect(0f, BELOW, WIDTH, HEIGHT)))
         compose.onAllNodes(SemanticsMatcher("words") { it.hasWords() }).fetchSemanticsNodes()
+            // Cast and crew's photos may be cut by the foot, as FP13 draws them: they are pictures, not words.
+            .filterNot { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                    .any { it.startsWith(CAST) }
+            }
             .filter { it.isPartlyShown() }
             .forEach { node ->
                 val name = node.config.getOrNull(SemanticsProperties.ContentDescription)
@@ -104,6 +109,7 @@ class PageSafeAreaTest(private val textScale: Float) {
         private const val HEIGHT = 1080f
 
         // The safe area less the ring's reach, which may draw beyond it.
+        private const val CAST = "Cast and crew."
         private const val ABOVE = 54f - 8f
         private const val BELOW = 1080f - 54f + 8f
 

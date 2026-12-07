@@ -8,6 +8,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -46,11 +47,9 @@ class PageTextSizeTest(private val textScale: Float) {
         val rows = listOf(
             "Audio, English 5.1, original", "Subtitles, Off", "Version, 4K HDR, original", "Quality, Automatic",
         )
-        // On the stage the round buttons sit beside Resume and the choices run Left and Right; from 130% each has
-        // its own line.
-        val along = if (large) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT
+        // The stage at every size: the round buttons beside Resume, the choices along a row under them.
         assertFocusedWhole(RESUME)
-        compose.press(along)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertFocusedWhole("Watched")
         compose.press(KEYCODE_DPAD_RIGHT)
         assertFocusedWhole("More")
@@ -58,41 +57,24 @@ class PageTextSizeTest(private val textScale: Float) {
         settle()
         assertFocusedWhole("Start over")
         compose.press(KEYCODE_BACK)
-        if (large) compose.press(KEYCODE_DPAD_LEFT)
         rows.forEachIndexed { index, row ->
-            compose.press(if (index == 0) KEYCODE_DPAD_DOWN else along)
+            compose.press(if (index == 0) KEYCODE_DPAD_DOWN else KEYCODE_DPAD_RIGHT)
             settle()
-            assertFocusedWhole(row, roomHangs = !large)
+            assertFocusedWhole(row, roomHangs = true)
         }
 
         // Below the stage, Cast and crew as one item, which opens About; Up returns to the first choice.
-        if (!large) {
-            compose.press(KEYCODE_DPAD_DOWN)
-            settle()
-            assertFocusedWhole("Cast and crew. Ingrid Hale, Maren Voss")
-            compose.press(KEYCODE_DPAD_CENTER)
-            assertAbout()
-            compose.press(KEYCODE_BACK)
-            compose.press(KEYCODE_DPAD_UP)
-            settle()
-            assertFocusedWhole(rows.first(), roomHangs = true)
-        }
-
-        // From 130% the people and facts follow the rows as a block, and open About.
-        if (large) {
-            compose.press(KEYCODE_DPAD_DOWN)
-            settle()
-            assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
-            compose.assertFocusedInsideTheSafeArea("the people and facts at ${textScale * 100}%")
-            compose.press(KEYCODE_DPAD_CENTER)
-            assertAbout()
-            compose.press(KEYCODE_BACK)
-            compose.press(KEYCODE_DPAD_UP)
-            settle()
-        }
+        compose.press(KEYCODE_DPAD_DOWN)
+        settle()
+        assertFocusedWhole("Cast and crew. Ingrid Hale, Maren Voss")
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertAbout()
+        compose.press(KEYCODE_BACK)
+        compose.press(KEYCODE_DPAD_UP)
+        settle()
+        assertFocusedWhole(rows.first(), roomHangs = true)
 
         // A menu shows every value whole, beside its row.
-        if (large) repeat(rows.size - 1) { compose.press(KEYCODE_DPAD_UP) }
         compose.press(KEYCODE_DPAD_CENTER)
         listOf("English 5.1, original", "English stereo", "English, audio description", "French 5.1").forEachIndexed {
                 index, value ->
@@ -102,19 +84,28 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.press(KEYCODE_BACK)
         assertTrue(compose.focusedName().startsWith("Audio"))
 
-        // Above Resume, past the watched button: the description's More and About; from 130% the description as a
-        // block where it doesn't all show above Resume, as at 200%; at 130% it all shows, so Up stays on Resume.
-        repeat(3) { compose.press(KEYCODE_DPAD_UP) }
+        // Above Resume: the description's More where it is cut, else at 200% the description as a block, read by Up
+        // and Down a line at a time, which Down from its last line leaves for Resume.
+        compose.press(KEYCODE_DPAD_UP)
+        settle()
+        assertEquals(RESUME, compose.focusedName())
+        compose.press(KEYCODE_DPAD_UP)
         settle()
         if (textScale >= LARGEST_TEXT) {
             assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
             compose.assertFocusedInsideTheSafeArea("the description at ${textScale * 100}%")
+            var downs = 0
+            while (compose.focusedName().startsWith("A surveyor") && downs < MOST_LINES) {
+                compose.press(KEYCODE_DPAD_DOWN)
+                downs++
+            }
+            assertTrue("the description did not scroll", downs > 1)
+            assertFocusedWhole(RESUME)
+            compose.press(KEYCODE_DPAD_UP)
             compose.press(KEYCODE_DPAD_CENTER)
             assertAbout()
             compose.press(KEYCODE_BACK)
             compose.press(KEYCODE_BACK)
-        } else if (large) {
-            assertFocusedWhole(RESUME)
         } else {
             assertFocusedWhole("More")
             compose.press(KEYCODE_DPAD_CENTER)
@@ -269,6 +260,7 @@ class PageTextSizeTest(private val textScale: Float) {
         private const val LARGEST_TEXT = 2f
         private const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         private const val SETTLE = 1_000L
+        private const val MOST_LINES = 40
 
         // An episode card's still, which its ring goes round.
         private const val STILL_WIDTH = 344

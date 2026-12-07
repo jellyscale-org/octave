@@ -23,15 +23,12 @@ internal sealed interface FilmSpot {
     // The underlined More after a description cut short.
     data object DescriptionMore : FilmSpot
 
-    // At large text, the description as one block, where it doesn't all show.
+    // At the largest text, the description as one block, where it doesn't all show.
     data object Description : FilmSpot
 
     data class Button(val button: FilmButton) : FilmSpot
 
     data class Row(val kind: ChoiceKind) : FilmSpot
-
-    // At large text, the people and facts after the choice rows, as one reading block.
-    data object Extras : FilmSpot
 
     // Below the stage, Cast and crew as one item.
     data object Cast : FilmSpot
@@ -79,7 +76,6 @@ internal class FilmPageState(
 
     val descriptionMore = FocusRequester()
     val description = FocusRequester()
-    val extras = FocusRequester()
     val cast = FocusRequester()
     val about = FocusRequester()
 
@@ -89,8 +85,11 @@ internal class FilmPageState(
     val more = ActionSheet(gate)
     val toast = PageToast()
 
-    // Set as the page is laid out: whether the description is cut, whether it scrolls at large text, and the layout.
+    // Set as the page is laid out: whether the description is cut, whether the action buttons took the line under
+    // Resume by measure, whether the description is the largest text's reading block, and the layout.
     var descriptionCut by mutableStateOf(false)
+    var actionsSplit by mutableStateOf(false)
+    var descriptionBlock by mutableStateOf(false)
     var large = false
     val descriptionScroll = ScrollState(0)
 
@@ -177,42 +176,53 @@ internal class FilmPageState(
     }
 
     private fun pressOn(at: FilmSpot, key: Key) {
-        if (!large) return pressOnStage(at, key)
         when (at) {
             FilmSpot.DescriptionMore -> if (key == Key.DirectionDown) focusButton(FilmButton.Primary)
             FilmSpot.Description -> pressOnDescription(key)
             is FilmSpot.Button -> pressOnButton(at.button, key)
-            is FilmSpot.Row -> pressOnRow(at.kind, key)
-            FilmSpot.Extras -> if (key == Key.DirectionUp) focusBelowActions(last = true)
-            FilmSpot.Cast -> Unit
-        }
-    }
-
-    // On the stage (the TV supplement, FP3 to FP6a): Resume, the watched button and More on one row, the choices on a
-    // row under them, and Cast and crew below the stage.
-    private fun pressOnStage(at: FilmSpot, key: Key) {
-        when (at) {
-            FilmSpot.DescriptionMore -> if (key == Key.DirectionDown) focusButton(FilmButton.Primary)
-            is FilmSpot.Button -> pressOnStageButton(at.button, key)
             is FilmSpot.Row -> pressOnChoice(at.kind, key)
             FilmSpot.Cast -> if (key == Key.DirectionUp) focusUnderCast()
-            FilmSpot.Description, FilmSpot.Extras -> Unit
         }
     }
 
-    private fun pressOnStageButton(button: FilmButton, key: Key) {
-        val buttons = listOf(FilmButton.Primary) + underPlay
+    // Resume, the watched button and More: on one row while they fit, else the round buttons on the line under
+    // Resume (FP2, FP6a). Down from them reaches the first choice; below the choices, Cast and crew.
+    private fun pressOnButton(button: FilmButton, key: Key) {
+        val buttons = if (actionsSplit) underPlay else listOf(FilmButton.Primary) + underPlay
         val index = buttons.indexOf(button)
         when (key) {
-            Key.DirectionUp -> focusAboveActions()
-            Key.DirectionDown -> rows.firstOrNull()?.let(::focusRow) ?: focusCast()
+            Key.DirectionUp -> if (button == FilmButton.Primary || !actionsSplit) {
+                focusAboveActions()
+            } else {
+                focusButton(FilmButton.Primary)
+            }
+            Key.DirectionDown -> if (button == FilmButton.Primary && actionsSplit) {
+                focusButton(underPlay.first())
+            } else {
+                focusBelowActions()
+            }
             Key.DirectionLeft -> buttons.getOrNull(index - 1)?.let(::focusButton)
             Key.DirectionRight -> buttons.getOrNull(index + 1)?.let(::focusButton)
         }
     }
 
-    // Along the row, and between its lines where it wraps; Up from the first line to Resume, Down from the last to
-    // Cast and crew.
+    // The description where more of it follows: its More when it is held to lines, else the block itself.
+    private fun focusAboveActions() {
+        if (descriptionBlock) {
+            description.requestFocus()
+            return
+        }
+        if (descriptionCut) descriptionMore.requestFocus()
+    }
+
+    // The first choice, else Cast and crew.
+    private fun focusBelowActions() {
+        val row = rows.firstOrNull() ?: return focusCast()
+        focusRow(row)
+    }
+
+    // Along the choices, and between their lines where they wrap; Up from the first line to Resume, Down from the last
+    // to Cast and crew.
     private fun pressOnChoice(kind: ChoiceKind, key: Key) {
         val index = rows.indexOf(kind)
         when (key) {
@@ -233,60 +243,10 @@ internal class FilmPageState(
         focusButton(FilmButton.Primary)
     }
 
-    // From Resume, Up to the description and Down to the watched button. Under it, along the watched button and
-    // More; Up to Resume, Down to the choice rows.
-    private fun pressOnButton(button: FilmButton, key: Key) {
-        if (button == FilmButton.Primary) return pressOnPlay(key)
-        val index = underPlay.indexOf(button)
-        when (key) {
-            Key.DirectionUp -> focusButton(FilmButton.Primary)
-            Key.DirectionDown -> focusBelowActions(last = false)
-            Key.DirectionLeft -> underPlay.getOrNull(index - 1)?.let(::focusButton)
-            Key.DirectionRight -> underPlay.getOrNull(index + 1)?.let(::focusButton)
-        }
-    }
-
-    private fun pressOnPlay(key: Key) {
-        when (key) {
-            Key.DirectionUp -> focusAboveActions()
-            Key.DirectionDown -> focusButton(underPlay.first())
-        }
-    }
-
-    // The description's More where it is cut; at large text the description itself, where it doesn't all show.
-    private fun focusAboveActions() {
-        if (large) {
-            description.requestFocus()
-            return
-        }
-        if (descriptionCut) descriptionMore.requestFocus()
-    }
-
-    // The first choice row, or from the extras the last; with none, the watched button.
-    private fun focusBelowActions(last: Boolean) {
-        val row = if (last) rows.lastOrNull() else rows.firstOrNull()
-        if (row != null) return focusRow(row)
-        if (last) focusButton(underPlay.first())
-    }
-
-    private fun pressOnRow(kind: ChoiceKind, key: Key) {
-        val index = rows.indexOf(kind)
-        when (key) {
-            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: focusButton(underPlay.first())
-            Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowRows()
-        }
-    }
-
-    // Nothing is below the rows beside the picture; at large text the people and facts follow them.
-    private fun belowRows() {
-        if (large) extras.requestFocus()
-    }
-
     private fun focusSpot(at: FilmSpot) {
         when (at) {
             FilmSpot.DescriptionMore -> descriptionMore.requestFocus()
             FilmSpot.Description -> description.requestFocus()
-            FilmSpot.Extras -> extras.requestFocus()
             FilmSpot.Cast -> cast.requestFocus()
             is FilmSpot.Button -> focusButton(at.button)
             is FilmSpot.Row -> focusRow(at.kind)
@@ -335,7 +295,7 @@ internal class FilmPageState(
         }
     }
 
-    // Back closes an open menu or sheet; from the description, the extras or Cast and crew it returns to Resume.
+    // Back closes an open menu or sheet; from the description or Cast and crew it returns to Resume.
     // Otherwise the page leaves.
     override fun back(): Boolean {
         if (menus.close()) return true
@@ -350,7 +310,7 @@ internal class FilmPageState(
             focusSpot(aboutFrom)
             return true
         }
-        if (spot != FilmSpot.Description && spot != FilmSpot.Extras && spot != FilmSpot.Cast) return false
+        if (spot != FilmSpot.Description && spot != FilmSpot.Cast) return false
         focusButton(FilmButton.Primary)
         return true
     }
