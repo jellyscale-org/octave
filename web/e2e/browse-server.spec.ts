@@ -205,13 +205,13 @@ const longLabel = "Extended Cut Restored from the Original Camera Negative";
 
 // Two cuts of one film, a part with no year, a long label, a blank one, one in Arabic and one carrying a direction override.
 const labeledFilms = [
-  { id: "film-rooms", name: "12 Rooms", year: 2004, label: null, poster: null },
-  { id: "film-rooms-cut", name: "12 Rooms", year: 2004, label: "Director's Cut", poster: null },
-  { id: "film-emile-part", name: "Émile", year: null, label: "Pt 2", poster: null },
-  { id: "film-long-label", name: "Yew 1", year: 1999, label: longLabel, poster: null },
-  { id: "film-blank-label", name: "Yew 2", year: 2000, label: "  ", poster: null },
-  { id: "film-arabic-label", name: "Yew 3", year: 2001, label: "النسخة الممتدة", poster: null },
-  { id: "film-override-label", name: "Yew 4", year: 2002, label: "‮Extended‬", poster: null },
+  { id: "film-rooms", name: "12 Rooms", year: 2004, label: null, poster: null, widePicture: null },
+  { id: "film-rooms-cut", name: "12 Rooms", year: 2004, label: "Director's Cut", poster: null, widePicture: null },
+  { id: "film-emile-part", name: "Émile", year: null, label: "Pt 2", poster: null, widePicture: null },
+  { id: "film-long-label", name: "Yew 1", year: 1999, label: longLabel, poster: null, widePicture: null },
+  { id: "film-blank-label", name: "Yew 2", year: 2000, label: "  ", poster: null, widePicture: null },
+  { id: "film-arabic-label", name: "Yew 3", year: 2001, label: "النسخة الممتدة", poster: null, widePicture: null },
+  { id: "film-override-label", name: "Yew 4", year: 2002, label: "‮Extended‬", poster: null, widePicture: null },
 ];
 
 test("a film's label tells two cuts of one film apart, on the card and in its name, and only the label is cut", async ({ page }) => {
