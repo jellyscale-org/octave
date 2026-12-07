@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 import type { How } from "../contract/models.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
 import { words } from "../words.ts";
@@ -27,6 +27,8 @@ export interface BandProps {
   onMenu: (menu: PlayerMenu) => void;
   onSubtitles: (id: string | undefined) => void;
   onAudio: (id: string) => void;
+  // Where the keyboard goes when the offer to play the next episode closes.
+  pause: Ref<HTMLButtonElement>;
 }
 
 // Now plus the time left, worked out again each minute and whenever the place moves, so a paused film's end moves on.
@@ -74,6 +76,7 @@ export function Band(props: BandProps) {
             label={state.paused ? words["action.play"]() : words["action.pause"]()}
             onPress={controls.playPause}
             large
+            ref={props.pause}
           />
           <IconButton icon={`skip-forward-${controls.skipSeconds}`} label={words["action.skipForward"]({ count: controls.skipSeconds })} onPress={() => controls.skip(1)} />
         </div>

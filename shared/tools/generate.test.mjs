@@ -67,6 +67,7 @@ test("web words say episode labels as the cases require", () => {
   for (const entry of readJson("shared/words/episode-labels.en.json").cases) {
     const labels = { season: entry.season, episode: entry.episode, title: entry.title };
     assert.equal(words["format.episodeShort"](labels), entry.short);
+    assert.equal(words["format.episodeShortWithName"](labels), `${entry.short}, ${entry.title}`);
     assert.equal(words["format.episodeLong"](labels), entry.long);
     assert.equal(words["format.episodeUntitled"]({ episode: entry.episode }), entry.untitled);
     assert.equal(words["action.resumeEpisode"](labels), entry.resume);

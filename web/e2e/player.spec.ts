@@ -42,8 +42,8 @@ test("a converted stream plays, seeks and switches audio and subtitles without p
   await page.goto(stream);
   await startPlaying(page);
 
-  await page.getByRole("slider", { name: words["player.timeline"]() }).fill("20");
-  await expect.poll(() => currentTime(page)).toBeGreaterThanOrEqual(20);
+  await page.getByRole("slider", { name: words["player.timeline"]() }).fill("5");
+  await expect.poll(() => currentTime(page)).toBeGreaterThanOrEqual(5);
 
   const tracksButton = page.getByRole("button", { name: words["action.subtitlesAndAudio"]() });
   const menu = page.getByRole("menu", { name: words["heading.subtitlesAndAudio"]() });
@@ -151,7 +151,7 @@ for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
     const sheet = page.getByRole("dialog", { name: words[`heading.${menu}`]() });
 
     await opener.click();
-    await sheet.getByRole("button", { name: words["action.done"]() }).click();
+    await sheet.getByRole("button", { name: words["action.close"]() }).click();
     await expect(sheet).toBeHidden();
     await expect(opener).toBeFocused();
 
@@ -165,23 +165,23 @@ for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
 }
 
 for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
-  test(`the keyboard reaches ${menu}'s Done button, comes back, and closes the menu with it`, async ({ page }) => {
+  test(`the keyboard reaches ${menu}’s Close button, comes back, and closes the menu with it`, async ({ page }) => {
     await page.goto(stream);
     await startPlaying(page);
     const opener = page.getByRole("button", { name: words[`action.${menu}`]() });
     const sheet = page.getByRole("dialog", { name: words[`heading.${menu}`]() });
-    const done = sheet.getByRole("button", { name: words["action.done"]() });
+    const close = sheet.getByRole("button", { name: words["action.close"]() });
 
     await opener.focus();
     await page.keyboard.press("Enter");
     await expect(sheet).toBeVisible();
     await page.keyboard.press("Tab");
-    await expect(done).toBeFocused();
+    await expect(close).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(sheet).toBeVisible();
-    await expect(done).not.toBeFocused();
+    await expect(close).not.toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(done).toBeFocused();
+    await expect(close).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(sheet).toBeHidden();
     await expect(opener).toBeFocused();

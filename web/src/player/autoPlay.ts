@@ -1,0 +1,26 @@
+// Pages that start by themselves, one after another, with nothing pressed: after this many in a row the player asks
+// before the next one starts.
+const watchedWithoutAPress = 3;
+
+let streak = 0;
+let lastStartedByItself = "";
+
+// Something was pressed in the player, so the run of untouched pages ends.
+export function pressed(): void {
+  streak = 0;
+}
+
+// A page the viewer opened themselves starts the run again; one the countdown started carries it on.
+export function opened(id: string): void {
+  if (id !== lastStartedByItself) streak = 0;
+}
+
+export function startedByItself(id: string): void {
+  streak += 1;
+  lastStartedByItself = id;
+}
+
+// Whether the next page may start without asking first.
+export function startsByItself(): boolean {
+  return streak < watchedWithoutAPress;
+}

@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { useViewer } from "../data/viewer.tsx";
 import { beforeAsk, forgetPlayerStart, notePlayerTime } from "../data/who.ts";
+import { opened, pressed, startedByItself, startsByItself } from "./autoPlay.ts";
 import { Band, type PlayerMenu } from "./Band.tsx";
 import { CantPlay } from "./CantPlay.tsx";
+import { Countdown } from "./Countdown.tsx";
 import type { PlayerSource } from "./engine.ts";
 import { filmTime } from "./filmClock.ts";
 import { actionFor, type PlayerAction } from "./keys.ts";
+import type { NextUp } from "./nextEpisode.ts";
 import { ShortcutList } from "./ShortcutList.tsx";
+import { StillWatching } from "./StillWatching.tsx";
 import { useBand } from "./useBand.ts";
 import { useControls, type Controls } from "./useControls.ts";
+import { useCountdown, opensBeforeEndSeconds } from "./useCountdown.ts";
 import { useEngine, type EngineHandle, type ErrorTaker } from "./useEngine.ts";
 import { useVideoState } from "./useVideoState.ts";
 import { useWatchdog } from "./useWatchdog.ts";
@@ -19,6 +25,10 @@ export interface PlayerProps {
   kind: string;
   back: { to: string; word: string };
   source: PlayerSource;
+  // The episode that follows this one, and where playing it goes; episodes only.
+  next?: NextUp & { to: string };
+  // The page's own address, so a page that starts by itself is told apart from one the viewer opened.
+  id: string;
   // Told of the <video> once it is there, for a caller that reports on it.
   onVideo?: (video: HTMLVideoElement | null) => void;
   // Takes a media error first; see useEngine.
@@ -63,25 +73,61 @@ function useBandSize(band: HTMLElement | null, container: HTMLElement | null) {
   }, [band, container]);
 }
 
-export function Player({ title, episode, kind, back, source, onVideo, takeError, onRetry }: PlayerProps) {
+export function Player({ title, episode, kind, back, source, next, id, onVideo, takeError, onRetry }: PlayerProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [bandBox, setBandBox] = useState<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<PlayerMenu>(undefined);
   const [shortcuts, setShortcuts] = useState(false);
   const [bandHeld, setBandHeld] = useState(false);
+  // The viewer said "Watch the credits": this page ends by itself without offering the next one again.
+  const [countdownStopped, setCountdownStopped] = useState(false);
+  // Three pages ran on with nothing pressed, so the next one waits for an answer.
+  const [asking, setAsking] = useState(false);
   const lastSubtitle = useRef<string | undefined>(undefined);
+  const pause = useRef<HTMLButtonElement>(null);
   // On touch a tap shows or hides the band; with a mouse a click plays or pauses.
   const pointer = useRef("mouse");
-  const { singleKeys, skipStep } = useViewer().preferences;
+  const navigate = useNavigate();
+  const { singleKeys, skipStep, autoplay } = useViewer().preferences;
 
   const shown = useVideoState(video);
   const state = { ...shown, duration: filmLength(shown.duration, source) };
   const controls = useControls(video, container, skipStep, state.duration);
   const engine = useEngine(video, source, takeError);
   const buffering = useWatchdog(engine.failed ? null : video, engine.fail);
-  const band = useBand(state.paused || menu !== undefined || bandHeld);
+  // jellyscale marks no credits for the web yet, so the end stands in for them.
+  const atCredits = next !== undefined && autoplay && state.duration > 0 && state.time >= state.duration - opensBeforeEndSeconds;
+  const counting = atCredits && !countdownStopped && !asking;
+  const left = useCountdown(counting, startNext);
+  const band = useBand(state.paused || menu !== undefined || bandHeld || counting || asking);
   useBandSize(bandBox, container);
+
+  // A page the viewer opened starts the run of untouched pages again; one the countdown started carries it on.
+  useEffect(() => opened(id), [id]);
+
+  function playNext() {
+    if (!next) return;
+    navigate(next.to, { replace: true });
+  }
+
+  function startNext() {
+    if (!next) return;
+    if (!startsByItself()) return setAsking(true);
+    startedByItself(next.id);
+    playNext();
+  }
+
+  // The offer closes: its own buttons go with it, so the keyboard waits on the transport.
+  function stopCountdown() {
+    setCountdownStopped(true);
+    pause.current?.focus();
+  }
+
+  // The end of the page: the next one, if the countdown took it, has already replaced this; else back to the title.
+  function atTheEnd() {
+    navigate(back.to, { replace: true });
+  }
 
   const chooseSubtitles = (id: string | undefined) => {
     if (id !== undefined) lastSubtitle.current = id;
@@ -106,19 +152,22 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (shortcuts || engine.failed) return;
+      if (shortcuts || asking || engine.failed) return;
       const action = actionFor(event, singleKeys);
       if (!action) return;
       event.preventDefault();
       band.show();
-      if (action === "hideBand") return band.hide();
+      if (action === "hideBand") {
+        if (counting) return stopCountdown();
+        return band.hide();
+      }
       if (action === "shortcuts") return setShortcuts(true);
       if (action === "subtitles") return toggleSubtitles(engine, lastSubtitle.current);
       perform(action, controls);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [shortcuts, singleKeys, engine, band, controls]);
+  }, [shortcuts, asking, counting, singleKeys, engine, band, controls]);
 
   return (
     <div
@@ -128,6 +177,9 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
       onPointerMove={(event) => {
         if (event.pointerType !== "touch") band.show();
       }}
+      // Any press ends the run of pages that played on without one.
+      onPointerDown={pressed}
+      onKeyDown={pressed}
     >
       <video
         ref={setVideo}
@@ -148,6 +200,7 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
         onDoubleClick={() => {
           if (pointer.current !== "touch") controls.toggleFullScreen();
         }}
+        onEnded={atTheEnd}
       />
       {engine.failed && <CantPlay kind={kind} back={back} onRetry={onRetry ?? engine.retry} />}
       {!engine.failed && (
@@ -174,8 +227,24 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
             onMenu={setMenu}
             onSubtitles={chooseSubtitles}
             onAudio={engine.chooseAudio}
+            pause={pause}
           />
+          {next && counting && left !== undefined && (
+            <Countdown
+              next={next}
+              left={left}
+              onPlayNow={() => playNext()}
+              onWatchCredits={stopCountdown}
+            />
+          )}
         </div>
+      )}
+      {next && asking && (
+        <StillWatching
+          next={next}
+          onPlay={() => playNext()}
+          onBack={atTheEnd}
+        />
       )}
       {shortcuts && <ShortcutList singleKeysOn={singleKeys} skipSeconds={skipStep} onClose={() => setShortcuts(false)} />}
     </div>

@@ -44,6 +44,7 @@ function RootLinkTitle() {
 function RootLinkPlayer() {
   return (
     <Player
+      id="glasshouse"
       title="Glasshouse"
       episode={undefined}
       kind="film"

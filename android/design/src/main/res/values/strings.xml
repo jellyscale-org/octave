@@ -169,6 +169,7 @@
   <string name="format_hours_minutes_left">{hours} h {minutes} min left</string>
   <string name="format_duration">{hours, plural, =0 {{minutes} min} other {{hours} h {minutes} min}}</string>
   <string name="format_episode_short">S{season} E{episode}</string>
+  <string name="format_episode_short_with_name">S{season} E{episode}, {title}</string>
   <string name="format_episode_long">Season {season}, episode {episode}: {title}</string>
   <string name="format_episode_untitled">Episode {episode}</string>
   <string name="format_chapter_untitled">Chapter {number}</string>
