@@ -226,7 +226,8 @@ class ShowPageTest {
 
         compose.pressTogether(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_DOWN)
 
-        compose.assertFocused("1, Dead Air")
+        // The row takes focus once the page has drawn it, not in the frame the press comes back in.
+        compose.waitForFocus("1, Dead Air")
         compose.card("Season 1").assertIsSelected()
     }
 
