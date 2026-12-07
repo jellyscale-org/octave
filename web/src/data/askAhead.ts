@@ -1,4 +1,5 @@
 import type { TitleDetails } from "./catalog.ts";
+import { answersEra, onKeptAnswersClear } from "./keptAnswers.ts";
 import { currentPoster, posterArt, retryWait } from "./posters.ts";
 import { listsFromServer } from "./serverLists.ts";
 import { loadTitle, titleKnownOrAsked } from "./titles.ts";
@@ -16,6 +17,13 @@ let asking = false;
 let next: string | undefined;
 let busyAnswers = 0;
 let restingUntil = 0;
+
+// Nothing wanted for one person is asked for under the next.
+onKeptAnswersClear(() => {
+  next = undefined;
+  busyAnswers = 0;
+  restingUntil = 0;
+});
 
 export function askAhead(titleId: string): void {
   if (!listsFromServer || Date.now() < restingUntil || titleKnownOrAsked(titleId)) return;
@@ -38,7 +46,10 @@ export function stopAskingAhead(titleId: string): void {
 }
 
 async function ask(titleId: string): Promise<void> {
+  const era = answersEra();
   const state = await loadTitle(titleId, null);
+  // Asked for someone no longer watching, or before a sign-in changed.
+  if (answersEra() !== era) return;
   if (state.status === "ok") {
     busyAnswers = 0;
     loadPoster(state.details);
