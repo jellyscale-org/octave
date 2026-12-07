@@ -1,16 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
+import { createHash } from "node:crypto";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { addPersonButton, recordRequests, seedSignIn } from "./signIn.ts";
 
 // A release build signed in to the local fake of jellyscale, which answers getTitle with the contract's examples
 // and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
-// numbers or none, and episodes not ready. The Quiet Coast and The Harbour have posters; no title has a wide picture or a note yet.
+// numbers or none, and episodes not ready. The Quiet Coast and The Harbour have posters; no title has a wide picture
+// or a note, unless a test injects one.
 // The narrow layout, under 600 px wide; the wide stage is tested at the end.
 test.use({ storageState: emptyBrowser, viewport: { width: 599, height: 800 } });
 
 const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
+// A picture the fake serves, for the one test that injects a server-wide picture.
+const servedWide = `/api/stream/v1/pictures/film-1/${createHash("sha256").update("birch").digest("base64url")}`;
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 function titleAddress(id: string, season?: string): string {
@@ -354,6 +358,18 @@ for (const id of ["film-rooms", harbour]) {
 
 test.describe("in a wide window", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a film's wide picture from the server fills its stage", async ({ page }) => {
+    await page.route("**/api/v1/titles/film-rooms", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ status: 200, json: { ...body, widePicture: { link: servedWide, width: 1280, height: 720, lettering: false } } });
+    });
+    await openSignedIn(page, titleAddress("film-rooms"));
+    const picture = page.locator(".title-card--wide .title-card__picture");
+    await expect(picture).toHaveAttribute("src", new URL(servedWide, fakeServerAddress).href);
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  });
 
   test("a film's card shows only what the server reports: no picture, description or credits, and nothing below", async ({ page }) => {
     await openSignedIn(page, titleAddress("film-rooms"));

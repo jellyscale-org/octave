@@ -1,4 +1,5 @@
 import { askPoster, posterAddress } from "../signIn/client.ts";
+import type { WidePicture } from "../contract/models.ts";
 import { getTitle } from "./catalog.ts";
 import type { TitleArt } from "./display.ts";
 
@@ -12,6 +13,12 @@ export type PosterOutcome =
 export function posterArt(poster: string | null): TitleArt | undefined {
   const address = poster === null ? undefined : posterAddress(poster);
   return address === undefined ? undefined : { poster: address };
+}
+
+// The stage prints the title over the picture's foot, so a file that already carries the lettering is not used.
+export function wideArt(picture: WidePicture | null | undefined): string | undefined {
+  if (!picture || picture.lettering) return undefined;
+  return posterAddress(picture.link);
 }
 
 // How long to wait before trying a picture again: twice as long each time, up to half a minute, each wait spread
