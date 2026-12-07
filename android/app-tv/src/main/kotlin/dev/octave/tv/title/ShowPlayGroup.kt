@@ -1,10 +1,7 @@
 package dev.octave.tv.title
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,18 +11,6 @@ import dev.octave.tv.sharedWords
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
-
-private val ROWS_TOP = 24.tvDp
-
-// From 130%: the action naming the episode it plays, the play button the column's width, carrying that episode's
-// place and when it ends; then the choice rows.
-@Composable
-internal fun ShowActions(state: ShowPageState, modifier: Modifier) {
-    Column(modifier) {
-        ShowPlayButton(state, Modifier.fillMaxWidth())
-        ChoiceRows(state.menus, state.source, Modifier.padding(top = ROWS_TOP)) { state.focused(ShowSpot.Row(it)) }
-    }
-}
 
 // On the stage: the action, then the watched button, which marks the episode the action plays, on one row.
 // shortcut: the show's More (Remove from Continue watching; Mark as watched for the whole show) joins them once the

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,15 +27,30 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
+import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.hangsOut
 import dev.octave.tv.ui.theme.tvDp
+import kotlinx.coroutines.delay
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
-// A tab's room as the top bar's: its words between padding, at least this tall.
+// A tab's room as the top bar's: its words between padding, at least this tall, and a control's at large text.
 private val TAB_HEIGHT = 56.tvDp
 private val TAB_PADDING_Y = 10.tvDp
+
+// The episodes follow the season with focus once focus rests there for `duration.dwell`.
+@Composable
+internal fun ShowSeasonOnRest(state: ShowPageState) {
+    val focusedSeason = (state.spot as? ShowSpot.Season)?.season
+    val dwell = OctaveTokens.sysMotionDurationDwell.toLong()
+    LaunchedEffect(state, focusedSeason) {
+        val season = focusedSeason ?: return@LaunchedEffect
+        delay(dwell)
+        state.showSeason(season)
+    }
+}
 
 // Under the stage: each season's tab, Specials last, the open one in the text color and underlined in rose; with one
 // season, its heading alone. Each tab's words sit `l` apart, its focus room `s` past them, the first room hanging into
@@ -66,9 +82,10 @@ private fun SeasonTab(state: ShowPageState, index: Int, name: String) {
     val colors = OctaveColors
     val open = state.season == index
     val room = Tokens.sysSpaceS.tvDp
+    val height = if (isLargeText()) Tokens.sysLargeTextControl.tvDp else TAB_HEIGHT
     Box(
         Modifier
-            .heightIn(min = TAB_HEIGHT)
+            .heightIn(min = height)
             .focusRequester(state.seasons[index])
             .onFocusChanged {
                 focused = it.isFocused

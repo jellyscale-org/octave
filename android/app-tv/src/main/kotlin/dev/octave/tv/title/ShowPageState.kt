@@ -64,18 +64,20 @@ internal class ShowPageState(
     var spot: ShowSpot by mutableStateOf(ShowSpot.Action)
         private set
 
-    // Set as the page is laid out.
+    // Set as the page is laid out: whether the note is cut short, whether it shows as a block at 200%, and the height
+    // of one line of it.
     var noteCut by mutableStateOf(false)
-    var large = false
+    var noteBlockShown = false
     var lineHeight = 0f
 
     val action = FocusRequester()
     val watched = FocusRequester()
     val noteMore = FocusRequester()
     val noteWords = FocusRequester()
+    // At 200% the note as a block on the stage, where Up from Resume reads the rest of it.
+    val noteBlock = FocusRequester()
+    val noteBlockScroll = ScrollState(0)
     val seasons = List(page.seasons.size) { FocusRequester() }
-    val listScroll = ScrollState(0)
-    val columnScroll = ScrollState(0)
     val noteScroll = ScrollState(0)
     private val episodes = mutableMapOf<EpisodeAt, FocusRequester>()
 
@@ -116,8 +118,11 @@ internal class ShowPageState(
     // The row to focus once a season changed by entering it is drawn.
     private var pendingRow: EpisodeAt? = null
 
-    // The details' control last focused, where Left from the episodes returns.
-    private var lastLeft: ShowSpot = ShowSpot.Action
+    // Where focus goes once the page has drawn what it moves to: the words come back before a target takes focus.
+    private var pendingFocus: (() -> Unit)? = null
+
+    // What opened the whole note, where Back returns: the note's More, or at 200% the note's block.
+    private var noteFrom: ShowSpot = ShowSpot.NoteMore
 
     // A Select going down on an episode, and whether it was held long enough to open the menu.
     private var selectDownOn: EpisodeAt? = null
@@ -128,7 +133,7 @@ internal class ShowPageState(
     // The episode whose row has focus.
     fun listFocus(): EpisodeAt? = (spot as? ShowSpot.Episode)?.at
 
-    // Whether focus is in the episodes or the seasons, below the details at large text.
+    // Whether focus is in the seasons or the episodes, below the stage's words.
     fun inList(): Boolean = spot is ShowSpot.Episode || spot is ShowSpot.Season
 
     fun episode(at: EpisodeAt): FocusRequester = episodes.getOrPut(at) { FocusRequester() }
@@ -144,7 +149,6 @@ internal class ShowPageState(
 
     fun focused(at: ShowSpot) {
         spot = at
-        if (at == ShowSpot.NoteMore || at == ShowSpot.Action || at is ShowSpot.Row) lastLeft = at
     }
 
     // Select and Menu on an episode row: Select plays it, held it opens the episode menu, as Menu does. The rest of
@@ -199,82 +203,13 @@ internal class ShowPageState(
             menus.open != null -> menus.press(key)
             episodeMenu.open -> episodeMenu.press(key)
             noteOpen -> scrollNote(key)
-            large -> pressOn(spot, key)
             else -> stageKeys.press(spot, key)
         }
         return true
     }
 
-    private fun pressOn(at: ShowSpot, key: Key) {
-        when (at) {
-            ShowSpot.NoteMore -> pressOnNoteMore(key)
-            ShowSpot.Action -> pressOnAction(key)
-            is ShowSpot.Row -> pressOnRow(at.kind, key)
-            is ShowSpot.Episode -> pressOnEpisode(at.at, key)
-            is ShowSpot.Season -> pressOnSeason(at.season, key)
-            ShowSpot.Note, ShowSpot.Watched -> Unit
-        }
-    }
-
-    private fun pressOnNoteMore(key: Key) {
-        when (key) {
-            Key.DirectionDown -> action.requestFocus()
-            Key.DirectionRight -> if (!large) enterSeason(season)
-        }
-    }
-
-    private fun pressOnAction(key: Key) {
-        when (key) {
-            Key.DirectionUp -> if (noteCut) noteMore.requestFocus()
-            Key.DirectionDown -> rows.firstOrNull()?.let(::focusRow) ?: belowDetails()
-            Key.DirectionRight -> if (!large) enterSeason(season)
-        }
-    }
-
-    private fun pressOnRow(kind: ChoiceKind, key: Key) {
-        val index = rows.indexOf(kind)
-        when (key) {
-            Key.DirectionUp -> rows.getOrNull(index - 1)?.let(::focusRow) ?: action.requestFocus()
-            Key.DirectionDown -> rows.getOrNull(index + 1)?.let(::focusRow) ?: belowDetails()
-            Key.DirectionRight -> if (!large) enterSeason(season)
-        }
-    }
-
     fun focusRow(kind: ChoiceKind) {
         menus.choice(kind).row.requestFocus()
-    }
-
-    // At large text the episodes follow the details; beside them, Down from the last row does nothing.
-    private fun belowDetails() {
-        if (large) enterSeason(season)
-    }
-
-    private fun pressOnEpisode(at: EpisodeAt, key: Key) {
-        val last = page.seasons[at.season].episodes.lastIndex
-        when (key) {
-            Key.DirectionUp -> if (at.episode > 0) focusEpisode(at.copy(episode = at.episode - 1))
-            Key.DirectionDown -> if (at.episode < last) focusEpisode(at.copy(episode = at.episode + 1))
-            Key.DirectionLeft -> focusDetails()
-            Key.DirectionRight -> focusSeason(season)
-        }
-    }
-
-    // Up and Down along the seasons; Left enters the season focused.
-    private fun pressOnSeason(index: Int, key: Key) {
-        when (key) {
-            Key.DirectionUp -> seasons.getOrNull(index - 1)?.requestFocus()
-            Key.DirectionDown -> seasons.getOrNull(index + 1)?.requestFocus()
-            Key.DirectionLeft -> enterSeason(index)
-        }
-    }
-
-    // The details' control last focused.
-    private fun focusDetails() {
-        when (val left = lastLeft) {
-            ShowSpot.NoteMore -> noteMore.requestFocus()
-            is ShowSpot.Row -> focusRow(left.kind)
-            else -> action.requestFocus()
-        }
     }
 
     fun focusEpisode(at: EpisodeAt) {
@@ -283,6 +218,55 @@ internal class ShowPageState(
 
     fun focusSeason(index: Int) {
         seasons[index].requestFocus()
+    }
+
+    // Up from Resume reaches the note: its More where it is cut, or at 200% the block it is read in.
+    fun focusAboveActions() {
+        if (noteBlockShown) {
+            noteBlock.requestFocus()
+            return
+        }
+        if (noteCut) noteMore.requestFocus()
+    }
+
+    // Up and Down read the note's block a line at a time; Down from its last line returns to Resume.
+    fun pressOnNoteBlock(key: Key) {
+        when (key) {
+            Key.DirectionUp -> noteBlockScroll.dispatchRawDelta(-lineHeight)
+            Key.DirectionDown -> if (noteBlockScroll.canScrollForward) {
+                noteBlockScroll.dispatchRawDelta(lineHeight)
+            } else {
+                action.requestFocus()
+            }
+        }
+    }
+
+    // Moves focus to what the page draws elsewhere: the tab or the card the page moves up for, or the words it comes
+    // back to. The page draws the target first, then `finishPendingFocus` lets it take focus.
+    fun moveTo(at: ShowSpot, focus: () -> Unit) {
+        spot = at
+        pendingFocus = focus
+    }
+
+    fun finishPendingFocus() {
+        val focus = pendingFocus ?: return
+        pendingFocus = null
+        focus()
+    }
+
+    // Leaves the tabs or the cards for the words above them: the action, or the first choice.
+    fun leaveTheList(at: ShowSpot) {
+        moveTo(at) {
+            when (at) {
+                is ShowSpot.Row -> focusRow(at.kind)
+                else -> action.requestFocus()
+            }
+        }
+    }
+
+    // Enters a season from the words: the page moves up for its tab before the tab takes focus.
+    fun pickUpSeason(index: Int) {
+        moveTo(ShowSpot.Season(index)) { focusSeason(index) }
     }
 
     private fun scrollNote(key: Key) {
@@ -297,7 +281,7 @@ internal class ShowPageState(
     fun enterSeason(entered: Int) {
         if (page.seasons[entered].episodes.isEmpty()) return
         val target = EpisodeAt(entered, if (next.season == entered) next.episode else 0)
-        if (entered == season) return focusEpisode(target)
+        if (entered == season) return moveTo(ShowSpot.Episode(target)) { focusEpisode(target) }
         seasonAtOnce = true
         season = entered
         pendingRow = target
@@ -319,6 +303,7 @@ internal class ShowPageState(
     }
 
     fun openNote() {
+        noteFrom = spot
         noteOpen = true
         noteWords.requestFocus()
     }
@@ -355,8 +340,8 @@ internal class ShowPageState(
         focusEpisode(to)
     }
 
-    // Back steps out a part at a time: the episode's page, a menu or sheet; on the stage, the tabs and cards to the
-    // action; from 130%, the episodes to the seasons; then the page.
+    // Back steps out a part at a time: the episode's page, a menu or sheet, the note's block, the tabs and cards to
+    // the action; then the page.
     override fun back(): Boolean {
         episodePage?.let { shown ->
             if (!shown.back()) closeEpisodePage()
@@ -364,10 +349,11 @@ internal class ShowPageState(
         }
         if (menus.close()) return true
         if (closeSheet()) return true
-        if (!large) return stageKeys.back()
-        if (listFocus() == null) return false
-        focusSeason(season)
-        return true
+        if (spot == ShowSpot.Note) {
+            action.requestFocus()
+            return true
+        }
+        return stageKeys.back()
     }
 
     // The watched button marks the episode the action plays, says so, and keeps focus.
@@ -381,7 +367,7 @@ internal class ShowPageState(
         }
         if (!noteOpen) return false
         noteOpen = false
-        noteMore.requestFocus()
+        if (noteFrom == ShowSpot.Note) noteBlock.requestFocus() else noteMore.requestFocus()
         return true
     }
 

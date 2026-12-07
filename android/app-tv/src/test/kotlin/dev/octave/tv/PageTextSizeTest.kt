@@ -6,7 +6,14 @@ import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import dev.octave.tv.title.EPISODE_PICTURE
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -123,10 +130,11 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.openSaltmarshRadio(large)
 
         assertFocusedWhole("Resume episode 4, 22 minutes left, ends at 22:02")
-        if (large) walkTheLargeShowPage() else walkTheShowStage()
+        walkTheShowStage()
     }
 
-    // The stage: the watched button beside Resume, the choices along a row, then the tabs and the cards below it.
+    // The stage at every size: the watched button beside Resume, the choices along a row, then the tabs and the cards
+    // below it, which above the default size take the page with only the title above them.
     private fun walkTheShowStage() {
         compose.press(KEYCODE_DPAD_RIGHT)
         assertFocusedWhole("Watched")
@@ -138,7 +146,7 @@ class PageTextSizeTest(private val textScale: Float) {
         compose.press(KEYCODE_DPAD_LEFT)
         assertSubtitlesMenuWhole()
 
-        compose.press(KEYCODE_DPAD_DOWN)
+        leaveTheChoices()
         settle()
         assertFocusedWhole("Season 2", roomHangs = true)
         compose.press(KEYCODE_DPAD_RIGHT)
@@ -149,6 +157,7 @@ class PageTextSizeTest(private val textScale: Float) {
         settle()
 
         compose.press(KEYCODE_DPAD_DOWN)
+        settle()
         val cards = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
         cards.forEachIndexed { index, card ->
             if (index > 0) compose.press(KEYCODE_DPAD_RIGHT)
@@ -163,40 +172,42 @@ class PageTextSizeTest(private val textScale: Float) {
         assertFocusedWhole("Resume episode 4")
     }
 
-    // From 130%, one column: the rows under Resume, then the episodes, with the seasons at their right.
-    private fun walkTheLargeShowPage() {
-        listOf("Audio, English 5.1, original", "Subtitles, Off", "Quality, Automatic").forEach { row ->
-            compose.press(KEYCODE_DPAD_DOWN)
-            assertFocusedWhole(row)
-        }
-        compose.press(KEYCODE_DPAD_UP)
-        assertSubtitlesMenuWhole()
+    // From 115% text, with focus on the tabs or a card, only the title stays above them; the cards take the sizes the
+    // supplement gives them, and the tabs stay put as the season changes.
+    @Test
+    fun withFocusOnTheSeasonsOnlyTheTitleStaysAboveThem() {
+        compose.openSaltmarshRadio(large)
 
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_DPAD_DOWN)
-        val rows = listOf("4, The Night Ferry", "5, Interference", "6, Last Request", "7, Low Pressure")
-        rows.forEachIndexed { index, row ->
-            if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
+        listOf("Subtitles", "Quality").forEach {
+            compose.press(KEYCODE_DPAD_RIGHT)
+        }
+        leaveTheChoices()
+        settle()
+        assertFocusedWhole("Season 2", roomHangs = true)
+        compose.onNode(hasText("Show · 2023 · 3 seasons")).assertDoesNotExist()
+        compose.onNode(hasText("Resume episode 4")).assertDoesNotExist()
+        compose.onNode(hasText("Saltmarsh Radio")).assertIsDisplayed()
+
+        val tabs = compose.card("Season 2").fetchSemanticsNode().boundsInRoot
+        listOf(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT).forEach { key ->
+            compose.press(key)
             settle()
-            assertEpisodeWhole(row)
+            assertEquals("the tabs moved", tabs, compose.card("Season 2").fetchSemanticsNode().boundsInRoot)
+            assertWhole(compose.focusedName(), roomHangs = true)
         }
-
+        // Back to the action's season, whose cards the page opens at the viewer's place.
         compose.press(KEYCODE_DPAD_RIGHT)
         settle()
-        assertFocusedWhole("Season 2")
-        compose.press(KEYCODE_DPAD_DOWN)
-        assertFocusedWhole("Season 3")
-        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
-        assertFocusedWhole("Season 1")
-        compose.press(KEYCODE_DPAD_DOWN)
-        settle()
+        compose.card("Season 2").assertIsSelected()
 
-        compose.press(KEYCODE_DPAD_LEFT)
+        compose.press(KEYCODE_DPAD_DOWN)
         settle()
-        assertEpisodeMenuWhole()
-        compose.press(KEYCODE_BACK)
-        settle()
-        assertFocusedWhole("Season 2")
+        assertEpisodeWhole("4, The Night Ferry")
+        val still = compose.onNode(hasTestTag(EPISODE_PICTURE) and hasAnyAncestor(isFocused()), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("a card's still", cardWidth.toFloat(), still.width, 1f)
+        assertEquals("a card's still", cardHeight.toFloat(), still.height, 1f)
     }
 
     // From Subtitles: its menu's values, then Back to it.
@@ -221,12 +232,36 @@ class PageTextSizeTest(private val textScale: Float) {
         assertEpisodeWhole("4, The Night Ferry")
     }
 
-    // An episode: from 130% a row, ringed all round; below it a card, ringed round its still.
+    // An episode's card, ringed round its still, whole inside the safe area.
     private fun assertEpisodeWhole(name: String) {
-        if (large) return assertFocusedWhole(name)
         assertTrue("$name, focused ${compose.focusedName()}", compose.focusedName().startsWith(name))
         compose.assertFocusedInsideTheSafeArea("$name at ${textScale * 100}%")
-        compose.assertRingAroundFocus(STILL_WIDTH)
+        compose.assertRingAroundFocus(cardWidth)
+    }
+
+    // The episode card's still at this text size: above the default size it grows to 447 by 252, and 620 by 349 at
+    // 200%.
+    private val cardWidth: Int
+        get() = when {
+            textScale >= LARGEST_TEXT -> 620
+            textScale > 1f -> 447
+            else -> 344
+        }
+
+    private val cardHeight: Int
+        get() = when {
+            textScale >= LARGEST_TEXT -> 349
+            textScale > 1f -> 252
+            else -> 194
+        }
+
+    // Down from the choices' last line reaches the open season's tab; where the choices wrap, one press a line.
+    private fun leaveTheChoices() {
+        var presses = 0
+        while (presses < 3 && !compose.focusedName().startsWith("Season")) {
+            compose.press(KEYCODE_DPAD_DOWN)
+            presses++
+        }
     }
 
     private fun settle() = compose.mainClock.advanceTimeBy(SETTLE)
@@ -261,9 +296,6 @@ class PageTextSizeTest(private val textScale: Float) {
         private const val SOURCES = "Facts and pictures come from your server, which may take them from TMDB."
         private const val SETTLE = 1_000L
         private const val MOST_LINES = 40
-
-        // An episode card's still, which its ring goes round.
-        private const val STILL_WIDTH = 344
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "text at {0}")

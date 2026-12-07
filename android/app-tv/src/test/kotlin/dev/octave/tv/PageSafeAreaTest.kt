@@ -2,6 +2,7 @@ package dev.octave.tv
 
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
+import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
@@ -58,11 +59,13 @@ class PageSafeAreaTest(private val textScale: Float) {
     fun aShowsPageShowsOnlyWholeItemsInsideTheSafeArea() {
         compose.openSaltmarshRadio(large = true)
         assertNothingPartlyShown("Resume")
-        // Audio, Subtitles, Quality, the episodes.
-        repeat(4) { step ->
+        // Audio, Subtitles, Quality, the season's tab, its card.
+        repeat(5) { step ->
             compose.press(KEYCODE_DPAD_DOWN)
             assertNothingPartlyShown("Down ${step + 1}")
         }
+        compose.press(KEYCODE_DPAD_RIGHT)
+        assertNothingPartlyShown("the next card")
     }
 
     // No words beyond the ring's reach above or below the safe area, and no control or words drawn where they are
@@ -82,6 +85,13 @@ class PageSafeAreaTest(private val textScale: Float) {
                     // inside the safe area, so no words of theirs may land in the part below it.
                     val cut = Rect(node.boundsInRoot.left, SAFE_FOOT, node.boundsInRoot.right, HEIGHT)
                     assertEquals("$context: Cast and crew's words below the safe area", 0, screen.inkIn(cut))
+                    return@forEach
+                }
+                // A row's cards are cut by the screen's sides, words and all, as every row's are (RC1).
+                val whole = Rect(node.positionInRoot, node.size.toSize())
+                if ((whole.left < 0f || whole.right > WIDTH) && node.boundsInRoot.top >= ABOVE &&
+                    node.boundsInRoot.bottom <= BELOW
+                ) {
                     return@forEach
                 }
                 val name = node.config.getOrNull(SemanticsProperties.ContentDescription)
