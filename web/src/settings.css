@@ -91,6 +91,9 @@
 }
 
 .settings__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sys-space-m);
   padding: 0;
   border-block-start: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
   list-style: none;
@@ -101,7 +104,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--sys-space-s) var(--sys-space-l);
-  padding-block: var(--sys-space-l);
   border-block-end: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
 }
 

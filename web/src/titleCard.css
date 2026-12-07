@@ -21,7 +21,7 @@
   /* The words keep the page's leading edge. */
   --stage-inset: var(--page-edge);
   display: block;
-  margin-block-start: calc(-1 * var(--sys-space-l));
+  margin-block-start: calc(-1 * var(--sys-space-inset-y));
   margin-inline: 0;
 }
 
