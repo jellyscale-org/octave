@@ -37,7 +37,8 @@
   display: flex;
   align-items: flex-end;
   min-block-size: var(--stage-height);
-  padding: var(--sys-space-xl) var(--stage-inset) var(--sys-space-2xl);
+  /* Its foot is the whole gap to the section beneath, which adds none. */
+  padding: var(--sys-space-xl) var(--stage-inset);
 }
 
 .title-card:dir(rtl) {
@@ -191,7 +192,7 @@
 
 .title-card__name {
   max-inline-size: 14ch;
-  margin-block-end: var(--sys-space-m);
+  margin-block-end: var(--sys-space-s);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-hero-font-family);
   /* From 1912 px wide the title grows with the window, at most 96 px; its measure stays about 14 characters. */
@@ -205,7 +206,7 @@
 }
 
 .title-card__label {
-  margin-block-end: var(--sys-space-xs);
+  margin-block-end: var(--sys-space-s);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-label-font-family);
   font-size: 0.9375rem;
@@ -504,7 +505,7 @@
 /* ---------- Below the stage: the cast, or the season ---------- */
 
 .title-section {
-  padding: calc(var(--sys-space-xl) + var(--sys-space-xs)) var(--stage-inset) var(--ref-space-0);
+  padding: var(--ref-space-0) var(--stage-inset);
 }
 
 .title-section__heading {
