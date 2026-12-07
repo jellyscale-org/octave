@@ -1180,3 +1180,10 @@
   --sys-space-xs: 4px;
 }
 }
+
+@media (min-width: calc(599px + 1px)) and (max-width: 1000px) and (min-aspect-ratio: 1/1) {
+:root {
+  --sys-size-stage-words: 36rem;
+  --sys-size-stage-words-min: 22rem;
+}
+}

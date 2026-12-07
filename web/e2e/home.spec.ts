@@ -51,6 +51,21 @@ test("in a wide window, a lead with a wide picture shows it, and its Resume and 
   await expect(lead.getByRole("link", { name: "Details" })).toBeFocused();
 });
 
+test("in a sideways window the lead takes the compact stage, and its Resume and Details are reached by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto(appAddress);
+  await initialScreenReady(page, "Home");
+  const lead = page.getByRole("region", { name: "Saltmarsh Radio" });
+  // The stage's picture is drawn, not only asked for.
+  await expect.poll(() => lead.locator("img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+
+  await page.getByRole("main").focus();
+  await page.keyboard.press("Tab");
+  await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(lead.getByRole("link", { name: "Details" })).toBeFocused();
+});
+
 test("Continue watching holds the titles after the lead's; a picture resumes and its title opens the page", async ({ page }) => {
   await page.goto(appAddress);
   const continueWatching = row(page, "Continue watching");

@@ -110,6 +110,18 @@ function spaceByWidth(tokens) {
   ];
 }
 
+// The compact stage takes the tablet form factor's stage sizes, in the window whose own stage fills its height.
+function compactStage(tokens) {
+  const tablet = resolveFor({ formFactor: "tablet", contrast: "standard", motion: "full" });
+  const sizes = new Map([
+    ["sys.size.stage-words", tablet.get("sys.size.stage-words")],
+    ["sys.size.stage-words-min", tablet.get("sys.size.stage-words-min")],
+  ]);
+  const least = breakpoint(tokens, "ref.breakpoint.width.lead-stacked-max");
+  const most = breakpoint(tokens, "ref.breakpoint.width.title-stacked-max");
+  return `@media (min-width: calc(${least} + 1px)) and (max-width: ${most}) and (min-aspect-ratio: 1/1) {\n:root {\n${declarations(sizes)}\n}\n}\n`;
+}
+
 export function renderCss() {
   const standard = resolveFor(config("standard", "full"));
   const more = resolveFor(config("more", "full"));
@@ -121,6 +133,7 @@ export function renderCss() {
     `@media (prefers-reduced-motion: reduce) {\n:root {\n${declarations(motionOnly(reduced))}\n}\n}\n`,
     // Last, so the contrast block's desktop steps never win over the window's.
     ...spaceByWidth(standard),
+    compactStage(standard),
   ];
   return `${parts.join("\n")}`;
 }
