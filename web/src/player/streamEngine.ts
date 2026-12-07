@@ -1,5 +1,6 @@
 import Hls, { FetchLoader, type MediaPlaylist } from "hls.js";
 import type { Engine, EngineListener } from "./engine.ts";
+import { forgetFilmStart, noteStreamStart } from "./filmClock.ts";
 import { trackLabel } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { mediaRequest } from "./mediaFetch.ts";
@@ -22,19 +23,24 @@ function asTracks(playlists: readonly MediaPlaylist[]) {
   return playlists.map((playlist, index) => ({ id: String(index), label: label(playlist) }));
 }
 
+// The media element's code for a picture or sound it can't decode.
+const decodeError = 3;
+
 // A converted stream through hls.js: every request goes through the media client. No worker, so the policy needs no worker-src.
+// streamStart is how far into the film the stream's position 0 is; startAt is in seconds into the film.
 export function startStream(
   video: HTMLVideoElement,
   scope: MediaScope,
   startAt: number,
   listener: EngineListener,
+  streamStart: number,
 ): Engine {
   let refused = false;
   let destroyed = false;
   const hls = new Hls({
     debug: false,
     enableWorker: false,
-    startPosition: startAt > 0 ? startAt : -1,
+    startPosition: startAt > 0 ? Math.max(0, startAt - streamStart) : -1,
     // hls.js's own <track> loads "data:,WEBVTT", which the policy refuses; cues go to tracks made here instead.
     renderTextTracksNatively: false,
     loader: FetchLoader,
@@ -64,12 +70,26 @@ export function startStream(
     hls.destroy();
   };
 
-  // A refusal is final: nothing outside the link is asked for again.
+  // Told once; only the code is read, as an error's message can carry the link.
+  const fail = (code?: number) => {
+    if (destroyed) return;
+    stop();
+    listener.failed(code);
+  };
+
+  // A refusal is final: nothing outside the link is asked for again. A media error is the browser failing on what
+  // it was sent, so it carries the decode code; a network error carries none.
   hls.on(Hls.Events.ERROR, (_event, data) => {
     if (!refused && !data.fatal) return;
-    stop();
-    listener.failed();
+    if (refused || data.type !== Hls.ErrorTypes.MEDIA_ERROR) return fail();
+    fail(video.error?.code ?? decodeError);
   });
+  // hls.js only notes the element's own error, so it is taken here.
+  const onError = () => fail(video.error?.code);
+  // The film's clock is known once the first picture is in, after hls.js has moved to where it starts.
+  const onData = () => noteStreamStart(video, streamStart);
+  video.addEventListener("error", onError);
+  video.addEventListener("loadeddata", onData, { once: true });
   hls.on(Hls.Events.CUES_PARSED, (_event, data) => {
     if (data.type !== "subtitles" || !data.subtitleTrack) return;
     const index = hls.subtitleTracks.indexOf(data.subtitleTrack);
@@ -97,7 +117,10 @@ export function startStream(
       bitsPerSecond: Number.isFinite(hls.bandwidthEstimate) ? hls.bandwidthEstimate : undefined,
     }),
     destroy: () => {
+      video.removeEventListener("error", onError);
+      video.removeEventListener("loadeddata", onData);
       stop();
+      forgetFilmStart(video);
       cues.clear();
     },
   };

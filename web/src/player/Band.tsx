@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { How } from "../contract/models.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
 import { words } from "../words.ts";
 import type { EngineFacts, Tracks } from "./engine.ts";
@@ -20,6 +21,7 @@ export interface BandProps {
   tracks: Tracks;
   facts: () => EngineFacts;
   asItIs: boolean;
+  how: How | undefined;
   buffering: boolean;
   menu: PlayerMenu;
   onMenu: (menu: PlayerMenu) => void;
@@ -102,6 +104,7 @@ export function Band(props: BandProps) {
               facts={props.facts()}
               tracks={props.tracks}
               asItIs={props.asItIs}
+              how={props.how}
               onClose={close}
             />
           )}

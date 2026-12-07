@@ -13,12 +13,15 @@ export function mediaRequest(scope: MediaScope, address: string, init: RequestIn
   });
 }
 
-// Whether the link itself answers with its file: a HEAD, with nothing of the account sent.
-export async function linkAnswers(scope: MediaScope): Promise<boolean> {
-  const request = mediaRequest(scope, scope.link, { method: "HEAD" });
+// Whether the link itself answers, with nothing of the account sent: a file to a HEAD; a stream's playlist, which
+// is served only to a GET, to that.
+export async function linkAnswers(scope: MediaScope, method: "HEAD" | "GET" = "HEAD"): Promise<boolean> {
+  const request = mediaRequest(scope, scope.link, { method });
   if (!request) return false;
   try {
-    return (await fetch(request)).ok;
+    const response = await fetch(request);
+    void response.body?.cancel().catch(() => undefined);
+    return response.ok;
   } catch {
     return false;
   }

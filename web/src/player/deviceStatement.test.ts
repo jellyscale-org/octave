@@ -9,9 +9,39 @@ function containersFor(answers: Record<string, string>) {
     canPlayType: (type: string) => answers[type] ?? "",
     decodes: () => Promise.resolve(false),
     displayShowsHdr: false,
+    mediaSource: false,
   };
   return readStatement(report).then((statement) => statement.file?.containers);
 }
+
+// A browser that decodes H.264 and AAC in a file, and through Media Source Extensions only what `overMediaSource` allows.
+function deliveriesFor(mediaSource: boolean, overMediaSource: (configuration: MediaDecodingConfiguration) => boolean) {
+  const plays = (type: string | undefined) => Boolean(type?.includes("avc1.640034") || type?.includes("mp4a.40.2"));
+  const report = {
+    canPlayType: () => "maybe",
+    decodes: (configuration: MediaDecodingConfiguration) => {
+      const type = configuration.video?.contentType ?? configuration.audio?.contentType;
+      if (!plays(type)) return Promise.resolve(false);
+      return Promise.resolve(configuration.type === "file" || overMediaSource(configuration));
+    },
+    displayShowsHdr: false,
+    mediaSource,
+  };
+  return readStatement(report).then((statement) => statement.delivery);
+}
+
+test("a browser whose Media Source Extensions decode all it plays as a file also takes converted streams", async () => {
+  assert.deepEqual(await deliveriesFor(true, () => true), ["file", "hls"]);
+});
+
+test("a browser without Media Source Extensions takes only whole files", async () => {
+  assert.deepEqual(await deliveriesFor(false, () => true), ["file"]);
+});
+
+test("a browser whose Media Source Extensions decode less than a file takes only whole files", async () => {
+  const noSurround = (configuration: MediaDecodingConfiguration) => configuration.audio === undefined || configuration.audio.channels === "2";
+  assert.deepEqual(await deliveriesFor(true, noSurround), ["file"]);
+});
 
 test("a browser that plays WebM but not Matroska lists webm and not mkv", async () => {
   const containers = await containersFor({ "video/mp4": "maybe", "video/webm": "maybe", "video/x-matroska": "" });

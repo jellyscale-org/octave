@@ -37,7 +37,11 @@
       "format.factPair",
       "approve.warnThisAccount",
       "approve.notDoneBodyThisAccount",
-      "devices.kindAndroidTv"
+      "devices.kindAndroidTv",
+      "info.convertedKindOfFile",
+      "info.convertedPicture",
+      "info.convertedSound",
+      "info.fewerChannels"
     ]
   },
   "messages": {
@@ -617,6 +621,10 @@
     "info.unknown": "Unknown",
     "info.asItIs": "{resolution}, as it is",
     "info.steady": "Steady",
+    "info.convertedKindOfFile": "the kind of file",
+    "info.convertedPicture": "the picture",
+    "info.convertedSound": "the sound",
+    "info.fewerChannels": "{channels}, from the film’s {filmChannels}",
     "info.frameRateValue": "{rate} frames a second",
     "info.connectionValue": "{rate} Mbit/s",
     "quality.automatic": "Automatic",

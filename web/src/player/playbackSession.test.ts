@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import type { CannotPlay, PlayRequest, Playback, PlaybackReport } from "../contract/models.ts";
 import type { ReportResult } from "../data/playbacks.ts";
-import { forgetFilmStart, noteFilmStart } from "./filmClock.ts";
+import { forgetFilmStart, noteFilmStart, noteStreamStart } from "./filmClock.ts";
 import { createSession, mediaLink, type PlaybackServer, type SessionState } from "./playbackSession.ts";
 
 const origin = "https://films.example";
@@ -37,6 +37,8 @@ interface FakeOptions {
   // Holds a report's answer, by its count from 0, until the test lets it go.
   holdReport?: (count: number) => Promise<void> | undefined;
   fileStartMs?: number;
+  // Play's answer as the server would change it, such as a converted stream.
+  answer?: (playback: Playback) => Playback;
 }
 
 function fakeServer(options: FakeOptions = {}) {
@@ -46,12 +48,15 @@ function fakeServer(options: FakeOptions = {}) {
   // Every call in the order the server took it, and the most reports it ever held at once.
   const calls: string[] = [];
   const most = { inFlight: 0 };
+  // The kind of link each check of whether it still answers asked about.
+  const asked: string[] = [];
   let inFlight = 0;
   const server: PlaybackServer = {
     start: async (request) => {
       started.push(request);
       await options.holdPlay;
-      return { kind: "ok", value: playback(`p${started.length}`, request.startMs ?? 0, options.fileStartMs) };
+      const answer = playback(`p${started.length}`, request.startMs ?? 0, options.fileStartMs);
+      return { kind: "ok", value: options.answer?.(answer) ?? answer };
     },
     report: async (_id, report, keepalive = false) => {
       const count = reports.length;
@@ -68,9 +73,12 @@ function fakeServer(options: FakeOptions = {}) {
       calls.push("end");
     },
     statement: async (cannotPlay) => ({ delivery: ["file"], cannotPlay: [...cannotPlay] }),
-    linkAnswers: async () => options.linkAnswers ?? true,
+    linkAnswers: async (_link, kind) => {
+      asked.push(kind);
+      return options.linkAnswers ?? true;
+    },
   };
-  return { server, started, reports, ended, calls, most };
+  return { server, started, reports, ended, calls, most, asked };
 }
 
 const playAgain: ReportResult = { kind: "refused", reason: "playback-ended", action: "play-again" };
@@ -447,4 +455,70 @@ test("until the browser says where its time starts, a report keeps the place Pla
   session.close();
   await settle();
   assert.deepEqual(reports.at(-1)?.report, { positionMs: 42_000, paused: true });
+}));
+
+// Play's answer for a film converted as it plays: its stream's position 0 is 2 s into the film.
+function converted(answer: Playback): Playback {
+  return {
+    ...answer,
+    delivery: "hls",
+    link: answer.link.replace("film.mp4", "main.m3u8"),
+    mimeType: "application/vnd.apple.mpegurl",
+    streamStartMs: 2_000,
+    how: { ...answer.how, as: "converted", container: { sent: "converted" }, sound: { sent: "converted", channels: 2, codec: "aac", filmChannels: 6, filmCodec: "dts" }, why: ["container-not-played", "sound-not-played", "fewer-channels"] },
+  };
+}
+
+test("a converted stream plays from Play's place on its own clock, and is reported on the film's", withTimers(async () => {
+  const { server, reports } = fakeServer({ answer: converted });
+  const states: SessionState[] = [];
+  const video = new FakeVideo();
+  const session = createSession({ titleId: "film" }, server, (state) => states.push(state), [], origin);
+  session.attach(video);
+  session.open();
+  await settle();
+
+  const playing = states.at(-1);
+  assert.equal(playing?.status, "playing");
+  if (playing?.status !== "playing") return;
+  assert.equal(playing.source.kind, "stream");
+  assert.equal(playing.source.streamStart, 2);
+  assert.equal(playing.source.how?.sound.filmChannels, 6);
+
+  // 10 s into the stream is 12 s into the film.
+  forgetFilmStart(video);
+  noteStreamStart(video, 2);
+  video.currentTime = 10;
+  await passSeconds(10);
+  video.paused = true;
+  await passSeconds(30);
+  assert.deepEqual(reports.map((sent) => sent.report), [{ positionMs: 12_000, paused: false }, { positionMs: 12_000, paused: true }]);
+  session.close();
+}));
+
+test("a converted stream the browser can't decode names the version, asked of its playlist, and plays again", withTimers(async () => {
+  const cannotPlay: CannotPlay[] = [];
+  const { server, started, asked } = fakeServer({ answer: converted });
+  const session = createSession({ titleId: "film" }, server, () => undefined, cannotPlay, origin);
+  session.attach(new FakeVideo());
+  session.open();
+  await settle();
+  await session.videoFailed(3);
+  await settle();
+
+  assert.deepEqual(asked, ["stream"]);
+  assert.deepEqual(cannotPlay, [{ versionId: "version", trackId: null }]);
+  assert.deepEqual(started[1]?.device.cannotPlay, [{ versionId: "version", trackId: null }]);
+  session.close();
+}));
+
+test("a delivery this app never stated is refused as one this browser can't play, and its playback ends", withTimers(async () => {
+  const { server, ended } = fakeServer({ answer: (answer) => ({ ...answer, delivery: "teleport" }) });
+  const states: SessionState[] = [];
+  const session = createSession({ titleId: "film" }, server, (state) => states.push(state), [], origin);
+  session.open();
+  await settle();
+
+  assert.deepEqual(states, [{ status: "refused", reason: "device-cannot-play", action: "choose-another" }]);
+  assert.deepEqual(ended.map((end) => end.id), ["p1"]);
 }));

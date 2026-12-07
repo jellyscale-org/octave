@@ -15,9 +15,9 @@ const server: PlaybackServer = {
   report: reportPlayback,
   end: endPlayback,
   statement: deviceStatement,
-  linkAnswers: async (link) => {
+  linkAnswers: async (link, kind) => {
     const scope = mediaScope(link);
-    return scope ? linkAnswers(scope) : false;
+    return scope ? linkAnswers(scope, kind === "stream" ? "GET" : "HEAD") : false;
   },
 };
 

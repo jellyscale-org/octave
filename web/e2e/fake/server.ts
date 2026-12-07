@@ -2,7 +2,7 @@
 // examples, serving the release build on the same origin as the server would. Tests steer it per browser
 // with a `fake-outcome` cookie. It is a test tool only: no build ships it.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize, posix } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -549,9 +549,11 @@ function getTitle(request: IncomingMessage, response: ServerResponse, id: string
 // Play, as the contract describes it: the fake has one film, VP9 and Opus in MP4, which any title that plays sends
 // as it is to a device that states it plays them. Tests steer it per browser with cookies: `fake-play` refuses with
 // that reason (or with an action no app knows), `fake-film=broken` sends bytes no player decodes,
-// `fake-film=late` sends a film whose own clock starts at 2 s, `fake-length=0` says a length of 0, and
-// `fake-report-every` and `fake-silence` set the answer's times.
-type FilmFile = "film" | "broken" | "late";
+// `fake-film=late` sends a film whose own clock starts at 2 s, `fake-film=converted` is a film whose sound no browser
+// plays, sent converted as an HLS stream to a device that lists hls and refused to any other (`fake-film=converted-broken`:
+// the same, its segments bytes no player decodes), `fake-delivery` answers
+// with that delivery, `fake-length=0` says a length of 0, and `fake-report-every` and `fake-silence` set the answer's times.
+type FilmFile = "film" | "broken" | "late" | "converted" | "converted-broken";
 
 interface FakePlayback {
   id: string;
@@ -559,6 +561,7 @@ interface FakePlayback {
   titleId: string;
   versionId: string;
   file: FilmFile;
+  startMs: number;
   ended: boolean;
 }
 
@@ -572,14 +575,22 @@ const latePath = fileURLToPath(new URL("../films/out/file/late.webm", import.met
 const brokenFilm = Buffer.alloc(64 * 1024, 7);
 const filmLengthMs = 30_000;
 const lateStartMs = 2_000;
+const convertedFolder = fileURLToPath(new URL("../films/out/converted/", import.meta.url));
+// Where the converted stream's position 0 is on the film's own clock: its first key frame after 2 s.
+const streamStartMs = 2_000;
 
 function filmFile(request: IncomingMessage): FilmFile {
   const asked = cookies(request).get("fake-film");
-  if (asked === "broken" || asked === "late") return asked;
-  return "film";
+  const files: FilmFile[] = ["broken", "late", "converted", "converted-broken"];
+  return files.find((file) => file === asked) ?? "film";
+}
+
+function isConverted(file: FilmFile): boolean {
+  return file === "converted" || file === "converted-broken";
 }
 
 function filmName(file: FilmFile): string {
+  if (isConverted(file)) return "main.m3u8";
   return file === "late" ? "film.webm" : "film.mp4";
 }
 
@@ -589,6 +600,7 @@ function filmBytes(file: FilmFile): Buffer {
 }
 
 interface Statement {
+  delivery?: unknown;
   file?: { containers?: unknown };
   video?: { codec?: unknown; profiles?: unknown; maxWidth?: unknown; maxHeight?: unknown }[];
   audio?: { codec?: unknown; maxChannels?: unknown }[];
@@ -599,17 +611,35 @@ function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function playsTheFilm(device: Statement): boolean {
-  const containers = list(device.file?.containers);
+function playsThePicture(device: Statement): boolean {
   const video = list(device.video) as NonNullable<Statement["video"]>;
+  return video.some((entry) => entry.codec === "vp9" && list(entry.profiles).includes("profile-0") && Number(entry.maxWidth) >= 320 && Number(entry.maxHeight) >= 180);
+}
+
+function playsOpus(device: Statement): boolean {
   const audio = list(device.audio) as NonNullable<Statement["audio"]>;
-  return containers.includes("mp4")
-    && video.some((entry) => entry.codec === "vp9" && list(entry.profiles).includes("profile-0") && Number(entry.maxWidth) >= 320 && Number(entry.maxHeight) >= 180)
-    && audio.some((entry) => entry.codec === "opus" && Number(entry.maxChannels) >= 2);
+  return audio.some((entry) => entry.codec === "opus" && Number(entry.maxChannels) >= 2);
+}
+
+// The converted film keeps its picture and sends its sound as stereo Opus, to a device that takes HLS.
+function plays(file: FilmFile, device: Statement): boolean {
+  if (!playsThePicture(device) || !playsOpus(device)) return false;
+  if (isConverted(file)) return list(device.delivery).includes("hls");
+  return list(device.file?.containers).includes("mp4");
 }
 
 function versionsOf(details: Shaped): Shaped[] {
   return list(details.versions) as Shaped[];
+}
+
+// With hls the stream's sound is the default audio track, and no other track is sent yet.
+function streamDeliveries(version: Shaped, kind: "audio" | "subtitle") {
+  const tracks = (list(version.tracks) as Shaped[]).filter((track) => track.kind === kind);
+  const sound = tracks.find((track) => track.default) ?? tracks[0];
+  return tracks.map((track) => {
+    if (kind === "audio" && track === sound) return { trackId: track.id, delivery: "in-stream", fileOrder: null, reason: null };
+    return { trackId: track.id, delivery: "unavailable", fileOrder: null, reason: "not-yet" };
+  });
 }
 
 function trackDeliveries(version: Shaped, kind: "audio" | "subtitle") {
@@ -645,38 +675,61 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   const candidates = [...(asked?.state === "ready" ? [asked] : []), ...ready].filter((version) => !failed.has(version.id));
   const version = candidates[0];
   if (!version) return refuse(response, ready.length === 0 ? "not-ready" : "device-cannot-play");
-  if (!playsTheFilm(body.device)) return refuse(response, "device-cannot-play");
-  const fileStartMs = filmFile(request) === "late" ? lateStartMs : 0;
+  const file = filmFile(request);
+  if (!plays(file, body.device)) return refuse(response, "device-cannot-play");
+  const fileStartMs = file === "late" ? lateStartMs : 0;
+  // Before the file's own start is taken as its start, past its end as its end, as the contract says.
+  const from = typeof body.startMs === "number" ? body.startMs : places.get(`${session} ${String(details.id)}`) ?? fileStartMs;
+  const startMs = Math.max(fileStartMs, Math.min(from, fileStartMs + filmLengthMs));
   const playback: FakePlayback = {
     id: randomUUID(),
     session,
     titleId: String(details.id),
     versionId: String(version.id),
-    file: filmFile(request),
+    file,
+    startMs,
     ended: false,
   };
   const secret = random();
   playbacks.set(playback.id, playback);
   playbackLinks.set(secret, playback);
-  // Before the file's own start is taken as its start, past its end as its end, as the contract says.
-  const from = typeof body.startMs === "number" ? body.startMs : places.get(`${session} ${playback.titleId}`) ?? fileStartMs;
-  const startMs = Math.max(fileStartMs, Math.min(from, fileStartMs + filmLengthMs));
-  json(response, 201, {
+  const picture = { sent: "as-it-is", codec: "vp9", width: 320, height: 180, hdr: "sdr", shown: "sdr" };
+  const common = {
     id: playback.id,
     titleId: details.id,
     versionId: version.id,
     chosen: asked && asked !== version ? { asked: asked.id, because: "device-cannot-play" } : null,
-    delivery: "file",
-    link: `/api/stream/v1/playbacks/${secret}/${filmName(playback.file)}`,
-    mimeType: playback.file === "late" ? "video/webm" : "video/mp4",
+    link: `/api/stream/v1/playbacks/${secret}/${filmName(file)}`,
     lengthMs: cookies(request).get("fake-length") === "0" ? 0 : filmLengthMs,
     fileStartMs,
     startMs,
-    how: { as: "as-it-is", picture: { sent: "as-it-is", codec: "vp9", width: 320, height: 180, hdr: "sdr", shown: "sdr" }, sound: { sent: "as-it-is" }, container: { sent: "as-it-is" }, why: [] },
-    audio: trackDeliveries(version, "audio"),
-    subtitles: trackDeliveries(version, "subtitle"),
     reportEveryMs: cookieNumber(request, "fake-report-every", 10_000),
     endsAfterSilenceMs: cookieNumber(request, "fake-silence", 120_000),
+  };
+  if (isConverted(file)) {
+    return json(response, 201, {
+      ...common,
+      delivery: cookies(request).get("fake-delivery") ?? "hls",
+      mimeType: "application/vnd.apple.mpegurl",
+      streamStartMs,
+      how: {
+        as: "converted",
+        picture,
+        sound: { sent: "converted", codec: "opus", channels: 2, filmCodec: "dts", filmChannels: 6 },
+        container: { sent: "converted" },
+        why: ["container-not-played", "sound-not-played", "fewer-channels"],
+      },
+      audio: streamDeliveries(version, "audio"),
+      subtitles: streamDeliveries(version, "subtitle"),
+    });
+  }
+  json(response, 201, {
+    ...common,
+    delivery: cookies(request).get("fake-delivery") ?? "file",
+    mimeType: file === "late" ? "video/webm" : "video/mp4",
+    how: { as: "as-it-is", picture, sound: { sent: "as-it-is" }, container: { sent: "as-it-is" }, why: [] },
+    audio: trackDeliveries(version, "audio"),
+    subtitles: trackDeliveries(version, "subtitle"),
   });
 }
 
@@ -708,10 +761,42 @@ function endPlayback(request: IncomingMessage, response: ServerResponse, id: str
   response.end();
 }
 
+const mediaHeaders = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
+
+// The multivariant playlist: one stream, p, and where to start when the playback starts after the stream's start.
+function sendPlaylist(response: ServerResponse, playback: FakePlayback) {
+  const offset = (playback.startMs - streamStartMs) / 1000;
+  const lines = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:7",
+    ...(offset > 0 ? [`#EXT-X-START:TIME-OFFSET=${offset.toFixed(3)}`] : []),
+    `#EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=320x180,FRAME-RATE=24.000,CODECS="vp09.00.10.08,opus"`,
+    "p/index.m3u8",
+    "",
+  ];
+  response.writeHead(200, { ...mediaHeaders, "Content-Type": "application/vnd.apple.mpegurl" });
+  response.end(lines.join("\n"));
+}
+
+// The converted stream's media playlist and segments, as jellyscale names them. The link is the permission.
+function sendStream(response: ServerResponse, secret: string, name: string) {
+  const playback = playbackLinks.get(secret);
+  if (!playback || playback.ended || !isConverted(playback.file)) return refuse(response, "playback-ended");
+  if (name !== "index.m3u8" && !/^(init|\d+)\.mp4$/.test(name)) return refuse(response, "not-offered");
+  const path = join(convertedFolder, "p", name);
+  if (!existsSync(path)) return refuse(response, "not-offered");
+  const type = name === "index.m3u8" ? "application/vnd.apple.mpegurl" : "video/mp4";
+  const broken = playback.file === "converted-broken" && type === "video/mp4";
+  const bytes = broken ? brokenFilm : readFileSync(path);
+  response.writeHead(200, { ...mediaHeaders, "Content-Type": type, "Content-Length": bytes.length });
+  response.end(bytes);
+}
+
 // The link is the permission: no cookie or key is read. Ranges as RFC 9110 says, one at a time.
 function sendFilm(request: IncomingMessage, response: ServerResponse, secret: string, name: string) {
   const playback = playbackLinks.get(secret);
   if (!playback || playback.ended || name !== filmName(playback.file)) return refuse(response, "playback-ended");
+  if (isConverted(playback.file)) return sendPlaylist(response, playback);
   const film = filmBytes(playback.file);
   const type = playback.file === "late" ? "video/webm" : "video/mp4";
   const headers = { "Accept-Ranges": "bytes", "Content-Type": type, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
@@ -747,6 +832,11 @@ async function playbackRoutes(request: IncomingMessage, response: ServerResponse
   const stream = /^\/api\/stream\/v1\/playbacks\/([A-Za-z0-9_-]{43})\/([^/]+)$/.exec(address.pathname);
   if ((request.method === "GET" || request.method === "HEAD") && stream?.[1] && stream[2]) {
     sendFilm(request, response, stream[1], stream[2]);
+    return true;
+  }
+  const part = /^\/api\/stream\/v1\/playbacks\/([A-Za-z0-9_-]{43})\/p\/([^/]+)$/.exec(address.pathname);
+  if (request.method === "GET" && part?.[1] && part[2]) {
+    sendStream(response, part[1], part[2]);
     return true;
   }
   // For tests: the server ends a session's playbacks, as when they fall silent.

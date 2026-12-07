@@ -82,7 +82,8 @@ test("a server film plays as it is from its page, reports while playing and paus
   expect(body.titleId).toBe(quietCoast);
   expect(body.versionId).toBeUndefined();
   expect(body.startMs).toBeUndefined();
-  expect(body.device.delivery).toEqual(["file"]);
+  // Chromium and Firefox both play converted streams through Media Source Extensions.
+  expect(body.device.delivery).toEqual(["file", "hls"]);
   expect(body.device.file.choosesAudio).toBe(false);
   expect(body.device.file.containers).toContain("mp4");
   // Chromium and Firefox both play WebM.

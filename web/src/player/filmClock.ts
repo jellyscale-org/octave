@@ -11,6 +11,11 @@ export function noteFilmStart(video: Timed): void {
   zeros.set(video, video.currentTime);
 }
 
+// A converted stream counts from its own start, which is this many seconds into the film.
+export function noteStreamStart(video: Timed, filmSeconds: number): void {
+  zeros.set(video, -filmSeconds);
+}
+
 export function knowsFilmStart(video: Timed): boolean {
   return zeros.has(video);
 }
@@ -33,5 +38,6 @@ export function elementTime(video: Timed, seconds: number): number {
 }
 
 export function seekFilm(video: Timed, seconds: number): void {
-  video.currentTime = elementTime(video, seconds);
+  // A place before a stream's start is its start.
+  video.currentTime = Math.max(0, elementTime(video, seconds));
 }

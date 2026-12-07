@@ -162,6 +162,7 @@ export function Player({ title, episode, kind, back, source, onVideo, takeError,
             tracks={engine.tracks}
             facts={engine.facts}
             asItIs={source.asItIs}
+            how={source.how}
             buffering={buffering}
             menu={menu}
             onMenu={setMenu}
