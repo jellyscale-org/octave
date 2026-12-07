@@ -42,6 +42,8 @@ import dev.octave.tv.title.stage.StageShape
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
+import dev.octave.tv.ui.theme.capLineBelow
+import dev.octave.tv.ui.theme.capTopBelow
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.tvDp
 import kotlin.math.floor
@@ -108,7 +110,7 @@ internal fun FilmLargePage(state: FilmPageState) {
                 }
             }
             CastAndCrew(state, height) {}
-            if (!state.hasCast) FactsBelowStage(state, height)
+            if (!state.hasCast) FactsBelowStage(state)
         }
     }
 }
@@ -135,17 +137,32 @@ private fun LargeWords(state: FilmPageState, gaps: StageGaps, modifier: Modifier
     val line = with(LocalDensity.current) { OctaveType.body.fontSize.toPx() * OctaveType.body.lineHeight.value }
     SideEffect { state.lineHeight = line }
     val linePx = line.toInt()
-    val gapsPx = with(LocalDensity.current) {
-        listOf(gaps.lines, gaps.actions, gaps.choices).map { it.roundToPx() }
-    }
+    val actionsGapPx = with(LocalDensity.current) { gaps.actions.roundToPx() }
     val hasNote = state.page.note != null
     val shownLines = remember { mutableIntStateOf(NOTE_LINES_AT_REST) }
     val cut = noteCut(state, shownLines.intValue)
+    // The description's first baseline, measured as it is drawn, so its cap line can sit the design's gap under
+    // the fact line rather than a line box's edge under another.
+    val measurer = rememberTextMeasurer()
+    val noteWidth = with(LocalDensity.current) { LARGEST_NOTE_WIDTH.tvDp.roundToPx() }
+    val noteBaseline = state.page.note?.let { note ->
+        remember(note, noteWidth, measurer) {
+            measurer.measure(note, OctaveType.body, constraints = Constraints(maxWidth = noteWidth))
+                .firstBaseline.roundToInt()
+        }
+    }
+    val noteShift = noteBaseline?.let { baseline ->
+        with(LocalDensity.current) { capTopBelow(gaps.lines, OctaveType.body, baseline) }
+    } ?: 0
     val heading = @Composable { Column { StageHeading(state, gaps) } }
     val description = @Composable { DescriptionBlock(state, shownLines, cut, Modifier) }
     val chevronBelow = @Composable { MoreBelow(shown = cut) }
     val actions = @Composable { StageActions(state, Modifier) }
-    val choices = @Composable { ChoicesRow(state.menus, state.source, Modifier) { state.focused(FilmSpot.Row(it)) } }
+    val choices = @Composable {
+        ChoicesRow(state.menus, state.source, Modifier.capLineBelow(gaps.choices, OctaveType.meta)) {
+            state.focused(FilmSpot.Row(it))
+        }
+    }
     val contents = if (hasNote) {
         listOf(heading, description, chevronBelow, actions, choices)
     } else {
@@ -160,9 +177,12 @@ private fun LargeWords(state: FilmPageState, gaps: StageGaps, modifier: Modifier
         val placedChevron = if (hasNote) children[2].single().measure(Constraints()) else null
         // The room the words have on the first screen, from `l` under the safe edge to `l` above the stage's foot.
         val room = STAGE_WORDS_END - (Tokens.sysSpaceInsetY + Tokens.sysSpaceL)
-        val aboveDescription = placedHeading.height + (if (hasNote) gapsPx[0] else gapsPx[1])
-        val belowDescription = placedActions.height + placedChoices.height + gapsPx[2] +
-            (if (hasNote) (placedChevron?.height ?: 0) + CHEVRON_GAP.roundToPx() + gapsPx[1] else 0)
+        // The heading ends on the fact line's baseline, and the nodes that follow carry their own gap: the
+        // description reaches its cap line by the measured baseline, the choices by `capLineBelow`, the rest by
+        // the actions' step. No gap is a line box's edge.
+        val aboveDescription = placedHeading.height
+        val belowDescription = actionsGapPx + placedActions.height + placedChoices.height +
+            (if (hasNote) CHEVRON_GAP.roundToPx() + (placedChevron?.height ?: 0) else 0)
         val lines = floor((room - aboveDescription - belowDescription).toFloat() / line).toInt().coerceAtLeast(1)
         shownLines.intValue = lines
         val placedDescription = if (hasNote) {
@@ -174,17 +194,16 @@ private fun LargeWords(state: FilmPageState, gaps: StageGaps, modifier: Modifier
         layout(width, height) {
             var y = 0
             placedHeading.place(0, y)
-            y += placedHeading.height
             if (placedDescription != null) {
-                y += gapsPx[0]
+                y += placedHeading.height + noteShift
                 placedDescription.place(0, y)
                 y += placedDescription.height + CHEVRON_GAP.roundToPx()
                 placedChevron?.place(0, y)
                 y += placedChevron?.height ?: 0
             }
-            y += gapsPx[1]
+            y += actionsGapPx
             placedActions.place(0, y)
-            y += placedActions.height + gapsPx[2]
+            y += placedActions.height
             placedChoices.place(0, y)
         }
     }
@@ -230,16 +249,16 @@ private fun noteCut(state: FilmPageState, lines: Int): Boolean {
 }
 
 // A film with no people shows its facts under the stage, as one item that opens About: nothing the page knows is
-// lost at large text.
+// lost at large text. Its first line takes the gap the cast's heading takes, below the stage the page already drew.
 @Composable
-private fun FactsBelowStage(state: FilmPageState, stageTop: Int) {
+private fun FactsBelowStage(state: FilmPageState) {
     val facts = extrasFacts(state)
     if (facts.isEmpty()) return
     var focused by remember { mutableStateOf(false) }
     val spoken = facts.joinToString(". ") { "${it.name}, ${it.value}" }
     Column(
         Modifier
-            .padding(start = Tokens.sysSpaceInsetX.tvDp, top = stageTop.tvDp)
+            .padding(start = Tokens.sysSpaceInsetX.tvDp)
             .drawnOnlyWhole()
             .focusRequester(state.cast)
             .onFocusChanged {
@@ -250,6 +269,6 @@ private fun FactsBelowStage(state: FilmPageState, stageTop: Int) {
             .clearAndSetSemantics { contentDescription = spoken }
             .focusRing(focused, OctaveColors.focusRing),
     ) {
-        FilmExtras(state)
+        Facts(facts, firstLine = Modifier.capLineBelow((UNDER_STAGE_CAP_LINE - STAGE_HEIGHT).tvDp, OctaveType.meta))
     }
 }
