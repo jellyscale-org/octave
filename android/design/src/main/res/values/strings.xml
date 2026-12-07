@@ -560,6 +560,10 @@
   <string name="info_unknown">Unknown</string>
   <string name="info_as_it_is">{resolution}, as it is</string>
   <string name="info_steady">Steady</string>
+  <string name="info_converted_kind_of_file">the kind of file</string>
+  <string name="info_converted_picture">the picture</string>
+  <string name="info_converted_sound">the sound</string>
+  <string name="info_fewer_channels">{channels}, from the film’s {filmChannels}</string>
   <string name="info_frame_rate_value">{rate} frames a second</string>
   <string name="info_connection_value">{rate} Mbit/s</string>
   <string name="quality_automatic">Automatic</string>

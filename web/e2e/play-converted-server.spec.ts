@@ -1,0 +1,187 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { words } from "../src/words.ts";
+import { emptyBrowser, fakeServerAddress } from "./servers.ts";
+import { seedSignIn } from "./signIn.ts";
+import { watchPolicy } from "./violations.ts";
+
+// A release build signed in to the local fake of jellyscale. With `fake-film=converted` its film has a sound no browser
+// plays, so it plays only as the converted stream, sent to a browser that lists hls. The stream's position 0 is 2 s
+// into the film.
+test.use({ storageState: emptyBrowser });
+
+const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
+const quietCoastVersion = "7d2a4f10-5c3e-4b9a-8f61-0e2d3c4b5a69";
+const streamStartMs = 2_000;
+
+interface PlayBody {
+  device: { delivery: string[]; cannotPlay?: { versionId: string; trackId: null }[] };
+}
+
+const video = (page: Page) => page.locator("video");
+const currentTime = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => element.currentTime);
+const reportedAt = (request: Request) => (request.postDataJSON() as { positionMs: number }).positionMs;
+
+function path(request: Request): string {
+  return new URL(request.url()).pathname;
+}
+
+function isPlay(request: Request): boolean {
+  return request.method() === "POST" && path(request) === "/api/v1/playbacks";
+}
+
+function isReport(request: Request, paused: boolean): boolean {
+  if (request.method() !== "POST" || !/^\/api\/v1\/playbacks\/[^/]+\/reports$/.test(path(request))) return false;
+  return (request.postDataJSON() as { paused?: boolean }).paused === paused;
+}
+
+function isEnd(request: Request): boolean {
+  return request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/");
+}
+
+function playBodies(page: Page): PlayBody[] {
+  const bodies: PlayBody[] = [];
+  page.on("request", (request) => {
+    if (isPlay(request)) bodies.push(request.postDataJSON() as PlayBody);
+  });
+  return bodies;
+}
+
+async function cookie(page: Page, name: string, value: string) {
+  await page.context().addCookies([{ name, value, url: fakeServerAddress }]);
+}
+
+async function openSignedIn(page: Page, address: string) {
+  await seedSignIn(page, page.request);
+  await page.goto(address);
+}
+
+// Where the browser will not start a film with sound, the player waits on Play.
+async function startPlaying(page: Page) {
+  const play = page.getByRole("button", { name: words["action.play"](), exact: true });
+  const pause = page.getByRole("button", { name: words["action.pause"](), exact: true });
+  await expect(play.or(pause)).toBeVisible();
+  await expect.poll(() => video(page).evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThan(1);
+  if (await video(page).evaluate((element: HTMLVideoElement) => element.paused)) await play.click();
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(0.5);
+}
+
+// A click on the timeline at a place in the film, as a viewer makes it.
+async function clickTimeline(page: Page, seconds: number, lengthSeconds: number) {
+  const box = await page.getByRole("slider", { name: words["player.timeline"]() }).boundingBox();
+  if (!box) throw new Error("The timeline has no box");
+  await page.mouse.click(box.x + (box.width * seconds) / lengthSeconds, box.y + box.height / 2);
+}
+
+test("a film whose sound the browser can't play as a file plays converted, reports on the film's clock and says what was converted", async ({ page }) => {
+  const violations = await watchPolicy(page);
+  const media: Request[] = [];
+  page.on("request", (request) => {
+    if (path(request).startsWith("/api/stream/")) media.push(request);
+  });
+  await cookie(page, "fake-film", "converted");
+  // Short times, so reports come every 2 s playing and paused.
+  await cookie(page, "fake-report-every", "2000");
+  await cookie(page, "fake-silence", "6000");
+  const asked = page.waitForRequest(isPlay);
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  expect(((await asked).postDataJSON() as PlayBody).device.delivery).toEqual(["file", "hls"]);
+
+  await startPlaying(page);
+  await page.waitForRequest((request) => isReport(request, false));
+
+  // Paused, the place stays put: the report is the stream's time plus where the stream starts in the film.
+  const pausedReport = page.waitForRequest((request) => isReport(request, true));
+  await video(page).hover();
+  await page.getByRole("button", { name: words["action.pause"](), exact: true }).click();
+  const pausedAt = reportedAt(await pausedReport);
+  expect(Math.abs(pausedAt - ((await currentTime(page)) * 1000 + streamStartMs))).toBeLessThan(300);
+  // Still paused, it reports again before the server's silence ends it.
+  await page.waitForRequest((request) => isReport(request, true), { timeout: 5_000 });
+
+  await page.getByRole("button", { name: words["action.howItPlays"]() }).click();
+  const facts = page.getByRole("dialog", { name: words["heading.howItPlays"]() });
+  const what = new Intl.ListFormat("en", { type: "conjunction" }).format([words["info.convertedKindOfFile"](), words["info.convertedSound"]()]);
+  await expect(facts).toContainText(words["player.convertedFor"]({ what }));
+  await expect(facts).toContainText(words["info.asItIs"]({ resolution: "320 × 180" }));
+  await expect(facts).toContainText(words["info.fewerChannels"]({ channels: words["tracks.stereo"](), filmChannels: "5.1" }));
+  await page.keyboard.press("Escape");
+
+  // Every playlist and segment is asked for inside the link, with nothing of the account, and never shows.
+  expect(page.url()).not.toContain("/api/stream/");
+  expect(media.map(path).some((name) => name.endsWith("/p/init.mp4"))).toBe(true);
+  for (const request of media) {
+    const headers = await request.allHeaders();
+    expect(headers["jellyscale-page-key"]).toBeUndefined();
+    expect(headers["cookie"]).toBeUndefined();
+  }
+
+  const ended = page.waitForRequest(isEnd);
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await ended;
+  expect(await violations()).toEqual([]);
+});
+
+test("a converted film seeks on the film's clock, and played again starts at the viewer's place", async ({ page }) => {
+  await cookie(page, "fake-film", "converted");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+  await video(page).evaluate((element: HTMLVideoElement) => element.pause());
+
+  // 20 s into the film is 18 s into the stream.
+  const later = page.waitForRequest((request) => isReport(request, true) && reportedAt(request) > 15_000);
+  await clickTimeline(page, 20, 30);
+  const laterAt = reportedAt(await later);
+  expect(Math.abs(laterAt - 20_000)).toBeLessThan(700);
+  expect(Math.abs((await currentTime(page)) * 1000 + streamStartMs - laterAt)).toBeLessThan(300);
+
+  const ended = page.waitForRequest(isEnd);
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await ended;
+
+  // Play asks for no place, so the server starts at the one the reports left.
+  const again = page.waitForResponse((response) => isPlay(response.request()));
+  await page.getByRole("button", { name: /^The Quiet Coast, Play/ }).click();
+  expect((await again).request().postDataJSON()).not.toHaveProperty("startMs");
+  const startMs = ((await (await again).json()) as { startMs: number }).startMs;
+  expect(Math.abs(startMs - laterAt)).toBeLessThan(1_000);
+  await expect.poll(async () => Math.abs((await currentTime(page)) * 1000 + streamStartMs - startMs)).toBeLessThan(1_500);
+});
+
+test("a browser without Media Source Extensions lists no hls, and the converted film is refused with Back", async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "MediaSource");
+    Reflect.deleteProperty(window, "ManagedMediaSource");
+  });
+  await cookie(page, "fake-film", "converted");
+  const asked = page.waitForRequest(isPlay);
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  expect(((await asked).postDataJSON() as PlayBody).device.delivery).toEqual(["file"]);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeFocused();
+});
+
+test("a converted stream the browser fails on is named in cannotPlay, and the refusal that follows says why with Back", async ({ page }) => {
+  await cookie(page, "fake-film", "converted-broken");
+  const bodies = playBodies(page);
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
+  await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeFocused();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[0]?.device.cannotPlay).toEqual([]);
+  expect(bodies[1]?.device.cannotPlay).toEqual([{ versionId: quietCoastVersion, trackId: null }]);
+});
+
+test("a delivery from a newer server that this app never stated says it can't play here, with Back, and ends the playback", async ({ page }) => {
+  await cookie(page, "fake-delivery", "teleport");
+  const ended = page.waitForRequest(isEnd);
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
+  await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeFocused();
+  await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toHaveCount(0);
+  await expect(video(page)).toHaveCount(0);
+  await ended;
+});

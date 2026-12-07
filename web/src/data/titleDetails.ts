@@ -86,7 +86,7 @@ export function languageName(code: string | null): string {
 
 const channelLayouts: Record<number, string> = { 6: "5.1", 8: "7.1" };
 
-function channelWords(channels: number): string {
+export function channelWords(channels: number): string {
   if (channels === 1) return words["tracks.mono"]();
   if (channels === 2) return words["tracks.stereo"]();
   return channelLayouts[channels] ?? words["tracks.channelCount"]({ count: channels });

@@ -82,10 +82,24 @@ function makeStream() {
   ].join("\n"));
 }
 
-const made = [join(out, "hls", "master.m3u8"), join(out, "file", "film.mp4"), join(out, "file", "late.webm")].every((path) => existsSync(path));
+// The fake server's converted stream, laid out as jellyscale's: one stream, p, of the picture and its sound in
+// fragmented MP4, numbered segments and an init segment. It starts 2 s into the film, at a key frame.
+function makeConvertedStream() {
+  const folder = join(out, "converted", "p");
+  mkdirSync(folder, { recursive: true });
+  ffmpeg([
+    "-ss", "2", "-i", join(out, "file", "film.webm"), "-c", "copy",
+    "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4",
+    "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "%d.mp4", "index.m3u8",
+  ], folder);
+}
+
+const outputs = ["hls/master.m3u8", "file/film.mp4", "file/late.webm", "converted/p/index.m3u8"];
+const made = outputs.every((path) => existsSync(join(out, path)));
 if (made && !process.argv.includes("--force")) process.exit(0);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 makeFile();
 makeLateFile();
 makeStream();
+makeConvertedStream();

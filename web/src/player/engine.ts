@@ -1,3 +1,4 @@
+import type { How } from "../contract/models.ts";
 import { startFile } from "./fileEngine.ts";
 import { mediaScope } from "./linkGuard.ts";
 
@@ -17,6 +18,10 @@ export interface PlayerSource {
   readonly link: string;
   readonly kind: "file" | "stream";
   readonly asItIs: boolean;
+  // What the server says it sends as it is and what it converts, for How it plays.
+  readonly how?: How;
+  // A stream's position 0, in seconds into the film.
+  readonly streamStart?: number;
   readonly subtitles: readonly SubtitleLink[];
   // From the beginning, playing, unless it says otherwise.
   readonly start?: PlayerStart;
@@ -63,7 +68,7 @@ const idle: Engine = {
   destroy: () => undefined,
 };
 
-function hasMediaSource(): boolean {
+export function hasMediaSource(): boolean {
   return "MediaSource" in window || "ManagedMediaSource" in window;
 }
 
@@ -88,7 +93,7 @@ export async function startEngine(
   if (source.kind === "stream") {
     const { startStream } = await import("./streamEngine.ts");
     if (signal.aborted) return idle;
-    return startStream(video, scope, startAt, listener);
+    return startStream(video, scope, startAt, listener, source.streamStart ?? 0);
   }
   return startFile(video, source, scope, startAt, listener, signal);
 }

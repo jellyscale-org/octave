@@ -13,8 +13,8 @@ export interface PlaybackServer {
   report(playbackId: string, report: PlaybackReport, keepalive?: boolean): Promise<ReportResult>;
   end(playbackId: string, keepalive?: boolean): Promise<void>;
   statement(cannotPlay: readonly CannotPlay[]): Promise<DeviceStatement>;
-  // Whether the link still answers with its file, asked without any credential.
-  linkAnswers(link: string): Promise<boolean>;
+  // Whether the link still answers with its file or playlist, asked without any credential.
+  linkAnswers(link: string, kind: PlayerSource["kind"]): Promise<boolean>;
 }
 
 export type SessionState =
@@ -82,8 +82,22 @@ function startOf(playback: Playback, paused: boolean): PlayerStart {
   return { at: Math.max(0, (playback.startMs - playback.fileStartMs) / 1000), paused };
 }
 
-function sourceOf(playback: Playback, link: string, start: PlayerStart): PlayerSource {
-  return { link, kind: "file", asItIs: playback.how.as === "as-it-is", subtitles: [], start, lengthMs: playback.lengthMs };
+// How this player takes each delivery it states; any other is one it can't take.
+const deliveries: Readonly<Record<string, PlayerSource["kind"]>> = { file: "file", hls: "stream" };
+
+function kindOf(delivery: string): PlayerSource["kind"] | undefined {
+  return Object.hasOwn(deliveries, delivery) ? deliveries[delivery] : undefined;
+}
+
+// A stream counts from streamStartMs on the version's own clock; one that doesn't say starts with the file.
+function streamStartOf(playback: Playback): number {
+  return ((playback.streamStartMs ?? playback.fileStartMs) - playback.fileStartMs) / 1000;
+}
+
+function sourceOf(playback: Playback, kind: PlayerSource["kind"], link: string, start: PlayerStart): PlayerSource {
+  const source = { link, kind, asItIs: playback.how.as === "as-it-is", how: playback.how, subtitles: [], start, lengthMs: playback.lengthMs };
+  if (kind === "file") return source;
+  return { ...source, streamStart: streamStartOf(playback) };
 }
 
 type Refused = Extract<ReportResult, { kind: "refused" }>;
@@ -117,6 +131,7 @@ export function createSession(
   let generation = 0;
   let current: Playback | undefined;
   let currentLink = "";
+  let currentKind: PlayerSource["kind"] = "file";
   let versionId = target.versionId;
   let video: SessionVideo | null = null;
   let positionMs: number | undefined;
@@ -231,19 +246,25 @@ export function createSession(
     if (answer.kind === "failed") return set({ status: "failed" });
     const playback = answer.value;
     const link = mediaLink(playback.link, origin);
-    // Only a whole file is stated, so any other delivery is one this player can't take.
-    if (!link || playback.delivery !== "file") {
+    const kind = kindOf(playback.delivery);
+    if (!link) {
       void server.end(playback.id);
       return set({ status: "failed" });
+    }
+    // A delivery this player never stated, from a newer server: it can't play here, and asking again changes nothing.
+    if (!kind) {
+      void server.end(playback.id);
+      return set({ status: "refused", reason: "device-cannot-play", action: "choose-another" });
     }
     current = playback;
     startedAt = Date.now();
     currentLink = link;
+    currentKind = kind;
     versionId = playback.versionId;
     positionMs = playback.startMs;
     const resuming = fromMs === undefined && target.resumeAt !== undefined;
     const start = resuming ? { at: target.resumeAt ?? 0, paused: true } : startOf(playback, paused);
-    set({ status: "playing", source: sourceOf(playback, link, start) });
+    set({ status: "playing", source: sourceOf(playback, kind, link, start) });
     startReports();
   }
 
@@ -267,8 +288,8 @@ export function createSession(
     if (playback !== current) return;
     if (interrupts(result)) return refused(result);
     const decoder = code === decodeError || code === sourceNotSupported;
-    // The playback lives and its file still answers, so this browser can't play what it said it plays.
-    if (result.kind === "live" && decoder && (await server.linkAnswers(currentLink))) {
+    // The playback lives and its file or stream still answers, so this browser can't play what it said it plays.
+    if (result.kind === "live" && decoder && (await server.linkAnswers(currentLink, currentKind))) {
       if (playback !== current) return;
       cannotPlay.push({ versionId: playback.versionId, trackId: null });
       return restart(false);

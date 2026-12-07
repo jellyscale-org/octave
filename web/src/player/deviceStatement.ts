@@ -1,4 +1,5 @@
 import type { AudioCapability, CannotPlay, DeviceStatement, VideoCapability } from "../contract/models.ts";
+import { hasMediaSource } from "./engine.ts";
 
 // What this browser's own <video> plays, as jellyscale's device statement says it: only what the browser
 // itself says it decodes. Names are ffprobe's, as the contract asks.
@@ -120,20 +121,38 @@ export interface BrowserReport {
   canPlayType: (type: string) => string;
   decodes: Decodes;
   displayShowsHdr: boolean;
+  // Whether the browser has Media Source Extensions, which hls.js plays a converted stream through.
+  mediaSource: boolean;
+}
+
+async function capabilities(decodes: Decodes, displayShowsHdr: boolean) {
+  const video = await Promise.all(videoProbes.map((probe) => videoCapability(probe, decodes, displayShowsHdr)));
+  const audio = await Promise.all(audioProbes.map((probe) => audioCapability(probe, decodes)));
+  return { video: video.filter(present), audio: audio.filter(present) };
+}
+
+// A converted stream keeps the film's picture and sends sound from the same lists, so hls is stated only where Media
+// Source Extensions decode all of them, asked exactly as for a file.
+// shortcut: a browser that decodes less through Media Source Extensions states no hls; send its own lists in the
+// statement's hls once the app reads which optional fields the server takes.
+async function streamsToo(report: BrowserReport, file: Awaited<ReturnType<typeof capabilities>>): Promise<boolean> {
+  if (!report.mediaSource) return false;
+  const overMediaSource: Decodes = (configuration) => report.decodes({ ...configuration, type: "media-source" });
+  const stream = await capabilities(overMediaSource, report.displayShowsHdr);
+  return JSON.stringify(stream) === JSON.stringify(file);
 }
 
 // The statement without cannotPlay, which changes as files fail.
 export async function readStatement(report: BrowserReport): Promise<DeviceStatement> {
   // canPlayType's "" means the browser can't play the type; "maybe" and "probably" both mean it may.
   const containers = containerProbes.filter((probe) => report.canPlayType(probe.type) !== "").map((probe) => probe.container);
-  const video = await Promise.all(videoProbes.map((probe) => videoCapability(probe, report.decodes, report.displayShowsHdr)));
-  const audio = await Promise.all(audioProbes.map((probe) => audioCapability(probe, report.decodes)));
+  const file = await capabilities(report.decodes, report.displayShowsHdr);
+  const hls = await streamsToo(report, file);
   return {
-    delivery: ["file"],
+    delivery: hls ? ["file", "hls"] : ["file"],
     // <video> plays only a file's default audio and shows no subtitle from inside a file.
     file: { containers, choosesAudio: false, subtitles: [] },
-    video: video.filter(present),
-    audio: audio.filter(present),
+    ...file,
   };
 }
 
@@ -149,6 +168,7 @@ export async function deviceStatement(cannotPlay: readonly CannotPlay[]): Promis
       canPlayType: (type) => element.canPlayType(type),
       decodes,
       displayShowsHdr: window.matchMedia("(dynamic-range: high)").matches,
+      mediaSource: hasMediaSource(),
     });
   }
   return { ...(await asked), cannotPlay };
