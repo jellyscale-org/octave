@@ -17,7 +17,7 @@ permissions:
 jobs:
   web-build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
