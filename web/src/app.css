@@ -28,7 +28,7 @@ html {
 }
 
 body {
-  margin: var(--ref-space-0);
+  margin: 0;
   min-block-size: 100vh;
   background: var(--sys-color-ground);
   color: var(--sys-color-text-primary);
@@ -44,7 +44,7 @@ h1,
 h2,
 p,
 ul {
-  margin: var(--ref-space-0);
+  margin: 0;
 }
 
 img,
@@ -75,12 +75,12 @@ a {
   position: absolute;
   inline-size: var(--ref-border-hairline);
   block-size: var(--ref-border-hairline);
-  padding: var(--ref-space-0);
+  padding: 0;
   margin: calc(var(--ref-border-hairline) * -1);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-  border: var(--ref-space-0);
+  border: 0;
 }
 
 /* Rose fills only small things, a skip link among them. */
@@ -121,7 +121,7 @@ a {
 @media (min-height: @breakpoint(ref.breakpoint.height.short)) {
   .header {
     position: sticky;
-    inset-block-start: var(--ref-space-0);
+    inset-block-start: 0;
   }
 
   /* Focusing something in the header, always in view, never scrolls the page. */
@@ -175,7 +175,7 @@ a {
   content: "";
   position: absolute;
   inset-inline: var(--sys-space-s);
-  inset-block-end: var(--ref-space-0);
+  inset-block-end: 0;
   block-size: var(--ref-border-heavy);
   background: var(--comp-tab-indicator);
 }
@@ -208,12 +208,12 @@ a {
 
 .header__search input {
   flex: 1 1 auto;
-  min-inline-size: var(--ref-space-0);
+  min-inline-size: 0;
   block-size: calc(var(--sys-size-control) - var(--ref-border-rule));
   padding-inline: var(--sys-space-m) var(--sys-space-xs);
   color: var(--sys-color-text-primary);
   background: transparent;
-  border: var(--ref-space-0);
+  border: 0;
   outline: none;
   caret-color: var(--sys-color-accent-mark);
   /* A narrow window cuts the hint with an ellipsis, not mid-word; the field's label keeps its name. */
@@ -262,7 +262,7 @@ a {
   }
 
   .header__nav {
-    gap: var(--ref-space-0);
+    gap: 0;
   }
 
   .nav__link {
@@ -357,7 +357,7 @@ a {
   flex: none;
   align-items: center;
   justify-content: center;
-  padding: var(--ref-space-0);
+  padding: 0;
   color: var(--sys-color-text-primary);
   background: transparent;
   border: var(--ref-border-hairline) solid var(--sys-color-line-subtle);

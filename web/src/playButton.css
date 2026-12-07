@@ -7,7 +7,7 @@
   align-items: center;
   gap: var(--sys-space-s);
   padding-block: var(--sys-space-xs);
-  padding-inline: 9px var(--sys-space-l);
+  padding-inline: var(--sys-space-s) var(--sys-space-l);
   border: var(--ref-border-hairline) solid var(--sys-color-line-hairline);
   border-radius: var(--ref-radius-full);
   background: var(--sys-color-surface-control);

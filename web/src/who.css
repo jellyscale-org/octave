@@ -20,7 +20,7 @@
 .who__main {
   display: grid;
   justify-items: center;
-  gap: var(--sys-space-xl);
+  gap: var(--sys-space-l);
   max-inline-size: 60rem;
   margin: clamp(var(--sys-space-xl), 12vh, 8rem) auto 0;
   text-align: center;
@@ -46,8 +46,8 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--sys-space-xl);
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -65,10 +65,10 @@
   grid-row: 1;
   justify-items: center;
   gap: var(--sys-space-s);
-  padding: var(--ref-space-0);
+  padding: 0;
   color: var(--sys-color-text-primary);
   background: transparent;
-  border: var(--ref-space-0);
+  border: 0;
   font: inherit;
   cursor: pointer;
 }
@@ -149,7 +149,7 @@
 }
 
 .who-person--add .who-person__name {
-  padding-inline: var(--ref-space-0);
+  padding-inline: 0;
 }
 
 .who__address {
@@ -192,7 +192,7 @@
   }
 
   .who-person__name {
-    padding-inline: var(--ref-space-0);
+    padding-inline: 0;
   }
 
   .who-person__options {
@@ -209,7 +209,7 @@
   inline-size: var(--sys-size-control);
   block-size: var(--sys-size-control);
   flex: none;
-  padding: var(--ref-space-0);
+  padding: 0;
   border: var(--ref-border-rule) solid var(--sys-color-surface-control);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
@@ -255,7 +255,7 @@
   align-items: center;
   gap: var(--sys-space-s);
   padding: var(--sys-space-s) var(--header-inset);
-  border: var(--ref-space-0);
+  border: 0;
   border-block: var(--ref-border-hairline) solid var(--sys-color-line-strong);
   background: var(--sys-color-surface-raised);
   color: var(--sys-color-text-primary);
@@ -285,7 +285,7 @@
 
 .menu__item--profile {
   display: grid;
-  gap: 2px;
+  gap: var(--sys-space-xs);
 }
 
 .menu__help {
@@ -318,7 +318,7 @@
 .confirm__points {
   display: grid;
   gap: var(--sys-space-xs);
-  padding-inline-start: 1.2em;
+  padding-inline-start: var(--sys-space-l);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-note-font-family);
   font-size: var(--sys-type-note-font-size);
@@ -399,16 +399,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
-  margin: var(--ref-space-0);
-  padding-inline: var(--ref-space-0);
-  border: var(--ref-space-0);
+  margin: 0;
+  padding-inline: 0;
+  border: 0;
   border-block: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
 }
 
 .setting--choice legend {
   float: inline-start;
   margin-block-end: var(--sys-space-s);
-  padding: var(--ref-space-0);
+  padding: 0;
 }
 
 .setting__value {

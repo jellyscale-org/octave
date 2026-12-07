@@ -3,9 +3,9 @@
 .sheet-dialog {
   max-inline-size: 100vw;
   max-block-size: 100dvh;
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
-  border: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
   color: var(--sys-color-text-primary);
 }
@@ -54,8 +54,8 @@
 
 .filter-sheet__ticks {
   display: grid;
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -69,14 +69,14 @@
 
 .filter-sheet__group {
   display: grid;
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
-  border: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .filter-sheet__legend {
   margin-block-end: var(--sys-space-xs);
-  padding: var(--ref-space-0);
+  padding: 0;
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
@@ -96,6 +96,6 @@
   inline-size: max(var(--sys-size-icon), 1.15em);
   block-size: max(var(--sys-size-icon), 1.15em);
   flex: none;
-  margin: var(--ref-space-0);
+  margin: 0;
   accent-color: var(--sys-color-accent-mark);
 }

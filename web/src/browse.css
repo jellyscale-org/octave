@@ -7,7 +7,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sys-space-xs) var(--sys-space-m);
-  margin-block-end: var(--sys-space-m);
+  margin-block-end: var(--sys-space-l);
 }
 
 .browse__heading {
@@ -43,7 +43,7 @@
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .browse__tools {
     flex-basis: 100%;
-    margin-inline-start: var(--ref-space-0);
+    margin-inline-start: 0;
   }
 }
 
@@ -152,7 +152,7 @@
 .browse__line {
   position: sticky;
   z-index: 10;
-  inset-block-start: var(--ref-space-0);
+  inset-block-start: 0;
   margin-block-end: var(--sys-space-l);
   margin-inline: calc(-1 * var(--page-inset));
   border-block-end: var(--ref-border-hairline) solid transparent;
@@ -199,7 +199,7 @@
 
 .browse__line .quick-filters {
   flex-wrap: nowrap;
-  margin: var(--ref-space-0);
+  margin: 0;
 }
 
 /* Every control, and the menus' wrappers, keeps its own width rather than shrink into the line. */
@@ -236,7 +236,7 @@
 }
 
 .browse--narrow .browse__body {
-  gap: var(--ref-space-0);
+  gap: 0;
 }
 
 .browse__content {

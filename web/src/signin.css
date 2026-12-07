@@ -1,8 +1,9 @@
 /* Signing in, and "Is this your own device?": one narrow column under the wordmark at every width. */
 
+/* The heading, its introduction and each group after them: one group to the next. */
 .sign-in__main {
   display: grid;
-  gap: var(--sys-space-m);
+  gap: var(--sys-space-l);
   max-inline-size: 30rem;
   margin: clamp(var(--sys-space-xl), 12vh, 8rem) auto 0;
 }
@@ -22,10 +23,6 @@
   font-size: var(--sys-type-note-font-size);
   line-height: var(--sys-type-note-line-height);
   overflow-wrap: anywhere;
-}
-
-.sign-in__address {
-  margin-block-end: var(--sys-space-m);
 }
 
 .sign-in__notes {
@@ -73,8 +70,8 @@
 .device-answers {
   display: grid;
   gap: var(--sys-space-l);
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -94,5 +91,5 @@
 .device-answers__button.button--quiet {
   inline-size: auto;
   justify-self: start;
-  padding-inline: var(--ref-space-0);
+  padding-inline: 0;
 }
