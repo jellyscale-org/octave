@@ -74,13 +74,16 @@ class PageSafeAreaTest(private val textScale: Float) {
         assertEquals("$context: words above the safe area", 0, screen.inkIn(Rect(0f, 0f, WIDTH, ABOVE)))
         assertEquals("$context: words below the safe area", 0, screen.inkIn(Rect(0f, BELOW, WIDTH, HEIGHT)))
         compose.onAllNodes(SemanticsMatcher("words") { it.hasWords() }).fetchSemanticsNodes()
-            // Cast and crew's photos may be cut by the foot, as FP13 draws them: they are pictures, not words.
-            .filterNot { node ->
-                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-                    .any { it.startsWith(CAST) }
-            }
             .filter { it.isPartlyShown() }
             .forEach { node ->
+                val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                if (spoken.any { it.startsWith(CAST) }) {
+                    // FP13 lets the cast's pictures hang past the foot; their names and roles still draw whole
+                    // inside the safe area, so no words of theirs may land in the part below it.
+                    val cut = Rect(node.boundsInRoot.left, SAFE_FOOT, node.boundsInRoot.right, HEIGHT)
+                    assertEquals("$context: Cast and crew's words below the safe area", 0, screen.inkIn(cut))
+                    return@forEach
+                }
                 val name = node.config.getOrNull(SemanticsProperties.ContentDescription)
                     ?: node.config.getOrNull(SemanticsProperties.Text)
                 assertEquals("$context: $name is partly shown", 0, screen.inkIn(node.boundsInRoot))
@@ -112,6 +115,7 @@ class PageSafeAreaTest(private val textScale: Float) {
         private const val CAST = "Cast and crew."
         private const val ABOVE = 54f - 8f
         private const val BELOW = 1080f - 54f + 8f
+        private const val SAFE_FOOT = BELOW
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "text at {0}")

@@ -51,21 +51,23 @@ internal fun extrasFacts(state: FilmPageState): List<Fact> {
 }
 
 // The facts in two columns: each name, then its value level with it. At large text the value follows its name.
+// `firstLine` hangs the first fact's first words on the page's rhythm, where they stand in for the cast's heading.
 @Composable
-internal fun Facts(facts: List<Fact>) {
+internal fun Facts(facts: List<Fact>, firstLine: Modifier = Modifier) {
     if (facts.isEmpty()) return
     val nameWidth = widestName(facts.map { it.name }, OctaveType.meta)
     Column(verticalArrangement = Arrangement.spacedBy(FACT_ROW_GAP)) {
-        facts.forEach { fact ->
+        facts.forEachIndexed { index, fact ->
+            val namePlace = if (index == 0) firstLine else Modifier
             if (isLargeText()) {
                 Column(Modifier.drawnOnlyWhole()) {
-                    OctaveText(fact.name, OctaveType.meta, color = OctaveColors.textSecondary)
+                    OctaveText(fact.name, OctaveType.meta, namePlace, OctaveColors.textSecondary)
                     OctaveText(fact.value, OctaveType.meta)
                 }
-                return@forEach
+                return@forEachIndexed
             }
             Row(Modifier.drawnOnlyWhole(), horizontalArrangement = Arrangement.spacedBy(FACT_NAME_GAP)) {
-                OctaveText(fact.name, OctaveType.meta, Modifier.width(nameWidth), OctaveColors.textSecondary)
+                OctaveText(fact.name, OctaveType.meta, namePlace.width(nameWidth), OctaveColors.textSecondary)
                 OctaveText(fact.value, OctaveType.meta)
             }
         }

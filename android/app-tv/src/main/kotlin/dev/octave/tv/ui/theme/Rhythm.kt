@@ -6,6 +6,7 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import kotlin.math.roundToInt
@@ -22,9 +23,14 @@ fun Modifier.capLineBelow(gap: Dp, style: TextStyle): Modifier = layout { measur
     if (first == AlignmentLine.Unspecified) {
         return@layout layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
     }
-    val top = gap.roundToPx() + (style.fontSize.toPx() * CAP_HEIGHT).roundToInt() - first
+    val top = capTopBelow(gap, style, first)
     layout(placeable.width, top + placeable[LastBaseline]) { placeable.placeRelative(0, top) }
 }
+
+// Where a line of words is placed so its cap line is `gap` under the line above, in pixels: the same arithmetic
+// `capLineBelow` does, for a box a layout measures and places by hand.
+fun Density.capTopBelow(gap: Dp, style: TextStyle, firstBaseline: Int): Int =
+    gap.roundToPx() + (style.fontSize.toPx() * CAP_HEIGHT).roundToInt() - firstBaseline
 
 // Keeps words where their line box puts them, their box ending on their last baseline, so the gap under them is
 // measured as seen.

@@ -188,6 +188,14 @@ internal class FilmPageState(
     // Resume, the watched button and More: on one row while they fit, else the round buttons on the line under
     // Resume (FP2, FP6a). Down from them reaches the first choice; below the choices, Cast and crew.
     private fun pressOnButton(button: FilmButton, key: Key) {
+        // On its own line, Resume has nothing beside it: Right and Left keep focus where it is.
+        if (button == FilmButton.Primary && actionsSplit) {
+            when (key) {
+                Key.DirectionUp -> focusAboveActions()
+                Key.DirectionDown -> focusButton(underPlay.first())
+            }
+            return
+        }
         val buttons = if (actionsSplit) underPlay else listOf(FilmButton.Primary) + underPlay
         val index = buttons.indexOf(button)
         when (key) {

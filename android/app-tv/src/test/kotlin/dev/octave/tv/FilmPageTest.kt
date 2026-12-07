@@ -389,7 +389,8 @@ class FilmPageTest {
         assertEquals("Subtitles, English", compose.focusedName())
     }
 
-    // From 130% text a film with no people shows its facts on the page, its original title among them.
+    // From 130% text a film with no people shows its facts on the page, its original title among them, in the place
+    // the cast's heading takes: `l` under the stage's foot, never a second stage lower.
     @Test
     fun atLargeTextAFilmsOriginalTitleShowsOnThePage() {
         RuntimeEnvironment.setFontScale(1.3f)
@@ -403,6 +404,10 @@ class FilmPageTest {
         compose.press(KEYCODE_DPAD_CENTER)
 
         compose.onNode(hasText("蛾と子午線"), useUnmergedTree = true).assertExists()
+        // Directly under the stage the page drew, not a second stage's height below it.
+        val facts = compose.onNode(hasContentDescription("Original title,", substring = true))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("the facts at ${facts.top}", facts.top > 900f && facts.top < 1200f)
     }
 
     // A file with one sound track and no subtitles has nothing to choose: Select opens no menu.

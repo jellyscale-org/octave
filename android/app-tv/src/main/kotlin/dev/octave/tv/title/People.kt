@@ -97,10 +97,10 @@ internal fun Person(person: SamplePerson) {
         OctaveText(
             person.name,
             OctaveType.time.copy(fontWeight = OctaveType.label.fontWeight),
-            Modifier.padding(top = NAME_TOP),
+            Modifier.padding(top = NAME_TOP).drawnOnlyWhole(),
             maxLines = 2,
         )
-        OctaveText(roles, OctaveType.time, color = OctaveColors.textSecondary)
+        OctaveText(roles, OctaveType.time, Modifier.drawnOnlyWhole(), color = OctaveColors.textSecondary)
     }
 }
 
