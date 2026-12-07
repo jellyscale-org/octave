@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import dev.octave.tv.title.stage.STAGE_HEIGHT
 import dev.octave.tv.title.stage.OnStage
@@ -60,18 +61,21 @@ import dev.octave.tv.ui.theme.TightText
 import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.focusRing
+import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
 import kotlin.math.max
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
 // The words on the stage, in canvas pixels: at most 1,040 wide from the left safe edge, ending at y 868 and growing
-// upward; the title in lines of at most 900.
+// upward; the title in lines of at most 900. At 200% the words may run wider, and a poster's place gives way.
 internal const val STAGE_WORDS_WIDTH = 1040
+internal const val LARGEST_WORDS_WIDTH = 1416
 internal const val STAGE_WORDS_END = 868
 private const val TITLE_WIDTH = 900
 private const val TITLE_LINES = 2
 private const val DESCRIPTION_LINES = 2
+internal const val LARGEST_TEXT = 2f
 
 private const val CANVAS_HEIGHT = 1080
 private const val STAGE_WIDTH_HALF = 960f
@@ -97,8 +101,18 @@ internal fun FilmStage(state: FilmPageState) {
             .offset { IntOffset(0, -shift) },
     ) {
         Stage(state.page.film.title, state.page.art, words, marks)
-        OnStage(marks) { StageWords(state, Modifier.placedOnCanvas { words = it }) }
-        CastAndCrew(state) { castFoot = it }
+        OnStage(marks) {
+            StageWords(
+                state,
+                stageGaps(),
+                Modifier
+                    .endingAt(STAGE_WORDS_END)
+                    .padding(start = Tokens.sysSpaceInsetX.tvDp)
+                    .placedOnCanvas { words = it }
+                    .widthIn(max = STAGE_WORDS_WIDTH.tvDp),
+            )
+        }
+        CastAndCrew(state, STAGE_HEIGHT, Modifier.padding(top = STAGE_HEIGHT.tvDp)) { castFoot = it }
     }
 }
 
@@ -139,34 +153,51 @@ internal fun pageShift(moved: Boolean, distance: Int): Int {
     return shift
 }
 
+// The gaps inside a page's words, measured as seen (FP1b): one step up from 130% text, and at 200% a step up again
+// inside a group, so lines stay wider than their own leading.
+internal class StageGaps(val title: Dp, val lines: Dp, val actions: Dp, val choices: Dp)
+
+@Composable
+internal fun stageGaps(): StageGaps {
+    val large = isLargeText()
+    val largest = LocalDensity.current.fontScale >= LARGEST_TEXT
+    val lines = when {
+        largest -> Tokens.sysSpaceL
+        large -> Tokens.sysSpaceM
+        else -> Tokens.sysSpaceS
+    }
+    return StageGaps(
+        title = (if (large) Tokens.sysSpaceXl else Tokens.sysSpaceL).tvDp,
+        lines = lines.tvDp,
+        actions = (if (large) Tokens.sysSpaceXl else Tokens.sysSpaceL).tvDp,
+        choices = (if (largest) Tokens.sysSpace2xl else Tokens.sysSpaceXl).tvDp,
+    )
+}
+
 // From the top: an episode's show line, the title, the fact line, the description and its More, the actions, then
 // the choices, each gap measured as seen (the rhythm). The words' foot is the choices' last baseline.
 @Composable
-private fun StageWords(state: FilmPageState, modifier: Modifier) {
-    val small = Tokens.sysSpaceS.tvDp
-    val large = Tokens.sysSpaceL.tvDp
-    Column(
-        Modifier
-            .endingAt(STAGE_WORDS_END)
-            .padding(start = Tokens.sysSpaceInsetX.tvDp)
-            .then(modifier)
-            .widthIn(max = STAGE_WORDS_WIDTH.tvDp),
-    ) {
-        val showLine = state.episode?.let { episodeLine(it) }
-        showLine?.let { OctaveText(it, OctaveType.body, Modifier.endsOnBaseline()) }
-        val titlePlace = if (showLine == null) Modifier.endsOnBaseline() else Modifier.capLineBelow(small, OctaveType.display)
-        StageTitle(state.page.film.title, titlePlace)
-        FactLine(state, Modifier.capLineBelow(large, OctaveType.meta))
-        StageDescription(state.page.note, filmMore(state), Modifier.capLineBelow(small, OctaveType.body))
-        StageActions(state, Modifier.padding(top = large))
+internal fun StageWords(state: FilmPageState, gaps: StageGaps, modifier: Modifier) {
+    Column(modifier) {
+        StageHeading(state, gaps)
+        StageDescription(state.page.note, filmMore(state), Modifier.capLineBelow(gaps.lines, OctaveType.body))
+        StageActions(state, Modifier.padding(top = gaps.actions))
         if (state.menus.choices.isNotEmpty()) {
-            ChoicesRow(
-                state.menus,
-                state.source,
-                Modifier.capLineBelow(Tokens.sysSpaceXl.tvDp, OctaveType.meta),
-            ) { state.focused(FilmSpot.Row(it)) }
+            ChoicesRow(state.menus, state.source, Modifier.capLineBelow(gaps.choices, OctaveType.meta)) {
+                state.focused(FilmSpot.Row(it))
+            }
         }
     }
+}
+
+// An episode's show line, the title and the fact line.
+@Composable
+internal fun StageHeading(state: FilmPageState, gaps: StageGaps) {
+    val showLine = state.episode?.let { episodeLine(it) }
+    showLine?.let { OctaveText(it, OctaveType.body, Modifier.endsOnBaseline().drawnOnlyWhole()) }
+    val titlePlace = if (showLine == null) Modifier.endsOnBaseline() else Modifier.capLineBelow(gaps.lines, OctaveType.display)
+    StageTitle(state.page.film.title, titlePlace.drawnOnlyWhole())
+    FactLine(state, Modifier.capLineBelow(gaps.title, OctaveType.meta))
 }
 
 // Places the words so their foot is at `foot` canvas pixels from the screen's top, growing upward.
@@ -288,25 +319,31 @@ private fun Modifier.wrapContentHeightCentered(): Modifier = layout { measurable
 // item with its ring round them; Select opens About at its people. `onFoot` hears where the people end, from the
 // screen's top, in pixels, so the page can move up to show them whole.
 @Composable
-private fun CastAndCrew(state: FilmPageState, onFoot: (Int) -> Unit) {
+internal fun CastAndCrew(
+    state: FilmPageState,
+    stageTop: Int,
+    modifier: Modifier = Modifier,
+    onFoot: (Int) -> Unit,
+) {
     if (!state.hasCast) return
     val people = state.page.extras?.people.orEmpty().take(PEOPLE_SHOWN)
     val heading = stringResource(SharedR.string.heading_cast_and_crew)
     val spoken = (listOf(heading) + people.map { spokenPerson(it) }).joinToString(". ")
     var focused by remember { mutableStateOf(false) }
-    val stageFoot = with(LocalDensity.current) { STAGE_HEIGHT.tvDp.roundToPx() }
+    val stageFoot = with(LocalDensity.current) { stageTop.tvDp.roundToPx() }
     // Measured whole, past the screen's foot, so the page can move up by what it needs.
     Column(
-        Modifier
+        modifier
             .wrapContentHeight(Alignment.Top, unbounded = true)
-            .padding(start = Tokens.sysSpaceInsetX.tvDp, top = STAGE_HEIGHT.tvDp),
+            .padding(start = Tokens.sysSpaceInsetX.tvDp),
     ) {
         OctaveText(
             heading,
             OctaveType.label,
             Modifier
                 .capLineBelow((UNDER_STAGE_CAP_LINE - STAGE_HEIGHT).tvDp, OctaveType.label)
-                .semantics { heading() },
+                .semantics { heading() }
+                .drawnOnlyWhole(),
         )
         Row(
             Modifier

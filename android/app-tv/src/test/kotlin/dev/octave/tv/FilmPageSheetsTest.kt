@@ -171,17 +171,17 @@ class FilmPageSheetsTest {
     private fun aboutScrolled(): Float =
         compose.onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
-    // At 200% the page is one column: Up from Resume reads the description as a block, Down scrolls it and from its
-    // last line returns; Down from the last choice row reaches the people and facts as one block, inside the safe
-    // area. Select on either opens About, and Back returns to it; Back from either returns to Resume.
+    // At 200% the page is still the stage: Up from Resume reads the description as a block, Down scrolls it and from
+    // its last line returns; the choices run under the actions and Down from the last reaches Cast and crew, whole
+    // inside the safe area. Select on either opens About, and Back returns to it; Back from either returns to Resume.
     @Test
     @Config(fontScale = 2f)
-    fun atTheLargestTextThePageIsOneColumn() {
+    fun atTheLargestTextThePageIsStillTheStage() {
         compose.openNineWintersNorth(large = true)
 
         compose.press(KEYCODE_DPAD_UP)
         assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
-        compose.assertRingAroundControl()
+        compose.assertFocusedInsideTheSafeArea("the description")
         var downs = 0
         while (compose.focusedName().startsWith("A surveyor") && downs < MOST_LINES) {
             compose.press(KEYCODE_DPAD_DOWN)
@@ -197,27 +197,27 @@ class FilmPageSheetsTest {
         assertTrue(compose.focusedName().startsWith("A surveyor sent to map"))
         compose.press(KEYCODE_BACK)
         assertEquals(RESUME, compose.focusedName())
-        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("Watched", compose.focusedName())
         compose.assertFocusedInsideTheSafeArea("Watched")
 
-        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        assertEquals("Audio, English 5.1, original", compose.focusedName())
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
+        assertEquals("Quality, Automatic", compose.focusedName())
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.mainClock.advanceTimeBy(SETTLE)
-        assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
-        compose.assertFocusedInsideTheSafeArea("the people and facts")
+        assertTrue("focused " + compose.focusedName(), compose.focusedName().startsWith("Cast and crew. Ingrid Hale"))
+        compose.assertFocusedInsideTheSafeArea("Cast and crew")
         compose.press(KEYCODE_DPAD_CENTER)
         assertAbout()
         compose.press(KEYCODE_BACK)
-        assertTrue(compose.focusedName().startsWith("Ingrid Hale, Maren Voss"))
+        assertTrue(compose.focusedName().startsWith("Cast and crew. Ingrid Hale"))
         compose.press(KEYCODE_DPAD_UP)
         compose.mainClock.advanceTimeBy(SETTLE)
-        assertEquals("Quality, Automatic", compose.focusedName())
-        compose.assertFocusedInsideTheSafeArea("Quality")
-        compose.press(KEYCODE_DPAD_DOWN)
-        compose.press(KEYCODE_BACK)
+        assertEquals("Audio, English 5.1, original", compose.focusedName())
+        compose.press(KEYCODE_DPAD_UP)
         assertEquals(RESUME, compose.focusedName())
-        compose.press(KEYCODE_BACK)
-        compose.assertFocused("Nine Winters North")
     }
 
     // About, read as one block with the whole description, everyone and where the facts come from.

@@ -1,18 +1,23 @@
 package dev.octave.tv.title
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,53 +26,62 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
+import dev.octave.tv.title.stage.STAGE_HEIGHT
+import dev.octave.tv.title.stage.STAGE_WIDTH
+import dev.octave.tv.title.stage.OnStage
+import dev.octave.tv.title.stage.Stage
+import dev.octave.tv.title.stage.StageMarks
+import dev.octave.tv.title.stage.StageShape
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.tvDp
 import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.roundToInt
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
-// The description's measure: about 50 characters a line at 130% and at 200%. The choice rows are narrower, leaving
-// room at their right for a choice's menu.
-private const val MEASURE = 1100
-private const val LARGEST_MEASURE = 1360
-private const val ROWS_WIDTH = 900
-private const val LARGEST_ROWS_WIDTH = 1100
-private const val LARGEST_TEXT = 2f
+// A poster's place keeps `gutter` between it and the words' column, and at 200% a description may run wider.
+private const val POSTER_GAP = 48
+private const val LARGEST_NOTE_WIDTH = 1300
 
-private val DESCRIPTION_TOP = 24.tvDp
-private val CLEAR_SPACE = 72.tvDp
-private val BEFORE_ROWS = 36.tvDp
-private val BEFORE_EXTRAS = 56.tvDp
-private val CHEVRON_ROOM = 44.tvDp
+// The description shows one whole line at rest until the layout works out how many fit.
+private const val NOTE_LINES_AT_REST = 1
 
-// The screen less its safe area's top and foot, in canvas pixels.
-private const val SAFE_HEIGHT = 1080 - 2 * 54
+// The chevron under a description cut short, and the gap above it.
+private val CHEVRON_GAP = Tokens.sysSpaceXs.tvDp
 
-// Below the description: the chevron where more follows and the clear space, then Resume, grown with the text, and
-// room for its focus ring.
-private const val BELOW_DESCRIPTION = 44 + 72
-private const val RING_ROOM = 16
-
-// From 130%: one column, the picture giving way. The title, the fact line and as many whole lines of the description
-// as leave Resume on the first screen; the actions; the choice rows; the people and facts. It scrolls by as little as
-// keeps what has focus whole, and shows only whole items.
-@OptIn(ExperimentalFoundationApi::class)
+// From 130% text a title's page is the stage still: the words end `l` above its foot and grow upward, and once they
+// outgrow it they start `l` under the top safe edge and the stage grows to hold them. A lone poster's place gives way
+// as FP1 says. The page scrolls by whole items as focus moves, and nothing shows cut or outside the safe area.
 @Composable
 internal fun FilmLargePage(state: FilmPageState) {
     val largest = LocalDensity.current.fontScale >= LARGEST_TEXT
-    val measure = (if (largest) LARGEST_MEASURE else MEASURE).tvDp
-    val rowsWidth = (if (largest) LARGEST_ROWS_WIDTH else ROWS_WIDTH).tvDp
+    val gaps = stageGaps()
+    val place = pagePlace(if (largest) LARGEST_WORDS_WIDTH else STAGE_WORDS_WIDTH)
+    var wordsHeight by remember { mutableIntStateOf(0) }
+    val unit = with(LocalDensity.current) { 1.tvDp.toPx() }
+    val inset = Tokens.sysSpaceInsetY
+    val foot = Tokens.sysSpaceL
+    // The stage holds the words with `l` above and below them; below the stage's own height it stays as it is.
+    val height = max(STAGE_HEIGHT, wordsHeight + inset + 2 * foot)
+    val shape = StageShape(height, fadeIn = 0, place.posterWidth, place.posterHeight, inset)
+    SideEffect {
+        state.descriptionBlock = largest
+        state.large = true
+    }
+    var words by remember { mutableStateOf(STAGE_WORDS_UNPLACED) }
+    val marks = remember { StageMarks() }
+    val wordsTop = height - foot - wordsHeight
     val shown = remember { ShownArea() }
-    val insetY = with(LocalDensity.current) { Tokens.sysSpaceInsetY.tvDp.roundToPx() }
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides rememberRingInView(Tokens.sysSpaceInsetY.tvDp),
         LocalShownArea provides shown,
@@ -76,90 +90,161 @@ internal fun FilmLargePage(state: FilmPageState) {
             Modifier
                 .fillMaxSize()
                 .clippedToTheSafeArea()
-                .showsItemsIn(shown, inset = insetY)
+                .showsItemsIn(shown, Tokens.sysSpaceInsetY)
                 .verticalScroll(rememberScrollState(), enabled = false)
-                .padding(horizontal = Tokens.sysSpaceInsetX.tvDp, vertical = Tokens.sysSpaceInsetY.tvDp),
+                // Room under the last item, so its ring can come inside the safe area's foot.
+                .padding(bottom = Tokens.sysSpaceInsetY.tvDp),
         ) {
-            HeadingAndDescription(state, measure)
-            FilmActions(state, Modifier.padding(top = CLEAR_SPACE))
-            ChoiceRows(state.menus, state.source, Modifier.width(rowsWidth).padding(top = BEFORE_ROWS)) {
-                state.focused(FilmSpot.Row(it))
+            Box(Modifier.fillMaxWidth().height(height.tvDp)) {
+                Stage(state.page.film.title, state.page.art, words, marks, shape)
+                OnStage(marks) {
+                    val wordsPlace = Modifier
+                        .offset(y = wordsTop.tvDp)
+                        .padding(start = Tokens.sysSpaceInsetX.tvDp)
+                        .placedOnCanvas { words = it }
+                        .widthIn(max = place.words.tvDp)
+                        .onSizeChanged { wordsHeight = (it.height / unit).roundToInt() }
+                    if (largest) LargeWords(state, gaps, wordsPlace) else StageWords(state, gaps, wordsPlace)
+                }
             }
-            ExtrasBlock(state, Modifier.padding(top = BEFORE_EXTRAS).width(measure))
+            CastAndCrew(state, height) {}
+            if (!state.hasCast) FactsBelowStage(state, height)
         }
     }
 }
 
-// The heading, then the description held to whole lines that fit above Resume.
+// Where the words and a lone poster's place meet, in canvas pixels: the column the words may take and the 2:3 place
+// left for a poster. The place is worked out from the stage's height by design, so a grown stage never widens the
+// column back: the poster keeps the size the design gives it.
+private class WordsPlace(val words: Int, val posterWidth: Int, val posterHeight: Int)
+
+private fun pagePlace(wanted: Int): WordsPlace {
+    val inset = Tokens.sysSpaceInsetX
+    val full = STAGE_HEIGHT - Tokens.sysSpaceInsetY
+    val room = (STAGE_WIDTH - 2 * inset - wanted - POSTER_GAP) * 3 / 2
+    val tall = max(minOf(full, room), full / 2)
+    val posterWidth = tall * 2 / 3
+    val words = minOf(wanted, STAGE_WIDTH - 2 * inset - POSTER_GAP - posterWidth)
+    return WordsPlace(words, posterWidth, tall)
+}
+
+// At 200% the description takes the whole lines that leave Resume on the first screen, with a chevron where more
+// follow; Up from Resume reads the rest as one block. Everything else stacks on the rhythm's gaps.
 @Composable
-private fun HeadingAndDescription(state: FilmPageState, measure: Dp) {
+private fun LargeWords(state: FilmPageState, gaps: StageGaps, modifier: Modifier) {
     val line = with(LocalDensity.current) { OctaveType.body.fontSize.toPx() * OctaveType.body.lineHeight.value }
     SideEffect { state.lineHeight = line }
-    Layout(
-        contents = listOf({ FilmHeading(state, width = null) }, { LargeDescription(state, measure) }),
-    ) { (heading, description), constraints ->
-        val top = heading.map { it.measure(constraints.copy(minHeight = 0)) }
-        val headingHeight = top.sumOf { it.height }
-        val room = SAFE_HEIGHT.tvDp.roundToPx() - headingHeight - DESCRIPTION_TOP.roundToPx() -
-            (BELOW_DESCRIPTION + playButtonHeight(fontScale) + RING_ROOM).tvDp.roundToPx()
-        val lines = floor(room / line).toInt().coerceAtLeast(1)
-        val tallest = (lines * line).toInt() + CHEVRON_ROOM.roundToPx()
-        val text = description.map { it.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = tallest)) }
-        val gap = DESCRIPTION_TOP.roundToPx()
-        val height = headingHeight + gap + text.sumOf { it.height }
-        layout(constraints.maxWidth, height) {
+    val linePx = line.toInt()
+    val gapsPx = with(LocalDensity.current) {
+        listOf(gaps.lines, gaps.actions, gaps.choices).map { it.roundToPx() }
+    }
+    val hasNote = state.page.note != null
+    val shownLines = remember { mutableIntStateOf(NOTE_LINES_AT_REST) }
+    val cut = noteCut(state, shownLines.intValue)
+    val heading = @Composable { Column { StageHeading(state, gaps) } }
+    val description = @Composable { DescriptionBlock(state, shownLines, cut, Modifier) }
+    val chevronBelow = @Composable { MoreBelow(shown = cut) }
+    val actions = @Composable { StageActions(state, Modifier) }
+    val choices = @Composable { ChoicesRow(state.menus, state.source, Modifier) { state.focused(FilmSpot.Row(it)) } }
+    val contents = if (hasNote) {
+        listOf(heading, description, chevronBelow, actions, choices)
+    } else {
+        listOf(heading, actions, choices)
+    }
+    val actionsAt = if (hasNote) 3 else 1
+    Layout(contents = contents, modifier = modifier) { children, constraints ->
+        val width = constraints.maxWidth
+        val placedHeading = children[0].single().measure(Constraints(maxWidth = width))
+        val placedActions = children[actionsAt].single().measure(Constraints(maxWidth = width))
+        val placedChoices = children[actionsAt + 1].single().measure(Constraints(maxWidth = width))
+        val placedChevron = if (hasNote) children[2].single().measure(Constraints()) else null
+        // The room the words have on the first screen, from `l` under the safe edge to `l` above the stage's foot.
+        val room = STAGE_WORDS_END - (Tokens.sysSpaceInsetY + Tokens.sysSpaceL)
+        val aboveDescription = placedHeading.height + (if (hasNote) gapsPx[0] else gapsPx[1])
+        val belowDescription = placedActions.height + placedChoices.height + gapsPx[2] +
+            (if (hasNote) (placedChevron?.height ?: 0) + CHEVRON_GAP.roundToPx() + gapsPx[1] else 0)
+        val lines = floor((room - aboveDescription - belowDescription).toFloat() / line).toInt().coerceAtLeast(1)
+        shownLines.intValue = lines
+        val placedDescription = if (hasNote) {
+            children[1].single().measure(Constraints(maxWidth = width, maxHeight = lines * linePx))
+        } else {
+            null
+        }
+        val height = aboveDescription + belowDescription + (placedDescription?.height ?: 0)
+        layout(width, height) {
             var y = 0
-            top.forEach { it.place(0, y); y += it.height }
-            y += gap
-            text.forEach { it.place(0, y); y += it.height }
+            placedHeading.place(0, y)
+            y += placedHeading.height
+            if (placedDescription != null) {
+                y += gapsPx[0]
+                placedDescription.place(0, y)
+                y += placedDescription.height + CHEVRON_GAP.roundToPx()
+                placedChevron?.place(0, y)
+                y += placedChevron?.height ?: 0
+            }
+            y += gapsPx[1]
+            placedActions.place(0, y)
+            y += placedActions.height + gapsPx[2]
+            placedChoices.place(0, y)
         }
     }
 }
 
-// The description as one block: where it doesn't all show, Up from Resume focuses it with the ring, Up and Down
-// scroll it a line at a time, and a chevron says more follows. Select opens About, as More does beside the picture.
+// The description as one block: the whole lines that fit, ending in an ellipsis where more follow. Up from Resume
+// reads the rest: it shows whole and Up and Down scroll it by lines; Select opens About.
 @Composable
-private fun LargeDescription(state: FilmPageState, measure: Dp) {
+private fun DescriptionBlock(state: FilmPageState, lines: IntState, cut: Boolean, modifier: Modifier) {
     val note = state.page.note ?: return
     var focused by remember { mutableStateOf(false) }
     val scroll = state.descriptionScroll
-    Column(Modifier.drawnOnlyWhole()) {
-        OctaveText(
-            note,
-            OctaveType.body,
-            Modifier
-                .weight(1f, fill = false)
-                .width(measure)
-                .focusRequester(state.description)
-                .focusProperties { canFocus = scroll.maxValue > 0 }
-                .onFocusChanged {
-                    focused = it.isFocused
-                    if (it.isFocused) state.focused(FilmSpot.Description)
-                }
-                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
-                .focusRing(focused, OctaveColors.focusRing)
-                .verticalScroll(scroll, enabled = false),
-        )
-        MoreBelow(shown = scroll.canScrollForward)
+    OctaveText(
+        note,
+        OctaveType.body,
+        modifier
+            .widthIn(max = LARGEST_NOTE_WIDTH.tvDp)
+            .drawnOnlyWhole()
+            .focusRequester(state.description)
+            .focusProperties { canFocus = cut }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) state.focused(FilmSpot.Description)
+            }
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
+            .focusRing(focused, OctaveColors.focusRing)
+            .verticalScroll(scroll, enabled = false),
+        color = OctaveColors.textSecondary,
+        maxLines = if (focused) Int.MAX_VALUE else lines.intValue,
+    )
+}
+
+// Whether the description has more lines than the block shows at rest. Measured as the block is drawn, at the width
+// its words take.
+@Composable
+private fun noteCut(state: FilmPageState, lines: Int): Boolean {
+    val note = state.page.note ?: return false
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { LARGEST_NOTE_WIDTH.tvDp.roundToPx() }
+    return remember(note, lines, width, measurer) {
+        measurer.measure(note, OctaveType.body, constraints = Constraints(maxWidth = width)).lineCount > lines
     }
 }
 
-// The people and facts after the rows, as one reading block at the column's measure: Down from the last row reaches
-// it, and Select opens About with everyone, so nothing is lost at large text.
+// A film with no people shows its facts under the stage, as one item that opens About: nothing the page knows is
+// lost at large text.
 @Composable
-private fun ExtrasBlock(state: FilmPageState, modifier: Modifier) {
-    val people = state.page.extras?.people.orEmpty().take(PEOPLE_SHOWN)
+private fun FactsBelowStage(state: FilmPageState, stageTop: Int) {
     val facts = extrasFacts(state)
-    if (people.isEmpty() && facts.isEmpty()) return
+    if (facts.isEmpty()) return
     var focused by remember { mutableStateOf(false) }
-    val spoken = (people.map { spokenPerson(it) } + facts.map { "${it.name}, ${it.value}" }).joinToString(". ")
+    val spoken = facts.joinToString(". ") { "${it.name}, ${it.value}" }
     Column(
-        modifier
+        Modifier
+            .padding(start = Tokens.sysSpaceInsetX.tvDp, top = stageTop.tvDp)
             .drawnOnlyWhole()
-            .focusRequester(state.extras)
+            .focusRequester(state.cast)
             .onFocusChanged {
                 focused = it.isFocused
-                if (it.isFocused) state.focused(FilmSpot.Extras)
+                if (it.isFocused) state.focused(FilmSpot.Cast)
             }
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = state::openAbout)
             .clearAndSetSemantics { contentDescription = spoken }

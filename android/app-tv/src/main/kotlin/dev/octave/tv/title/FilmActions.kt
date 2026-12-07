@@ -2,13 +2,13 @@ package dev.octave.tv.title
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import dev.octave.tv.home.runningTime
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -16,30 +16,41 @@ import dev.octave.design.R as SharedR
 
 private val BUTTONS_GAP = 16.tvDp
 
-// Resume (or Play), the play button carrying the place, then the watched button and More, on one row on the stage.
+// Resume (or Play), the play button carrying the place, then the watched button and More, on one row while they fit
+// the words' column; where they would pass it, by measured width, the round buttons take the line under Resume,
+// decided once at layout (FP2, FP6a). Focus is the ring; nothing moves along the row.
 @Composable
 internal fun StageActions(state: FilmPageState, modifier: Modifier = Modifier) {
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FilmPlayButton(state, Modifier)
-        state.underPlay.forEach { button -> UnderPlayButton(state, button) }
-    }
-}
-
-// From 130%: Resume (or Play) on its own line; under it the watched button and More, wrapping as buttons do.
-@Composable
-internal fun FilmActions(state: FilmPageState, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        FilmPlayButton(state, Modifier)
-        FlowRow(
-            Modifier.padding(top = BUTTONS_GAP).drawnOnlyWhole(),
-            horizontalArrangement = Arrangement.spacedBy(BUTTONS_GAP),
-            verticalArrangement = Arrangement.spacedBy(BUTTONS_GAP),
-        ) {
-            state.underPlay.forEach { button -> UnderPlayButton(state, button) }
+    Layout(
+        contents = listOf(
+            { FilmPlayButton(state, Modifier) },
+            {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BUTTONS_GAP),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    state.underPlay.forEach { UnderPlayButton(state, it) }
+                }
+            },
+        ),
+        modifier = modifier.drawnOnlyWhole(),
+    ) { (play, rounds), constraints ->
+        val placedPlay = play.single().measure(constraints.copy(minWidth = 0))
+        val placedRounds = rounds.single().measure(constraints.copy(minWidth = 0))
+        val gap = BUTTONS_GAP.roundToPx()
+        val sideBySide = placedPlay.width + gap + placedRounds.width <= constraints.maxWidth
+        state.actionsSplit = !sideBySide
+        if (!sideBySide) {
+            val height = placedPlay.height + gap + placedRounds.height
+            return@Layout layout(constraints.maxWidth, height) {
+                placedPlay.place(0, 0)
+                placedRounds.place(0, placedPlay.height + gap)
+            }
+        }
+        val height = maxOf(placedPlay.height, placedRounds.height)
+        layout(constraints.maxWidth, height) {
+            placedPlay.place(0, (height - placedPlay.height) / 2)
+            placedRounds.place(placedPlay.width + gap, (height - placedRounds.height) / 2)
         }
     }
 }
@@ -96,4 +107,3 @@ internal fun startOverDetail(state: FilmPageState, action: SheetAction): SheetDe
     val now = currentMinute()
     return SheetDetail(endsAt(runningTime(minutes), now, minutes), endsAt(spokenLength(minutes), now, minutes))
 }
-
