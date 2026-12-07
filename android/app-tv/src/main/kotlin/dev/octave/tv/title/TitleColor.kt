@@ -15,21 +15,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
 import dev.octave.design.TvDarkTokens
-import dev.octave.tv.pictures.DrawnPicture
+import dev.octave.tv.pictures.FIRST_RETRY_WAIT_MS
+import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.KeptColours
+import dev.octave.tv.pictures.LONGEST_RETRY_WAIT_MS
 import dev.octave.tv.pictures.LocalPictureSource
 import dev.octave.tv.pictures.PictureSource
-import dev.octave.tv.pictures.Pictures
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.ui.theme.AmbientRow
-import dev.octave.tv.ui.theme.COLOUR_HEIGHT
-import dev.octave.tv.ui.theme.COLOUR_WIDTH
 import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.TitleColour
@@ -37,6 +35,7 @@ import dev.octave.tv.ui.theme.TitleRowTheme
 import dev.octave.tv.ui.theme.ambientRow
 import dev.octave.tv.ui.theme.isHigherContrast
 import dev.octave.tv.ui.theme.nameColour
+import kotlinx.coroutines.delay
 
 // The color a title's page shows, and how far it has come in from neutral, for a test to read.
 internal data class ShownColor(val color: TitleColour, val share: Float)
@@ -86,10 +85,20 @@ private fun openingColor(source: PictureSource, name: String, picture: String?):
     return KeptColours.kept(source.server, picture)
 }
 
-// The picture decoded small, as every client reads it, and its color kept. Null where there is no picture to read.
-private suspend fun loadColor(source: PictureSource, picture: String): TitleColour? {
-    val small = Pictures.load(source, DrawnPicture(picture, COLOUR_WIDTH, COLOUR_HEIGHT)) ?: return null
-    return KeptColours.keepFrom(source.server, picture, small.asAndroidBitmap())
+// The picture's color, read as every client reads it (a straight 24 by 36 decode), and kept. Null where there is no
+// picture to read.
+private suspend fun loadColor(source: PictureSource, picture: String): TitleColour? =
+    KeptColours.load(source.server, picture) { fetchPatiently(source, it) }
+
+// A server that says to try again is asked again, each time after twice as long, for as long as the page is open.
+private suspend fun fetchPatiently(source: PictureSource, name: String): Fetched {
+    var wait = FIRST_RETRY_WAIT_MS
+    while (true) {
+        val fetched = source.fetch(name)
+        if (fetched != Fetched.Later) return fetched
+        delay(wait)
+        wait = (wait * 2).coerceAtMost(LONGEST_RETRY_WAIT_MS)
+    }
 }
 
 // The neutral row's tones moved `share` of the way to the shown color's, in linear light.

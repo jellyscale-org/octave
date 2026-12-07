@@ -29,7 +29,7 @@ object KeptColours {
         kept.evictAll()
     }
 
-    // A card that has decoded the poster already gives its colour from that picture, and answers it. The card keeps
+    // A card that has decoded the poster already gives its color from that picture, and answers it. The card keeps
     // its picture.
     suspend fun keepFrom(server: String, name: String, picture: Bitmap): TitleColour {
         kept(server, name)?.let { return it }

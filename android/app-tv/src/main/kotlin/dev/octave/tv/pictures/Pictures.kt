@@ -32,8 +32,8 @@ internal const val LARGEST_PICTURE_PIXELS = 40_000_000L
 private const val AT_ONCE = 3
 
 // A server that says to try again is asked again after 1 second, then each time after twice as long, up to 16.
-private const val FIRST_RETRY_WAIT_MS = 1_000L
-private const val LONGEST_RETRY_WAIT_MS = 16_000L
+internal const val FIRST_RETRY_WAIT_MS = 1_000L
+internal const val LONGEST_RETRY_WAIT_MS = 16_000L
 
 // One try at drawing a picture.
 private sealed interface Attempt {

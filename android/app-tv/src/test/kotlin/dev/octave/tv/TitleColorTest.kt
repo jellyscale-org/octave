@@ -66,6 +66,7 @@ class TitleColorTest {
     fun forget() {
         KeptColours.forgetAll()
         setHighTextContrast(false)
+        setAnimatorDurationScale(1f)
     }
 
     @Test
@@ -109,6 +110,19 @@ class TitleColorTest {
         assertTrue("it came in at once: $shares", shares.any { it > 0f && it < 1f })
         assertEquals("it went back: $shares", shares, shares.sorted())
         assertEquals(ShownColor(checkNotNull(KeptColours.kept(APP_PICTURES, NINE_WINTERS_POSTER)), 1f), shown.last())
+    }
+
+    // With reduced motion a color that arrives after the page opens comes in at once, in one frame.
+    @Test
+    fun withReducedMotionAColorComesInAtOnce() {
+        setAnimatorDurationScale(0f)
+        compose.onNineWintersNorthsCard()
+        compose.waitForIdle()
+        KeptColours.forgetAll()
+
+        val shares = colorsInFramesAfter(KEYCODE_DPAD_CENTER).map { it.share }.distinct()
+
+        assertEquals(listOf(0f, 1f), shares)
     }
 
     @Test
@@ -203,6 +217,13 @@ class TitleColorTest {
         repeat(2) { press(KEYCODE_DPAD_DOWN) }
         repeat(5) { press(KEYCODE_DPAD_RIGHT) }
         assertFocused("Nine Winters North")
+    }
+
+    private fun setAnimatorDurationScale(scale: Float) {
+        compose.runOnUiThread {
+            Settings.Global.putFloat(compose.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, scale)
+        }
+        compose.waitForIdle()
     }
 
     private fun setHighTextContrast(enabled: Boolean) {

@@ -10,6 +10,7 @@ import dev.octave.tv.library.ServerPictures
 import dev.octave.tv.pictures.DrawnPicture
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.pictures.KeptColours
+import dev.octave.tv.ui.theme.TitleColour
 import dev.octave.tv.pictures.Pictures
 import java.io.ByteArrayOutputStream
 import java.net.InetAddress
@@ -36,6 +37,7 @@ import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,6 +51,7 @@ import org.robolectric.annotation.GraphicsMode
 private const val POSTER = "/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/q8bVb0d2mJx4Lk1nT7pZcA3sR9yE6uWf0hG2jK5oN1M"
 private const val OTHER_POSTER = "/api/stream/v1/pictures/0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11/Vn3Kp8sQ1xD7cF0bH4mJ2wL9tR6yA5eG1uZ3iO8kN0E"
 private const val WAIT_SECONDS = 10L
+private const val BLUE = 0xff2f6fd0.toInt()
 private const val STALL_SECONDS = 60L
 private const val WANTED_FOR_MS = 300L
 private const val STOPS_WITHIN_MS = 5_000L
@@ -292,6 +295,31 @@ class ServerPicturesTest {
         }
     }
 
+    // Two servers can give their posters the same name: each poster keeps its own server's color.
+    @Test
+    fun twoServersPostersOfOneNameKeepTheirOwnColors() {
+        KeptColours.forgetAll()
+        jellyscale.answer = { picture(BLUE) }
+        signIn()
+        val first = pictures.server
+        val blue = runBlocking { KeptColours.load(first, POSTER, pictures) }
+        val elsewhere = MockWebServer().apply {
+            dispatcher = PosterServer()
+            start(InetAddress.getByName("127.0.0.1"), 0)
+        }
+        try {
+            signIn(elsewhere)
+            val second = pictures.server
+            val grey = runBlocking { KeptColours.load(second, POSTER, pictures) }
+
+            assertNotEquals(first, second)
+            assertNotEquals(TitleColour.Neutral, blue)
+            assertEquals(TitleColour.Neutral, grey)
+        } finally {
+            elsewhere.close()
+        }
+    }
+
     private fun fetch(name: String): Fetched = runBlocking { pictures.fetch(name) }
 
     // Signs the TV in by approval; the server approves the first time it is asked.
@@ -340,9 +368,9 @@ private const val APPROVED = """{"credential":"credential-1","device":{"app":"an
     """"id":"5eb97db7-0e14-4f7e-a883-38f7173f875f","lastUsedAt":"2026-12-04T18:04:11Z","name":"Test TV",""" +
     """"signedInAt":"2026-12-04T18:04:11Z"}}"""
 
-// A real picture, which decodes.
-private fun picture(): MockResponse {
-    val bitmap = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888)
+// A real picture, which decodes, all of one color: by default clear, which gives no title color.
+private fun picture(color: Int = 0): MockResponse {
+    val bitmap = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
     val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(png)).build()
 }
