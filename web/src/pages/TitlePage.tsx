@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { refusalWords } from "../components/ListStates.tsx";
-import { useTitleColor } from "../components/useTitleColor.ts";
+import { TitleColor } from "../components/useTitleColor.ts";
 import { useWideTitle } from "../components/useWideTitle.ts";
 import type { TitleDetails } from "../data/catalog.ts";
-import type { DisplayTitle } from "../data/display.ts";
 import { findTitle } from "../data/home.ts";
 import { displayed } from "../data/serverLists.ts";
 import { seasonSlug } from "../data/titleDetails.ts";
@@ -52,11 +51,6 @@ export function TitlePage() {
         : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} wide={wide} />}
     </>
   );
-}
-
-function TitleColor({ title }: { title: DisplayTitle }) {
-  useTitleColor(title);
-  return null;
 }
 
 interface TitleProblemProps {

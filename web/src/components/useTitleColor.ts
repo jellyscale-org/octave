@@ -54,3 +54,9 @@ export function useTitleColor(title: DisplayTitle): void {
     };
   }, [bin, opened]);
 }
+
+// Gives the screen its title's color. Key it by the title, so another title opens as another screen's subject.
+export function TitleColor({ title }: { title: DisplayTitle }): null {
+  useTitleColor(title);
+  return null;
+}

@@ -292,7 +292,7 @@ test("a poster asked for ahead is fetched once, and never again through its page
 
   // Home's lead and rows, a show's page and Back.
   await page.getByRole("link", { name: "Octave" }).click();
-  const lead = page.locator(".lead__picture img");
+  const lead = page.locator(".lead img");
   await expect.poll(() => lead.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   const harbourCard = page.getByRole("region", { name: "Shows" }).getByRole("link", { name: "The Harbour 2012", exact: true });
   await harbourCard.click();
