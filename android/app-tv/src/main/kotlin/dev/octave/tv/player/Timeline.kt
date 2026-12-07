@@ -45,14 +45,19 @@ import dev.octave.design.R as SharedR
 private val TRACK_HEIGHT = 12.tvDp
 private val TRACK_LINE = 2.tvDp
 private val THUMB = 28.tvDp
-// The room the thumb needs, the track centred in it, and how far the track's edges sit inside that room.
+// The room the thumb needs, the track centered in it, and how far the track's edges sit inside that room.
 private val TRACK_AREA = THUMB
 private val TRACK_INSET = (TRACK_AREA - TRACK_HEIGHT) / 2
-// From the line above the timeline to the track's top edge, and from the track's foot to the times' cap line.
+// From the line above the timeline to the track's top edge, and from the track's foot to the times' cap line. The
+// times' cap line is `s` under the track, which is where the focus ring round the thumb's room ends: the ring fills
+// the room's inset below the track and stops on the cap line, above the digits' ink.
 private val TIMELINE_GAP = Tokens.sysSpaceL.tvDp - TRACK_INSET
 private val TIMES_CAP_GAP = Tokens.sysSpaceS.tvDp - TRACK_INSET
 private val TIMES_APART = Tokens.sysSpaceM.tvDp
 private val MARK_WIDTH = 4.tvDp
+// The old place's mark is the thumb's height, the room the timeline draws in, so the band's steps above and below
+// hold as the track's do.
+private val MARK_HEIGHT = THUMB
 
 // The timeline: a hollow track, the rose fill to the place and the thumb, with the times either side. On it Left and
 // Right choose a place, marked by the thumb, the old place marked until Select.
@@ -118,7 +123,7 @@ private fun DrawScope.drawTrack(colors: TrackColors, place: Float, oldPlace: Flo
     drawRoundRect(colors.fill, topLeft = Offset(0f, top), size = Size(size.width * place, trackHeight), cornerRadius = corner)
     oldPlace?.let { old ->
         val mark = MARK_WIDTH.toPx()
-        drawRect(colors.track, topLeft = Offset(size.width * old - mark / 2, 0f), size = Size(mark, size.height))
+        drawRect(colors.track, topLeft = Offset(size.width * old - mark / 2, 0f), size = Size(mark, MARK_HEIGHT.toPx()))
     }
     val thumb = THUMB.toPx()
     val thumbX = (size.width * place - thumb / 2).coerceIn(0f, size.width - thumb)
