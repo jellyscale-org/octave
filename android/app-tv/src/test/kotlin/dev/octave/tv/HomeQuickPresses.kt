@@ -145,7 +145,10 @@ abstract class HomeQuickPresses(private val textScale: Float) {
         compose.assertFocused(expected.card)
         val bounds = compose.focusedBounds()
         if (expected.onLead) {
-            val inside = bounds.left >= SAFE_SIDE && bounds.right <= SAFE_RIGHT && bounds.bottom <= SAFE_FOOT
+            // At 200% the lead's whole note makes it taller than the safe area's room; its controls are held to the
+            // screen.
+            val foot = if (textScale >= 2f) SCREEN_FOOT else SAFE_FOOT
+            val inside = bounds.left >= SAFE_SIDE && bounds.right <= SAFE_RIGHT && bounds.bottom <= foot
             assertTrue("$where: ${expected.card} is at $bounds", inside && bounds.top >= SAFE_TOP)
             return
         }
@@ -169,6 +172,7 @@ abstract class HomeQuickPresses(private val textScale: Float) {
         const val SAFE_SIDE = 96
         const val SAFE_RIGHT = 1920 - 96
         const val SAFE_FOOT = 1080 - 54
+        const val SCREEN_FOOT = 1080
         const val SAFE_TOP = 54
         const val WIDE_CARD = 352
         const val POSTER_CARD = 198

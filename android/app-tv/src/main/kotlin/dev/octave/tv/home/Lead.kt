@@ -56,6 +56,7 @@ import dev.octave.tv.title.spokenPlayLine
 import dev.octave.tv.title.twoFacts
 import dev.octave.tv.title.stage.OnFill
 import dev.octave.tv.title.stage.OnStage
+import dev.octave.tv.title.stage.STAGE_WIDTH
 import dev.octave.tv.title.stage.Stage
 import dev.octave.tv.title.stage.StageMarks
 import dev.octave.tv.title.stage.StageShape
@@ -82,9 +83,17 @@ private const val BAND_GROWTH = 64
 private const val LEAD_HEIGHT = 780
 private const val LARGER_TEXT_SHORTER = 32
 private const val FADE_IN = 96
-private const val POSTER_WIDTH = 520
+private const val LARGEST_TEXT = 2f
 
+// The words' column is at most 1,040 px wide; at 200% it wants 1,416, so a poster's place gives way to it.
+private const val LARGEST_WORDS_WIDTH = 1416
+private const val LARGEST_NOTE_WIDTH = 1300
+
+// Below 130% text the note is held to two lines; from 130% it shows whole, so no word is lost.
 private const val NOTE_LINES = 2
+
+// A poster's place keeps 48 px between it and the words, and never comes under half the stage's height.
+private const val POSTER_GAP = 48
 private const val REST_FILL = 0.5f
 private const val FOCUS_FILL = 0.92f
 private val HAIRLINE = 2.tvDp
@@ -102,6 +111,26 @@ internal fun bandHeight(): Int {
 // from 130% text a step wider again.
 @Composable
 internal fun sectionGap(): Dp = if (isLargeText()) Tokens.sysSpace2xl.tvDp else Tokens.sysSpaceXl.tvDp
+
+// The gaps inside the lead's words, on FP1b's rhythm: one step up from 130% text, and at 200% the lines of a group
+// take `l`, so they stay wider than the lines' own leading.
+private class LeadGaps(val title: Dp, val lines: Dp, val actions: Dp)
+
+@Composable
+private fun leadGaps(): LeadGaps {
+    val large = isLargeText()
+    val largest = LocalDensity.current.fontScale >= LARGEST_TEXT
+    val lines = when {
+        largest -> Tokens.sysSpaceL
+        large -> Tokens.sysSpaceM
+        else -> Tokens.sysSpaceS
+    }
+    return LeadGaps(
+        title = (if (large) Tokens.sysSpaceXl else Tokens.sysSpaceL).tvDp,
+        lines = lines.tvDp,
+        actions = (if (large) Tokens.sysSpaceXl else Tokens.sysSpaceL).tvDp,
+    )
+}
 
 // What sits above the rows: the top bar's band, which the top bar lies on and moves with, then the lead, or with
 // nothing to continue its message.
@@ -126,10 +155,15 @@ private fun LeadStage(home: HomeState, lead: SampleCard, onOpen: (id: String, na
     var wordsHeight by remember { mutableIntStateOf(0) }
     val marks = remember { StageMarks() }
     val unit = with(LocalDensity.current) { 1.tvDp.toPx() }
-    val gap = Tokens.sysSpaceL
-    val least = if (isLargeText()) LEAD_HEIGHT - LARGER_TEXT_SHORTER else LEAD_HEIGHT
-    val height = maxOf(least, wordsHeight + 2 * gap)
-    val shape = StageShape(height, FADE_IN, POSTER_WIDTH, minOf(least, POSTER_WIDTH * 3 / 2), posterTop = 0)
+    val large = isLargeText()
+    val largest = LocalDensity.current.fontScale >= LARGEST_TEXT
+    val foot = Tokens.sysSpaceL
+    // At 200% the words start under the band and may need the whole stage, so it gives up nothing.
+    val least = if (large && !largest) LEAD_HEIGHT - LARGER_TEXT_SHORTER else LEAD_HEIGHT
+    val height = maxOf(least, wordsHeight + 2 * foot)
+    val wanted = if (largest) LARGEST_WORDS_WIDTH else STAGE_WORDS_WIDTH
+    val place = leadPlace(least, wanted)
+    val shape = StageShape(height, FADE_IN, place.posterWidth, place.posterHeight, posterTop = 0)
     Box(
         Modifier
             .padding(top = bandHeight().tvDp)
@@ -142,33 +176,58 @@ private fun LeadStage(home: HomeState, lead: SampleCard, onOpen: (id: String, na
                 home,
                 lead,
                 onOpen,
-                Modifier
-                    .endingAt(height - gap)
+                large = large,
+                largest = largest,
+                modifier = Modifier
+                    .endingAt(height - foot)
                     .padding(start = Tokens.sysSpaceInsetX.tvDp)
                     .placedOnCanvas { words = it }
                     .onSizeChanged { wordsHeight = (it.height / unit).roundToInt() }
-                    .widthIn(max = STAGE_WORDS_WIDTH.tvDp),
+                    .widthIn(max = place.words.tvDp),
             )
         }
     }
 }
 
+// Where the words and a poster's place meet, in canvas pixels: the column the words may take and the 2:3 place left
+// for a poster.
+private class LeadPlace(val words: Int, val posterWidth: Int, val posterHeight: Int)
+
+// A poster's place is 2:3, from the stage's top to its foot, and keeps 48 px between it and the words' column, never
+// under half the height the stage has by design. Where the words' column wants more room than that leaves, the place
+// keeps its half and the column narrows, as FP1 says.
+private fun leadPlace(full: Int, wanted: Int): LeadPlace {
+    val inset = Tokens.sysSpaceInsetX
+    val room = (STAGE_WIDTH - 2 * inset - wanted - POSTER_GAP) * 3 / 2
+    val tall = maxOf(minOf(full, room), full / 2)
+    val posterWidth = tall * 2 / 3
+    val words = minOf(wanted, STAGE_WIDTH - 2 * inset - POSTER_GAP - posterWidth)
+    return LeadPlace(words, posterWidth, tall)
+}
+
 // From the top, on the rhythm: the title, the facts, a show's episode, the note, then Resume and Details.
 @Composable
-private fun LeadWords(home: HomeState, lead: SampleCard, onOpen: (id: String, name: String) -> Unit, modifier: Modifier) {
-    val small = Tokens.sysSpaceS.tvDp
+private fun LeadWords(
+    home: HomeState,
+    lead: SampleCard,
+    onOpen: (id: String, name: String) -> Unit,
+    large: Boolean,
+    largest: Boolean,
+    modifier: Modifier,
+) {
+    val gaps = leadGaps()
     Column(modifier) {
         StageTitle(lead.title, Modifier.endsOnBaseline())
         OctaveText(
             leadFacts(lead),
             OctaveType.meta,
-            Modifier.capLineBelow(Tokens.sysSpaceL.tvDp, OctaveType.meta),
+            Modifier.capLineBelow(gaps.title, OctaveType.meta),
             OctaveColors.textSecondary,
         )
         val episode = lead.kind as? SampleKind.Episode
-        episode?.let { OctaveText(leadLine(lead), OctaveType.body, Modifier.capLineBelow(small, OctaveType.body)) }
-        lead.note?.let { LeadNote(it, Modifier.capLineBelow(small, OctaveType.body)) }
-        LeadActions(home, lead, onOpen, Modifier.padding(top = Tokens.sysSpaceL.tvDp))
+        episode?.let { OctaveText(leadLine(lead), OctaveType.body, Modifier.capLineBelow(gaps.lines, OctaveType.body)) }
+        lead.note?.let { LeadNote(it, large, largest, Modifier.capLineBelow(gaps.lines, OctaveType.body)) }
+        LeadActions(home, lead, onOpen, Modifier.padding(top = gaps.actions))
     }
 }
 
@@ -181,15 +240,18 @@ private fun leadFacts(lead: SampleCard): String {
 }
 
 @Composable
-private fun LeadNote(note: String, modifier: Modifier) {
+private fun LeadNote(note: String, large: Boolean, largest: Boolean, modifier: Modifier) {
     val secondary = OctaveColors.textSecondary
+    // From 130% the note shows whole, and at 200% it may run wider than the note measure.
+    val measure = if (largest) LARGEST_NOTE_WIDTH else Tokens.sysSizeNoteMeasure
+    val lines = if (large) Int.MAX_VALUE else NOTE_LINES
     BasicText(
         note,
         modifier
-            .widthIn(max = Tokens.sysSizeNoteMeasure.tvDp)
+            .widthIn(max = measure.tvDp)
             .wordsMark(secondary),
         style = OctaveType.body.copy(color = secondary),
-        maxLines = NOTE_LINES,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
     )
 }
