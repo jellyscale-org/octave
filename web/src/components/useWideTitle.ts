@@ -12,7 +12,7 @@ function guessForm(): StageForm {
   const wideMost = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-title-stacked-max"));
   const compactLeast = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-lead-stacked-max"));
   const width = window.innerWidth;
-  const wide = width > wideMost;
+  const wide = width > wideMost && width >= window.innerHeight;
   const compact = !wide && width > compactLeast && width <= wideMost && width >= window.innerHeight;
   return { wide, compact };
 }
