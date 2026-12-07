@@ -11,7 +11,6 @@ private const val COLUMNS = 7
 private const val POSTER_WIDTH = 104
 private const val POSTER_HEIGHT = 156
 private const val CHIP_HEIGHT = 32
-private const val BUTTON_HEIGHT = 36
 private const val ROW_HEIGHT = 36
 private const val LETTER_WIDTH = 20
 
@@ -135,7 +134,7 @@ internal class GridOracle(private val library: Library, private val onOpen: (Str
         get() = when (val at = spot) {
             Spot.Card -> Expected.Card(shown[place], POSTER_WIDTH, POSTER_HEIGHT)
             is Spot.Chip -> Expected.Control(CHIPS[at.index], height = CHIP_HEIGHT)
-            Spot.SortButton -> Expected.Control("Sort: ${ORDERS[sort]}", height = BUTTON_HEIGHT)
+            Spot.SortButton -> Expected.Control("Sort: ${ORDERS[sort]}", height = CHIP_HEIGHT)
             is Spot.Letter -> Expected.Control("Jump to ${at.letter}", width = LETTER_WIDTH)
             is Spot.SortRow -> Expected.Control(ORDERS[at.order], height = ROW_HEIGHT)
             is Spot.TimeRow -> if (at.row == 0) Expected.Control("Any time", height = ROW_HEIGHT) else Expected.TimeRow(at.row)
@@ -214,11 +213,14 @@ internal class GridOracle(private val library: Library, private val onOpen: (Str
         else -> ALL
     }
 
+    // Sort is the line's last stop, so Right from the last filter reaches it, and Up leaves the line for the bar.
     private fun pressOnChip(index: Int, key: Int): Boolean {
         when (key) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (index > 0) spot = Spot.Chip(index - 1)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (index < CHIPS.lastIndex) spot = Spot.Chip(index + 1)
-            KeyEvent.KEYCODE_DPAD_UP -> spot = Spot.SortButton
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (index < CHIPS.lastIndex) spot = Spot.Chip(index + 1) else spot = Spot.SortButton
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> return true
             KeyEvent.KEYCODE_DPAD_DOWN -> if (shown.isNotEmpty()) spot = Spot.Card
             KeyEvent.KEYCODE_DPAD_CENTER -> choose(index)
             KeyEvent.KEYCODE_BACK -> return backToGrid()
@@ -252,10 +254,11 @@ internal class GridOracle(private val library: Library, private val onOpen: (Str
         return false
     }
 
-    // Sort stands alone: Left and Right go nowhere.
+    // Sort ends the filter line: Left reaches the last filter, Right goes nowhere, and Up leaves for the bar.
     private fun pressOnSort(key: Int): Boolean {
         when (key) {
-            KeyEvent.KEYCODE_DPAD_DOWN -> spot = Spot.Chip(firstFilterInUse())
+            KeyEvent.KEYCODE_DPAD_LEFT -> spot = Spot.Chip(CHIPS.lastIndex)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (shown.isNotEmpty()) spot = Spot.Card
             KeyEvent.KEYCODE_DPAD_UP -> return true
             KeyEvent.KEYCODE_DPAD_CENTER -> spot = Spot.SortRow(sort)
             KeyEvent.KEYCODE_BACK -> return backToGrid()

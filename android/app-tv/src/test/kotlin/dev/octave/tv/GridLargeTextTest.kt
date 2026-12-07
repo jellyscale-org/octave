@@ -58,7 +58,7 @@ class GridLargeTextTest {
 
     @Test
     @Config(fontScale = 2f)
-    fun atLargeTextTheHeadingScrollsAwayAndUpBringsItBack() {
+    fun atLargeTextTheFilterLineScrollsAwayAndUpBringsItBack() {
         compose.openFilms()
         compose.onNode(hasText("39 films")).assertIsDisplayed()
 
@@ -70,9 +70,10 @@ class GridLargeTextTest {
         compose.onNode(hasText("39 films")).assertIsDisplayed()
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("All")
-        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Sort: Title, A to Z")
-        compose.press(KEYCODE_DPAD_UP)
+        // At large text Sort takes a line of its own under the filters, so Up crosses the filters first.
+        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
         compose.assertFocused("Films")
     }
 

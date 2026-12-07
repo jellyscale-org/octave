@@ -225,13 +225,14 @@ class FocusTest {
         addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
     }
 
-    // From the top bar: down to the card left and up to the quick filters, through Finish by's sheet and Back, each
-    // filter on and off with the short row's end entering the letters, Sort's sheet to Newest added, the letters in
-    // that order entered and left, and Back to the top bar.
+    // From the top bar: down to the card left and up to the filter line, through Finish by's sheet and Back, each
+    // filter on and off, Sort at the line's end and its sheet to Newest added, the letters in that order entered and
+    // left, and Back to the top bar.
     private fun controlsWalk(upsToFilters: Int): List<Step> = buildList {
         add(Step.Tap(KEYCODE_DPAD_DOWN))
         addAll(List(upsToFilters) { Step.Tap(KEYCODE_DPAD_UP) })
-        addAll(List(4) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        // Three filters along from All to Finish by.
+        addAll(List(3) { Step.Tap(KEYCODE_DPAD_RIGHT) })
         add(Step.Tap(KEYCODE_DPAD_CENTER))
         addAll(List(6) { Step.Tap(KEYCODE_DPAD_DOWN) })
         addAll(List(5) { Step.Tap(KEYCODE_DPAD_UP) })
@@ -240,7 +241,9 @@ class FocusTest {
         addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
         addAll(List(4) { Step.Tap(KEYCODE_DPAD_RIGHT) })
         addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER))
-        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
+        // Four along the line from All to Sort, then its sheet to Newest added.
+        addAll(List(4) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        addAll(taps(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
         addAll(List(6) { Step.Tap(KEYCODE_DPAD_RIGHT) })
         // Down the grid, the letters in this order entered at the last row's end and Left leaving them unchanged and
         // Back leaving them for the card, then Back to the top bar.

@@ -249,8 +249,10 @@ class LetterIndexTest {
         compose.assertFocused("Jump to B")
     }
 
+    // Sort is the filter line's last stop, four along from All.
     private fun sortByNewest() {
-        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
+        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_CENTER)
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         compose.press(KEYCODE_DPAD_CENTER)
