@@ -104,7 +104,7 @@
    Its room above is the row heading's gap to the cards, and keeps a focused card's ring inside the track. */
 .shelf__track {
   display: flex;
-  gap: var(--sys-space-m);
+  gap: var(--sys-space-gutter);
   min-inline-size: 0;
   margin: 0;
   padding-block: var(--sys-space-m) var(--sys-space-xs);

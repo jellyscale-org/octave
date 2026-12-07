@@ -276,7 +276,7 @@ a {
 .main {
   --page-inset: var(--page-edge);
   container: page / inline-size;
-  padding-block: var(--sys-space-l) var(--sys-space-2xl);
+  padding-block: var(--sys-space-inset-y) var(--sys-space-2xl);
 }
 
 .main > * {

@@ -24,7 +24,7 @@
   /* The words keep the page's leading edge. */
   --stage-inset: var(--page-edge);
   display: block;
-  margin: calc(-1 * var(--sys-space-l)) 0 0;
+  margin: calc(-1 * var(--sys-space-inset-y)) 0 0;
 }
 
 /* Waiting, the stage's picture place is the placeholder. */
