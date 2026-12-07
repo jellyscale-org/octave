@@ -54,10 +54,10 @@ private const val RING_REACH = 4
 // Pixels in a line's exact colour: fewer than even a year draws.
 private const val LINE_LEAST = 30
 
-// Android reports a small control at its 48 dp touch target, centred on what is drawn: a tab 28 dp tall and at least
-// as wide as the target, and the round account button 28 dp across.
+// Android reports a small control at its 48 dp touch target, centred on what is drawn: a tab in a room a control
+// tall and at least as wide as the target, and the round account button 28 dp across.
 private const val TOUCH_TARGET = 48
-private const val TAB_HEIGHT = 28
+private const val TAB_HEIGHT = 36
 private const val AVATAR = 28
 
 // Rows in a sheet are this tall, and this far apart, top to top: a row and the gap after it.
@@ -279,7 +279,7 @@ class FocusTest {
     private fun tapChecked(key: Int, context: () -> String) {
         remote.tap(key)
         if (key == KEYCODE_DPAD_CENTER || key == KEYCODE_BACK || key == KEYCODE_MENU) return
-        if (remote.focusNow() != null) return
+        if (remote.focusRightAfterKey() != null) return
         failShowing(screenshot(), "LOST focus right after ${keyCodeToString(key)}\n${context()}")
     }
 

@@ -9,7 +9,6 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.octave.design.R as SharedR
 import dev.octave.tv.home.HomeState
-import dev.octave.tv.home.RowState
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.sample.SampleRow
@@ -39,7 +38,7 @@ class LargeTextNoteTest {
             SampleCard("Low Water Choir", SampleKind.Film(2020, 90), "A choir that only meets at low water."),
             SampleCard("The Long Tide", SampleKind.Film(2021, 95), longNote),
         )
-        val home = HomeState(listOf(RowState(SampleRow(SharedR.string.heading_recently_added, false, cards))))
+        val home = HomeState.of(listOf(SampleRow(SharedR.string.heading_recently_added, false, cards)))
         compose.showToRemote(compose.activityRule.scenario, home)
         compose.mainClock.autoAdvance = true
 

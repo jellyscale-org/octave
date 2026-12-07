@@ -30,8 +30,10 @@ import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 
-internal fun pictureWidth(wide: Boolean): Dp =
-    if (wide) Tokens.sysSizeWideCardWidth.tvDp else Tokens.sysSizeRowPosterWidth.tvDp
+// Home's row posters are 198 by 297, under the lead.
+private const val ROW_POSTER_WIDTH = 198
+
+internal fun pictureWidth(wide: Boolean): Dp = if (wide) Tokens.sysSizeWideCardWidth.tvDp else ROW_POSTER_WIDTH.tvDp
 
 internal fun pictureHeight(width: Dp, wide: Boolean): Dp = if (wide) width * 9 / 16 else width * 3 / 2
 
@@ -51,7 +53,7 @@ internal fun largePictureWidth(): Dp = Tokens.sysLargeTextPlateWidth.tvDp
 internal fun peekPictureWidth(wide: Boolean): Dp =
     if (wide) Tokens.sysLargeTextThumbWidth.tvDp else Tokens.sysLargeTextCardPosterWidth.tvDp
 
-// Card and plate titles take a third line above the default text size.
+// A card's title takes a third line above the default text size.
 @Composable
 internal fun captionLines(): Int = if (LocalDensity.current.fontScale > 1f) 3 else 2
 
@@ -106,7 +108,7 @@ internal fun CardCaption(
     }
 }
 
-// Large text: the card is the plate for its title, its words beside its picture and nothing cut. Its words may take
+// Large text: the card carries its title's words beside its picture, nothing cut. Its words may take
 // `wordsHeight`; a note that would pass it gives way to the hint that holding Select shows it whole.
 @Composable
 internal fun LargeHomeCard(card: SampleCard, wide: Boolean, focused: Boolean, wordsHeight: Dp, showWords: () -> Boolean) {

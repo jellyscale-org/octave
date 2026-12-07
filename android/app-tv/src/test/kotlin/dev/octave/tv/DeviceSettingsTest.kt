@@ -37,7 +37,8 @@ class DeviceSettingsTest {
 
     @Test
     fun turningReducedMotionOnAndOffWhileOpenChangesHowRowsScroll() {
-        // The second row shows its first seven cards whole; its eighth and last needs it to scroll.
+        // Recently added shows its first seven cards whole; its eighth needs it to scroll.
+        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_DOWN)
         repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
 

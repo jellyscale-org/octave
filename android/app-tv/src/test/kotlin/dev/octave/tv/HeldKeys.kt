@@ -14,7 +14,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.octave.tv.home.HomeScreen
 import dev.octave.tv.home.HomeState
-import dev.octave.tv.home.RowState
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.sample.SampleRow
@@ -31,7 +30,7 @@ internal data class Frame(val held: Boolean, val scroll: Int, val card: Int, val
 // Home as one row of posters, long enough to hold a key along. Rows are as Home's sample ones.
 internal fun longRowHome(cards: Int): HomeState {
     val posters = List(cards) { SampleCard("Poster ${it + 1}", SampleKind.Film(2000 + it), "A note.") }
-    return HomeState(listOf(RowState(SampleRow(SharedR.string.heading_recently_added, false, posters))))
+    return HomeState.of(listOf(SampleRow(SharedR.string.heading_recently_added, false, posters)))
 }
 
 // Shows Home to a remote and stops the clock. A TV is never in touch mode, where nothing can take focus, and

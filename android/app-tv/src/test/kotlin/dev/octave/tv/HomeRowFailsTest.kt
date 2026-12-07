@@ -6,6 +6,7 @@ import android.view.KeyEvent.KEYCODE_DPAD_LEFT
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -48,12 +49,20 @@ class HomeRowFailsTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.waitForFocus("The Quiet Coast, 1961")
 
-        // Once the server answers, Try again brings the row back, and Home opens on it.
-        (compose.activity.application as ContinueWatchingFailsApp).answering = true
+        // With no lead, Up from the failed row reaches the top bar.
         compose.press(KEYCODE_DPAD_UP)
         compose.waitForFocus("Try again")
+        compose.press(KEYCODE_DPAD_UP)
+        compose.waitForFocus("Home")
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.waitForFocus("Try again")
+
+        // Once the server answers, Try again brings Continue watching back: its first title leads Home, which opens
+        // on Resume.
+        (compose.activity.application as ContinueWatchingFailsApp).answering = true
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitForFocus("The Quiet Coast, no picture, 1961")
+        compose.waitForFocus("Resume")
+        compose.onNode(hasText("The Quiet Coast") and isHeading()).assertExists()
         compose.onNode(hasText("Try again")).assertDoesNotExist()
     }
 }

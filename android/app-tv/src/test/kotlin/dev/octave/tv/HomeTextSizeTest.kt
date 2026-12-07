@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.Assert.assertTrue
@@ -22,7 +23,8 @@ class HomeTextSizeTest {
     @Test
     fun largerTextKeepsFocusOnTheSameCardInSight() {
         compose.openWithRemote(compose.activityRule.scenario)
-        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Harbour Lights")
 
         RuntimeEnvironment.setFontScale(1.3f)

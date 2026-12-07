@@ -1,5 +1,6 @@
 package dev.octave.tv
 
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,8 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -78,12 +81,16 @@ class TopBarState {
 // Android's touch target, which the system reports a smaller control as.
 private val MIN_TARGET = 48.dp
 
-// A tab's height as drawn: its label between padding, inside the bar's height.
-private val TAB_PADDING_X = 14.tvDp
-private val TAB_PADDING_Y = 10.tvDp
-private val TAB_HEIGHT = 56.tvDp
+// A tab's focus room: a control tall, and `s` wider than its words each side, so the first tab's words start on the
+// left safe edge and the words are `l` apart.
+private val TAB_PADDING_X = Tokens.sysSpaceS.tvDp
+private val TABS_APART = Tokens.sysSpaceL.tvDp - TAB_PADDING_X * 2
 
-// `current` is the tab shown, none in Settings. `onDown` answers whether focus may leave downwards. `accountInitial`
+// How far the current tab's bar sits above the room's foot, so it sits just under the words as the frames draw it.
+private const val INDICATOR_ABOVE_FOOT = 9
+
+// `current` is the tab shown, none in Settings. `onDown` moves focus down from the bar, where the screen has somewhere
+// for it. `accountInitial`
 // is the account's initial, or none for an account the server doesn't name.
 @Composable
 fun TopBar(
@@ -92,26 +99,31 @@ fun TopBar(
     accountInitial: String?,
     onSelect: (Tab) -> Unit,
     onAccount: () -> Unit,
-    onDown: () -> Boolean,
+    onDown: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val large = isLargeText()
-    val height = if (large) Tokens.sysLargeTextNavHeight else Tokens.sysSizeNavHeight
+    val room = if (large) Tokens.sysLargeTextControl else Tokens.sysSizeControl
     val avatar = (if (large) Tokens.sysLargeTextAvatar else Tokens.sysSizeAvatar).tvDp
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .padding(horizontal = Tokens.sysSpaceInsetX.tvDp)
-            .heightIn(min = height.tvDp)
+            .padding(start = Tokens.sysSpaceInsetX.tvDp - TAB_PADDING_X, end = Tokens.sysSpaceInsetX.tvDp)
+            .heightIn(min = room.tvDp)
             .onFocusChanged { state.hasFocus = it.hasFocus }
             .focusProperties {
                 // Coming up lands on the current tab (in Settings, the account button), not on whatever is nearest.
                 onEnter = { if (!state.aiming) state.focus(current) }
-                onExit = {
-                    if (requestedFocusDirection == FocusDirection.Down && !onDown()) cancelFocusChange()
-                }
             }
-            .focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
+            .focusGroup()
+            // Down goes where the screen says, or nowhere: a screen lying under the bar, as Home does, is not below
+            // it for a search by position.
+            .onPreviewKeyEvent {
+                if (it.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_DPAD_DOWN) return@onPreviewKeyEvent false
+                if (it.type == KeyEventType.KeyDown) onDown()
+                true
+            },
+        horizontalArrangement = Arrangement.spacedBy(TABS_APART),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // No wordmark: the bar starts with the Home tab at the left safe edge (the TV supplement's N8).
@@ -134,9 +146,10 @@ private fun TopBarTab(label: String, current: Boolean, modifier: Modifier, onCli
     var focused by remember { mutableStateOf(false) }
     val colors = OctaveColors
     val color = if (current) colors.tabTextSelected else colors.tabTextRest
+    val room = if (isLargeText()) Tokens.sysLargeTextControl else Tokens.sysSizeControl
     Box(
         modifier
-            .heightIn(min = TAB_HEIGHT)
+            .heightIn(min = room.tvDp)
             // Never narrower than a touch target, so its ring is where its reported bounds say.
             .widthIn(min = MIN_TARGET)
             .onFocusChanged { focused = it.isFocused }
@@ -145,17 +158,17 @@ private fun TopBarTab(label: String, current: Boolean, modifier: Modifier, onCli
             .focusRing(focused, colors.focusRing)
             .drawBehind {
                 if (!current) return@drawBehind
-                // Inside the tab's foot, clear of the ring's gap.
+                // Just under the words, inside the room, clear of the ring's gap.
                 val bar = Tokens.sysFocusRingWidth.tvDp.toPx()
                 val inset = TAB_PADDING_X.toPx()
                 drawRoundRect(
                     colors.tabIndicator,
-                    Offset(inset, size.height - bar),
+                    Offset(inset, size.height - INDICATOR_ABOVE_FOOT.tvDp.toPx() - bar),
                     Size(size.width - 2 * inset, bar),
                     CornerRadius(bar / 2),
                 )
             }
-            .padding(horizontal = TAB_PADDING_X, vertical = TAB_PADDING_Y),
+            .padding(horizontal = TAB_PADDING_X),
         contentAlignment = Alignment.Center,
     ) {
         OctaveText(label, OctaveType.label, color = color)

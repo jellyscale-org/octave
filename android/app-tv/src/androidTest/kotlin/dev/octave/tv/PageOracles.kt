@@ -11,6 +11,9 @@ internal const val PAGE_BUTTON_HEIGHT = 36
 internal const val PLAY_BUTTON_HEIGHT = 48
 internal const val CHOICE_ROW_HEIGHT = 28
 
+// Home's Details, a see-through capsule a control tall.
+internal const val DETAILS_HEIGHT = 36
+
 // A choice on a stage: bare words in a focus room a control tall, the first hanging 8 dp into the margin.
 internal const val CHOICE_HEIGHT = 36
 internal const val CHOICE_HANG = 8

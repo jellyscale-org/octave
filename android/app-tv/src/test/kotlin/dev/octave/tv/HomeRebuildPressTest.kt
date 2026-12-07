@@ -31,7 +31,8 @@ class HomeRebuildPressTest(private val fromScale: Float, private val key: Int) {
     fun aKeyPressedAsTheScreenIsRebuiltKeepsItsEffect() {
         RuntimeEnvironment.setFontScale(fromScale)
         compose.openWithRemote(compose.activityRule.scenario)
-        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_DPAD_DOWN)
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Harbour Lights")
 
         compose.mainClock.autoAdvance = false
