@@ -201,6 +201,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
                   title={title}
                   kind={kind}
                   index={first + column}
+                  place={cards[first + column]?.place ?? false}
                   tabStop={active === first + column}
                   endsFrom={endsFrom}
                   onFocus={onFocus}
@@ -241,6 +242,8 @@ interface PosterCellProps {
   title: DisplayTitle;
   kind: PosterKind;
   index: number;
+  // The same value a row's shape is worked out from, so room kept and line drawn cannot drift.
+  place: boolean;
   tabStop: boolean;
   endsFrom: number | undefined;
   onFocus: (event: FocusEvent<HTMLAnchorElement>, index: number) => void;
@@ -270,7 +273,7 @@ function cardName(title: DisplayTitle, started: boolean, { meta, placeEnds }: Ca
   return pictureName(title, "poster", parts.join(", "));
 }
 
-function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown }: PosterCellProps) {
+function PosterCell({ title, kind, index, place, tabStop, endsFrom, onFocus, onKeyDown }: PosterCellProps) {
   const viewer = useViewer();
   const started = isStarted(title, viewer);
   const lines = caption(title, viewer, started, endsFrom);
@@ -326,7 +329,7 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
           <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
           <span className="poster-card__meta">{lines.meta}</span>{" "}
           {/* The card's name already says the time left. */}
-          {title.place && started && (
+          {place && title.place && (
             <span className="poster-card__place" aria-hidden="true">
               <PlaceLine title={title} place={title.place} endsAt={lines.placeEnds} />
             </span>

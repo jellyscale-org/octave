@@ -714,20 +714,20 @@ test("a crowded library mounts a screenful and keeps letters, keys, Back and fil
   expect(await grid.getByRole("link").count()).toBeLessThan(200);
 });
 
-test("the page's height stays put as the grid draws and undraws rows on the way down and back", async ({ page }) => {
+test("the page's height stays put as a crowded grid draws and undraws rows on the way down and back", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
-  await page.goto(films);
+  await page.goto(`${appAddress}?crowd=12400#/films`);
   const grid = page.getByRole("grid", { name: "Films" });
-  await expect(grid.locator("[data-index='0']")).toBeAttached();
+  await expect(grid.getByRole("link").first()).toBeVisible();
+  // Rows out of sight are stood in for by one gap, so most of the list is never drawn. Scrolling through those gaps
+  // must not move the page: a drawn row and the gap standing in for it are the same height.
+  expect(await grid.getByRole("link").count()).toBeLessThan(200);
   const height = () => page.evaluate(() => document.documentElement.scrollHeight);
-  const atTop = await height();
-  expect(atTop).toBeGreaterThan(2000);
-  const deepest = atTop - 500;
-  // Started rows keep a place line and some titles take two lines; a drawn row and the gap standing in for it are the
-  // same height, so the page never grows or shrinks as the window moves over them. A rounded pixel is no jump.
-  const heights: number[] = [atTop];
-  for (const top of [600, 1800, deepest, 900, 0]) {
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  const deepest = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  expect(deepest).toBeGreaterThan(10_000);
+  const heights: number[] = [];
+  for (const part of [0, 1 / 4, 1 / 2, 3 / 4, 1, 1 / 3, 0]) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), Math.round(deepest * part));
     await page.waitForTimeout(150);
     heights.push(await height());
   }

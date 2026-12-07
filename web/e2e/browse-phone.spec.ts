@@ -102,3 +102,35 @@ for (const width of widths) {
     await context.close();
   });
 }
+
+// A title too long for its card takes two lines, and the second line is drawn inside the card rather than cut.
+for (const width of [320, 390]) {
+  test(`at ${width} px, a long card title shows its second line inside its card`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 780 },
+      hasTouch: true,
+      locale: "en-GB",
+      timezoneId: "UTC",
+      storageState: goesStraightToRobin,
+    });
+    const page = await context.newPage();
+    await page.goto(`${appAddress}#/shows`);
+    await screenReady(page, "Shows");
+    const card = page.getByRole("link", { name: /^The Cartographer’s Daughter/ });
+    await expect(card).toBeVisible();
+    const secondLine = await card.evaluate((element) => {
+      const cardBox = element.getBoundingClientRect();
+      const title = element.querySelector<HTMLElement>(".poster-card__title");
+      if (!title) throw new Error("the card has no title");
+      const line = Number.parseFloat(getComputedStyle(title).lineHeight);
+      const box = title.getBoundingClientRect();
+      return {
+        lines: Math.round(box.height / line),
+        insideCard: box.bottom <= cardBox.bottom + 1,
+      };
+    });
+    expect(secondLine.lines).toBeGreaterThanOrEqual(2);
+    expect(secondLine.insideCard).toBe(true);
+    await context.close();
+  });
+}
