@@ -16,12 +16,14 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.text.TextLayoutResult
+import dev.octave.tv.title.NOTE_CHEVRON
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -373,6 +375,39 @@ class ShowPageTest {
         assertEquals("More", compose.focusedName())
     }
 
+    // At 200% the note is one block read from Resume: Up from Resume focuses it, whole inside the safe area, with the
+    // chevron where more follow; Down scrolls it a line at a time and from its last line returns to Resume; Select
+    // opens the whole note, and Back returns to the block, then to Resume.
+    @Test
+    @Config(fontScale = 2f)
+    fun atTheLargestTextTheNotesBlockIsReadFromResume() {
+        compose.openSaltmarshRadio(large = true)
+
+        compose.press(KEYCODE_DPAD_UP)
+        assertTrue("focused ${compose.focusedName()}", compose.focusedName().startsWith(NOTE_START))
+        compose.assertFocusedInsideTheSafeArea("the note")
+        compose.onNode(hasTestTag(NOTE_CHEVRON)).assertIsDisplayed()
+
+        // A Down the block stays focused through is a line it scrolled; the last one leaves for Resume.
+        var downs = 0
+        while (compose.focusedName().startsWith(NOTE_START) && downs < MOST_LINES) {
+            compose.press(KEYCODE_DPAD_DOWN)
+            downs++
+        }
+        assertTrue("the note did not scroll a line at a time", downs > 1)
+        assertEquals("Down from the note's last line", RESUME, compose.focusedName())
+
+        compose.press(KEYCODE_DPAD_UP)
+        assertTrue("focused ${compose.focusedName()}", compose.focusedName().startsWith(NOTE_START))
+        compose.press(KEYCODE_DPAD_CENTER)
+        assertTrue("focused ${compose.focusedName()}", compose.focusedName().startsWith(NOTE_START))
+        compose.onAllNodes(hasText(NOTE_ENDING, substring = true)).onLast().assertIsDisplayed()
+        compose.press(KEYCODE_BACK)
+        assertTrue("focused ${compose.focusedName()}", compose.focusedName().startsWith(NOTE_START))
+        compose.press(KEYCODE_BACK)
+        assertEquals("Back from the note", RESUME, compose.focusedName())
+    }
+
     // At the largest text the tabs and the cards take the page with only the title above them: Down from the choices
     // moves up to the open season's tab, then to its card at the viewer's place; Up returns to the tab and then to the
     // first choice, the words coming back (SP13).
@@ -490,6 +525,8 @@ class ShowPageTest {
         const val STILL_WIDTH = 344
         const val NIGHT_FERRY_NOTE =
             "The night ferry hasn’t run in twenty years. Tonight someone is waiting for it on the slipway."
+        const val NOTE_START = "A late-night presenter on a coastal station"
         const val NOTE_ENDING = "starts receiving calls from someone who should not be alive."
+        const val MOST_LINES = 40
     }
 }

@@ -28,9 +28,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -67,6 +69,7 @@ import dev.octave.design.R as SharedR
 
 // An episode card's still, in canvas pixels.
 internal const val EPISODE_PICTURE = "episode-picture"
+internal const val EPISODE_ROW = "episode-row"
 internal const val CARD_WIDTH = 344
 internal const val CARD_HEIGHT = 194
 
@@ -125,21 +128,33 @@ private fun EmptySeason() {
 }
 
 // The cards `gutter` apart from the left safe edge. Left or Right scrolls the row as focus moves, just far enough
-// that the focused card is whole inside the safe area (RC4); with reduced motion it jumps.
+// that the focused card is whole inside the safe area (RC4); above the default text size it moves by whole cards and
+// the cards that scrolled past the left edge are hidden, leaving the ring's reach (SP13). With reduced motion it
+// jumps.
 @Composable
 private fun CardRow(state: ShowPageState, season: Int, episodes: List<SampleEpisodeFacts>) {
     val scroll = state.cardRow(season)
     FollowFocusedCard(state, season, scroll)
+    val whole = LocalDensity.current.fontScale > 1f
+    val ringReach = (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp
     // The row scrolls itself, rather than to whatever focus asks to bring into view.
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
-        Row(
+        Box(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(scroll, enabled = false)
-                .padding(horizontal = Tokens.sysSpaceInsetX.tvDp),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
+                .padding(start = Tokens.sysSpaceInsetX.tvDp - ringReach)
+                .then(if (whole) Modifier.horizontallyClipped() else Modifier),
         ) {
-            episodes.forEachIndexed { index, facts -> EpisodeCard(state, EpisodeAt(season, index), facts) }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(EPISODE_ROW)
+                    .horizontalScroll(scroll, enabled = false)
+                    .padding(start = ringReach, end = Tokens.sysSpaceInsetX.tvDp),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
+            ) {
+                episodes.forEachIndexed { index, facts -> EpisodeCard(state, EpisodeAt(season, index), facts) }
+            }
         }
     }
 }
@@ -149,6 +164,7 @@ private fun FollowFocusedCard(state: ShowPageState, season: Int, scroll: ScrollS
     val reducedMotion = isReducedMotion()
     val density = LocalDensity.current
     val width = cardSize(density.fontScale).width
+    val wholeCards = density.fontScale > 1f
     LaunchedEffect(state, season, reducedMotion, width) {
         val row = with(density) {
             CardRowGeometry(
@@ -156,6 +172,7 @@ private fun FollowFocusedCard(state: ShowPageState, season: Int, scroll: ScrollS
                 stride = (width + Tokens.sysSpaceGutter).tvDp.roundToPx(),
                 inset = Tokens.sysSpaceInsetX.tvDp.roundToPx(),
                 screen = STAGE_WIDTH.tvDp.roundToPx(),
+                wholeCards = wholeCards,
             )
         }
         snapshotFlow { state.listFocus()?.takeIf { it.season == season } }
@@ -167,12 +184,27 @@ private fun FollowFocusedCard(state: ShowPageState, season: Int, scroll: ScrollS
     }
 }
 
+// Clips the row at its left edge only, so the ring round a card at that edge still draws its reach.
+private fun Modifier.horizontallyClipped(): Modifier = drawWithContent {
+    val contents = { drawContent() }
+    clipRect(top = -size.height, bottom = 2 * size.height) { contents() }
+}
+
 // A row of cards all one width, in pixels along it.
-private class CardRowGeometry(val width: Int, val stride: Int, val inset: Int, val screen: Int) {
-    // Where the row rests to show the card wholly inside the safe area, moving as little as it can from `from`.
+private class CardRowGeometry(
+    val width: Int,
+    val stride: Int,
+    val inset: Int,
+    val screen: Int,
+    val wholeCards: Boolean,
+) {
+    // Where the row rests to show the card wholly inside the safe area: moving as little as it can (RC4), or above
+    // the default text size on a whole card, the least offset that does (SP13).
     fun restFor(card: Int, from: Int): Int {
         val start = card * stride
-        return from.coerceAtLeast(start + width + 2 * inset - screen).coerceAtMost(start)
+        val least = from.coerceAtLeast(start + width + 2 * inset - screen).coerceIn(0, start)
+        if (!wholeCards) return least
+        return (least + stride - 1) / stride * stride
     }
 }
 

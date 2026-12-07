@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -201,6 +202,9 @@ internal fun stageGaps(): StageGaps {
 // At 200% a note may run wider than the words' column, as a film's description does.
 internal const val LARGEST_NOTE_WIDTH = 1300
 
+// The chevron's tag, so a test can tell the affordance is shown.
+internal const val NOTE_CHEVRON = "note-chevron"
+
 // The note's block shows one whole line at rest until the layout works out how many fit.
 private const val NOTE_LINES_AT_REST = 1
 
@@ -240,7 +244,9 @@ internal fun StageWordStack(
     val noteShift = noteBaseline?.let { baseline ->
         with(LocalDensity.current) { capTopBelow(gaps.lines, OctaveType.body, baseline) }
     } ?: 0
-    val chevron = @Composable { MoreBelow(shown = cut) }
+    val chevron = @Composable {
+        Box(if (cut) Modifier.testTag(NOTE_CHEVRON) else Modifier) { MoreBelow(shown = cut) }
+    }
     val block = @Composable { description(shownLines, cut) }
     val contents = if (note != null) {
         listOf(heading, block, chevron, actions, choices)
@@ -258,7 +264,7 @@ internal fun StageWordStack(
         val room = STAGE_WORDS_END - (Tokens.sysSpaceInsetY + Tokens.sysSpaceL)
         // The heading ends on its last baseline, and the nodes that follow carry their own gap: the note reaches its
         // cap line by the measured baseline, the choices by `capLineBelow`, the rest by the actions' step.
-        val aboveDescription = placedHeading.height
+        val aboveDescription = placedHeading.height + noteShift
         val belowDescription = actionsGapPx + placedActions.height + placedChoices.height +
             (if (note != null) CHEVRON_GAP.roundToPx() + (placedChevron?.height ?: 0) else 0)
         val lines = floor((room - aboveDescription - belowDescription).toFloat() / line).toInt().coerceAtLeast(1)
