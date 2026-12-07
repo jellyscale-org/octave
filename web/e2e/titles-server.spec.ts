@@ -35,7 +35,7 @@ test("a film's card in Films opens its page from the server, with only what the 
   // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people,
   // so the picture's place holds the title's initial.
   await expect(page.getByRole("button", { name: "12 Rooms, Play", exact: true })).toBeVisible();
-  await expect(page.locator(".title-page__picture .type-card")).toBeVisible();
+  await expect(page.locator(".stacked__place .type-card")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
   await expect(page.getByText(/^1 h 52 min, ends at /)).toBeVisible();
 });
@@ -313,7 +313,8 @@ test("a film's page works from the keyboard alone, and its choices close on Tab 
   await expect(page.getByRole("button", { name: "Version 4K" })).toBeFocused();
 });
 
-// Words that reach outside the window, or a page that scrolls sideways.
+// Words that reach outside the window, or a page that scrolls sideways. A picture's own parts are decoration, cut by
+// their place, and reach past it by design.
 function overflow(page: Page) {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth;
@@ -321,7 +322,8 @@ function overflow(page: Page) {
     if (document.documentElement.scrollWidth > width) found.push("the page scrolls sideways");
     for (const part of document.querySelectorAll<HTMLElement>("main *")) {
       const box = part.getBoundingClientRect();
-      if (box.width > 0 && !part.closest(".visually-hidden") && (box.left < -1 || box.right > width + 1)) found.push(part.className || part.tagName);
+      if (box.width === 0 || part.closest(".visually-hidden") || part.closest("[aria-hidden='true']")) continue;
+      if (box.left < -1 || box.right > width + 1) found.push(part.className || part.tagName);
     }
     return found;
   });

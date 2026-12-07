@@ -26,12 +26,12 @@ import { words } from "../words.ts";
 import { EpisodeCard } from "../components/EpisodeCard.tsx";
 import { EpisodeRow } from "../components/EpisodeRow.tsx";
 import { Icon } from "../components/Icons.tsx";
-import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups, TrackRows, TrackRowsWaiting } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
 import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
+import { StackedStage } from "../components/Stage.tsx";
 import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
@@ -292,10 +292,7 @@ export function ShowPage({ details, sample, seasonId, wide, compact }: ShowPageP
 
   return (
     <article className="title-page title-page--show">
-      <div className="title-page__side">
-        <div className="title-page__picture">
-          <Picture title={sample ?? displayed(details, "show")} shape="wide" priority initialOnly />
-        </div>
+      <StackedStage title={sample ?? displayed(details, "show")}>
         <TitleName name={details.name} headingRef={heading} />
         <p className="title-page__meta">{facts}</p>
         {sample?.note && <p className="title-page__note">{sample.note}</p>}
@@ -314,7 +311,7 @@ export function ShowPage({ details, sample, seasonId, wide, compact }: ShowPageP
             />
           )}
         </PlayGroup>
-      </div>
+      </StackedStage>
 
       <section className="title-page__episodes" aria-labelledby="episodes-heading">
         {episodesHeading}

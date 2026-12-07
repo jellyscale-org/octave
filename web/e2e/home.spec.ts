@@ -289,7 +289,9 @@ for (const { text, ...size } of [
     await page.goto(appAddress);
     await initialScreenReady(page, "Home");
     await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), text);
-    await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
+    // The lead's picture place follows the window, not the text size, so at the largest text the words below it may
+    // start past the fold; taking focus brings each control wholly into view, which the loop below checks.
+    if (text === "100%") await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
 
     const last = "Northbound 1 h 38 min, no picture";
     const reached: string[] = [];
@@ -390,9 +392,9 @@ test("removing every title from Continue watching through the lead keeps focus o
 
 test("the browser's text size reaches the lead and every card's words", async ({ page }) => {
   await page.goto(appAddress);
-  // The lead's words, on the stage in a wide window or beside their picture once larger text narrows it in text widths.
+  // The lead's words, on the stage a title's page has.
   const sizes = () => page.evaluate(() => Object.fromEntries([
-    "#lead-title", ".lead__facts, .lead .title-card__facts", ".lead__what, .lead .title-card__label", ".lead__note, .lead .card-description__text",
+    "#lead-title", ".lead .title-card__facts", ".lead .title-card__label", ".lead .card-description__text",
     ".play-button__detail", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
   ].map((selector) => {
     const element = document.querySelector(selector);
@@ -404,7 +406,7 @@ test("the browser's text size reaches the lead and every card's words", async ({
   const larger = await sizes();
   for (const [selector, size] of Object.entries(standard)) {
     expect(size, selector).toBeGreaterThan(0);
-    // The lead's title grows too, though with less room in text widths it steps down from hero to the title size.
+    // The lead's title grows too, though in a column narrow in text widths it steps down to the display weight.
     if (selector === "#lead-title") expect(larger[selector], selector).toBeGreaterThan(size * 1.25);
     else expect(larger[selector], selector).toBeCloseTo(size * 2, 0);
   }

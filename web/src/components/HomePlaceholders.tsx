@@ -13,21 +13,21 @@ export interface RowHead {
   seeAll: boolean;
 }
 
-// The lead's picture in the placeholder tone, after a moment: in a window wider than tall, the stage's, wide or
-// compact. Nothing is drawn below it until Continue watching answers, so whatever the lead turns out to be, nothing
+// The lead's picture in the placeholder tone, after a moment: the stage's form for the window, wide, compact or
+// stacked. Nothing is drawn below it until Continue watching answers, so whatever the lead turns out to be, nothing
 // already seen moves.
 export function LeadPlaceholder() {
   const shown = usePatience();
   const { wide, compact, probe, compactProbe } = useWideTitle();
-  const staged = wide || compact;
   const picture = <span className="picture picture--wide" />;
+  const stacked = !wide && !compact;
   return (
-    <div className={staged ? "lead lead--stage lead--waiting" : "lead lead--waiting"} aria-hidden="true" data-placeholders={shown ? "" : undefined}>
+    <div className={stacked ? "lead lead--stacked lead--waiting" : "lead lead--waiting"} aria-hidden="true" data-placeholders={shown ? "" : undefined}>
       <span className="title-layout-probe" ref={probe} />
       <span className="title-layout-probe title-layout-probe--compact" ref={compactProbe} />
-      {staged
-        ? <div className={`title-card${compact ? " title-card--compact" : ""}`}><div className="title-card__art">{picture}</div></div>
-        : <div className="lead__picture">{picture}</div>}
+      {stacked
+        ? <div className="stacked stacked--plain"><div className="stacked__place">{picture}</div></div>
+        : <div className={`title-card${compact ? " title-card--compact" : ""}`}><div className="title-card__art">{picture}</div></div>}
     </div>
   );
 }

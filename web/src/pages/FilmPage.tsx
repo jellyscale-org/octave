@@ -11,12 +11,12 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "../components/Icons.tsx";
 import { People } from "../components/People.tsx";
-import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { CastRow } from "../components/CastRow.tsx";
 import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
+import { StackedStage } from "../components/Stage.tsx";
 import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
@@ -177,16 +177,13 @@ export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
 
   return (
     <article className="title-page title-page--film">
-      <div className="title-page__picture">
-        <Picture title={sample ?? displayed(details, "film")} shape="wide" priority initialOnly />
-      </div>
-      <div className="title-page__words">
+      <StackedStage title={sample ?? displayed(details, "film")}>
         <TitleName name={details.name} headingRef={heading} />
         {label && <p className="title-page__label">{label}</p>}
         {facts && <p className="title-page__meta">{facts}</p>}
         {sample?.note && <p className="title-page__note">{sample.note}</p>}
         {ready.length === 0 ? notReadyNote : <PlayGroup action={action} time={time()}>{choices}</PlayGroup>}
-      </div>
+      </StackedStage>
       {sample && (
         <div className="tiles">
           {place && (

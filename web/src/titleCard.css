@@ -210,6 +210,105 @@
   object-position: left top;
 }
 
+/* ---------- The stacked form: under 600 px wide, or taller than wide ---------- */
+
+/* Edge to edge under the top bar, as a stage is. */
+.stacked {
+  --stacked-overlap: 3.25rem;
+  min-inline-size: 0;
+  margin-block-start: calc(-1 * var(--sys-space-inset-y));
+}
+
+/*
+ * The picture's place: the window's width across, as tall as its shape gives or 60% of the window, whichever is less,
+ * so the title and Resume stay on the first screen. Its shape comes from which pictures the server lists, never from
+ * what loads, so a picture arriving moves nothing.
+ */
+.stacked__place {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  max-block-size: 60svh;
+}
+
+/* Under 600 px wide only a poster takes 4:5, filled from its top and cut at the place's foot. */
+.stacked--poster .stacked__place {
+  aspect-ratio: 4 / 5;
+  background: var(--sys-color-ground);
+}
+
+/* The picture fills its place, edge to edge, with no corners; a poster shows the title's color under its foot. */
+.stacked__place > .picture {
+  block-size: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.stacked--poster .stacked__place > .picture {
+  background: transparent;
+}
+
+/* A wide picture fills the place, cropped and kept to its upper third, favoring its trailing side. */
+.stacked__place .picture__image {
+  object-fit: cover;
+  object-position: 66% 35%;
+}
+
+.stacked__place .picture__image:dir(rtl) {
+  object-position: 34% 35%;
+}
+
+/* Under 600 px wide a poster fills the place's width, its top at the place's top. */
+.stacked--poster .picture__image {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* No picture: the title's type card, its initial only, fills the place. */
+.stacked__place .type-card {
+  block-size: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+/* From 600 px wide the place is 16:9: a wide picture fills it; a poster stands whole and centered. */
+@media (min-width: calc(@breakpoint(ref.breakpoint.width.lead-stacked-max) + 1px)) {
+  .stacked .stacked__place {
+    aspect-ratio: 16 / 9;
+  }
+
+  .stacked--poster .picture__image {
+    block-size: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+}
+
+/*
+ * The words begin 3.25 rem up into the picture's foot, where it fades into the title's ground: at least 94% from the
+ * foot to past the top of the words over it, then clear by 55% of the place's height. Set in rem with the overlap, so
+ * at any text size no word sits on less.
+ */
+.stacked__fade {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 55%;
+  background: var(--sys-color-ground);
+  opacity: 0.94;
+  mask-image: linear-gradient(to top, #000 calc(var(--stacked-overlap) + 1.5rem), transparent);
+  pointer-events: none;
+}
+
+/* The words keep the page's leading edge, and paint over the picture's faded foot. */
+.stacked__words {
+  position: relative;
+  max-inline-size: var(--sys-size-stage-words);
+  margin-block-start: calc(-1 * var(--stacked-overlap));
+  padding-inline: var(--page-edge);
+}
+
 /* The title, facts, description, actions, note and credits, at the foot on the leading side. */
 .title-card__body {
   position: relative;
