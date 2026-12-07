@@ -29,12 +29,14 @@ object KeptColours {
         kept.evictAll()
     }
 
-    // A card that has decoded the poster already gives its colour from that picture. The card keeps its picture.
-    suspend fun keepFrom(server: String, name: String, picture: Bitmap) {
-        if (kept(server, name) != null) return
+    // A card that has decoded the poster already gives its colour from that picture, and answers it. The card keeps
+    // its picture.
+    suspend fun keepFrom(server: String, name: String, picture: Bitmap): TitleColour {
+        kept(server, name)?.let { return it }
         val startedAfter = forgotten
         val colour = withContext(Dispatchers.Default) { readable(picture) { colourOf(it) } }
         keep(server, name, colour, startedAfter)
+        return colour
     }
 
     // Kept, or fetched and worked out. Null while the poster can't be had, so it is asked again next time.

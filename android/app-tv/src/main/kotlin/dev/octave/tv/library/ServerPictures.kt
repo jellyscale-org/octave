@@ -46,6 +46,9 @@ internal class ServerPictures(private val signIns: SignIns) : PictureSource {
 
     private var held: HeldClient? = null
 
+    override val server: String
+        get() = signIns.signedIn.value.lastOrNull()?.server?.url?.toString().orEmpty()
+
     // A picture's name is its poster path, as the server gave it.
     override suspend fun fetch(name: String): Fetched = suspendCancellableCoroutine { waiting ->
         if (!started(name, waiting)) waiting.resume(Fetched.Missing)

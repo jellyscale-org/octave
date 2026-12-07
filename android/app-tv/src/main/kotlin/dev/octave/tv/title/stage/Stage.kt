@@ -34,9 +34,7 @@ import dev.octave.tv.home.Artwork
 import dev.octave.tv.home.TypeCard
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.ui.theme.OctaveCorners
-import dev.octave.tv.ui.theme.OctaveTokens
-import dev.octave.tv.ui.theme.TitleColour
-import dev.octave.tv.ui.theme.ambientRow
+import dev.octave.tv.ui.theme.OctaveColors
 import dev.octave.tv.ui.theme.tvDp
 import kotlin.math.max
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -77,7 +75,6 @@ internal fun stageForm(art: SampleArt): StageForm = when {
 // The stage behind a title's words. `words` is where the words are, in canvas pixels from the stage's top left; the
 // scrim reaches past them. `marks` are the words, icons, edges and rings laid over it, whose contrast sets the scrim's
 // strength over a wide picture. Decorative to a screen reader: the page's heading names the title.
-// shortcut: the scrim is in the neutral colors; it takes the title's ground tone once the title's color is used.
 @Composable
 internal fun Stage(title: String, art: SampleArt, words: Rect, marks: StageMarks) {
     val form = stageForm(art)
@@ -165,10 +162,11 @@ private fun PosterPlace(title: String, art: SampleArt) {
     }
 }
 
-// One soft corner of the stage tone from the bottom leading corner, under every word, ring and edge, at `strength`.
+// One soft corner of the title's ground from the bottom leading corner, under every word, ring and edge, at
+// `strength`.
 @Composable
 private fun Scrim(words: Rect, strength: Float) {
-    val tone = ambientRow(OctaveTokens, TitleColour.Neutral).stage.copy(alpha = strength)
+    val tone = OctaveColors.ground.copy(alpha = strength)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(
         Modifier

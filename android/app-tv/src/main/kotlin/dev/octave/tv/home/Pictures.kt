@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +20,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -32,6 +35,8 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import dev.octave.tv.pictures.DrawnPicture
+import dev.octave.tv.pictures.KeptColours
+import dev.octave.tv.pictures.LocalPictureSource
 import dev.octave.tv.pictures.rememberPicture
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.ui.theme.OctaveColors
@@ -88,6 +93,7 @@ internal fun Artwork(
         return
     }
     val picture = rememberPicture(drawn)
+    if (picture != null && drawn.name == art.poster) KeepColour(drawn.name, picture)
     Box(
         modifier
             .size(width, height)
@@ -100,6 +106,13 @@ internal fun Artwork(
         val size = with(LocalDensity.current) { Modifier.size(drawn.width.toDp(), drawn.height.toDp()) }
         Image(picture, contentDescription = null, modifier = size, contentScale = ContentScale.Fit)
     }
+}
+
+// A poster once drawn gives the colour store its title's colour, so the title's page usually knows it as it opens.
+@Composable
+private fun KeepColour(poster: String, picture: ImageBitmap) {
+    val source = LocalPictureSource.current
+    LaunchedEffect(source, poster, picture) { KeptColours.keepFrom(source.server, poster, picture.asAndroidBitmap()) }
 }
 
 // The designed state for a title with no picture: the title in the display weight on a dark tint of its own, its
