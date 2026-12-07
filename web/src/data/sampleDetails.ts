@@ -82,6 +82,16 @@ export function sampleEpisodes(title: DisplayTitle): Map<string, EpisodeAt> {
   return found;
 }
 
+// One sample episode by the id the server shape gives it, with the show it belongs to: a player given a single episode
+// reaches it this way, as the server's app does.
+export function sampleEpisodeIn(id: string, historyOf: string | null): (EpisodeAt & { title: DisplayTitle }) | undefined {
+  for (const title of sampleLibrary(historyOf)) {
+    const at = sampleEpisodes(title).get(id);
+    if (at) return { ...at, title };
+  }
+  return undefined;
+}
+
 function sampleEpisodeDetails(id: string, historyOf: string | null): (EpisodeDetails & { kind: "episode" }) | undefined {
   for (const title of sampleLibrary(historyOf)) {
     const at = sampleEpisodes(title).get(id);

@@ -1,21 +1,25 @@
 import { useMemo, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
-import { episodeName, placeEpisode, type DisplayTitle, type Episode, type Season } from "../data/display.ts";
+import { episodeKey, episodeName, placeEpisode, type DisplayTitle, type Episode, type Season } from "../data/display.ts";
 import { sampleSource } from "../data/films.ts";
 import { findTitle } from "../data/home.ts";
 import { listsFromServer } from "../data/serverLists.ts";
+import { sampleDetails, sampleEpisodeIn } from "../data/sampleDetails.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { takePlayerStart } from "../data/who.ts";
 import { words } from "../words.ts";
 import { CantPlay } from "./CantPlay.tsx";
+import { nextAfter } from "./nextEpisode.ts";
 import { Player } from "./Player.tsx";
 import { ServerPlayer } from "./ServerPlayer.tsx";
 import "./player.css";
 import "./timeline.css";
 import "./panels.css";
 
+type ChosenEpisode = { season: Season; episode: Episode };
+
 // The episode the address names, or else the one the viewer's place is in.
-function chosenEpisode(title: DisplayTitle, search: URLSearchParams): { season: Season; episode: Episode } | undefined {
+function chosenEpisode(title: DisplayTitle, search: URLSearchParams): ChosenEpisode | undefined {
   const seasonId = search.get("season");
   const number = search.get("episode");
   if (!seasonId || !number) return placeEpisode(title);
@@ -26,10 +30,8 @@ function chosenEpisode(title: DisplayTitle, search: URLSearchParams): { season: 
 }
 
 // "Season 2, episode 4: Night Shift" on the band, under the show's name.
-function episodeLine(title: DisplayTitle, search: URLSearchParams): string | undefined {
-  if (title.kind !== "show") return undefined;
-  const chosen = chosenEpisode(title, search);
-  if (!chosen) return undefined;
+function episodeLine(title: DisplayTitle, chosen: ChosenEpisode | undefined): string | undefined {
+  if (title.kind !== "show" || !chosen) return undefined;
   const { season, episode } = chosen;
   if (season.number === undefined) return episodeName(episode);
   if (!episode.name) return words["format.seasonEpisode"]({ season: season.number, episode: episode.number });
@@ -47,7 +49,12 @@ export default function PlayerPage() {
 }
 
 function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: URLSearchParams; startAt: number | undefined }) {
-  const title = findTitle(titleId, useViewer().historyOf);
+  const { historyOf } = useViewer();
+  const named = findTitle(titleId, historyOf);
+  // The address may name one episode by itself, as it does after the next one starts.
+  const fromAddress = named ? undefined : sampleEpisodeIn(titleId, historyOf);
+  const title = named ?? fromAddress?.title;
+  const chosen = fromAddress ?? (title ? chosenEpisode(title, search) : undefined);
   const kind = title?.kind ?? "other";
   // By kind alone: hiding the history in place changes the title's facts, never the film playing.
   // Where this person's film paused when the question came back, waiting there; otherwise from the beginning.
@@ -67,6 +74,20 @@ function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: U
       </div>
     );
   }
+  const playing = chosen ? episodeKey(title, chosen.season, chosen.episode) : title.id;
+  const details = sampleDetails(title.id, historyOf);
+  const next = details?.kind === "show" ? nextAfter(details.seasons, playing) : undefined;
   // A new title gets a new <video>: an element that held one engine is not reused by the next.
-  return <Player key={title.id} title={title.name} episode={episodeLine(title, search)} kind={kind} back={back} source={source} />;
+  return (
+    <Player
+      key={playing}
+      id={playing}
+      title={title.name}
+      episode={episodeLine(title, chosen)}
+      kind={kind}
+      back={back}
+      source={source}
+      next={next && { ...next, to: `/watch/${next.id}` }}
+    />
+  );
 }

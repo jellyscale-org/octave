@@ -187,6 +187,7 @@ export const words = {
   "format.hoursMinutesLeft": ({ hours, minutes }: { hours: string | number; minutes: string | number }) => `${hours} h ${minutes} min left`,
   "format.duration": ({ hours, minutes }: { hours: number; minutes: string | number }) => `${plural(hours, { "=0": () => `${minutes} min`, "other": () => `${hours} h ${minutes} min` })}`,
   "format.episodeShort": ({ episode, season }: { episode: string | number; season: string | number }) => `S${season} E${episode}`,
+  "format.episodeShortWithName": ({ episode, season, title }: { episode: string | number; season: string | number; title: string | number }) => `S${season} E${episode}, ${title}`,
   "format.episodeLong": ({ episode, season, title }: { episode: string | number; season: string | number; title: string | number }) => `Season ${season}, episode ${episode}: ${title}`,
   "format.episodeUntitled": ({ episode }: { episode: string | number }) => `Episode ${episode}`,
   "format.chapterUntitled": ({ number }: { number: string | number }) => `Chapter ${number}`,

@@ -55,7 +55,7 @@ export function Popover({ name, label, onClose, children, initialFocus }: {
         <div className="player-panel__bar">
           <h2 className="player-panel__heading" id={heading}>{label}</h2>
           <button ref={done} className="button button--quiet player-panel__done" type="button" onClick={onClose}>
-            {words["action.done"]()}
+            {words["action.close"]()}
           </button>
         </div>
         {children}

@@ -216,6 +216,7 @@
     "format.hoursMinutesLeft": "{hours} h {minutes} min left",
     "format.duration": "{hours, plural, =0 {{minutes} min} other {{hours} h {minutes} min}}",
     "format.episodeShort": "S{season} E{episode}",
+    "format.episodeShortWithName": "S{season} E{episode}, {title}",
     "format.episodeLong": "Season {season}, episode {episode}: {title}",
     "format.episodeUntitled": "Episode {episode}",
     "format.chapterUntitled": "Chapter {number}",

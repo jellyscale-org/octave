@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from "react";
+import { useRef, type Ref, type RefObject } from "react";
 import { Link } from "react-router";
 import { keepInside } from "./keepInside.ts";
 
@@ -19,16 +19,18 @@ function useTip() {
 }
 
 // An icon alone, named, with its name in a tooltip for the pointer and the keyboard (foundations §7).
-export function IconButton({ icon, label, onPress, pressed, large = false }: {
+export function IconButton({ icon, label, onPress, pressed, large = false, ref }: {
   icon: string;
   label: string;
   onPress: () => void;
   pressed?: boolean;
   large?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const { tip, handlers } = useTip();
   return (
     <button
+      ref={ref}
       className={large ? "player-icon player-icon--large" : "player-icon"}
       type="button"
       aria-label={label}

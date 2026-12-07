@@ -7,6 +7,7 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { CantPlay } from "./CantPlay.tsx";
 import { Player } from "./Player.tsx";
+import { useNextUp } from "./useNextUp.ts";
 import { usePlayback } from "./usePlayback.ts";
 
 type Playable = (FilmDetails & { kind: "film" }) | (EpisodeDetails & { kind: "episode" });
@@ -49,6 +50,7 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
   const { state } = playback;
   const back = backFrom(details);
   const kind = details.kind;
+  const next = useNextUp(details.kind === "episode" ? details.showId : undefined, details.id);
 
   if (state.status === "starting") return <Starting />;
   if (state.status === "refused") {
@@ -68,11 +70,13 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
   const title = details.kind === "episode" ? untrusted(details.showName) ?? "" : untrusted(details.name) ?? "";
   return (
     <Player
+      id={details.id}
       title={title}
       episode={details.kind === "episode" ? episodeLine(details) : undefined}
       kind={kind}
       back={back}
       source={state.source}
+      next={next && { ...next, to: `/watch/${next.id}` }}
       onVideo={setVideo}
       takeError={playback.takeError}
       onRetry={playback.retry}
