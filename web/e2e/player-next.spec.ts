@@ -90,12 +90,14 @@ test("at zero the next episode plays by itself, and the offer is read out once a
   const opening = `${words["player.nextUp"]({ episode: label })}. ${words["player.nextIn"]({ seconds: 10 })}`;
   const readOut = page.getByRole("status").filter({ hasText: words["player.nextUp"]({ episode: words["format.episodeShort"]({ season: 2, episode: 5 }) }) });
   await expect(readOut).toHaveText(opening);
-  // The number below falls every second; what is read out does not.
+
+  // The picture runs on and the number follows it down, while what was read out stays as it was.
+  await page.getByRole("button", { name: words["action.play"](), exact: true }).click();
+  const before = await offer.textContent();
   await page.waitForTimeout(2000);
+  expect(await offer.textContent()).not.toBe(before);
   await expect(readOut).toHaveText(opening);
 
-  // The picture runs on and the number follows it down.
-  await page.getByRole("button", { name: words["action.play"](), exact: true }).click();
   await seekNearTheEnd(page, 5);
   await expect(offer).toContainText(words["player.nextIn"]({ seconds: 5 }));
 
@@ -227,6 +229,33 @@ test("Space or K on each of three episodes is a press, so the fourth plays witho
   // Three presses behind it, the fourth episode plays on by itself, with no question.
   await seekNearTheEnd(page);
   await expect(nextOffer(page)).toBeVisible();
+  await expect(page).toHaveURL(next, { timeout: 25_000 });
+  await expect(page.getByRole("dialog", { name: stillWatching })).toHaveCount(0);
+});
+
+test("with nothing focused in the page, Space or K is still a press, so Still watching? is not asked", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto(episode(2, 1));
+  await startPlaying(page);
+
+  // Three pages ran on with nothing pressed: the next one would ask.
+  for (const number of [2, 3, 4]) {
+    await seekNearTheEnd(page);
+    await expect(nextOffer(page)).toBeVisible();
+    await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 25_000 });
+  }
+
+  // On the third of them the keyboard is on the page itself, as it is after the countdown took it there.
+  await seekNearTheEnd(page);
+  await expect(nextOffer(page)).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+
+  await page.keyboard.press("k");
+  await expect.poll(() => isPaused(page)).toBe(true);
+  await page.keyboard.press("k");
+  await expect.poll(() => isPaused(page)).toBe(false);
+
   await expect(page).toHaveURL(next, { timeout: 25_000 });
   await expect(page.getByRole("dialog", { name: stillWatching })).toHaveCount(0);
 });
