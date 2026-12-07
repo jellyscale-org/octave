@@ -52,8 +52,8 @@ class CatalogTest {
 
     @Test
     fun thePagesFollowTheServersCursorUntilTheListEnds() {
-        server.answer(200, """{"films":[{"id":"one","name":"A Film","label":null,"year":1961,"poster":null}],"next":"cursor-2"}""")
-        server.answer(200, """{"films":[{"id":"two","name":"Another Film","label":"Part 2","year":null,"poster":null}],"next":null}""")
+        server.answer(200, """{"films":[{"id":"one","name":"A Film","label":null,"year":1961,"poster":null,"widePicture":null}],"next":"cursor-2"}""")
+        server.answer(200, """{"films":[{"id":"two","name":"Another Film","label":"Part 2","year":null,"poster":null,"widePicture":null}],"next":null}""")
         val films = catalog.allFilms(CatalogRequest(sort = CatalogSort.NAME))
         assertTrue(films is CatalogResult.Ok)
         val entries = (films as CatalogResult.Ok).value
@@ -65,7 +65,7 @@ class CatalogTest {
 
     @Test
     fun aCursorTheServerGivesAgainStopsThePages() {
-        server.answer(200, """{"films":[{"id":"one","name":"A Film","label":null,"year":1961,"poster":null}],"next":"cursor-1"}""")
+        server.answer(200, """{"films":[{"id":"one","name":"A Film","label":null,"year":1961,"poster":null,"widePicture":null}],"next":"cursor-1"}""")
         val films = catalog.allFilms(CatalogRequest(from = "cursor-1"))
         assertTrue(films is CatalogResult.Ok)
         assertEquals(1, (films as CatalogResult.Ok).value.size)
@@ -99,7 +99,7 @@ class CatalogTest {
 
     @Test
     fun theShowsListFollowsItsOwnCursorUntilTheListEnds() {
-        server.answer(200, """{"shows":[{"id":"one","name":"A Show","year":2012,"poster":null}],"next":"cursor-2"}""")
+        server.answer(200, """{"shows":[{"id":"one","name":"A Show","year":2012,"poster":null,"widePicture":null}],"next":"cursor-2"}""")
         server.answer(200, """{"shows":[],"next":null}""")
         val shows = catalog.allShows()
         assertTrue(shows is CatalogResult.Ok)

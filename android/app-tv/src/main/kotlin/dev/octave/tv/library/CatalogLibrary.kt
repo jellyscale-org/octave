@@ -16,6 +16,8 @@ import dev.octave.contract.Show
 import dev.octave.contract.ShowDetails
 import dev.octave.contract.Track
 import dev.octave.contract.Version
+import dev.octave.contract.WidePicture
+import dev.octave.tv.pictures.LARGEST_PICTURE_PIXELS
 import dev.octave.tv.pictures.NoPictures
 import dev.octave.tv.pictures.PictureSource
 import dev.octave.tv.sample.SampleArt
@@ -45,8 +47,8 @@ private const val CONTINUE_WATCHING_MOST = 20
 private const val MINUTE_MS = 60_000
 
 // The server's titles, through the Catalog library and so through the one client the app shell gives it, and their
-// posters from `posters`. Only what the server reports is shown: it serves no notes, wide pictures, watched state or
-// running times in its lists.
+// pictures from `posters`. Only what the server reports is shown: it serves no notes, watched state or running times in
+// its lists.
 internal class CatalogLibrary(
     private val catalog: Catalog,
     override val plays: Plays = Plays.Nothing,
@@ -116,9 +118,15 @@ private inline fun <T, R> CatalogResult<T>.loaded(transform: (T) -> R): Loaded<R
     CatalogResult.Failed -> Loaded.Problem(GENERAL_REASON, Action.RETRY)
 }
 
-// A title's one picture is its poster, by its path on the server, which is the picture's name.
-private fun filmTitle(film: Film) =
-    SampleTitle.Film(film.name, film.year, minutes = null, poster = film.poster, id = film.id)
+// A title's pictures are its poster and its wide picture, by their paths on the server, which are the pictures' names.
+private fun filmTitle(film: Film) = SampleTitle.Film(
+    film.name,
+    film.year,
+    minutes = null,
+    poster = film.poster,
+    id = film.id,
+    wide = wideName(film.widePicture),
+)
 
 private fun showTitle(show: Show) = SampleTitle.Show(
     show.name,
@@ -127,16 +135,22 @@ private fun showTitle(show: Show) = SampleTitle.Show(
     poster = show.poster,
     id = show.id,
     year = show.year,
+    wide = wideName(show.widePicture),
 )
 
-private fun filmCard(film: Film) =
-    SampleCard(film.name, SampleKind.Film(film.year), note = null, art = SampleArt(poster = film.poster), id = film.id)
+private fun filmCard(film: Film) = SampleCard(
+    film.name,
+    SampleKind.Film(film.year),
+    note = null,
+    art = SampleArt(poster = film.poster, wide = wideName(film.widePicture)),
+    id = film.id,
+)
 
 private fun showCard(show: Show) = SampleCard(
     show.name,
     SampleKind.Show(seasons = null, year = show.year),
     note = null,
-    art = SampleArt(poster = show.poster),
+    art = SampleArt(poster = show.poster, wide = wideName(show.widePicture)),
     id = show.id,
 )
 
@@ -171,8 +185,17 @@ private fun filmPage(details: FilmDetails): SampleFilmPage {
     val version = details.versions.firstOrNull { it.state == "ready" } ?: details.versions.firstOrNull()
     val minutes = version?.lengthMs?.let { (it + MINUTE_MS / 2) / MINUTE_MS }
     val film = SampleTitle.Film(details.name, details.year, minutes, poster = details.poster, id = details.id)
-    val art = SampleArt(poster = details.poster)
+    val art = SampleArt(poster = details.poster, wide = wideName(details.widePicture))
     return SampleFilmPage(film, note = null, art = art, tracks = version?.let(::tracksOf), playable = details.ready)
+}
+
+// The wide picture the TV can show: none whose file carries the title's lettering, since the TV has no rule yet for a
+// name printed beside it, and none with more pixels than the decoder holds. Either way the title keeps its poster.
+private fun wideName(picture: WidePicture?): String? {
+    val shown = picture ?: return null
+    if (shown.lettering) return null
+    if (shown.width.toLong() * shown.height > LARGEST_PICTURE_PIXELS) return null
+    return shown.link
 }
 
 // The sound tracks with the one that plays by default first, and the subtitles with the one on by default.
@@ -204,7 +227,7 @@ private fun showPage(details: ShowDetails): SampleShowPage {
     return SampleShowPage(
         show,
         note = null,
-        art = SampleArt(poster = details.poster),
+        art = SampleArt(poster = details.poster, wide = wideName(details.widePicture)),
         firstYear = details.year,
         lastYear = null,
         seasons = seasons,

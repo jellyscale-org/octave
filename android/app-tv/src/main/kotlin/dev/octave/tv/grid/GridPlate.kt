@@ -34,6 +34,8 @@ import dev.octave.tv.home.TypeCard
 import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.sample.SampleTitle
 import dev.octave.tv.title.stage.StageForm
+import dev.octave.tv.title.stage.StageLoad
+import dev.octave.tv.title.stage.StagePicture
 import dev.octave.tv.title.stage.rememberStagePicture
 import dev.octave.tv.title.stage.stageForm
 import dev.octave.tv.ui.theme.OctaveColors
@@ -83,13 +85,12 @@ internal val PLATE_HEIGHT = (PICTURE_HEIGHT - LIFT).tvDp
 @Composable
 internal fun GridPlate(grid: GridState, resting: SampleTitle) {
     val art = SampleArt(poster = resting.poster, wide = resting.wide)
-    val form = stageForm(art)
     Box(
         Modifier
             .fillMaxWidth()
             .height(PLATE_HEIGHT),
     ) {
-        PlateArtwork(resting, art, form, Modifier.align(Alignment.TopEnd))
+        PlateArtwork(resting, art, Modifier.align(Alignment.TopEnd))
         PlateWords(grid, resting)
     }
 }
@@ -103,15 +104,19 @@ private fun Modifier.standingOnThePlateFoot(): Modifier = layout { measurable, c
 
 // The picture in its place at the right; only a poster, the poster whole; neither, its type card.
 @Composable
-private fun PlateArtwork(title: SampleTitle, art: SampleArt, form: StageForm, modifier: Modifier) {
+private fun PlateArtwork(title: SampleTitle, art: SampleArt, modifier: Modifier) {
     val width = PICTURE_WIDTH.tvDp
     val height = PICTURE_HEIGHT.tvDp
+    val pixels = with(LocalDensity.current) { width.roundToPx() to height.roundToPx() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val load = art.wide?.let { rememberStagePicture(it, pixels.first, pixels.second, rtl) } ?: StageLoad.Failed
+    val form = stageForm(art, wideFailed = load is StageLoad.Failed)
     Box(
         modifier.standingOnThePlateFoot(),
         contentAlignment = Alignment.TopEnd,
     ) {
         when (form) {
-            StageForm.Wide -> WidePicture(art, width, height)
+            StageForm.Wide -> WidePicture((load as? StageLoad.Shown)?.picture, width, height)
             StageForm.Poster -> Box(Modifier.clearAndSetSemantics { testTag = PICTURE_TAG }) {
                 Artwork(title.title, art, wide = false, POSTER_WIDTH.tvDp, POSTER_HEIGHT.tvDp, corner = OctaveCorners.large)
             }
@@ -124,11 +129,7 @@ private fun PlateArtwork(title: SampleTitle, art: SampleArt, form: StageForm, mo
 
 // The title's wide picture, cropped to cover its place, decoded at the size drawn and held by the screen.
 @Composable
-private fun WidePicture(art: SampleArt, width: Dp, height: Dp) {
-    val name = art.wide ?: return
-    val pixels = with(LocalDensity.current) { width.roundToPx() to height.roundToPx() }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val picture = rememberStagePicture(name, pixels.first, pixels.second, rtl)
+private fun WidePicture(picture: StagePicture?, width: Dp, height: Dp) {
     Box(
         Modifier
             .size(width, height)

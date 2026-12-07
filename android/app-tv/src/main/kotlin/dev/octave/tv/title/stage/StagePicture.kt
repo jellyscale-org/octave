@@ -26,17 +26,31 @@ private const val DOWN = 0.35f
 // A stage's picture as drawn, and its source, kept for reading the pixels under the words.
 internal class StagePicture(val bitmap: Bitmap, val source: StageSource)
 
+// What a stage's wide picture came to: still loading, drawn, or not to be had, so the stage falls back to the poster.
+internal sealed interface StageLoad {
+    data object Loading : StageLoad
+
+    data object Failed : StageLoad
+
+    class Shown(val picture: StagePicture) : StageLoad
+}
+
 // The stage's wide picture, cropped to cover `width` by `height` pixels and decoded from that part alone, off the main
 // thread. Held by the page that shows it, never by the posters' cache, and let go when the page closes, its encoded
-// bytes once the scrim has read them. Null while it loads, and for a picture that can't be had.
+// bytes once the scrim has read them.
 @Composable
-internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Boolean): StagePicture? {
+internal fun rememberStagePicture(name: String, width: Int, height: Int, rtl: Boolean): StageLoad {
     val source = LocalPictureSource.current
-    val loaded = remember(name, width, height, rtl) { mutableStateOf<StagePicture?>(null) }
+    val loaded = remember(name, width, height, rtl) { mutableStateOf<StageLoad>(StageLoad.Loading) }
     LaunchedEffect(name, width, height, rtl) {
-        val fetched = source.fetch(name) as? Fetched.Bytes ?: return@LaunchedEffect
+        val fetched = source.fetch(name)
+        if (fetched !is Fetched.Bytes) {
+            loaded.value = StageLoad.Failed
+            return@LaunchedEffect
+        }
         val refetch = suspend { (source.fetch(name) as? Fetched.Bytes)?.bytes }
-        loaded.value = withContext(Dispatchers.Default) { decodeStagePicture(fetched.bytes, width, height, rtl, refetch) }
+        val picture = withContext(Dispatchers.Default) { decodeStagePicture(fetched.bytes, width, height, rtl, refetch) }
+        loaded.value = picture?.let(StageLoad::Shown) ?: StageLoad.Failed
     }
     return loaded.value
 }

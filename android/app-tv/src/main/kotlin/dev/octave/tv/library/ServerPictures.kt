@@ -1,6 +1,6 @@
 package dev.octave.tv.library
 
-import dev.octave.catalog.posterAddress
+import dev.octave.catalog.pictureAddress
 import dev.octave.contract.Action
 import dev.octave.contract.decodeRefusal
 import dev.octave.contract.nextAction
@@ -37,10 +37,10 @@ private const val LARGEST_PICTURE_BYTES = 4L * 1024 * 1024
 // A refusal is a few lines; anything longer is no refusal.
 private const val LARGEST_REFUSAL_BYTES = 16L * 1024
 
-// The posters of the server the TV is latest signed in to. A poster loads without a sign-in (the contract), so its
+// The pictures of the server the TV is latest signed in to. A picture loads without a sign-in (the contract), so its
 // request goes through Session's client for that server that holds no credential: it reaches only the server's
-// origin, follows no redirect and keeps nothing. The credential is never sent with a poster. A poster's address is
-// never logged. A poster no longer wanted stops downloading at once.
+// origin, follows no redirect and keeps nothing. The credential is never sent with a picture. A picture's address is
+// never logged. A picture no longer wanted stops downloading at once.
 internal class ServerPictures(private val signIns: SignIns) : PictureSource {
     private class HeldClient(val signedIn: SignedInServer, val client: OkHttpClient)
 
@@ -49,15 +49,15 @@ internal class ServerPictures(private val signIns: SignIns) : PictureSource {
     override val server: String
         get() = signIns.signedIn.value.lastOrNull()?.server?.url?.toString().orEmpty()
 
-    // A picture's name is its poster path, as the server gave it.
+    // A picture's name is its path, as the server gave it.
     override suspend fun fetch(name: String): Fetched = suspendCancellableCoroutine { waiting ->
         if (!started(name, waiting)) waiting.resume(Fetched.Missing)
     }
 
-    // Started under the lock a former client is released under, so no poster is asked of a server once it is left.
+    // Started under the lock a former client is released under, so no picture is asked of a server once it is left.
     private fun started(name: String, waiting: CancellableContinuation<Fetched>): Boolean = synchronized(this) {
         val current = clientFor(signIns.signedIn.value.lastOrNull()) ?: return false
-        val address = posterAddress(name, current.signedIn.server.url)?.toHttpUrlOrNull() ?: return false
+        val address = pictureAddress(name, current.signedIn.server.url)?.toHttpUrlOrNull() ?: return false
         current.client.newCall(Request.Builder().url(address).build()).answerTo(waiting)
         return true
     }

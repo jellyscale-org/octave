@@ -48,8 +48,8 @@ function sampleVersions(title: DisplayTitle): Version[] {
 
 function sampleFilm(title: DisplayTitle): FilmDetails & { kind: "film" } {
   return {
-    kind: "film", id: title.id, name: title.name, label: title.label ?? null, poster: null, ready: true, year: title.year || null,
-    versions: sampleVersions(title),
+    kind: "film", id: title.id, name: title.name, label: title.label ?? null, poster: null, widePicture: null, ready: true,
+    year: title.year || null, versions: sampleVersions(title),
   };
 }
 
@@ -70,7 +70,7 @@ function sampleShow(title: DisplayTitle): ShowDetails & { kind: "show" } {
     id: `${title.id}@${season.number ?? "specials"}`, number: seasonNumber(season), name: null,
     specials: season.number === undefined, episodes: season.episodes.map((episode) => sampleEpisode(title, { season, episode })),
   }));
-  return { kind: "show", id: title.id, name: title.name, poster: null, year: title.year, seasons };
+  return { kind: "show", id: title.id, name: title.name, poster: null, widePicture: null, year: title.year, seasons };
 }
 
 // Each of a show's episodes by the id the server shape gives it.
