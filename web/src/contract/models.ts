@@ -101,6 +101,7 @@ export interface Film {
   label: string | null;
   name: string;
   poster: string | null;
+  widePicture: WidePicture | null;
   year: number | null;
 }
 
@@ -112,6 +113,7 @@ export interface FilmDetails {
   poster: string | null;
   ready: boolean;
   versions: readonly Version[];
+  widePicture: WidePicture | null;
   year: number | null;
 }
 
@@ -241,6 +243,7 @@ export interface Show {
   id: string;
   name: string;
   poster: string | null;
+  widePicture: WidePicture | null;
   year: number | null;
 }
 
@@ -250,6 +253,7 @@ export interface ShowDetails {
   name: string;
   poster: string | null;
   seasons: readonly Season[];
+  widePicture: WidePicture | null;
   year: number | null;
 }
 
@@ -355,6 +359,13 @@ export interface WebSignInRequest {
   code: string;
   name?: string;
   pageKey: string;
+}
+
+export interface WidePicture {
+  height: number;
+  lettering: boolean;
+  link: string;
+  width: number;
 }
 
 export const service = "jellyscale";

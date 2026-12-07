@@ -79,8 +79,8 @@ private val RAMP = listOf(0f to 1f, 0.15f to 0.93f, 0.35f to 0.72f, 0.55f to 0.4
 // no scrim; neither, its type card under the scrim.
 internal enum class StageForm { Wide, Poster, TypeCard }
 
-internal fun stageForm(art: SampleArt): StageForm = when {
-    art.wide != null -> StageForm.Wide
+internal fun stageForm(art: SampleArt, wideFailed: Boolean = false): StageForm = when {
+    art.wide != null && !wideFailed -> StageForm.Wide
     art.poster != null -> StageForm.Poster
     else -> StageForm.TypeCard
 }
@@ -90,8 +90,10 @@ internal fun stageForm(art: SampleArt): StageForm = when {
 // strength over a wide picture. Decorative to a screen reader: the page's heading names the title.
 @Composable
 internal fun Stage(title: String, art: SampleArt, words: Rect, marks: StageMarks, shape: StageShape = PAGE_STAGE) {
-    val form = stageForm(art)
-    val picture = if (form == StageForm.Wide) art.wide?.let { rememberWidePicture(it, shape.height) } else null
+    val wide = art.wide
+    val load = if (wide == null) StageLoad.Failed else rememberWidePicture(wide, shape.height)
+    val form = stageForm(art, wideFailed = load is StageLoad.Failed)
+    val picture = (load as? StageLoad.Shown)?.picture
     val unit = with(LocalDensity.current) { 1.tvDp.toPx() }
     val strength = when (form) {
         StageForm.Wide -> scrimStrength(picture?.source, marks, StageFades(shape.height * unit, unit, shape.fadeIn * unit))
@@ -120,7 +122,7 @@ internal val ScrimStrength = SemanticsPropertyKey<Float>("ScrimStrength")
 private var SemanticsPropertyReceiver.scrimStrength by ScrimStrength
 
 @Composable
-private fun rememberWidePicture(name: String, height: Int): StagePicture? {
+private fun rememberWidePicture(name: String, height: Int): StageLoad {
     val pixels = with(LocalDensity.current) { STAGE_WIDTH.tvDp.roundToPx() to height.tvDp.roundToPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     return rememberStagePicture(name, pixels.first, pixels.second, rtl)

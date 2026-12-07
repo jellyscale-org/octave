@@ -2,28 +2,42 @@ package dev.octave.catalog
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 
 class PostersTest {
     private val server = "https://films.example.test:8443/base".toHttpUrl()
+    private val contract = File("../../shared/contract/contract.json").readText()
     private val published = Regex(""""poster": ?"([^"]+)"""")
-        .findAll(File("../../shared/contract/contract.json").readText())
+        .findAll(contract)
+        .map { it.groupValues[1] }
+        .toList()
+    private val publishedWide = Regex(""""link": ?"([^"]*pictures[^"]*)"""")
+        .findAll(contract)
         .map { it.groupValues[1] }
         .toList()
 
     @Test
     fun aPublishedPosterLoadsFromTheSignedInServer() {
-        assertEquals(false, published.isEmpty())
+        assertFalse(published.isEmpty())
         for (poster in published) {
-            assertEquals("https://films.example.test:8443$poster", posterAddress(poster, server))
+            assertEquals("https://films.example.test:8443$poster", pictureAddress(poster, server))
         }
     }
 
     @Test
-    fun aTitleWithNoPosterHasNoAddress() {
-        assertNull(posterAddress(null, server))
+    fun aPublishedWidePicturesPathLoadsFromTheSignedInServer() {
+        assertFalse(publishedWide.isEmpty())
+        for (wide in publishedWide) {
+            assertEquals("https://films.example.test:8443$wide", pictureAddress(wide, server))
+        }
+    }
+
+    @Test
+    fun aTitleWithNoPictureHasNoAddress() {
+        assertNull(pictureAddress(null, server))
     }
 
     @Test
@@ -43,7 +57,9 @@ class PostersTest {
             "/api/stream/v1/pictures/id/$version?next=1",
             "/api/stream/v1/pictures/id/$version#part",
             "/api/stream/v1/pictures/id/$version\n",
+            "/api/stream/v1/pictures/id/still/$version",
+            "/api/stream/v1/pictures/id/wide/../$version",
         )
-        for (poster in refused) assertNull(poster, posterAddress(poster, server))
+        for (picture in refused) assertNull(picture, pictureAddress(picture, server))
     }
 }

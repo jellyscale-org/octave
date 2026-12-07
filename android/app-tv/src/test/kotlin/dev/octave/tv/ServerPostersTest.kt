@@ -50,10 +50,11 @@ private val BUSY_QUIET_COAST = posterPath("busyquietcoast")
 private val QUIET_COAST_COLOUR = Color(0xFF12C04A)
 
 private const val QUIET_COAST_FILM =
-    """{"id":"5eb97db7-0e14-4f7e-a883-38f7173f875f","label":null,"name":"The Quiet Coast","poster":"%s","year":1961}"""
+    """{"id":"5eb97db7-0e14-4f7e-a883-38f7173f875f","label":null,"name":"The Quiet Coast","poster":"%s","widePicture":null,"year":1961}"""
 
 // The Harbour has no poster unless one is given.
-private const val HARBOUR_SHOW = """{"id":"0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11","name":"The Harbour","poster":%s,"year":2012}"""
+private const val HARBOUR_SHOW =
+    """{"id":"0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11","name":"The Harbour","poster":%s,"widePicture":null,"year":2012}"""
 
 private val HANGING_HARBOUR = posterPath("hangingharbour")
 

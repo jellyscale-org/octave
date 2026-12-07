@@ -59,7 +59,7 @@ test("a server too busy to send a poster is asked again later, never taken as no
 test("a poster link gone stale is replaced by the one the title's details give now", async () => {
   answers(
     { status: 404, body: refusal("picture-not-found", "reload") },
-    { status: 200, body: { kind: "film", id: "one", name: "One", label: null, poster: current, ready: true, year: 2001, versions: [] } },
+    { status: 200, body: { kind: "film", id: "one", name: "One", label: null, poster: current, widePicture: null, ready: true, year: 2001, versions: [] } },
   );
   assert.deepEqual(await posterOutcome("one", stale), { kind: "moved", address: `${origin}${current}` });
   assert.equal(asked[1]?.address, `${origin}/api/v1/titles/one`);
@@ -68,13 +68,13 @@ test("a poster link gone stale is replaced by the one the title's details give n
 test("a title whose details give no poster, or the same stale link, shows none", async () => {
   answers(
     { status: 404, body: refusal("picture-not-found", "reload") },
-    { status: 200, body: { kind: "film", id: "one", name: "One", label: null, poster: null, ready: true, year: 2001, versions: [] } },
+    { status: 200, body: { kind: "film", id: "one", name: "One", label: null, poster: null, widePicture: null, ready: true, year: 2001, versions: [] } },
   );
   assert.deepEqual(await posterOutcome("one", stale), { kind: "none" });
 
   answers(
     { status: 404, body: refusal("picture-not-found", "reload") },
-    { status: 200, body: { kind: "film", id: "one", name: "One", label: null, poster: "/api/stream/v1/pictures/one/old", ready: true, year: 2001, versions: [] } },
+    { status: 200, body: { kind: "film", id: "one", name: "One", label: null, poster: "/api/stream/v1/pictures/one/old", widePicture: null, ready: true, year: 2001, versions: [] } },
   );
   assert.deepEqual(await posterOutcome("one", stale), { kind: "none" });
 });
@@ -101,7 +101,7 @@ test("a card drawn again starts from the new link or the missing picture learned
   const moving = `${origin}/api/stream/v1/pictures/two/old`;
   answers(
     { status: 404, body: refusal("picture-not-found", "reload") },
-    { status: 200, body: { kind: "show", id: "two", name: "Two", poster: "/api/stream/v1/pictures/two/new", year: 2001, seasons: [] } },
+    { status: 200, body: { kind: "show", id: "two", name: "Two", poster: "/api/stream/v1/pictures/two/new", widePicture: null, year: 2001, seasons: [] } },
   );
   await posterOutcome("two", moving);
   assert.equal(currentPoster(moving), `${origin}/api/stream/v1/pictures/two/new`);

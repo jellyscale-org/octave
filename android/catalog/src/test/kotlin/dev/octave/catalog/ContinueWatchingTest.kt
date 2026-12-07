@@ -41,8 +41,8 @@ class ContinueWatchingTest {
     fun anEntryWithNothingToPlayIsLeftOutAndTheRestStay() {
         val body = """{"entries":[
             {"positionMs":1,"lengthMs":null},
-            {"show":{"id":"s","name":"A Show","year":null,"poster":null},"positionMs":1,"lengthMs":null},
-            {"film":{"id":"f","name":"A Film","label":null,"year":null,"poster":null},"positionMs":5,"lengthMs":0}
+            {"show":{"id":"s","name":"A Show","year":null,"poster":null,"widePicture":null},"positionMs":1,"lengthMs":null},
+            {"film":{"id":"f","name":"A Film","label":null,"year":null,"poster":null,"widePicture":null},"positionMs":5,"lengthMs":0}
         ],"next":"cursor-2"}"""
         val page = page(Catalog { _, _ -> ServerAnswer.Answer(200, body) }.continueWatchingPage())
         val film = page.entries.single() as ContinueEntry.OfFilm
