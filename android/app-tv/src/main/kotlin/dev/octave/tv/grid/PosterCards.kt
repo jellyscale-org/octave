@@ -33,9 +33,9 @@ import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
 // Two lines while a time to finish by is chosen: how long, then when it ends.
-private fun metaLines(tonight: Tonight): Int = if (tonight.finishBy != null) 2 else 1
+internal fun metaLines(tonight: Tonight): Int = if (tonight.finishBy != null) 2 else 1
 
-private fun metaStyle(title: SampleTitle, tonight: Tonight) =
+internal fun metaStyle(title: SampleTitle, tonight: Tonight) =
     if (tonight.finishBy != null || title.place != null) OctaveType.time else OctaveType.meta
 
 // The poster, with the ring round it while focused; a type card where there is none.
@@ -53,17 +53,19 @@ private fun Poster(title: SampleTitle, width: Dp, focused: Boolean, showTitle: (
 }
 
 // A card in the grid: the poster, the viewer's place where they have one, then its caption. `showWords` is false
-// where the words would be cut. Select opens the title's page.
+// where the words would be cut. Select opens the title's page. Above the default text size the poster takes the width
+// that keeps the row's captions in the safe area (LP6).
 @Composable
 internal fun PosterCard(
     title: SampleTitle,
     tonight: Tonight,
+    posterWidth: Int?,
     showWords: () -> Boolean,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val width = Tokens.sysSizePosterWidth.tvDp
+    val width = (posterWidth ?: Tokens.sysSizePosterWidth).tvDp
     val name = spokenName(title, tonight)
     Column(
         modifier

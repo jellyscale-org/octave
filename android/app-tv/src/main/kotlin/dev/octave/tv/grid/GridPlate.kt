@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -54,15 +53,11 @@ import dev.octave.design.OctaveTokensTvDark as Tokens
 // grid's own top space puts its first row `m` under the picture's foot (y 545). The screen's content starts at 142, so
 // the picture is lifted 88 above it, beside the top bar and clear of it.
 private const val PICTURE_TOP = 54
-private const val WORDS_TOP = 142
+internal const val WORDS_TOP = 142
 private const val PICTURE_WIDTH = 830
 private const val PICTURE_HEIGHT = 467
 private const val POSTER_WIDTH = 311
 private const val POSTER_HEIGHT = 467
-private const val WORDS_WIDTH = 780
-
-// The note is held to the note measure, two lines at the default size.
-private const val NOTE_LINES = 2
 
 // The plate's parts, for a test to measure: LP1 gives the picture 830 by 467 at x 914, y 54, and the words the
 // column from x 96 with the summary at y 142.
@@ -80,29 +75,27 @@ private const val LIFT = WORDS_TOP - PICTURE_TOP
 internal val PLATE_HEIGHT = (PICTURE_HEIGHT - LIFT).tvDp
 
 // The focused title above the grid (LP1): its words at the left on the screen's ground, its picture beside them; only a
-// poster, the poster whole; neither, its type card. The screen's top takes its title's color.
+// poster, the poster whole; neither, its type card. The screen's top takes its title's color. Above the default text
+// size the plate takes the height its words need, `noteLines` of its note, and the picture keeps its place.
 // Decorative: the focused card names the title, and only the summary line is read.
 @Composable
-internal fun GridPlate(grid: GridState, resting: SampleTitle) {
+internal fun GridPlate(grid: GridState, resting: SampleTitle, noteLines: Int) {
     val art = SampleArt(poster = resting.poster, wide = resting.wide)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(PLATE_HEIGHT),
-    ) {
-        PlateArtwork(resting, art, Modifier.align(Alignment.TopEnd))
-        PlateWords(grid, resting)
+    Box(Modifier.fillMaxWidth()) {
+        PlateArtwork(resting, art, ABOVE_THE_PLATE)
+        PlateWords(grid, resting, noteLines)
     }
 }
 
-// The picture stands on the plate's foot at its own size, so that its top is level with the top bar's; the plate's box
-// is only as tall as the words above the grid.
-private fun Modifier.standingOnThePlateFoot(): Modifier = layout { measurable, constraints ->
+// The picture keeps its own size and place whatever height the words take, and adds nothing to the plate's box.
+private val ABOVE_THE_PLATE = Modifier.layout { measurable, constraints ->
     val placeable = measurable.measure(Constraints())
-    layout(placeable.width, constraints.maxHeight) { placeable.place(0, constraints.maxHeight - placeable.height) }
+    val lift = LIFT.tvDp.roundToPx()
+    layout(constraints.maxWidth, 0) { placeable.place(constraints.maxWidth - placeable.width, -lift) }
 }
 
-// The picture in its place at the right; only a poster, the poster whole; neither, its type card.
+// The picture in its place at the right, its top level with the top bar's; only a poster, the poster whole; neither,
+// its type card.
 @Composable
 private fun PlateArtwork(title: SampleTitle, art: SampleArt, modifier: Modifier) {
     val width = PICTURE_WIDTH.tvDp
@@ -112,7 +105,7 @@ private fun PlateArtwork(title: SampleTitle, art: SampleArt, modifier: Modifier)
     val load = art.wide?.let { rememberStagePicture(it, pixels.first, pixels.second, rtl) } ?: StageLoad.Failed
     val form = stageForm(art, wideFailed = load is StageLoad.Failed)
     Box(
-        modifier.standingOnThePlateFoot(),
+        modifier,
         contentAlignment = Alignment.TopEnd,
     ) {
         when (form) {
@@ -150,11 +143,11 @@ private fun WidePicture(picture: StagePicture?, width: Dp, height: Dp) {
 // The summary line, the title, the facts and the note, at the left of the stage. The title is set at `hero` while it
 // fits one line and at `title` past that, so a long title stays within the plate's foot.
 @Composable
-private fun PlateWords(grid: GridState, resting: SampleTitle) {
+private fun PlateWords(grid: GridState, resting: SampleTitle, noteLines: Int) {
     Column(
         Modifier
             .padding(start = Tokens.sysSpaceInsetX.tvDp)
-            .widthIn(max = WORDS_WIDTH.tvDp)
+            .widthIn(max = PLATE_WORDS_WIDTH.tvDp)
             .semantics { testTag = PLATE_WORDS_TAG },
     ) {
         OctaveText(
@@ -186,7 +179,7 @@ private fun PlateWords(grid: GridState, resting: SampleTitle) {
                     .widthIn(max = Tokens.sysSizeNoteMeasure.tvDp)
                     .clearAndSetSemantics { testTag = PLATE_NOTE_TAG },
                 OctaveColors.textSecondary,
-                maxLines = NOTE_LINES,
+                maxLines = noteLines,
             )
         }
     }
@@ -196,7 +189,7 @@ private fun PlateWords(grid: GridState, resting: SampleTitle) {
 @Composable
 private fun PlateTitle(title: String) {
     val measurer = rememberTextMeasurer()
-    val width = with(LocalDensity.current) { WORDS_WIDTH.tvDp.roundToPx() }
+    val width = with(LocalDensity.current) { PLATE_WORDS_WIDTH.tvDp.roundToPx() }
     val hero = OctaveType.hero
     val fits = remember(title, width, measurer) {
         measurer.measure(title, hero, constraints = Constraints(maxWidth = width)).lineCount == 1
