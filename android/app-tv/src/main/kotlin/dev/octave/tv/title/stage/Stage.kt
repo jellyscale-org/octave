@@ -79,7 +79,7 @@ private val RAMP = listOf(0f to 1f, 0.15f to 0.93f, 0.35f to 0.72f, 0.55f to 0.4
 // no scrim; neither, its type card under the scrim.
 internal enum class StageForm { Wide, Poster, TypeCard }
 
-internal fun stageForm(art: SampleArt, wideFailed: Boolean = false): StageForm = when {
+internal fun stageForm(art: SampleArt, wideFailed: Boolean): StageForm = when {
     art.wide != null && !wideFailed -> StageForm.Wide
     art.poster != null -> StageForm.Poster
     else -> StageForm.TypeCard
