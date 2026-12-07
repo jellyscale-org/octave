@@ -57,9 +57,11 @@ private const val RING_REACH = 4
 // Pixels in a line's exact colour: fewer than even a year draws.
 private const val LINE_LEAST = 30
 
-// Android reports a small control at its 48 dp touch target, centred on what is drawn: a tab in a room a control
-// tall and at least as wide as the target, and the round account button 28 dp across.
-private const val TOUCH_TARGET = 48
+// The design's minimums on the TV, not Android's 48 dp touch target: a bare control's focus room is at least
+// `sys.size.control` tall and the account button's target at least `sys.size.target-min`, both 36 dp there. The tab is
+// drawn 36 dp tall, and the account button's avatar 28 dp across.
+private const val CONTROL_MIN = 36
+private const val TARGET_MIN = 36
 private const val TAB_HEIGHT = 36
 private const val AVATAR = 28
 
@@ -356,8 +358,8 @@ class FocusTest {
         if (!focused.visible) return "INVISIBLE focus"
         return when (expected) {
             is Expected.Card -> problemWithCard(focused.bounds, expected, screenshot)
-            is Expected.Tab -> problemWithTab(focused.bounds, screenshot)
-            Expected.Account -> problemWithAccount(focused.bounds, screenshot)
+            is Expected.Tab -> problemWithTab(focused, screenshot)
+            Expected.Account -> problemWithAccount(focused, screenshot)
             is Expected.Control -> problemWithControl(focused, expected, screenshot)
             is Expected.Row -> problemWithRow(focused, expected, screenshot)
             is Expected.Block -> problemWithBlock(focused.bounds, screenshot)
@@ -469,21 +471,24 @@ class FocusTest {
             (area.left until area.right).count { x -> isShade(screenshot.getPixel(x, y), wanted) }
         }
 
-    // A focused tab has the ring round it, outside its full width and its drawn height.
-    private fun problemWithTab(bounds: Rect, screenshot: Bitmap): String? {
-        if (!isAbout(bounds.height(), TOUCH_TARGET)) return "CLIPPED focus"
+    // A focused tab has the ring round it, outside its full width and its drawn height, in a room at least a control
+    // tall and centred on the words, which the reported bounds need not be.
+    private fun problemWithTab(focused: Focused, screenshot: Bitmap): String? {
+        val bounds = focused.bounds
+        if (bounds.height() < px(CONTROL_MIN)) return "CLIPPED focus"
         val out = px(TAB_HEIGHT / 2 + RING_MIDDLE)
         val sides = px(RING_MIDDLE)
-        if (!isRinged(screenshot, bounds, bounds.width() / 2 + sides, out)) return "NO VISIBLE FOCUS RING"
+        if (!isRinged(screenshot, focused.content, bounds.width() / 2 + sides, out)) return "NO VISIBLE FOCUS RING"
         return null
     }
 
-    // The round avatar has the ring round it, inside its larger target.
-    private fun problemWithAccount(bounds: Rect, screenshot: Bitmap): String? {
-        val whole = isAbout(bounds.width(), TOUCH_TARGET) && isAbout(bounds.height(), TOUCH_TARGET)
+    // The round avatar has the ring round it, inside its target, which is at least the design's minimum.
+    private fun problemWithAccount(focused: Focused, screenshot: Bitmap): String? {
+        val target = focused.content
+        val whole = target.width() >= px(TARGET_MIN) && target.height() >= px(TARGET_MIN)
         if (!whole) return "CLIPPED focus"
         val out = px(AVATAR / 2 + RING_MIDDLE)
-        if (!isRinged(screenshot, bounds, out, out)) return "NO VISIBLE FOCUS RING"
+        if (!isRinged(screenshot, target, out, out)) return "NO VISIBLE FOCUS RING"
         return null
     }
 
