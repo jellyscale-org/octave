@@ -256,9 +256,11 @@ function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardB
         <span className="wide-card__play" aria-hidden="true"><Icon name="play" /></span>
       </Link>
       {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
-      <Link className="wide-card__title" to={`/title/${title.id}`} data-ask-ahead={title.id} title={title.name} {...titleBind}>
-        <span className="wide-card__title-words">{title.name}</span>
-      </Link>
+      <div className="wide-card__title-room">
+        <Link className="wide-card__title" to={`/title/${title.id}`} data-ask-ahead={title.id} title={title.name} {...titleBind}>
+          <span className="wide-card__title-words">{title.name}</span>
+        </Link>
+      </div>
       <span className="wide-card__meta">{titleMeta(title, hasPlace)}</span>
     </div>
   );

@@ -252,7 +252,7 @@
   --card-min: 8rem;
   display: flex;
   flex-direction: column;
-  gap: var(--sys-space-l);
+  gap: var(--sys-space-s);
 }
 
 /* While Finish by is set, the meta line and the place line's words may take two lines each. */
@@ -335,12 +335,6 @@
 
 .browse__grid:focus-visible {
   outline-offset: var(--sys-space-s);
-}
-
-@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
-  .browse__grid {
-    gap: var(--sys-space-xl);
-  }
 }
 
 /* ---------- Nothing to show ---------- */
