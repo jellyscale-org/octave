@@ -32,7 +32,7 @@ import { chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups,
 import { RoundButton } from "../components/RoundButton.tsx";
 import { SeasonMenu, Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
 import { StackedStage } from "../components/Stage.tsx";
-import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
+import { CardChoice, CardDescription, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { endsAt, useMinuteClock } from "../components/useClock.ts";
@@ -295,7 +295,7 @@ export function ShowPage({ details, sample, seasonId, wide, compact }: ShowPageP
       <StackedStage title={sample ?? displayed(details, "show")}>
         <TitleName name={details.name} headingRef={heading} />
         <p className="title-page__meta">{facts}</p>
-        {sample?.note && <p className="title-page__note">{sample.note}</p>}
+        {sample?.note && <CardDescription text={sample.note} />}
         <PlayGroup
           action={action()}
           time={place && sample && <PlaceLine title={sample} place={place} endsAt={endsAt(now, place.leftMinutes)} />}

@@ -310,6 +310,11 @@
   padding-inline: var(--page-edge);
 }
 
+/* Two lines of description, ended by More, as on a stage: the play group below keeps the page's own gap. */
+.stacked__words .card-description {
+  margin-block: var(--sys-space-s) 0;
+}
+
 /* The title, facts, description, actions, note and credits, at the foot on the leading side. */
 .title-card__body {
   position: relative;

@@ -48,10 +48,15 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
 test("a film's stacked page works from the keyboard alone, in screen order", async ({ page }) => {
   await open(page, film);
   await page.getByRole("heading", { level: 1, name: "Glasshouse" }).focus();
-  for (const name of [/^Glasshouse, Resume/, "Audio English 5.1", "Subtitles Off", "Version 4K", "Start over", "Mark as watched", "More"]) {
+  // The description's More comes first, as on the stage.
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".stacked__words").getByRole("button", { name: "More", exact: true })).toBeFocused();
+  for (const name of [/^Glasshouse, Resume/, "Audio English 5.1", "Subtitles Off", "Version 4K", "Start over", "Mark as watched"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name, exact: typeof name === "string" })).toBeFocused();
   }
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".tiles").getByRole("button", { name: "More", exact: true })).toBeFocused();
   // The choices open their menus as everywhere, and give focus back.
   const audio = page.getByRole("button", { name: "Audio English 5.1" });
   await audio.focus();
@@ -117,6 +122,25 @@ test("a poster arriving moves nothing: the picture's place is set by the list, b
   }));
   expect(after).toEqual(before);
 });
+
+for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+  test(`at ${size.width} by ${size.height} a long description shows two lines and More, and Resume is on the first screen`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, posterFilm);
+    const resume = page.getByRole("button", { name: /^Paper Lanterns, Play/ });
+    await expect(resume).toBeInViewport({ ratio: 1 });
+    const words = page.locator(".stacked__words");
+    const more = words.getByRole("button", { name: "More", exact: true });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    const less = words.getByRole("button", { name: "Less", exact: true });
+    await expect(less).toHaveAttribute("aria-expanded", "true");
+    await expect(less).toBeFocused();
+    await less.click();
+    await expect(words.getByRole("button", { name: "More", exact: true })).toBeFocused();
+    await expect(resume).toBeInViewport({ ratio: 1 });
+  });
+}
 
 for (const address of [film, posterFilm, show]) {
   test(`${new URL(address).hash} keeps every word whole and inside the window at 200% text`, async ({ page }) => {

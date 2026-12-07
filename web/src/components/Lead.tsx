@@ -81,19 +81,22 @@ export function Lead({ title }: { title: DisplayTitle }) {
   );
 
   // The lead is always on the stage a title's page has: wide or compact in a window at least as wide as tall, the
-  // stacked form otherwise.
+  // stacked form otherwise. Stacked, its description follows the action row, as the phone's lead always has, so
+  // Resume stays on the first screen.
+  const stacked = !wide && !compact;
+  const description = note && <CardDescription text={note} />;
   const body = (
     <>
       <div className="title-card__intro">
         <h2 className="title-card__name" id="lead-title">{title.name}</h2>
         {episode && <p className="title-card__label">{episode}</p>}
         {facts && <p className="title-card__facts">{facts}</p>}
-        {note && <CardDescription text={note} />}
+        {!stacked && description}
       </div>
       <div className="title-card__actions">{actions}</div>
+      {stacked && description}
     </>
   );
-  const stacked = !wide && !compact;
   const lead = (
     <section className={stacked ? "lead lead--stacked" : "lead"} aria-labelledby="lead-title">
       <TitleColor key={title.id} title={title} />

@@ -289,9 +289,8 @@ for (const { text, ...size } of [
     await page.goto(appAddress);
     await initialScreenReady(page, "Home");
     await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), text);
-    // The lead's picture place follows the window, not the text size, so at the largest text the words below it may
-    // start past the fold; taking focus brings each control wholly into view, which the loop below checks.
-    if (text === "100%") await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
+    // The lead's description is clamped and follows the action row, so at any text size Resume is on the first screen.
+    await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
 
     const last = "Northbound 1 h 38 min, no picture";
     const reached: string[] = [];

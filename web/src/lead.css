@@ -10,6 +10,11 @@
   margin-block-end: var(--sys-space-xl);
 }
 
+/* Stacked, the description follows the action row, a gap under it. */
+.lead--stacked .card-description {
+  margin-block: var(--sys-space-l) 0;
+}
+
 /* Waiting, the stage's picture place is the placeholder. */
 .lead .title-card__art .picture,
 .lead .stacked__place > .picture {
