@@ -222,9 +222,27 @@ test("watching with others and back, after a Try again, keeps Home's rows, scrol
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => document.body.dataset.sawLoading)).toBeUndefined();
   await expect(films.locator(".poster-card")).toHaveCount(20);
-  // While watching with others the page is shorter by the lead, so the browser can keep the scroll only to within it.
-  const leadHeight = (await lead(page).boundingBox())?.height ?? 0;
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(leadHeight);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(400);
+});
+
+test("watching with others and back keeps the row in view where it stood, though the lead and Continue watching go and come back above it", async ({ page }) => {
+  await openHome(page);
+  const films = page.getByRole("region", { name: "Films" });
+  await expect(continueRow(page).locator(".wide-card__picture")).toHaveCount(4);
+  await films.scrollIntoViewIfNeeded();
+  const top = async () => Math.round((await films.boundingBox())?.y ?? Number.NaN);
+  const before = await top();
+
+  const account = page.getByRole("button", { name: /^Account/ });
+  await account.click();
+  await page.getByRole("menuitem", { name: /^Watch with others/ }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
+  expect(await top()).toBe(before);
+
+  await account.click();
+  await page.getByRole("menuitem", { name: /^Stop watching with others/ }).click();
+  await expect(lead(page)).toBeVisible();
+  expect(await top()).toBe(before);
 });
 
 test("Home with Continue watching has no serious accessibility finding", async ({ page }) => {
