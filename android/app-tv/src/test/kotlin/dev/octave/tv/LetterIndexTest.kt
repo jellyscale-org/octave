@@ -160,11 +160,11 @@ class LetterIndexTest {
     @Test
     fun aScreenReaderReachesTheLettersBeforeTheGrid() = assertLettersReadBeforeTheGrid(plate = true)
 
-    // Above the default size the letters start level with the heading, beside Sort.
+    // Above the default size the plate still heads the screen, so a screen reader meets its summary before the letters.
     @Test
     @Config(fontScale = 1.15f)
-    fun aboveTheDefaultSizeAScreenReaderStillReachesTheLettersAfterTheFilters() =
-        assertLettersReadBeforeTheGrid(plate = false)
+    fun aboveTheDefaultSizeTheLettersStillComeAfterThePlatesSummary() =
+        assertLettersReadBeforeTheGrid(plate = true)
 
     private fun assertLettersReadBeforeTheGrid(plate: Boolean) {
         compose.onNode(hasContentDescription("Letters")).assert(hasAnyDescendant(hasContentDescription("Jump to M")))
