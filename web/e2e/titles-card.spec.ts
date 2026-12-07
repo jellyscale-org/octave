@@ -39,6 +39,11 @@ async function openCard(page: Page, address: string) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
+test("a labeled cut keeps its label on its own page", async ({ page }) => {
+  await openCard(page, `${appAddress}?crowd=1#/title/the-understudies-cut`);
+  await expect(page.getByText(/Director's Cut/)).toBeVisible();
+});
+
 test("a film's card says its facts, description, place and credits, with its people below and no tiles", async ({ page }) => {
   await openCard(page, film);
   await expect(page.getByText("Film · Drama · 2022 · 1 h 43 min", { exact: true })).toBeVisible();
