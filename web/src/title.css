@@ -6,8 +6,6 @@
   gap: var(--sys-space-l) var(--sys-space-xl);
 }
 
-.title-page__words,
-.title-page__side,
 .title-page__episodes {
   min-inline-size: 0;
 }
@@ -81,15 +79,6 @@
 .title-page__message {
   color: var(--sys-color-text-secondary);
   margin-block: var(--sys-space-l);
-}
-
-.title-page__picture .picture {
-  border-radius: var(--ref-radius-large);
-}
-
-/* Only a poster: whole and centered on the title's ground tone. */
-.title-page__picture .picture--poster-in-wide {
-  background: var(--sys-color-ground);
 }
 
 /* A film's own cut, once, after its title. */
@@ -375,62 +364,38 @@
   line-height: var(--sys-type-meta-line-height);
 }
 
-/* ---------- A film: the words in a column, the large picture beside them, then cast and facts ---------- */
+/* ---------- A film: the picture edge to edge, then the words, the tiles and the people ---------- */
 
-.title-page--film {
-  grid-template-columns: minmax(18rem, 26.25rem) minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas:
-    "words picture"
-    "words tiles"
-    "about about";
-  /* Each part sets its own gap above: the tiles one group on, Cast and crew one section on. */
-  row-gap: 0;
+/* The picture runs edge to edge; the words and the rest keep the page's leading edge. One column, its words free to
+   wrap rather than widen it. */
+.main > .title-page--film,
+.main > .title-page--show {
+  margin-inline: 0;
+}
+
+.title-page--film,
+.title-page--show {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .title-page--film > .tiles {
-  grid-area: tiles;
   margin-block-start: var(--sys-space-l);
-}
-
-.title-page--film > .title-page__words {
-  grid-area: words;
-}
-
-.title-page--film > .title-page__picture {
-  grid-area: picture;
-  inline-size: 100%;
-  max-inline-size: calc(70vh * 16 / 9);
+  margin-inline: var(--page-edge);
 }
 
 .title-page--film > .title-page__about {
-  grid-area: about;
   margin-block-start: var(--sys-space-xl);
+  margin-inline: var(--page-edge);
 }
 
-/* Without a picture the words and facts are one column. */
-.title-page--film:not(:has(> .title-page__picture)) {
-  grid-template-columns: minmax(0, 46rem);
-  grid-template-areas:
-    "words"
-    "about";
-}
-
-@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
-  .title-page--film {
-    column-gap: var(--sys-space-2xl);
-  }
-}
-
-/* ---------- A show: its words beside the episodes ---------- */
+/* ---------- A show: its words, then its seasons and episodes ---------- */
 
 .title-page--show {
-  grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr);
-  gap: var(--sys-space-xl) var(--sys-space-2xl);
+  row-gap: var(--sys-space-xl);
 }
 
-.title-page--show .title-page__picture {
-  margin-block-end: var(--sys-space-l);
+.title-page--show > .title-page__episodes {
+  margin-inline: var(--page-edge);
 }
 
 /* ---------- Seasons ---------- */
@@ -726,44 +691,11 @@
 
 /* ---------- Narrower windows ---------- */
 
-/* The show's words go above its episodes; a film's picture goes above its words. Each switch is in rem, so larger text switches sooner. */
+/* In a narrower window the tiles share the width four across. Set in rem, so larger text switches sooner. */
 @container page (max-width: @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
-  .title-page--film,
-  .title-page--show {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: none;
-  }
-
-  .title-page--film > .title-page__picture,
-  .title-page--film > .title-page__words,
-  .title-page--film > .tiles,
-  .title-page--film > .title-page__about {
-    grid-area: auto;
-  }
-
-  .title-page--film {
-    grid-template-rows: none;
-  }
-
-  .title-page--film > .title-page__words {
-    margin-block-start: var(--sys-space-l);
-  }
-
-  /* One column: the tiles share the width four across. */
   .tile {
     flex: 0 1 calc((100% - 3 * var(--sys-space-s)) / 4);
     max-inline-size: none;
-  }
-
-  /* Capped so the title and the primary action stay on the first screen, even at larger text. */
-  .title-page .title-page__picture {
-    justify-self: start;
-    inline-size: 100%;
-    max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(45vh * 16 / 9), calc((100svh - 22rem) * 16 / 9)));
-  }
-
-  .title-page--show .title-page__side {
-    max-inline-size: 46rem;
   }
 }
 

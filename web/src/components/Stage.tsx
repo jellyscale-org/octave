@@ -43,3 +43,20 @@ export function Stage({ title, settling = false, compact = false, children }: St
     </div>
   );
 }
+
+// The stacked form, for a window under 600 px wide or taller than wide: the picture edge to edge under the top bar,
+// in a place the window's size sets, then the words beginning on its faded foot.
+export function StackedStage({ title, children }: { title: DisplayTitle; children: ReactNode }) {
+  const form = stageForm(title);
+  return (
+    <div className={`stacked stacked--${form}`}>
+      <div className="stacked__place" aria-hidden="true">
+        {form === "poster"
+          ? <Picture title={title} shape="poster" priority />
+          : <Picture title={title} shape="wide" priority initialOnly />}
+        <div className="stacked__fade" />
+      </div>
+      <div className="stacked__words">{children}</div>
+    </div>
+  );
+}

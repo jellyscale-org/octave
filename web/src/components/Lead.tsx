@@ -6,12 +6,10 @@ import { durationWord, factLine, placeEpisode, placeKey, placeWatched, resumes, 
 import { onContinue } from "../data/home.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { Picture } from "./Picture.tsx";
 import { playDetail, PlayButton } from "./PlayButton.tsx";
-import { Stage } from "./Stage.tsx";
+import { StackedStage, Stage } from "./Stage.tsx";
 import { CardDescription } from "./TitleCard.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
-import { isLongTitle } from "./TitleName.tsx";
 import { useMinuteClock } from "./useClock.ts";
 import { TitleColor } from "./useTitleColor.ts";
 import { useWideTitle } from "./useWideTitle.ts";
@@ -82,10 +80,10 @@ export function Lead({ title }: { title: DisplayTitle }) {
     </>
   );
 
-  // A window wider than tall sets the lead on the stage a title's page has there, wide or compact; a narrower one
-  // keeps its picture above or beside the words, as a title's page does.
-  const stage = (
-    <Stage title={title} compact={compact}>
+  // The lead is always on the stage a title's page has: wide or compact in a window at least as wide as tall, the
+  // stacked form otherwise.
+  const body = (
+    <>
       <div className="title-card__intro">
         <h2 className="title-card__name" id="lead-title">{title.name}</h2>
         {episode && <p className="title-card__label">{episode}</p>}
@@ -93,27 +91,17 @@ export function Lead({ title }: { title: DisplayTitle }) {
         {note && <CardDescription text={note} />}
       </div>
       <div className="title-card__actions">{actions}</div>
-    </Stage>
-  );
-  const inset = (
-    <>
-      <h2 className={isLongTitle(title.name) ? "lead__title lead__title--long" : "lead__title"} id="lead-title">{title.name}</h2>
-      <p className="lead__facts">{facts}</p>
-      {episode && <p className="lead__what">{episode}</p>}
-      {note && <p className="lead__note">{note}</p>}
-      <div className="lead__actions">{actions}</div>
-      <div className="lead__picture">
-        <Picture title={title} shape="wide" priority initialOnly />
-      </div>
     </>
   );
-
+  const stacked = !wide && !compact;
   const lead = (
-    <section className={wide || compact ? "lead lead--stage" : "lead"} aria-labelledby="lead-title">
+    <section className={stacked ? "lead lead--stacked" : "lead"} aria-labelledby="lead-title">
       <TitleColor key={title.id} title={title} />
       <span className="title-layout-probe" ref={probe} aria-hidden="true" />
       <span className="title-layout-probe title-layout-probe--compact" ref={compactProbe} aria-hidden="true" />
-      {wide || compact ? stage : inset}
+      {stacked
+        ? <StackedStage title={title}>{body}</StackedStage>
+        : <Stage title={title} compact={compact}>{body}</Stage>}
     </section>
   );
 

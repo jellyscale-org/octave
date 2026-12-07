@@ -1,198 +1,35 @@
-/* Home's lead: Continue watching's first title, large. */
-
-/* ---------- The lead ---------- */
+/* Home's lead: Continue watching's first title, on the stage a title's page has. */
 
 .lead {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: 1fr repeat(5, auto) 1fr;
-  grid-template-areas:
-    ". picture"
-    "title picture"
-    "facts picture"
-    "what picture"
-    "note picture"
-    "actions picture"
-    ". picture";
-  column-gap: var(--sys-space-xl);
-  margin-inline: var(--page-inset);
-  margin-block-end: var(--sys-space-xl);
-}
-
-/* In a wide window, the stage of a title's page (titleCard.css), edge to edge under the top bar. */
-.lead--stage {
-  /* The words keep the page's leading edge. */
-  --stage-inset: var(--page-edge);
   display: block;
   margin: calc(-1 * var(--sys-space-inset-y)) 0 0;
 }
 
+/* Stacked, the words are the last of it: the rows beneath keep a section's gap. */
+.lead--stacked {
+  margin-block-end: var(--sys-space-xl);
+}
+
 /* Waiting, the stage's picture place is the placeholder. */
-.lead--stage .title-card__art .picture {
+.lead .title-card__art .picture,
+.lead .stacked__place > .picture {
   block-size: 100%;
   aspect-ratio: auto;
   border-radius: 0;
 }
 
-/* Geist Serif at hero, or at title where hero won't fit; smaller than that, the display weight. */
-.lead__title {
-  grid-area: title;
-  color: var(--sys-color-text-display);
-  font-family: var(--sys-type-hero-font-family);
-  font-size: var(--sys-type-hero-font-size);
-  font-weight: var(--sys-type-hero-font-weight);
-  line-height: var(--sys-type-hero-line-height);
-  letter-spacing: var(--sys-type-hero-letter-spacing);
-  overflow-wrap: break-word;
-  /* A word too long for its line is hyphenated, never split anywhere. */
-  hyphens: auto;
-  text-wrap: balance;
-}
-
-.lead__title--long {
-  font-family: var(--sys-type-subheading-font-family);
-  font-size: var(--sys-type-subheading-font-size);
-  font-weight: var(--sys-type-subheading-font-weight);
-  line-height: var(--sys-type-subheading-line-height);
-  letter-spacing: var(--sys-type-subheading-letter-spacing);
-}
-
-.lead__facts {
-  grid-area: facts;
-  margin-block-start: var(--sys-space-s);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-lead-font-family);
-  font-size: var(--sys-type-lead-font-size);
-  line-height: var(--sys-type-lead-line-height);
-}
-
-.lead__what {
-  grid-area: what;
-  margin-block-start: var(--sys-space-s);
-  font-family: var(--sys-type-lead-font-family);
-  font-size: var(--sys-type-lead-font-size);
-  line-height: var(--sys-type-lead-line-height);
-}
-
-.lead__note {
-  grid-area: note;
-  max-inline-size: 46ch;
-  margin-block-start: var(--sys-space-s);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-note-font-family);
-  font-size: var(--sys-type-note-font-size);
-  line-height: var(--sys-type-note-line-height);
-}
-
-.lead__actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sys-space-s);
-  margin-block-start: var(--sys-space-l);
-}
-
-.lead__picture {
-  grid-area: picture;
-  align-self: center;
-  justify-self: end;
-  inline-size: 100%;
-  max-inline-size: calc(60vh * 16 / 9);
-}
-
-.lead__picture .picture {
-  border-radius: var(--ref-radius-large);
-}
-
-/* Only a poster: whole and centered on the title's ground tone, as on a title's page. */
-.lead__picture .picture--poster-in-wide {
-  background: var(--sys-color-ground);
+/* A column narrow in text widths has no room for the serif: the title takes the display weight. */
+@container page (max-width: 20rem) {
+  .lead .title-card__name {
+    font-family: var(--sys-type-subheading-font-family);
+    font-size: var(--sys-type-subheading-font-size);
+    font-weight: var(--sys-type-subheading-font-weight);
+    line-height: var(--sys-type-subheading-line-height);
+    letter-spacing: var(--sys-type-subheading-letter-spacing);
+  }
 }
 
 /* Waiting for Continue watching: the picture's place, drawn once patience is over. */
 .lead--waiting:not([data-placeholders]) .picture {
   visibility: hidden;
-}
-
-@media (min-width: @breakpoint(ref.breakpoint.width.page-roomy-min)) {
-  .lead {
-    column-gap: var(--sys-space-2xl);
-  }
-}
-
-/* Narrower or shorter, the note moves under the picture, so Resume stays near the top. */
-@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)), (max-height: @breakpoint(ref.breakpoint.height.short)) {
-  .lead {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr repeat(4, auto) 1fr auto;
-    grid-template-areas:
-      ". picture"
-      "title picture"
-      "facts picture"
-      "what picture"
-        "actions picture"
-      ". picture"
-      ". note";
-    column-gap: var(--sys-space-l);
-  }
-}
-
-/* Measured in text widths, so larger text steps the title down: hero, then title, then the display weight. */
-@container page (max-width: @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
-  .lead__title:not(.lead__title--long) {
-    font-family: var(--sys-type-title-font-family);
-    font-size: var(--sys-type-title-font-size);
-    line-height: var(--sys-type-title-line-height);
-    letter-spacing: var(--sys-type-title-letter-spacing);
-  }
-}
-
-/* A very narrow column, in text widths, has no room for the serif: the display weight. */
-@container page (max-width: 20rem) {
-  .lead__title:not(.lead__title--long) {
-    font-family: var(--sys-type-subheading-font-family);
-    font-size: var(--sys-type-subheading-font-size);
-    font-weight: var(--sys-type-subheading-font-weight);
-    line-height: var(--sys-type-subheading-line-height);
-    letter-spacing: var(--sys-type-subheading-letter-spacing);
-  }
-}
-
-/* Nor has a short window. */
-@media (max-height: @breakpoint(ref.breakpoint.height.short)) {
-  .lead__title:not(.lead__title--long) {
-    font-family: var(--sys-type-subheading-font-family);
-    font-size: var(--sys-type-subheading-font-size);
-    font-weight: var(--sys-type-subheading-font-weight);
-    line-height: var(--sys-type-subheading-line-height);
-    letter-spacing: var(--sys-type-subheading-letter-spacing);
-  }
-}
-
-/* Below 600 px the picture goes above the words, capped in height so Resume stays on the first screen. */
-@media (max-width: @breakpoint(ref.breakpoint.width.lead-stacked-max)) {
-  .lead {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      "picture"
-      "title"
-      "facts"
-      "what"
-      "actions"
-      "note";
-  }
-
-  .lead__picture {
-    justify-self: start;
-    /* The picture gives way first: at larger text it leaves the words, Resume and the header about 24rem. */
-    max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(30vh * 16 / 9), calc((100svh - 24rem) * 16 / 9)));
-    margin-block-end: var(--sys-space-l);
-  }
-
-  .lead__actions > .button,
-  .lead__actions > .play-button {
-    flex: 1 1 auto;
-  }
 }
