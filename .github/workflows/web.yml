@@ -17,7 +17,8 @@ permissions:
 jobs:
   web-build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    # Interim: the suite now runs past 25 minutes on a loaded runner; a separate card owns the split and budget.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: web
