@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 
 import { readJson, root } from "./token-source.mjs";
 
-// Spacing properties, physical and logical, with the scroll forms. A custom property's own name never matches: its dashes come first.
-const spacingProperty = /(?:^|[;{}\s])((?:scroll-)?(?:margin|padding)(?:-[a-z]+)*|(?:row-|column-)?gap|inset(?:-[a-z]+)*)\s*:\s*([^;{}]+)/g;
-const literal = /(-?\d*\.?\d+)([a-z%]*)/g;
+// Spacing properties, physical and logical, with the scroll forms and the legacy grid-gap names; or a custom property named for room.
+const declaration = /(?:^|[;{}\s])((?:scroll-)?(?:margin|padding)(?:-[a-z]+)*|(?:grid-)?(?:row-|column-)?gap|inset(?:-[a-z]+)*|--[\w-]*(?:space|gap|inset|pad|margin)[\w-]*)\s*:\s*([^;{}]+)/gi;
+const literal = /(-?\d*\.?\d+)([a-z%]*)/gi;
 const pixelsPerRem = 16;
 
 function blankComments(css) {
@@ -32,13 +32,27 @@ function isAllowedLiteral(amount, unit) {
   return unit === "%" && (Number(amount) === 50 || Number(amount) === 100);
 }
 
-function offendingLiterals(value) {
-  const withoutNames = value.replace(/var\(\s*--[\w-]+/g, "(");
-  return [...withoutNames.matchAll(literal)].filter((match) => !isAllowedLiteral(match[1], match[2]));
+// A custom property is only a name for room, so only a raw px or rem length in it is a gap in disguise; its reader is checked where it is used.
+function isRawLength(amount, unit) {
+  return Number(amount) !== 0 && (unit === "px" || unit === "rem");
 }
 
-function describeOffender([text, amount, unit], steps) {
-  const pixels = unit === "px" ? Number(amount) : unit === "rem" ? Number(amount) * pixelsPerRem : undefined;
+function offendingLiterals(property, value) {
+  const withoutNames = value.replace(/var\(\s*--[\w-]+/gi, "(");
+  const isAllowed = property.startsWith("--") ? (amount, unit) => !isRawLength(amount, unit) : isAllowedLiteral;
+  return [...withoutNames.matchAll(literal)]
+    .map((match) => ({ text: match[0], amount: match[1], unit: match[2].toLowerCase() }))
+    .filter(({ amount, unit }) => !isAllowed(amount, unit));
+}
+
+function toPixels(amount, unit) {
+  if (unit === "px") return Number(amount);
+  if (unit === "rem") return Number(amount) * pixelsPerRem;
+  return undefined;
+}
+
+function describeOffender({ text, amount, unit }, steps) {
+  const pixels = toPixels(amount, unit);
   if (pixels === undefined) return `'${text}' is not a spacing step`;
   const step = nearestStep(pixels, steps);
   const sign = pixels < 0 ? "-" : "";
@@ -54,29 +68,38 @@ function isExcepted(path, property, value, exceptions) {
   );
 }
 
-export function findFailures(files, steps, exceptions = []) {
-  return files.flatMap(({ path, text }) => {
-    const css = blankComments(text);
-    return [...css.matchAll(spacingProperty)].flatMap((match) => {
-      const property = match[1];
-      const value = match[2].replace(/\s+/g, " ").trim();
-      const offenders = offendingLiterals(value);
-      if (offenders.length === 0 || isExcepted(path, property, value, exceptions)) return [];
-      const line = css.slice(0, match.index + match[0].indexOf(property)).split("\n").length;
-      return [`${path}:${line}: ${property}: ${value}; ${describeOffender(offenders[0], steps)}`];
-    });
-  });
+// Each spacing declaration outside comments: its lowercase property, its value with whitespace collapsed and its line.
+function readDeclarations(text) {
+  const css = blankComments(text);
+  return [...css.matchAll(declaration)].map((match) => ({
+    property: match[1].toLowerCase(),
+    value: match[2].replace(/\s+/g, " ").trim(),
+    line: css.slice(0, match.index + match[0].indexOf(match[1])).split("\n").length,
+  }));
 }
 
-// An exception that names a value no longer in its file is dead weight: fail so the list stays true.
+export function findFailures(files, steps, exceptions = []) {
+  return files.flatMap(({ path, text }) =>
+    readDeclarations(text).flatMap(({ property, value, line }) => {
+      const offenders = offendingLiterals(property, value);
+      if (offenders.length === 0 || isExcepted(path, property, value, exceptions)) return [];
+      return [`${path}:${line}: ${property}: ${value}; ${describeOffender(offenders[0], steps)}`];
+    }),
+  );
+}
+
+// An exception that names a declaration no longer in its file is dead weight: fail so the list stays true.
 export function findStaleExceptions(files, exceptions) {
   return exceptions
     .filter((exception) => exception.value !== undefined)
     .filter((exception) => {
       const file = files.find(({ path }) => path === exception.path);
-      return !file || !file.text.replace(/\s+/g, " ").includes(exception.value);
+      if (!file) return true;
+      return !readDeclarations(file.text).some(
+        ({ property, value }) => value === exception.value && (exception.property === undefined || exception.property === property),
+      );
     })
-    .map((exception) => `shared/tools/spacing.json: '${exception.value}' no longer appears in ${exception.path}; remove its exception`);
+    .map((exception) => `shared/tools/spacing.json: '${exception.property ?? "any property"}: ${exception.value}' no longer appears in ${exception.path}; remove its exception`);
 }
 
 function webStyleFiles() {
