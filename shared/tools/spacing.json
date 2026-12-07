@@ -1,6 +1,10 @@
 {
-  "$description": "The spacing lint's exceptions: places in the web's styles that keep a raw value because it is a size, a hairline or a drawn shape, not a gap between two things. A path matches by prefix; a value matches the declaration's whole value, whitespace collapsed. Each exception says why. An exception whose value no longer appears fails the lint.",
+  "$description": "The spacing lint's exceptions: places in the web's styles that keep a raw value because it is a size, a hairline or a drawn shape, not a gap between two things. A path matches by prefix; a value matches the declaration's whole value, whitespace collapsed. Each exception says why. An exception with a value fails the lint once no declaration with that property and value remains in its file. A custom property whose name holds space, gap, inset, pad or margin may not hold a raw px or rem length.",
   "exceptions": [
+    {
+      "path": "web/src/tokens.css",
+      "reason": "The generated token sheet: it defines the spacing steps themselves, in px, once per form factor."
+    },
     {
       "path": "web/src/player/",
       "reason": "The player's band and panel are measured when the panel of web/player.md is built; its insets stay as they are until then."
