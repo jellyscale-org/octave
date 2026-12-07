@@ -59,12 +59,16 @@ private const val POSTER_WIDTH = 311
 private const val POSTER_HEIGHT = 467
 private const val WORDS_WIDTH = 780
 
+// The note is held to the note measure, two lines at the default size.
+private const val NOTE_LINES = 2
+
 // The plate's parts, for a test to measure: LP1 gives the picture 830 by 467 at x 914, y 54, and the words the
 // column from x 96 with the summary at y 142.
 internal const val PICTURE_TAG = "plate-picture"
 internal const val PLATE_SUMMARY_TAG = "plate-summary"
 internal const val PLATE_TITLE_TAG = "plate-title"
 internal const val PLATE_FACTS_TAG = "plate-facts"
+internal const val PLATE_NOTE_TAG = "plate-note"
 internal const val PLATE_WORDS_TAG = "plate-words"
 
 private const val LIFT = WORDS_TOP - PICTURE_TOP
@@ -142,8 +146,8 @@ private fun WidePicture(art: SampleArt, width: Dp, height: Dp) {
     }
 }
 
-// The summary line, the title and the facts, at the left of the stage. The title is set at `hero` while it fits one
-// line and at `title` past that, so a long title stays within the plate's foot.
+// The summary line, the title, the facts and the note, at the left of the stage. The title is set at `hero` while it
+// fits one line and at `title` past that, so a long title stays within the plate's foot.
 @Composable
 private fun PlateWords(grid: GridState, resting: SampleTitle) {
     Column(
@@ -172,6 +176,18 @@ private fun PlateWords(grid: GridState, resting: SampleTitle) {
                 .clearAndSetSemantics { testTag = PLATE_FACTS_TAG },
             OctaveColors.textSecondary,
         )
+        resting.note?.let {
+            OctaveText(
+                it,
+                OctaveType.lead,
+                Modifier
+                    .capLineBelow(Tokens.sysSpaceS.tvDp, OctaveType.lead)
+                    .widthIn(max = Tokens.sysSizeNoteMeasure.tvDp)
+                    .clearAndSetSemantics { testTag = PLATE_NOTE_TAG },
+                OctaveColors.textSecondary,
+                maxLines = NOTE_LINES,
+            )
+        }
     }
 }
 
