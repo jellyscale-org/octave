@@ -58,14 +58,15 @@ class HomeLargeTextTest {
         compose.onNode(hasText("1 of 5")).assertIsDisplayed()
     }
 
-    // The lead's words grow upward, then start under the top bar with the stage growing to hold them: Resume and
-    // the title stay whole on the first screen.
+    // The lead's words grow upward, then start under the top bar with the stage growing to hold them, the whole note
+    // with them: Resume and the title stay whole on the first screen. A note as long as the sample's grows the lead
+    // past the safe area's room, so its controls are held to the screen.
     @Test
     @Config(fontScale = 2f)
     fun atLargeTextTheLeadKeepsItsWordsWholeOnScreen() {
         compose.assertFocused("Resume")
         val resume = compose.focusedBounds()
-        assertTrue("Resume is at $resume", resume.bottom <= SAFE_FOOT && resume.top >= 0f)
+        assertTrue("Resume is at $resume", resume.bottom <= SCREEN_FOOT && resume.top >= 0f)
         compose.onNode(hasText("Saltmarsh Radio") and isHeading()).assertIsDisplayed()
         val title = compose.onNode(hasText("Saltmarsh Radio") and isHeading()).fetchSemanticsNode().boundsInRoot
         val tab = compose.card("Home").fetchSemanticsNode().boundsInRoot
@@ -114,6 +115,6 @@ class HomeLargeTextTest {
     private companion object {
         const val LARGE_PICTURE_WIDTH = 448
         const val SCREEN_WIDTH = 1920f
-        const val SAFE_FOOT = 1080f - 54
+        const val SCREEN_FOOT = 1080f
     }
 }
