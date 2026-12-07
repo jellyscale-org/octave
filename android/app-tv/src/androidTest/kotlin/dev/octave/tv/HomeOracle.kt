@@ -139,6 +139,9 @@ internal class HomeOracle {
             return grid?.maySelect ?: maySelectInRows()
         }
 
+    // Whether a page's Select has opened the player.
+    val playing get() = page?.playing == true
+
     // On Continue watching Select resumes, which does nothing yet; elsewhere it opens the title's page.
     private fun maySelectInRows(): Boolean = row == 0 || ROWS[row].titles[columns[row]] in PAGES
 

@@ -38,6 +38,9 @@ private const val MOVE_QUIET_MILLIS = 300L
 // Select and Back can change the whole screen, so they get longer.
 private const val SCREEN_QUIET_MILLIS = 1_000L
 
+// The player takes a moment to open after Select; Back goes as soon as it has.
+private const val PLAYER_WAIT_MILLIS = 3_000L
+
 // The test holds its own copy of the design's values, as it does of the expected focus: pink,
 // the two text colours, and the TV's safe area and sizes in dp. Screenshots may be a shade off.
 private const val PINK_RGB = 0xF29AC0
@@ -120,6 +123,7 @@ class FocusTest {
             } catch (failure: IllegalStateException) {
                 throw IllegalStateException("${failure.message}\n${context()}", failure)
             }
+            if (!scripted && KEYCODE_DPAD_CENTER in step.keys) leavePlayer(oracle)
             check(oracle, quietAfter(step)) {
                 "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}"
             }
@@ -293,6 +297,30 @@ class FocusTest {
             // Nothing is read between a burst's keys, which would slow them down: focus is checked after the burst.
             is Step.Burst -> step.keys.forEach(remote::tap)
         }
+    }
+
+    // A random Select can leave the browse pages for the player, whose band hides by itself after five seconds while
+    // playing: Back returns to the page the oracle is on, so no check races that hide. The scripted walks still check
+    // the player itself, paused. The player takes a moment to appear, and its band can take the first Back, so this
+    // waits for the picture and then presses Back until it is gone.
+    private fun leavePlayer(oracle: HomeOracle) {
+        val screen = instrumentation.targetContext.resources.displayMetrics
+        val picture = Rect(0, 0, screen.widthPixels, screen.heightPixels)
+        val deadline = SystemClock.uptimeMillis() + PLAYER_WAIT_MILLIS
+        var focused = remote.focusNow()
+        while (focused?.bounds != picture && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(50)
+            focused = remote.focusNow()
+        }
+        if (focused?.bounds != picture) return
+        for (attempt in 0 until 2) {
+            if (focused?.bounds != picture) break
+            remote.tap(KEYCODE_BACK)
+            SystemClock.sleep(SCREEN_QUIET_MILLIS)
+            focused = remote.focusNow()
+        }
+        // One Back leaves the player in the oracle, whatever the band took on screen.
+        if (oracle.playing) tell(oracle, Step.Tap(KEYCODE_BACK))
     }
 
     // Sample focus immediately after any single key that is not a screen change.

@@ -51,6 +51,8 @@ internal class FilmOracle(private val film: FilmModel) : PageOracle {
             return sheet?.focused != START_OVER
         }
 
+    override val playing get() = player != null
+
     override val expected: Expected
         get() {
             player?.let { return it.expected }
