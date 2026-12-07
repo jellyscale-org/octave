@@ -322,8 +322,8 @@ internal class ShowPageState(
         return true
     }
 
-    // The list follows the season with focus once it rests there. A season focus has left stays as it was, even where
-    // its dwell ran out after the viewer had pressed on.
+    // The list follows the season with focus once it rests there; a season the viewer has left never opens, even
+    // where its dwell runs out after the viewer pressed on.
     fun showSeason(index: Int) {
         if (spot != ShowSpot.Season(index)) return
         seasonAtOnce = false
