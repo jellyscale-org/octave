@@ -132,30 +132,38 @@ test("at 200% zoom the compact stage keeps its button and never scrolls sideways
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
 
-test("a classic scrollbar's width never draws the wide stage before the compact one", async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 900 });
-  // A classic scrollbar counts in innerWidth, but not in the layout viewport the probes' media queries read.
+test("a classic scrollbar's width never draws the compact stage before the wide one", async ({ page }) => {
+  await page.setViewportSize({ width: 1015, height: 900 });
+  // A classic scrollbar: the script's clientWidth leaves it out while the media queries count it, as real ones do.
   await page.addInitScript(() => {
     const drawn: string[] = [];
-    (window as unknown as { drawnStages: string[] }).drawnStages = drawn;
-    Object.defineProperty(window, "innerWidth", { value: 1015, configurable: true });
+    (window as unknown as { drawnForms: string[] }).drawnForms = drawn;
     const observer = new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (!(node instanceof Element)) continue;
-          for (const card of [node, ...node.querySelectorAll(".title-card")]) {
-            if (card.classList.contains("title-card")) drawn.push(card.className);
+          for (const card of [node, ...node.querySelectorAll(".title-card, .stacked")]) {
+            if (card.classList.contains("stacked")) drawn.push("stacked");
+            else if (card.classList.contains("title-card--compact")) drawn.push("compact");
+            else if (card.classList.contains("title-card")) drawn.push("wide");
           }
         }
       }
     });
     observer.observe(document, { childList: true, subtree: true });
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth");
+    Object.defineProperty(Element.prototype, "clientWidth", {
+      get() {
+        if (this === document.documentElement) return 1000;
+        return descriptor?.get?.call(this);
+      },
+      configurable: true,
+    });
   });
   await page.goto(film);
-  await page.locator(".title-card--compact").waitFor();
-  const drawn = await page.evaluate(() => (window as unknown as { drawnStages: string[] }).drawnStages);
-  expect(drawn.length).toBeGreaterThan(0);
-  expect(drawn.filter((name) => !name.includes("title-card--compact"))).toEqual([]);
+  await expect(page.getByRole("button", { name: "Audio English 5.1" })).toBeVisible();
+  const drawn = await page.evaluate(() => [...new Set((window as unknown as { drawnForms: string[] }).drawnForms)]);
+  expect(drawn).toEqual(["wide"]);
 });
 
 for (const address of [film, show]) {

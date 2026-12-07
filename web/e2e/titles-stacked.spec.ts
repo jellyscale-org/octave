@@ -110,14 +110,14 @@ test("a poster arriving moves nothing: the picture's place is set by the list, b
   await expect(page.getByRole("heading", { level: 1, name: "Paper Lanterns" })).toBeVisible();
   const before = await page.evaluate(() => ({
     heading: document.querySelector("h1")?.getBoundingClientRect().top,
-    resume: document.querySelector(".play-button")?.getBoundingClientRect().top,
+    resume: document.querySelector(".play-group .button")?.getBoundingClientRect().top,
     place: document.querySelector(".stacked__place")?.getBoundingClientRect().height,
   }));
   release();
   await expect.poll(() => page.locator(".stacked__place img").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   const after = await page.evaluate(() => ({
     heading: document.querySelector("h1")?.getBoundingClientRect().top,
-    resume: document.querySelector(".play-button")?.getBoundingClientRect().top,
+    resume: document.querySelector(".play-group .button")?.getBoundingClientRect().top,
     place: document.querySelector(".stacked__place")?.getBoundingClientRect().height,
   }));
   expect(after).toEqual(before);
