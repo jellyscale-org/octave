@@ -1,53 +1,41 @@
-/* The player's timeline: a hollow track, the buffered part, the rose fill to the place and the thumb. */
+/* The player's timeline: a 4 px line, rose to the place, a gap, what is loaded and the rest, each edged, and with a
+   mouse a knob. Its drag area is a whole target tall, ending at the gesture area and reaching up. */
 .timeline {
   --thumb: 20px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "elapsed bar left";
-  align-items: center;
+  align-items: end;
+  block-size: 100%;
   column-gap: var(--sys-space-m);
   font-family: var(--sys-type-label-font-family);
-  font-size: var(--sys-type-label-font-size);
-  font-weight: var(--sys-type-label-font-weight);
-  line-height: var(--sys-type-label-line-height);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
-.timeline__time--elapsed {
-  grid-area: elapsed;
-}
-
-.timeline__left {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: left;
-  justify-content: end;
-  gap: 0 var(--sys-space-m);
-  min-inline-size: 0;
-}
-
-.timeline__ends {
-  color: var(--sys-color-player-text-secondary);
-  font-weight: var(--ref-font-weight-regular);
-  white-space: nowrap;
+/* The time remaining keeps a column as wide as the two menu icons' targets, so the line ends where they begin. */
+.timeline__remaining {
+  min-inline-size: calc(var(--target) * 2);
+  text-align: end;
 }
 
 .timeline__bar {
   position: relative;
-  grid-area: bar;
   display: grid;
+  block-size: 100%;
   min-inline-size: 0;
 }
 
-/* The track lines up with the thumb's path, half a thumb in from each end. */
+/* The line sits 8 px from the foot of its drag area; the track lines up with the knob's path, half a knob in. */
 .timeline__track {
   position: absolute;
-  inset-block-start: 50%;
+  inset-block-end: 8px;
   inset-inline: calc(var(--thumb) / 2);
-  block-size: var(--sys-size-progress-focused);
-  outline: var(--ref-border-rule) solid var(--comp-scrubber-outline);
-  border-radius: var(--ref-radius-small);
-  translate: 0 -50%;
+  block-size: 4px;
+  background: var(--sys-color-player-line-rest);
+  border-radius: var(--ref-radius-full);
+  box-shadow: 0 0 0 1.5px var(--sys-color-player-edge);
   pointer-events: none;
 }
 
@@ -60,13 +48,32 @@
 }
 
 .timeline__buffered {
-  inline-size: var(--buffered);
-  background: var(--comp-scrubber-buffered);
+  inset-inline-start: calc(var(--place) + 3px);
+  inline-size: max(0px, calc(var(--buffered) - var(--place) - 3px));
+  background: var(--sys-color-player-line-buffered);
 }
 
 .timeline__fill {
   inline-size: var(--place);
-  background: var(--comp-scrubber-fill);
+  background: var(--sys-color-player-fill);
+}
+
+/* With a mouse the knob is primary text, ringed in rose, then edged; touch has none. */
+@media (hover: hover) {
+  .timeline__track::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: var(--place);
+    inline-size: 14px;
+    block-size: 14px;
+    background: var(--sys-color-player-text-primary);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px var(--sys-color-player-fill),
+      0 0 0 3.5px var(--sys-color-player-edge);
+    content: "";
+    translate: -50% -50%;
+  }
 }
 
 .timeline__point {
@@ -90,7 +97,7 @@
 .timeline__slider {
   position: relative;
   inline-size: 100%;
-  block-size: var(--sys-size-control);
+  block-size: 100%;
   margin: 0;
   background: transparent;
   border-radius: var(--ref-radius-small);
@@ -107,13 +114,13 @@
   background: transparent;
 }
 
-/* The thumb carries a ring of ground, the gap between the rose fill and the rest of the track. */
+/* The native thumb is only its drag handle: the knob above draws it. */
 .timeline__slider::-webkit-slider-thumb {
   inline-size: var(--thumb);
   block-size: var(--thumb);
-  margin-block-start: calc((var(--sys-size-control) - var(--thumb)) / 2);
-  background: var(--comp-scrubber-thumb);
-  border: var(--ref-border-heavy) solid var(--sys-color-ground);
+  margin-block-start: calc(var(--target) / 2 - var(--thumb) / 2);
+  background: transparent;
+  border: 0;
   border-radius: 50%;
   appearance: none;
 }
@@ -122,29 +129,32 @@
   box-sizing: border-box;
   inline-size: var(--thumb);
   block-size: var(--thumb);
-  background: var(--comp-scrubber-thumb);
-  border: var(--ref-border-heavy) solid var(--sys-color-ground);
+  background: transparent;
+  border: 0;
   border-radius: 50%;
 }
 
-/* A narrow band gives the timeline the whole width, with the times beneath it. */
-@container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
-  .timeline {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "bar bar"
-      "elapsed left";
-    align-items: start;
+@media (hover: none) {
+  .timeline__slider::-webkit-slider-thumb,
+  .timeline__slider::-moz-range-thumb {
+    opacity: 0;
   }
 }
 
-/* On touch the slider is a whole target tall. */
-@media (hover: none) {
-  .timeline__slider {
-    block-size: calc(var(--sys-size-target-min) * 2);
+.timeline__slider:focus-visible {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+/* A window 195 px wide, a phone upright at 200% zoom: the title row has wrapped, so the line is centered in its row. */
+@media (max-width: 340px) {
+  .timeline {
+    align-items: center;
   }
 
-  .timeline__slider::-webkit-slider-thumb {
-    margin-block-start: calc((var(--sys-size-target-min) * 2 - var(--thumb)) / 2);
+  .timeline__track {
+    inset-block-end: auto;
+    inset-block-start: 50%;
+    translate: 0 -50%;
   }
 }

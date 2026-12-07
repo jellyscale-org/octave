@@ -67,9 +67,9 @@ export function HowItPlays({ title, episode, state, facts, tracks, asItIs, how, 
   ];
   return (
     <Popover name="info" label={words["heading.howItPlays"]()} onClose={onClose}>
-      <p className="player-panel__title">{title}</p>
-      {episode && <p className="player-panel__note">{episode}</p>}
-      <p className="player-panel__how">{asItIs ? words["player.playingAsItIs"]() : words["player.convertedFor"]({ what: convertedParts(how) })}</p>
+      <p className="player-sheet__title">{title}</p>
+      {episode && <p className="player-sheet__note">{episode}</p>}
+      <p className="player-sheet__how">{asItIs ? words["player.playingAsItIs"]() : words["player.convertedFor"]({ what: convertedParts(how) })}</p>
       <dl className="player-facts">
         {rows.map(([name, value]) => (
           <div key={name} className="player-facts__row">

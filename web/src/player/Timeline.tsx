@@ -19,13 +19,12 @@ function pointedShare(event: PointerEvent<HTMLElement>, track: HTMLElement): num
   return Math.min(1, Math.max(0, fraction));
 }
 
-// A slider read as time over a hollow track: the buffered part, the rose fill to the place and the thumb.
+// A slider read as time over a 4 px line: the buffered part, the rose fill to the place and, with a mouse, the knob.
 // Pointing at it shows the time there; a click jumps and dragging scrubs. Left and Right skip through the player's keys.
-export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
+export function Timeline({ time, duration, buffered, onSeek }: {
   time: number;
   duration: number;
   buffered: number;
-  endsAt: string | undefined;
   onSeek: (time: number) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -41,7 +40,7 @@ export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
 
   return (
     <div className="timeline">
-      <span className="timeline__time timeline__time--elapsed">{clock(time)}</span>
+      <span className="timeline__time">{clock(time)}</span>
       <div className="timeline__bar" style={style} onPointerMove={point} onPointerLeave={() => setPointed(undefined)}>
         <div className="timeline__track" ref={track} aria-hidden="true">
           <span className="timeline__buffered" />
@@ -64,11 +63,7 @@ export function Timeline({ time, duration, buffered, endsAt, onSeek }: {
           onChange={(event) => onSeek(Number(event.target.value))}
         />
       </div>
-      {/* "Ends at" takes its own line where the time left and it don't fit on one. */}
-      <span className="timeline__left">
-        <span className="timeline__time">{words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}</span>
-        {endsAt && <span className="timeline__ends">{words["player.endsAt"]({ time: endsAt })}</span>}
-      </span>
+      <span className="timeline__remaining">{words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}</span>
     </div>
   );
 }

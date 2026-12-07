@@ -1,11 +1,17 @@
-/* The player is always dark: the picture fills the window and every word sits on a solid band, never on the picture. */
+/* The player: the picture fills the window, and the controls sit over it. Nothing is laid out in a row that can
+   outgrow the window, so a short window or 200% zoom wraps the controls instead of losing them. */
 .player {
-  --band-inset: clamp(var(--sys-space-m), 4vw, var(--sys-space-inset-x));
+  --top-inset: 16px;
+  --side-start: max(24px, calc(env(safe-area-inset-left) + 8px));
+  --side-end: max(24px, calc(env(safe-area-inset-right) + 8px));
+  --foot: max(4px, env(safe-area-max-inset-bottom, env(safe-area-inset-bottom)));
+  --panel-pad-start: 28px;
+  --panel-pad-end: 28px;
+  --target: 44px;
   position: fixed;
   inset: 0;
   z-index: 10;
-  display: grid;
-  grid-template-rows: 1fr auto;
+  overflow: hidden;
   color-scheme: dark;
   color: var(--sys-color-player-text-primary);
   background: var(--ref-color-black);
@@ -21,44 +27,32 @@
 }
 
 .player__picture {
-  grid-row: 1 / -1;
-  grid-column: 1;
+  position: absolute;
+  inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  min-block-size: 0;
   object-fit: contain;
 }
 
-/* While the band shows, subtitles rise above it so no line is hidden behind it. */
+/* While the controls show, subtitles rise above the panel so no line is hidden behind it. */
 .player[data-band="shown"] .player__picture::-webkit-media-text-track-container {
-  transform: translateY(calc(var(--band-block-size, 0px) * -1));
+  transform: translateY(calc(var(--panel-block-size, 0px) * -1));
 }
 
-/* Upright, the picture sits above the band's room and never under it; the band keeps its room while hidden. */
-@media (orientation: portrait) {
-  .player__picture {
-    grid-row: 1;
-  }
+/* ---------- The controls, shown and hidden together ---------- */
 
-  .player[data-band="shown"] .player__picture::-webkit-media-text-track-container {
-    transform: none;
-  }
-}
-
-/* The band fades in and out (duration.enter, duration.exit); reduced motion makes both instant. */
-.player__band {
-  position: relative;
-  grid-row: 2;
-  grid-column: 1;
+.player__controls {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  min-inline-size: 0;
   opacity: 1;
+  pointer-events: none;
   transition:
     opacity var(--sys-motion-duration-enter) var(--sys-motion-easing-enter),
     visibility 0s;
 }
 
-.player[data-band="hidden"] .player__band {
+.player[data-band="hidden"] .player__controls {
   visibility: hidden;
   opacity: 0;
   transition:
@@ -66,106 +60,44 @@
     visibility 0s var(--sys-motion-duration-exit);
 }
 
-/* ---------- The band ---------- */
-
-.player-band {
-  container: band / inline-size;
-  position: relative;
-  display: grid;
-  gap: var(--sys-space-xs);
-  padding-block: var(--sys-space-m);
-  padding-inline: max(var(--band-inset), env(safe-area-inset-left)) max(var(--band-inset), env(safe-area-inset-right));
-  padding-block-end: max(var(--sys-space-m), env(safe-area-inset-bottom));
-  background: var(--sys-color-player-band);
+.player__controls :is(button, a, input) {
+  pointer-events: auto;
 }
 
-.player-band__top {
-  display: flex;
-  align-items: center;
-  gap: var(--sys-space-s);
-  min-inline-size: 0;
-}
+/* ---------- Bare icons at the window's top ---------- */
 
-.player-band__names {
-  display: grid;
-  flex: 1;
-  min-inline-size: 0;
-}
-
-/* One line on the band; How it plays shows it whole. */
-.player-band__title {
-  overflow: hidden;
-  font-family: var(--sys-type-subheading-font-family);
-  font-size: var(--sys-type-subheading-font-size);
-  font-weight: var(--sys-type-subheading-font-weight);
-  line-height: var(--sys-type-subheading-line-height);
-  letter-spacing: var(--sys-type-subheading-letter-spacing);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.player-band__episode,
-.player-band__status {
-  color: var(--sys-color-player-text-secondary);
-  font-family: var(--sys-type-label-font-family);
-  font-size: var(--sys-type-label-font-size);
-  font-weight: var(--sys-type-label-font-weight);
-  line-height: var(--sys-type-label-line-height);
-}
-
-.player-band__status {
-  flex: none;
-}
-
-.player-band__controls {
+.player-top {
+  position: absolute;
+  inset-block-start: var(--top-inset);
+  inset-inline: var(--side-start) var(--side-end);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sys-space-xs) var(--sys-space-l);
+  justify-content: space-between;
+  gap: var(--sys-space-xs) 0;
 }
 
-.player-band__transport,
-.player-band__sound,
-.player-band__window {
+.player-top__group {
   display: flex;
   align-items: center;
-  gap: var(--sys-space-xs);
 }
 
-.player-band__menus {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sys-space-s);
+/* With a mouse, the volume sits before Mute; touch follows the device's own buttons. */
+.player-top__sound {
   margin-inline-start: auto;
 }
 
-/* The four labeled buttons keep their words, on more lines where the window is narrow or the text large. */
-.player-band__labeled {
-  min-block-size: var(--sys-size-control);
-  padding: var(--sys-space-xs) var(--sys-space-m);
-  color: var(--sys-color-player-text-primary);
-  font-family: var(--sys-type-label-font-family);
-  font-size: var(--sys-type-label-font-size);
-  font-weight: var(--sys-type-label-font-weight);
-  line-height: var(--sys-type-label-line-height);
-  text-align: center;
-  white-space: normal;
-  background: transparent;
-  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
-  border-radius: var(--ref-radius-small);
-  cursor: pointer;
-  transition: border-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
-}
+/* ---------- The transport, alone in the middle of the picture ---------- */
 
-.player-band__labeled[aria-expanded="true"] {
-  background: var(--sys-color-surface-highlight);
-  border-color: var(--sys-color-player-text-primary);
-}
-
-@media (hover: hover) {
-  .player-band__labeled:hover {
-    border-color: var(--sys-color-player-text-primary);
-  }
+.player-transport {
+  position: absolute;
+  inset-block: 0 var(--panel-block-size, 0px);
+  inset-inline: 0;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
 }
 
 /* ---------- Icon buttons and their tooltips ---------- */
@@ -174,40 +106,55 @@
   position: relative;
   display: inline-flex;
   flex: none;
-  inline-size: var(--sys-size-control);
-  block-size: var(--sys-size-control);
+  inline-size: var(--target);
+  block-size: var(--target);
   align-items: center;
   justify-content: center;
   padding: 0;
   color: var(--sys-color-player-text-primary);
-  background: transparent;
+  background: none;
   border: 0;
-  border-radius: var(--ref-radius-small);
+  border-radius: 50%;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.player-icon--skip {
+  inline-size: 56px;
+  block-size: 56px;
 }
 
 .player-icon--large {
-  inline-size: calc(var(--sys-size-control) + var(--sys-space-s));
-  block-size: calc(var(--sys-size-control) + var(--sys-space-s));
+  inline-size: 72px;
+  block-size: 72px;
 }
 
-.player-icon[aria-pressed="true"] {
-  background: var(--sys-color-surface-highlight);
+/* A menu's icon sits 4 px above the title row's foot, its target reaching up over the picture. */
+.player-icon--menu {
+  block-size: var(--target);
+  align-items: flex-end;
+  padding-block-end: 4px;
 }
 
 .player-icon__glyph {
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 20px;
+  block-size: 20px;
   background-color: currentColor;
+  /* The solid 1.5 px edge in the title's ground tone, so each icon reads over any scene. */
+  filter: drop-shadow(0 0 0.75px var(--sys-color-player-edge)) drop-shadow(0 0 0.75px var(--sys-color-player-edge));
   -webkit-mask: var(--icon-source) center / contain no-repeat;
   mask: var(--icon-source) center / contain no-repeat;
 }
 
+.player-icon--skip .player-icon__glyph {
+  inline-size: 30px;
+  block-size: 30px;
+}
+
 .player-icon--large .player-icon__glyph {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 40px;
+  block-size: 40px;
 }
 
 .player-icon__glyph--back { --icon-source: url("../../public/icons/back.svg"); }
@@ -224,6 +171,29 @@
 .player-icon__glyph--full-screen { --icon-source: url("../../public/icons/full-screen.svg"); }
 .player-icon__glyph--exit-full-screen { --icon-source: url("../../public/icons/exit-full-screen.svg"); }
 .player-icon__glyph--picture-in-picture { --icon-source: url("../../public/icons/picture-in-picture.svg"); }
+.player-icon__glyph--subtitles-and-audio { --icon-source: url("../../public/icons/subtitles-and-audio.svg"); }
+.player-icon__glyph--info { --icon-source: url("../../public/icons/info.svg"); }
+
+/* An open menu's button: a 1.5 px primary ring, 30 px across, round its icon, itself edged, inside the panel. */
+.player-icon[aria-expanded="true"]::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1.5px solid var(--sys-color-player-text-primary);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--sys-color-player-edge);
+  content: "";
+  translate: -50% -50%;
+}
+
+/* The ring is a circle round the icon's target, its gap drawn solid in the title's ground tone (components.md, Focus). */
+.player-icon:focus-visible {
+  outline: 3px solid var(--sys-color-focus-ring);
+  outline-offset: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--sys-color-ground);
+}
 
 /* A tooltip names the icon for the pointer and the keyboard, on a solid box; touch never shows it. */
 .player-tip {
@@ -263,10 +233,6 @@
 }
 
 @media (hover: hover) {
-  .player-icon:hover {
-    background: var(--sys-color-surface-highlight);
-  }
-
   .player-icon:hover > .player-tip {
     opacity: 1;
     visibility: visible;
@@ -274,30 +240,32 @@
   }
 }
 
-/* ---------- Volume ---------- */
+/* ---------- The volume, before Mute with a mouse ---------- */
 
-.player-band__volume {
+.player-volume {
   inline-size: 96px;
-  block-size: var(--sys-size-control);
+  block-size: var(--target);
   margin: 0;
   background: transparent;
   appearance: none;
   cursor: pointer;
 }
 
-.player-band__volume::-webkit-slider-runnable-track {
+.player-volume::-webkit-slider-runnable-track {
   block-size: 4px;
-  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-line-strong) var(--volume));
+  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-player-line-rest) var(--volume));
   border-radius: var(--ref-radius-full);
+  box-shadow: 0 0 0 1.5px var(--sys-color-player-edge);
 }
 
-.player-band__volume::-moz-range-track {
+.player-volume::-moz-range-track {
   block-size: 4px;
-  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-line-strong) var(--volume));
+  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-player-line-rest) var(--volume));
   border-radius: var(--ref-radius-full);
+  box-shadow: 0 0 0 1.5px var(--sys-color-player-edge);
 }
 
-.player-band__volume::-webkit-slider-thumb {
+.player-volume::-webkit-slider-thumb {
   inline-size: 14px;
   block-size: 14px;
   margin-block-start: -5px;
@@ -307,7 +275,7 @@
   appearance: none;
 }
 
-.player-band__volume::-moz-range-thumb {
+.player-volume::-moz-range-thumb {
   inline-size: 14px;
   block-size: 14px;
   background: var(--sys-color-player-text-primary);
@@ -315,41 +283,143 @@
   border-radius: 50%;
 }
 
-@container band (max-width: @breakpoint-rem(ref.breakpoint.width.content-narrow-max)) {
-  /* The labeled buttons share a line with the window's, their words taking more lines. */
-  .player-band__menus {
-    flex: 1 1 14rem;
-    margin-inline-start: 0;
+.player-volume:focus-visible {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+  border-radius: var(--ref-radius-full);
+}
+
+/* ---------- The panel at the foot ---------- */
+
+.player-panel {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 0;
+  inset-inline: 0;
+  padding-block: 6px var(--foot);
+  padding-inline: var(--panel-pad-start) var(--panel-pad-end);
+  border-start-start-radius: var(--ref-radius-large);
+  border-start-end-radius: var(--ref-radius-large);
+  container: panel / inline-size;
+}
+
+/* The blur sits on its own layer, so the panel's sheets stay fixed to the window where they are side sheets. */
+.player-panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--sys-color-player-panel);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  content: "";
+}
+
+.player-panel__title,
+.player-panel__episode,
+.player-panel__ends,
+.timeline__time,
+.timeline__remaining {
+  /* The halo: a solid stroke in the title's ground tone, wide enough to fill the letters' counters. */
+  -webkit-text-stroke: 2.5px var(--sys-color-player-edge);
+  paint-order: stroke fill;
+}
+
+.player-panel__head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 var(--sys-space-m);
+  block-size: 28px;
+  /* The row overlaps the top 20 px of the time row: the words take no presses, and the menu targets reach up. */
+  margin-block-end: -20px;
+  pointer-events: none;
+}
+
+.player-panel__names {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 0 var(--sys-space-m);
+  min-inline-size: 0;
+}
+
+/* The title is cut first, at one line, before the episode line. */
+.player-panel__title {
+  flex: 0 3 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-family: var(--sys-type-label-font-family);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player-panel__episode {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player-panel__ends {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+.player-panel__menus {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  margin-inline-start: auto;
+  pointer-events: auto;
+}
+
+.player-panel__time {
+  position: relative;
+  block-size: var(--target);
+}
+
+/* ---------- Touch: every target at least 48 px, the panel's words 24 px from the sides ---------- */
+
+@media (hover: none) {
+  .player {
+    --top-inset: max(12px, calc(env(safe-area-inset-top) + 4px));
+    --panel-pad-start: var(--side-start);
+    --panel-pad-end: var(--side-end);
+    --target: 48px;
   }
 
-  .player-band__labeled {
-    flex: 1 1 0;
-    padding-inline: var(--sys-space-s);
+  .player-volume {
+    display: none;
   }
 }
 
-/* ---------- A short or zoomed window: every control stays, the transport's icons smaller ---------- */
+/* ---------- A short or zoomed window: the transport's icons smaller in whole targets ---------- */
 
-/* Under about 320 px of height, which is a phone held sideways at 200% zoom too: the band takes less room, its
-   transport keeps smaller icons in whole targets, and the title is the first thing cut. Nothing is hidden. */
-@media (max-height: 20rem) {
-  .player__band {
-    max-block-size: 100dvh;
-    overflow: auto;
+@media (max-height: 20rem), (max-width: 340px) {
+  .player-transport {
+    gap: 16px;
   }
 
-  .player-band {
-    gap: var(--sys-space-2);
-    padding-block: var(--sys-space-s);
-    padding-block-end: max(var(--sys-space-s), env(safe-area-inset-bottom));
+  .player-icon--skip,
+  .player-icon--large {
+    inline-size: var(--target);
+    block-size: var(--target);
   }
 
-  .player-band__title {
-    font-size: var(--sys-type-label-font-size);
-    line-height: var(--sys-type-label-line-height);
-  }
-
-  .player-band__transport .player-icon__glyph {
+  .player-icon--skip .player-icon__glyph {
     inline-size: 24px;
     block-size: 24px;
   }
@@ -360,26 +430,34 @@
   }
 }
 
-/* ---------- Touch: every target at least twice the smallest ---------- */
+/* ---------- A window 195 px wide, a phone upright at 200% zoom: the title row wraps, nothing is hidden ---------- */
 
-@media (hover: none) {
-  .player-icon,
-  .player-band__labeled {
-    min-block-size: calc(var(--sys-size-target-min) * 2);
+@media (max-width: 340px) {
+  .player {
+    --panel-pad-start: 12px;
+    --panel-pad-end: 12px;
+    --top-inset: max(6px, env(safe-area-inset-top));
   }
 
-  .player-icon {
-    inline-size: calc(var(--sys-size-target-min) * 2);
-    block-size: calc(var(--sys-size-target-min) * 2);
+  .player-top {
+    row-gap: 4px;
+    inset-inline: 12px;
   }
 
-  .player-icon--large {
-    inline-size: calc(var(--sys-size-target-min) * 2 + var(--sys-space-s));
-    block-size: calc(var(--sys-size-target-min) * 2 + var(--sys-space-s));
+  .player-panel__head {
+    block-size: auto;
+    margin-block-end: 0;
+    padding-block: 2px;
+    row-gap: 2px;
   }
 
-  /* Without hover the volume follows the device's own buttons; Mute stays. */
-  .player-band__volume {
-    display: none;
+  .player-panel__names {
+    flex: 1 1 100%;
+    min-block-size: 28px;
+  }
+
+  .player-icon--menu {
+    align-items: center;
+    padding-block-end: 0;
   }
 }

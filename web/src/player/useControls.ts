@@ -27,6 +27,11 @@ function play(video: HTMLVideoElement) {
   video.play().catch(() => undefined);
 }
 
+// An iPhone can put only a video in full screen, with Safari's own controls; iPad and the desktops put the page's player in.
+interface SafariVideo extends HTMLVideoElement {
+  webkitEnterFullscreen?: () => void;
+}
+
 // skipSeconds is the viewer's stored skip step; length is the film's, in seconds, 0 while unknown.
 export function useControls(video: HTMLVideoElement | null, container: HTMLElement | null, skipSeconds: number, length: number): Controls {
   const [fullScreen, setFullScreen] = useState(false);
@@ -84,8 +89,9 @@ export function useControls(video: HTMLVideoElement | null, container: HTMLEleme
       if (video) video.muted = !video.muted;
     },
     toggleFullScreen: () => {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
-      else container?.requestFullscreen().catch(() => undefined);
+      if (document.fullscreenElement) return void document.exitFullscreen().catch(() => undefined);
+      if (container?.requestFullscreen) return void container.requestFullscreen().catch(() => undefined);
+      (video as SafariVideo | null)?.webkitEnterFullscreen?.();
     },
     togglePictureInPicture: () => {
       if (!video) return;

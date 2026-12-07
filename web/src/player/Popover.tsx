@@ -38,7 +38,7 @@ export function Popover({ name, label, onClose, children, initialFocus }: {
       <div className="player-scrim" aria-hidden="true" onClick={onClose} />
       <div
         ref={panel}
-        className={`player-panel player-panel--${name}`}
+        className={`player-sheet player-sheet--${name}`}
         role="dialog"
         aria-labelledby={heading}
         tabIndex={-1}
@@ -52,9 +52,9 @@ export function Popover({ name, label, onClose, children, initialFocus }: {
           else onClose();
         }}
       >
-        <div className="player-panel__bar">
-          <h2 className="player-panel__heading" id={heading}>{label}</h2>
-          <button ref={done} className="button button--quiet player-panel__done" type="button" onClick={onClose}>
+        <div className="player-sheet__bar">
+          <h2 className="player-sheet__heading" id={heading}>{label}</h2>
+          <button ref={done} className="button button--quiet player-sheet__done" type="button" onClick={onClose}>
             {words["action.close"]()}
           </button>
         </div>
