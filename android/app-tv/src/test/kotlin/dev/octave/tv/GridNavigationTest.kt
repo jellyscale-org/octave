@@ -201,26 +201,24 @@ class GridNavigationTest {
         compose.card(ROW_THREE_START).assertIsDisplayed()
     }
 
-    // Up from the grid reaches the quick filters, then Sort, then the screen's own tab. Down from the tab returns to
-    // what had focus last, Sort, and Down from there to the filters and the card left.
+    // Up from the grid reaches the filter line, then the screen's own tab. Down from the tab returns to what had
+    // focus last, and Right along the line reaches Sort, whose Down is the card left.
     @Test
-    fun upFromTheFirstRowReachesTheFiltersSortAndTheTabAndDownComesBack() {
+    fun upFromTheFirstRowReachesTheFiltersTheTabAndDownComesBack() {
         compose.openFilms()
         repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("All")
         compose.press(KEYCODE_DPAD_UP)
-        compose.assertFocused("Sort: Title, A to Z")
-        compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("Films")
         // Moving along the tabs changes nothing.
         compose.press(KEYCODE_DPAD_LEFT)
         compose.press(KEYCODE_DPAD_DOWN)
-        compose.assertFocused("Sort: Title, A to Z")
-
-        compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("All")
+
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Sort: Title, A to Z")
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("The Glass Sea")
     }
@@ -255,7 +253,7 @@ class GridNavigationTest {
         compose.assertFocused("The Cartographer’s Daughter")
 
         compose.press(KEYCODE_DPAD_UP)
-        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Sort: Title, A to Z")
         compose.press(KEYCODE_BACK)
         compose.assertFocused("The Cartographer’s Daughter")
@@ -270,15 +268,16 @@ class GridNavigationTest {
 
         compose.press(KEYCODE_DPAD_LEFT)
         compose.assertFocused("All")
-        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Finish by: any time")
 
-        compose.press(KEYCODE_DPAD_UP)
-        compose.assertFocused("Sort: Title, A to Z")
-        compose.press(KEYCODE_DPAD_LEFT)
+        // Right from the last filter reaches Sort, and Right stops there; Left returns to the last filter.
+        compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Sort: Title, A to Z")
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Sort: Title, A to Z")
+        compose.press(KEYCODE_DPAD_LEFT)
+        compose.assertFocused("Finish by: any time")
     }
 
     @Test

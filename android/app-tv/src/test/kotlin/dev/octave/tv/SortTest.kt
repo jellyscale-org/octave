@@ -28,7 +28,9 @@ class SortTest {
     fun open() {
         compose.openWithRemote(compose.activityRule.scenario)
         compose.openFilms()
-        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
+        // Up to the filter line, then Right past every filter to Sort, the line's last stop.
+        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
     }
 
     @Test
@@ -70,7 +72,8 @@ class SortTest {
         compose.assertFocused(LAST_FILM)
         compose.onNode(hasText("39 films. Sort: Title, Z to A")).assertIsDisplayed()
 
-        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
+        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_CENTER)
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         compose.press(KEYCODE_DPAD_CENTER)
@@ -87,7 +90,6 @@ class SortTest {
 
         compose.assertFocused("Sort: Title, A to Z")
         compose.onNode(hasText("Newest added")).assertDoesNotExist()
-        compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused("Bumper Cars")
     }

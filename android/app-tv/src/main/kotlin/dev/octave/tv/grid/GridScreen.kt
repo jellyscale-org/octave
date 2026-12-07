@@ -70,9 +70,6 @@ private const val GRID_READ_AFTER_LETTERS = 2f
 private val INDEX_END = 104.tvDp
 private val INDEX_GAP = 32.tvDp
 
-// The heading sits a little below the top bar's gap, level with the buttons beside it.
-private val HEADING_TOP = 12.tvDp
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> Unit) {
@@ -136,9 +133,7 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
             if (plated) {
                 GridHeader(grid, plateShown)
             } else if (!large) {
-                GridHeading(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP))
-                QuickFilters(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = Tokens.sysSpaceM.tvDp))
-                Spacer(Modifier.padding(top = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceM.tvDp))
+                FilterLine(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp))
             }
             CompositionLocalProvider(LocalBringIntoViewSpec provides NoChasing) {
                 LazyColumn(
@@ -155,7 +150,9 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
                             // Read after the letters: a grid that keeps loading would leave them out of reach.
                             traversalIndex = GRID_READ_AFTER_LETTERS
                         },
-                    contentPadding = PaddingValues(bottom = Tokens.sysSpaceInsetY.tvDp),
+                    // A row's top space: the grid's first row `m` under the plate, each row `l` under the one above.
+                    contentPadding = PaddingValues(top = Tokens.sysSpaceM.tvDp, bottom = Tokens.sysSpaceInsetY.tvDp),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceL.tvDp),
                 ) {
                     if (large) {
                         item { LargeTextControls(grid) }
@@ -166,13 +163,13 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
                 }
             }
         }
-        LetterIndex(grid, Modifier.indexPlacement(large, LocalDensity.current.fontScale > 1f, plated))
+        LetterIndex(grid, Modifier.indexPlacement(large))
     }
 }
 
-// The plate above the grid, or the controls while one of them has focus. The controls stay composed and readable while
-// they are unseen, so that Up from the grid reaches one in the same step and a screen reader can reach the filters
-// whenever it can reach them with the plate away.
+// The plate above the grid, or the filter line while one of its controls has focus. The line stays composed and
+// readable while it is unseen, so that Up from the grid reaches it in the same step and a screen reader can reach the
+// filters whenever it can reach them with the plate away.
 @Composable
 private fun GridHeader(grid: GridState, plateShown: Boolean) {
     Box(Modifier.height(PLATE_HEIGHT)) {
@@ -182,34 +179,21 @@ private fun GridHeader(grid: GridState, plateShown: Boolean) {
         } else {
             Modifier
         }
-        Column(hidden) {
-            GridHeading(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP))
-            QuickFilters(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = Tokens.sysSpaceM.tvDp))
-        }
+        FilterLine(grid, hidden.padding(start = Tokens.sysSpaceInsetX.tvDp))
     }
 }
 
-// Below large text the letters start level with the quick filters, or above the default size with the heading, and
-// end at the safe area's foot; beside the plate they start with its words (LP4). At large text they sit beside the
-// grid from its top.
-private fun Modifier.indexPlacement(large: Boolean, aboveDefault: Boolean, plated: Boolean): Modifier {
-    if (large) return padding(end = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP)
-    val bottom = padding(end = INDEX_END, bottom = Tokens.sysSpaceInsetY.tvDp)
-    if (plated) return bottom
-    if (aboveDefault) return bottom.padding(top = HEADING_TOP)
-    return bottom.padding(top = HEADING_TOP + Tokens.sysSizeControl.tvDp + Tokens.sysSpaceM.tvDp)
+// The letters run down the trailing edge from the filter line's top, beside the plate's picture, to the safe area's
+// foot; at large text they sit beside the grid from its top.
+private fun Modifier.indexPlacement(large: Boolean): Modifier {
+    if (large) return padding(end = Tokens.sysSpaceInsetX.tvDp)
+    return padding(end = INDEX_END, bottom = Tokens.sysSpaceInsetY.tvDp)
 }
 
-// At large text: the heading and Sort, then the quick filters, which scroll away.
+// At large text: the filter line, which scrolls away above the first title.
 @Composable
 private fun LargeTextControls(grid: GridState) {
-    Column(
-        Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp),
-    ) {
-        GridHeading(grid)
-        QuickFilters(grid)
-    }
+    FilterLine(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp))
 }
 
 private fun LazyListScope.gridRows(
@@ -280,7 +264,6 @@ private fun GridRow(
             // right, and Left and Right stop at a row's ends: no other row lies to either side.
             .fillMaxWidth()
             .padding(start = Tokens.sysSpaceInsetX.tvDp)
-            .padding(top = Tokens.sysSpaceM.tvDp)
             .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceGutter.tvDp),
     ) {

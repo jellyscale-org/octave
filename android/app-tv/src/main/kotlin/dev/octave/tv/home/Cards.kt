@@ -25,6 +25,7 @@ import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.TightText
 import dev.octave.tv.ui.theme.TitleText
+import dev.octave.tv.ui.theme.capLineBelow
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
@@ -86,8 +87,9 @@ internal fun HomeCard(card: SampleCard, wide: Boolean, shrinkSteps: Int, focused
     }
 }
 
-// A picture's caption: the title and its meta, one line unless `metaLines` says more. Focus changes neither: the
-// picture's ring marks it.
+// A picture's caption: the title and its meta, one line unless `metaLines` says more. The picture to the title's cap
+// line is `s`, each line's baseline to the next cap line `s`, and the caption ends on its last baseline, so a grid's
+// next row sits `l` under it. Focus changes neither: the picture's ring marks it.
 @Composable
 internal fun CardCaption(
     title: String,
@@ -98,13 +100,24 @@ internal fun CardCaption(
 ) {
     Column(
         Modifier
-            .padding(top = Tokens.sysSpaceS.tvDp)
             .graphicsLayer { alpha = if (showWords()) 1f else 0f }
             .fillMaxWidth()
             .clearAndSetSemantics { testTag = "card-caption" },
     ) {
-        OctaveText(title, OctaveType.cardTitle, maxLines = captionLines())
-        OctaveText(meta, metaStyle, color = OctaveColors.textSecondary, maxLines = metaLines)
+        val titleStyle = OctaveType.cardTitle
+        OctaveText(
+            title,
+            titleStyle,
+            Modifier.capLineBelow(Tokens.sysSpaceS.tvDp, titleStyle),
+            maxLines = captionLines(),
+        )
+        OctaveText(
+            meta,
+            metaStyle,
+            Modifier.capLineBelow(Tokens.sysSpaceS.tvDp, metaStyle),
+            color = OctaveColors.textSecondary,
+            maxLines = metaLines,
+        )
     }
 }
 

@@ -48,26 +48,25 @@ class GridTextSizeTest(private val textScale: Float) {
         }
         repeat(3) { compose.press(KEYCODE_DPAD_LEFT) }
         assertFocusedWhole("All")
-        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         assertFocusedWhole("Sort: Title, A to Z")
-        compose.press(KEYCODE_DPAD_UP)
+        // Up leaves the line for the screen's tab; above the default size Sort has a line of its own under the
+        // filters, so Up crosses the filters first.
+        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
         compose.assertFocused("Films")
     }
 
-    // Down from the filters' first line moves to the next line where they wrap, and on to the card left from the
-    // last.
+    // Down from the filters' last line reaches the card left; above the default size the filters wrap, and Finish by
+    // is on the last line.
     @Test
     fun downFromTheFiltersReachesTheGridFromTheirLastLine() {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_UP)
         compose.assertFocused("All")
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Finish by: any time")
 
         compose.press(KEYCODE_DPAD_DOWN)
-        // At 200% Finish by takes a second line.
-        if (textScale >= 2f) {
-            compose.assertFocused("Finish by: any time")
-            compose.press(KEYCODE_DPAD_DOWN)
-        }
 
         compose.assertFocused("The Cartographer’s Daughter")
         assertFocusedWhole("The Cartographer’s Daughter")
@@ -89,15 +88,15 @@ class GridTextSizeTest(private val textScale: Float) {
 
     @Test
     fun everyRowOfBothSheetsIsReachedWhole() {
-        repeat(2) { compose.press(KEYCODE_DPAD_UP) }
+        compose.press(KEYCODE_DPAD_UP)
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_CENTER)
         listOf("Title, A to Z", "Title, Z to A", "Newest added", "Oldest added").forEachIndexed { index, order ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)
             assertFocusedWhole(order)
         }
         compose.press(KEYCODE_BACK)
-        compose.press(KEYCODE_DPAD_DOWN)
-        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.press(KEYCODE_DPAD_LEFT)
         compose.press(KEYCODE_DPAD_CENTER)
         listOf("Any time", "22:30", "23:00", "23:30", "00:00", "00:30").forEachIndexed { index, time ->
             if (index > 0) compose.press(KEYCODE_DPAD_DOWN)

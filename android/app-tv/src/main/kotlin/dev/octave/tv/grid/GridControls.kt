@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -54,10 +53,8 @@ import androidx.compose.ui.unit.dp
 import dev.octave.tv.sharedWords
 import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
-import dev.octave.tv.ui.theme.OctaveCorners
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
-import dev.octave.tv.ui.theme.cornerShape
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
@@ -75,7 +72,6 @@ private const val CHIP_PADDING = 9
 private const val CHIP_PADDING_GROWTH = 14
 private const val CHEVRON_SIZE = 26
 private const val CHEVRON_GAP = 2
-private const val BUTTON_PADDING_X = 28
 private val OUTLINE = 2.tvDp
 
 private fun KeyEvent.isDown() = type == KeyEventType.KeyDown
@@ -83,93 +79,85 @@ private fun KeyEvent.isDown() = type == KeyEventType.KeyDown
 // Canvas pixels, as `tvDp` gives them, for sizes worked out from the text size.
 private fun canvas(pixels: Float): Dp = (pixels / 2f).dp
 
-// The page heading and its count, then Sort. At large text Sort takes its own line.
+// The line above the grid: the quick filters, the count, then Sort, its right edge on the grid's. While focus is in
+// the grid, the plate's summary line takes its place (LP2); the line's words start on the safe edge and Sort is a
+// filter's shape, so every stop on it reads as one line.
 @Composable
-internal fun GridHeading(grid: GridState, modifier: Modifier = Modifier) {
-    if (isLargeText()) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
-            HeadingWords(grid)
-            SortButton(grid)
-        }
-        return
-    }
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        HeadingWords(grid, Modifier.weight(1f))
-        SortButton(grid)
-    }
-}
-
-@Composable
-private fun HeadingWords(grid: GridState, modifier: Modifier = Modifier) {
-    val collection = grid.collection
+internal fun FilterLine(grid: GridState, modifier: Modifier = Modifier) {
     Column(modifier) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sysSpaceM.tvDp)) {
-            OctaveText(
-                stringResource(collection.heading),
-                OctaveType.heading,
-                Modifier.alignByBaseline().semantics { heading() },
-            )
-            OctaveText(
-                countWords(grid),
-                OctaveType.meta,
-                Modifier
-                    .alignByBaseline()
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                OctaveColors.textSecondary,
-            )
+        if (isLargeText()) {
+            // Above the default size the filters wrap, with the count and Sort on a line of their own that ends on
+            // the grid's right edge.
+            QuickFilters(grid)
+            CountAndSort(grid, Modifier.fillMaxWidth().padding(top = Tokens.sysSpaceS.tvDp), Arrangement.End)
+        } else {
+            // The filters keep the width the count and Sort leave them; the line ends on the grid's right edge.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { QuickFilters(grid) }
+                CountAndSort(grid)
+            }
         }
         grid.switchedFor?.let { letter ->
             OctaveText(
                 sharedWords(SharedR.string.letters_switched_to_title, "letter" to letter.toString()),
                 OctaveType.meta,
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier
+                    .padding(top = Tokens.sysSpaceS.tvDp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 OctaveColors.textSecondary,
             )
         }
+    }
+}
+
+// The count of what the filters leave, read as it changes, then Sort at the line's end.
+@Composable
+private fun CountAndSort(
+    grid: GridState,
+    modifier: Modifier = Modifier,
+    arrangement: Arrangement.Horizontal = Arrangement.Start,
+) {
+    Row(modifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+        OctaveText(
+            countWords(grid),
+            OctaveType.meta,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            OctaveColors.textSecondary,
+        )
+        Spacer(Modifier.width(Tokens.sysSpaceS.tvDp))
+        SortButton(grid)
     }
 }
 
 @Composable
 private fun SortButton(grid: GridState) {
     val order = sharedWords(SharedR.string.sort_current, "order" to stringResource(grid.sort.words))
-    ControlButton(
-        order,
-        Modifier
+    // A quick filter's shape, opening the sheet as Finish by does; it is never chosen, so it has no check.
+    FilterChip(
+        label = order,
+        on = false,
+        isMenu = true,
+        menuOpen = grid.sheet == Sheet.Sort,
+        closeMenu = grid::closeSheet,
+        labelWidth = null,
+        modifier = Modifier
             .focusRequester(grid.sortButton)
             .onFocusChanged { if (it.isFocused) grid.focused(Spot.SortButton) }
             .onPreviewKeyEvent { sortKey(it, grid) },
     ) { grid.openSheet(Sheet.Sort) }
 }
 
-// Left and Right stop at Sort, which stands alone; Down reaches the quick filters.
+// Sort ends the filter line: Left reaches the last filter, Right stops, and Down the card left. Up leaves the line for
+// the top bar, as from any filter.
 private fun sortKey(event: KeyEvent, grid: GridState): Boolean {
     if (!event.isDown()) return false
     when (event.key) {
-        Key.DirectionLeft, Key.DirectionRight -> Unit
-        Key.DirectionDown -> grid.focusFilters()
+        Key.DirectionLeft -> grid.chips.getValue(Chip.entries.last()).requestFocus()
+        Key.DirectionRight -> Unit
+        Key.DirectionDown -> grid.focusCard(grid.place)
         else -> return false
     }
     return true
-}
-
-// A secondary button: words outlined in the strong line colour.
-@Composable
-private fun ControlButton(label: String, modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val height = if (isLargeText()) Tokens.sysLargeTextControl else Tokens.sysSizeControl
-    val shape = cornerShape(OctaveCorners.small)
-    Box(
-        modifier
-            .heightIn(min = height.tvDp)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
-            .focusRing(focused, OctaveColors.focusRing)
-            .border(OUTLINE, OctaveColors.lineStrong, shape)
-            .padding(horizontal = BUTTON_PADDING_X.tvDp),
-        contentAlignment = Alignment.Center,
-    ) {
-        OctaveText(label, OctaveType.label)
-    }
 }
 
 // All, Not watched yet, In progress and Finish by, in one row that wraps at large text.
@@ -209,19 +197,15 @@ internal fun QuickFilters(grid: GridState, modifier: Modifier = Modifier) {
     }
 }
 
-// Left and Right go through the filters in order, across lines, and stop at the ends. Up from the first line reaches
-// Sort; Down from the last, the card last focused.
+// Left and Right go through the filters in order, across lines, and stop at the ends: Right from the last filter
+// reaches Sort. Down from the last line, the card last focused; Up leaves the line for the top bar.
 private fun chipKey(event: KeyEvent, grid: GridState, chip: Chip, lines: Map<Chip, Float>): Boolean {
     if (!event.isDown()) return false
     val order = Chip.entries
     val line = lines[chip]
     when (event.key) {
         Key.DirectionLeft -> order.getOrNull(chip.ordinal - 1)?.let { grid.chips.getValue(it).requestFocus() }
-        Key.DirectionRight -> order.getOrNull(chip.ordinal + 1)?.let { grid.chips.getValue(it).requestFocus() }
-        Key.DirectionUp -> {
-            if (line != lines.values.minOrNull()) return false
-            grid.sortButton.requestFocus()
-        }
+        Key.DirectionRight -> nextFilter(grid, order.getOrNull(chip.ordinal + 1))
         Key.DirectionDown -> {
             if (line != lines.values.maxOrNull()) return false
             grid.focusCard(grid.place)
@@ -229,6 +213,15 @@ private fun chipKey(event: KeyEvent, grid: GridState, chip: Chip, lines: Map<Chi
         else -> return false
     }
     return true
+}
+
+// The filter after this one, or Sort where no filter follows.
+private fun nextFilter(grid: GridState, next: Chip?) {
+    if (next == null) {
+        grid.sortButton.requestFocus()
+        return
+    }
+    grid.chips.getValue(next).requestFocus()
 }
 
 // Finish by keeps one width, its longest label's, so choosing a time moves nothing on the row.
