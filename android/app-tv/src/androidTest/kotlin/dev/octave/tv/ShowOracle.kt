@@ -79,6 +79,9 @@ internal class ShowOracle(private val show: ShowModel) : PageOracle {
             return spot != ShowSpot.Action && spot !is ShowSpot.Card
         }
 
+    // An episode's page models its own player; the action's Select is not modelled.
+    override val playing get() = episodePage?.playing == true
+
     override val expected: Expected
         get() {
             episodePage?.let { return it.expected }

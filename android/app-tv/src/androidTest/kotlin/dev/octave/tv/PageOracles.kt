@@ -25,6 +25,9 @@ internal sealed interface PageOracle {
     // five seconds by itself.
     val maySelect: Boolean get() = true
 
+    // Whether Select has opened the player here, whose band hides by itself while playing.
+    val playing: Boolean get() = false
+
     // Every key does something or nothing harmless on a page.
     val movingKeys: List<Int>
         get() = listOfNotNull(
