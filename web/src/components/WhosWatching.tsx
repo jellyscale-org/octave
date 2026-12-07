@@ -89,7 +89,8 @@ function PersonPlate({ person, menuOpen, onChoose, onMenu }: PlateProps) {
     >
       <button className="who-person__choose" type="button" ref={nameButton} onClick={onChoose} onKeyDown={onNameKeyDown}>
         <span className="who-person__initial" aria-hidden="true">{said.initial ?? <Icon name="account" />}</span>
-        <bdi className="who-person__name">{said.name}</bdi>
+        {/* The box takes the interface's direction, so its room for Options stays on Options' side whatever the name's script. */}
+        <span className="who-person__name"><bdi>{said.name}</bdi></span>
       </button>
       <button
         className="icon-button who-person__options"

@@ -138,6 +138,25 @@
   --card-token: var(--sys-size-wide-card-width);
 }
 
+/* Wide cards share their lines: picture, place line, title and meta each take one row the whole shelf shares, so a
+   place line only some cards have, or a time that wraps under its line on some, keeps its room on every card. */
+.shelf--wide .shelf__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--card-width, calc(var(--card-token) * var(--card-scale, 1)));
+  grid-template-rows: repeat(4, auto);
+  row-gap: var(--sys-space-xs);
+}
+
+/* A container can't be a subgrid, so in a wide card the picture and the title's room answer the card's width instead. */
+.shelf--wide .shelf__item,
+.shelf--wide .wide-card {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  container-type: normal;
+}
+
 /* A short or zoomed window: pictures give way before words, so a focused card fits whole. */
 @media (max-height: @breakpoint(ref.breakpoint.height.short)) {
   .shelf__track {
@@ -255,6 +274,23 @@
 .wide-card__picture {
   position: relative;
   display: block;
+  grid-row: 1;
+  container-type: inline-size;
+}
+
+.wide-card .place {
+  grid-row: 2;
+  align-self: start;
+}
+
+.wide-card__title-room {
+  display: grid;
+  grid-row: 3;
+  container-type: inline-size;
+}
+
+.wide-card__meta {
+  grid-row: 4;
 }
 
 /* The one mark drawn on a picture: Continue watching's card plays when chosen. */
@@ -303,13 +339,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A visible link, at least 24 px tall, its words centered in the target. */
+/* A visible link, at least 24 px tall, its words at its top, so a one-line title starts where a two-line one does. */
 .wide-card__title {
   display: flex;
   min-inline-size: 0;
   max-inline-size: 100%;
   justify-self: start;
-  align-items: center;
+  align-self: start;
+  align-items: flex-start;
   min-block-size: var(--sys-size-target-min);
   border-radius: var(--ref-radius-small);
 }
