@@ -339,14 +339,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A visible link, at least 24 px tall, its words at its top, so a one-line title starts where a two-line one does. */
+/* A visible link, at least 24 px tall, its words centered in the target; the link keeps to the top of the title's row. */
 .wide-card__title {
   display: flex;
   min-inline-size: 0;
   max-inline-size: 100%;
   justify-self: start;
   align-self: start;
-  align-items: flex-start;
+  align-items: center;
   min-block-size: var(--sys-size-target-min);
   border-radius: var(--ref-radius-small);
 }
