@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --max-warnings 0 && node ../shared/tools/spelling.mjs",
+    "lint": "eslint . --max-warnings 0 && node ../shared/tools/spelling.mjs && node ../shared/tools/spacing.mjs",
     "typecheck": "tsc",
     "test": "node --test 'src/**/*.test.ts'",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",

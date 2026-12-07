@@ -104,8 +104,8 @@
   display: block;
   min-block-size: var(--sys-size-control);
   align-content: center;
-  /* Centered, clear of the Options button beside it; a word too long for its line breaks with a hyphen. */
-  padding-inline: var(--sys-size-control);
+  /* Clear of the Options button at its end, and only there; a word too long for its line breaks with a hyphen. */
+  padding-inline-end: var(--sys-size-control);
   overflow-wrap: anywhere;
   hyphens: auto;
   font-family: var(--sys-type-label-font-family);
