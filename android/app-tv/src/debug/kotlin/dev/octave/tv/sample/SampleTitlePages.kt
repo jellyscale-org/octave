@@ -10,7 +10,7 @@ private val SHOW_TRACKS = SampleTracks(
 
 private val homeCards: List<SampleCard> by lazy { SampleHomeData.rows.flatMap { it.cards } }
 
-private fun homeCard(title: String) = homeCards.firstOrNull { it.title == title }
+internal fun homeCard(title: String) = homeCards.firstOrNull { it.title == title }
 
 private fun still(number: Int) = "e-saltmarsh-$number.webp"
 

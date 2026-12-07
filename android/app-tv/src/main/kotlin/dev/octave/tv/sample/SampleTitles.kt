@@ -14,6 +14,9 @@ sealed interface SampleTitle {
     // lists yet.
     val wide: String?
 
+    // What the title is about, shown in the plate; none where the server doesn't say.
+    val note: String?
+
     // Played to the end: a show is played once every episode is.
     val watched: Boolean
 
@@ -36,6 +39,7 @@ sealed interface SampleTitle {
         override val place: SampleProgress? = null,
         override val id: String = title,
         override val wide: String? = null,
+        override val note: String? = null,
     ) : SampleTitle {
         override val inProgress get() = place != null && !watched
         override val minutesToGo get() = place?.minutesLeft ?: minutes
@@ -56,6 +60,7 @@ sealed interface SampleTitle {
         // Its first year, shown where its season count isn't known.
         val year: Int? = null,
         override val wide: String? = null,
+        override val note: String? = null,
     ) : SampleTitle {
         override val inProgress get() = (place != null || partWay) && !watched
         override val minutesToGo get() = place?.minutesLeft ?: episodeMinutes

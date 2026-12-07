@@ -6,6 +6,12 @@ private fun poster(name: String) = "p-$name.webp"
 
 private fun wide(name: String) = "b-$name.webp"
 
+// A title's note is Home's where Home has the title, so the plate and its page never disagree.
+private fun SampleTitle.withHomeNote(): SampleTitle = when (this) {
+    is SampleTitle.Film -> copy(note = homeCard(title)?.note ?: note)
+    is SampleTitle.Show -> copy(note = homeCard(title)?.note ?: note)
+}
+
 private fun film(title: String, year: Int, minutes: Int, poster: String? = null, wide: String? = null) =
     SampleTitle.Film(title, year, minutes, poster?.let(::poster), wide = wide?.let(::wide))
 
@@ -64,7 +70,7 @@ object SampleGridData {
         watchedFilm("Moth and Meridian", 2014, 133),
         film("A Weathervane for Ida", 2015, 97),
         film("Yarrow Station", 2011, 99),
-    )
+    ).map { it.withHomeNote() }
 
     val shows: List<SampleTitle> = listOf(
         SampleTitle.Show("The Understudies", 2, 44, poster("understudies")),
@@ -97,5 +103,5 @@ object SampleGridData {
         SampleTitle.Show("Mill Pond Nocturne", 4, 42),
         SampleTitle.Show("Marrow Point", 1, 55, watched = true),
         SampleTitle.Show("Wintering Hands", 1, 41, watched = true),
-    )
+    ).map { it.withHomeNote() }
 }

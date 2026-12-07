@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dev.octave.tv.grid.PICTURE_TAG
 import dev.octave.tv.grid.PLATE_FACTS_TAG
+import dev.octave.tv.grid.PLATE_NOTE_TAG
 import dev.octave.tv.grid.PLATE_SUMMARY_TAG
 import dev.octave.tv.grid.PLATE_TITLE_TAG
 import dev.octave.tv.grid.PLATE_WORDS_TAG
@@ -86,6 +87,27 @@ class GridPlateTest {
         assertTrue("the title is ${title.height} tall and the facts ${facts.height}", title.height > facts.height)
         val screen = compose.screen()
         listOf(summary, title, facts).forEach { screen.assertWords(it) }
+    }
+
+    // The note sits under the facts at the note measure, cut at two lines at the default size (LP1).
+    @Test
+    fun theNoteSitsUnderTheFactsCutAtTwoLines() {
+        compose.openFilms()
+        compose.mainClock.advanceTimeBy(SETTLED)
+
+        // A title Home has no note for keeps the plate's words as they were.
+        compose.onNode(hasTestTag(PLATE_NOTE_TAG), useUnmergedTree = true).assertDoesNotExist()
+
+        compose.press(KEYCODE_DPAD_RIGHT)
+        compose.assertFocused("The Cartographer’s Daughter")
+        compose.mainClock.advanceTimeBy(SETTLED)
+        val note = area(PLATE_NOTE_TAG)
+        val facts = area(PLATE_FACTS_TAG)
+        assertTrue("the note starts at ${note.top} and the facts at ${facts.top}", note.top > facts.top)
+        assertTrue("the note is ${note.width} wide", note.width <= 768f)
+        assertTrue("the note ends at ${note.bottom}", note.bottom <= 521f)
+        // A third line of `lead` would add about 44 px.
+        assertTrue("the note is ${note.height} tall", note.height < 100f)
     }
 
     // The plate follows focus once it rests: a pending change is cancelled while focus moves on.
