@@ -89,6 +89,29 @@ for (const { text, ...size } of [
   });
 }
 
+test("at 200% text, the search field keeps focus while Home's lead changes layout", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(appAddress);
+  await screenReady(page, "Home");
+  await page.getByRole("heading", { level: 1, name: "Home" }).focus();
+  // The lead's layout flips as soon as the probe reports it; the viewer reaches Search before that flip draws.
+  await page.evaluate(async () => {
+    const probe = document.querySelector(".title-layout-probe");
+    if (!probe) throw new Error("no lead to flip");
+    await new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (probe.getAttribute("data-wide") !== "false") return;
+        observer.disconnect();
+        document.getElementById("search-field")?.focus();
+        resolve(undefined);
+      });
+      observer.observe(probe, { attributes: true });
+      document.documentElement.style.setProperty("font-size", "200%");
+    });
+  });
+  await expect(page.getByRole("combobox", { name: "Search films and shows" })).toBeFocused();
+});
+
 test("a long unbroken query does not cause sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`${appAddress}#/search`);
