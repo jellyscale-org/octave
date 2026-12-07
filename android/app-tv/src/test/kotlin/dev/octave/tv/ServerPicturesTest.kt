@@ -1,6 +1,7 @@
 package dev.octave.tv
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import dev.octave.session.ApprovalSignIn
 import dev.octave.session.ParsedAddress
 import dev.octave.session.ServerAddress
@@ -300,11 +301,44 @@ class ServerPicturesTest {
                 assertEquals(List(3) { Fetched.Missing }, withTimeout(STOPS_WITHIN_MS) { former.awaitAll() })
                 assertTrue(fetched is Fetched.Bytes)
             }
-            assertNull(Pictures.cached(drawn))
+            assertNull(Pictures.cached(pictures.server, drawn))
             assertNull(KeptColours.kept(formerServer, OTHER_POSTER))
             val asked = (elsewhere.dispatcher as PosterServer).posters.single()
             assertEquals(POSTER, asked.path)
             assertNull(asked.authorization)
+        } finally {
+            elsewhere.close()
+        }
+    }
+
+    // A picture and color kept from the former server are neither drawn nor given under the new one, even before the
+    // new server is first asked for a picture: a title whose poster has the same name keeps its own.
+    @Test
+    fun aFormerServersPictureAndColorAreNotUsedUnderTheNewOne() {
+        jellyscale.answer = { picture(BLUE) }
+        signIn()
+        val drawn = DrawnPicture(POSTER, 200, 300)
+        val formerServer = pictures.server
+        val former = runBlocking {
+            val loaded = checkNotNull(Pictures.load(pictures, drawn))
+            KeptColours.keepFrom(formerServer, POSTER, loaded.asAndroidBitmap())
+            loaded
+        }
+        val formerPixel = former.asAndroidBitmap().getPixel(0, 0)
+        val elsewhere = MockWebServer().apply {
+            dispatcher = PosterServer()
+            start(InetAddress.getByName("127.0.0.1"), 0)
+        }
+        try {
+            signIn(elsewhere)
+            val newServer = pictures.server
+            assertTrue((elsewhere.dispatcher as PosterServer).posters.isEmpty())
+            assertNull(KeptColours.kept(newServer, POSTER))
+
+            val shown = checkNotNull(runBlocking { Pictures.load(pictures, drawn) })
+
+            assertNotEquals(formerPixel, shown.asAndroidBitmap().getPixel(0, 0))
+            assertEquals(listOf(POSTER), (elsewhere.dispatcher as PosterServer).posters.map { it.path })
         } finally {
             elsewhere.close()
         }
