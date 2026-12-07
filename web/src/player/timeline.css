@@ -150,6 +150,12 @@
 @media (max-width: 340px) {
   .timeline {
     align-items: center;
+    /* The menu targets sit on the row above, so the drag area keeps its target instead of their column. */
+    column-gap: var(--sys-space-s);
+  }
+
+  .timeline__remaining {
+    min-inline-size: 0;
   }
 
   .timeline__track {
