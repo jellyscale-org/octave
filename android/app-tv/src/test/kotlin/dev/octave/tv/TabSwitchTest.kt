@@ -20,9 +20,9 @@ import kotlin.math.abs
 // The tabs from left to right: where choosing each puts focus (the screen's opening place, or the card the
 // viewer left there; Search has nothing to press), and for a grid the card below that one.
 enum class Destination(val lands: String, val below: String = lands) {
-    Home("Resume"),
-    Films("The Cartographer’s Daughter", "Hum"),
-    Shows("Fieldwork", "Marrow Point"),
+    Home("Saltmarsh Radio"),
+    Films("The Cartographer’s Daughter", "Ironwood"),
+    Shows("Fieldwork", "Night Bus to Calder End"),
     Search("Search"),
 }
 

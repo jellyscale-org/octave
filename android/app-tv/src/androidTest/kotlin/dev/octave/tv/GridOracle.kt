@@ -5,16 +5,15 @@ import android.view.KeyEvent
 // What a viewer expects to have focus on Films and Shows. Written from the intended behaviour (screen 02 and the TV
 // supplement's focus rules) with its own copy of the titles, what has been watched, the orders and the sizes: it
 // shares nothing with the app. The gate never chooses a time in Finish by: when a title ends depends on the clock.
-private const val COLUMNS = 6
+private const val COLUMNS = 7
 
 // In dp.
-private const val POSTER_WIDTH = 120
-private const val POSTER_HEIGHT = 180
+private const val POSTER_WIDTH = 104
+private const val POSTER_HEIGHT = 156
 private const val CHIP_HEIGHT = 32
 private const val BUTTON_HEIGHT = 36
 private const val ROW_HEIGHT = 36
 private const val LETTER_WIDTH = 20
-private const val LETTER_HEIGHT = 14
 
 private const val ALL = 0
 private const val NOT_WATCHED = 1
@@ -137,7 +136,7 @@ internal class GridOracle(private val library: Library, private val onOpen: (Str
             Spot.Card -> Expected.Card(shown[place], POSTER_WIDTH, POSTER_HEIGHT)
             is Spot.Chip -> Expected.Control(CHIPS[at.index], height = CHIP_HEIGHT)
             Spot.SortButton -> Expected.Control("Sort: ${ORDERS[sort]}", height = BUTTON_HEIGHT)
-            is Spot.Letter -> Expected.Control("Jump to ${at.letter}", LETTER_WIDTH, LETTER_HEIGHT)
+            is Spot.Letter -> Expected.Control("Jump to ${at.letter}", width = LETTER_WIDTH)
             is Spot.SortRow -> Expected.Control(ORDERS[at.order], height = ROW_HEIGHT)
             is Spot.TimeRow -> if (at.row == 0) Expected.Control("Any time", height = ROW_HEIGHT) else Expected.TimeRow(at.row)
         }

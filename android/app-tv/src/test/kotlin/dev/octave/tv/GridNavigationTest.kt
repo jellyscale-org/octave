@@ -40,13 +40,12 @@ class GridNavigationTest {
     fun open() = compose.openWithRemote(compose.activityRule.scenario)
 
     @Test
-    fun filmsOpensOnItsFirstCardWithItsHeadingAndCount() {
+    fun filmsOpensOnItsFirstCardUnderThePlate() {
         compose.openFilms()
 
         compose.assertFocused("Bumper Cars")
         compose.assertFocusedCaption()
-        compose.onNode(hasText("39 films")).assertIsDisplayed()
-        compose.onNode(hasText("Sort: Title, A to Z")).assertIsDisplayed()
+        compose.onNode(hasText("39 films. Sort: Title, A to Z")).assertIsDisplayed()
         compose.onNode(hasText("Jump to a letter")).assertDoesNotExist()
     }
 
@@ -56,11 +55,11 @@ class GridNavigationTest {
         compose.openFilms()
 
         FILMS_BY_TITLE.forEachIndexed { index, title ->
-            compose.card(title).assert(SemanticsMatcher("is at ${index / 6}, ${index % 6}") {
+            compose.card(title).assert(SemanticsMatcher("is at ${index / 7}, ${index % 7}") {
                 val place = it.config.getOrNull(SemanticsProperties.CollectionItemInfo)
-                place?.rowIndex == index / 6 && place.columnIndex == index % 6
+                place?.rowIndex == index / 7 && place.columnIndex == index % 7
             })
-            if (index % 6 == 5) compose.press(KEYCODE_DPAD_DOWN)
+            if (index % 7 == 6) compose.press(KEYCODE_DPAD_DOWN)
         }
     }
 
@@ -69,7 +68,7 @@ class GridNavigationTest {
         compose.openShows()
 
         compose.assertFocused("Atlas of Small Things")
-        compose.onNode(hasText("27 shows")).assertIsDisplayed()
+        compose.onNode(hasText("27 shows. Sort: Title, A to Z")).assertIsDisplayed()
         compose.card("Atlas of Small Things").assertContentDescriptionEquals("Atlas of Small Things, 1 season")
         compose.card("Fieldwork").assertContentDescriptionEquals("Fieldwork, 3 seasons")
         compose.card("Kettle Hill Dispatch")
@@ -87,31 +86,31 @@ class GridNavigationTest {
     @Test
     fun aCutTitleIsStillReadWholeInAGridOfRowsAndColumns() {
         compose.openFilms()
-        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
-        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.assertFocused(LONG_FILM)
         compose.card(LONG_FILM)
             .assertContentDescriptionEquals("$LONG_FILM, no picture, 2013")
-            .assert(SemanticsMatcher("is in the sixth row, third column") {
+            .assert(SemanticsMatcher("is in the fifth row, fifth column") {
                 val place = it.config.getOrNull(SemanticsProperties.CollectionItemInfo)
-                place?.rowIndex == 5 && place.columnIndex == 2
+                place?.rowIndex == 4 && place.columnIndex == 4
             })
         val grid = compose.onNode(
             hasContentDescription("Films") and SemanticsMatcher.keyIsDefined(SemanticsProperties.CollectionInfo),
         ).fetchSemanticsNode().config[SemanticsProperties.CollectionInfo]
-        assertEquals(7, grid.rowCount)
-        assertEquals(6, grid.columnCount)
+        assertEquals(6, grid.rowCount)
+        assertEquals(7, grid.columnCount)
     }
 
     @Test
-    fun sixToARowAndFocusNeverWraps() {
+    fun sevenToARowAndFocusNeverWraps() {
         compose.openFilms()
 
         compose.press(KEYCODE_DPAD_LEFT)
         compose.assertFocused("Bumper Cars")
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
-        compose.assertFocused("Glasshouse")
+        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Grandad’s 80th")
 
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused(ROW_TWO_END)
@@ -124,10 +123,10 @@ class GridNavigationTest {
     @Test
     fun aCardWithNoneBelowGoesToTheLastCardOfTheNextRow() {
         compose.openFilms()
-        // The last full row's fifth and sixth cards, above a last row of three.
-        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
-        compose.assertFocused("A Weathervane for Ida")
+        // The last full row's last card, above a last row of four.
+        repeat(4) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Velvet Static")
 
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused(LAST_FILM)
@@ -136,7 +135,7 @@ class GridNavigationTest {
         compose.assertFocused(LAST_FILM)
 
         compose.press(KEYCODE_DPAD_UP)
-        compose.assertFocused(LONG_FILM)
+        compose.assertFocused("The Tin Observatory")
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.assertFocused(LAST_FILM)
@@ -145,12 +144,12 @@ class GridNavigationTest {
     @Test
     fun theLastRowHasNoCardBelow() {
         compose.openFilms()
-        repeat(6) { compose.press(KEYCODE_DPAD_DOWN) }
-        compose.assertFocused("Winter Allotment")
+        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        compose.assertFocused("A Weathervane for Ida")
 
         compose.press(KEYCODE_DPAD_DOWN)
 
-        compose.assertFocused("Winter Allotment")
+        compose.assertFocused("A Weathervane for Ida")
     }
 
     // The spec keeps one whole row in view, with the next peeking below it and showing no captions.
@@ -160,14 +159,14 @@ class GridNavigationTest {
         val firstRowTop = compose.focusedBounds().top
         compose.screen().assertNoWords(compose.card(ROW_TWO_START).fetchSemanticsNode().boundsInRoot)
 
-        repeat(6) { row ->
+        repeat(5) { row ->
             assertFocusedCardIsWhole(firstRowTop, "row ${row + 1}")
             compose.press(KEYCODE_DPAD_DOWN)
         }
         assertFocusedCardIsWhole(firstRowTop, "last row")
-        compose.onNode(hasText("39 films")).assertIsDisplayed()
+        compose.onNode(hasText("39 films. Sort: Title, A to Z")).assertIsDisplayed()
 
-        repeat(6) { row ->
+        repeat(5) { row ->
             compose.press(KEYCODE_DPAD_UP)
             assertFocusedCardIsWhole(firstRowTop, "going up ${row + 1}")
         }
@@ -233,7 +232,7 @@ class GridNavigationTest {
         assertFalse(compose.activity.isFinishing)
         compose.press(KEYCODE_DPAD_DOWN)
 
-        compose.assertFocused("Thistle and Tram")
+        compose.assertFocused("The Understudies")
         compose.assertFocusedCaption()
     }
 
@@ -372,7 +371,7 @@ class GridNavigationTest {
     fun aQuickRightAtTheEndOfTheShortLastRowEntersTheLetters() {
         compose.openFilms()
         repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
-        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.pressTogether(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT)
 
@@ -387,11 +386,11 @@ class GridNavigationTest {
     }
 
     private companion object {
-        const val ROW_TWO_START = "Grandad’s 80th"
-        const val ROW_TWO_END = "Lantern Ferry"
-        const val ROW_THREE_START = "The Long Quiet"
-        const val ROW_THREE_SECOND = "Low Tide at Marrow Bay"
-        const val ROW_FIVE_SECOND = "Seventh Tide"
+        const val ROW_TWO_START = "Hum"
+        const val ROW_TWO_END = "Low Tide at Marrow Bay"
+        const val ROW_THREE_START = "Midnight Laundromat"
+        const val ROW_THREE_SECOND = "Moth and Meridian"
+        const val ROW_FIVE_SECOND = "Tape 7"
     }
 }
 

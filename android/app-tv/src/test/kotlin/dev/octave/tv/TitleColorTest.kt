@@ -215,7 +215,7 @@ class TitleColorTest {
     private fun AndroidComposeTestRule<*, MainActivity>.onNineWintersNorthsCard() {
         openFilms()
         repeat(2) { press(KEYCODE_DPAD_DOWN) }
-        repeat(5) { press(KEYCODE_DPAD_RIGHT) }
+        repeat(3) { press(KEYCODE_DPAD_RIGHT) }
         assertFocused("Nine Winters North")
     }
 

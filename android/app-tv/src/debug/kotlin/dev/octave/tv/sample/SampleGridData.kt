@@ -4,30 +4,38 @@ package dev.octave.tv.sample
 
 private fun poster(name: String) = "p-$name.webp"
 
-private fun film(title: String, year: Int, minutes: Int, poster: String? = null) =
-    SampleTitle.Film(title, year, minutes, poster?.let(::poster))
+private fun wide(name: String) = "b-$name.webp"
 
-private fun watchedFilm(title: String, year: Int, minutes: Int, poster: String? = null) =
-    SampleTitle.Film(title, year, minutes, poster?.let(::poster), watched = true)
+private fun film(title: String, year: Int, minutes: Int, poster: String? = null, wide: String? = null) =
+    SampleTitle.Film(title, year, minutes, poster?.let(::poster), wide = wide?.let(::wide))
 
-private fun startedFilm(title: String, year: Int, minutes: Int, place: SampleProgress, poster: String? = null) =
-    SampleTitle.Film(title, year, minutes, poster?.let(::poster), place = place)
+private fun watchedFilm(title: String, year: Int, minutes: Int, poster: String? = null, wide: String? = null) =
+    SampleTitle.Film(title, year, minutes, poster?.let(::poster), watched = true, wide = wide?.let(::wide))
+
+private fun startedFilm(
+    title: String,
+    year: Int,
+    minutes: Int,
+    place: SampleProgress,
+    poster: String? = null,
+    wide: String? = null,
+) = SampleTitle.Film(title, year, minutes, poster?.let(::poster), place = place, wide = wide?.let(::wide))
 
 // Each list is newest added first, as jellyscale's date-added order gives it. By title, Films ends in a short row of
 // three, six across; Shows in a short row of three, six across, or a lone card, two across.
 object SampleGridData {
     val films: List<SampleTitle> = listOf(
-        film("The Long Quiet", 2022, 117, "long-quiet"),
-        film("East of the Orchard", 2020, 124, "east-orchard"),
+        film("The Long Quiet", 2022, 117, "long-quiet", wide = "long-quiet"),
+        film("East of the Orchard", 2020, 124, "east-orchard", wide = "east-orchard"),
         film("Paper Lanterns", 2019, 112, "paper-lanterns"),
         film("Hum", 2024, 88, "hum"),
-        film("Copper Sky", 2018, 109, "copper-sky"),
+        film("Copper Sky", 2018, 109, "copper-sky", wide = "copper-sky"),
         film("Midnight Laundromat", 2021, 94, "laundromat"),
-        film("Low Tide at Marrow Bay", 2023, 101, "marrow-bay"),
+        film("Low Tide at Marrow Bay", 2023, 101, "marrow-bay", wide = "marrow-bay"),
         film("The Cartographer’s Daughter", 2016, 131, "cartographer"),
         watchedFilm("Ironwood", 2017, 122, "ironwood"),
         watchedFilm("Tape 7", 1993, 86, "tape7"),
-        film("Snow Day", 2022, 84, "snow-day"),
+        film("Snow Day", 2022, 84, "snow-day", wide = "snow-day"),
         film("The Glass Sea", 2020, 126),
         film("Picnic Weather", 2025, 92, "picnic"),
         film("Bumper Cars", 2024, 81, "bumper"),
@@ -66,9 +74,10 @@ object SampleGridData {
         SampleTitle.Show("Crumb", 1, 24, poster("crumb"), watched = true),
         SampleTitle.Show(
             "Saltmarsh Radio", 3, 54, poster("saltmarsh"), newEpisode = true, place = SampleProgress(0.6f, 22),
+            wide = wide("saltmarsh"),
         ),
-        SampleTitle.Show("Signal Fires", 1, 46, poster("signal-fires"), place = SampleProgress(0.1f, 40)),
-        SampleTitle.Show("Harbour Lights", 2, 58, poster("harbour-lights"), place = SampleProgress(0.8f, 12)),
+        SampleTitle.Show("Signal Fires", 1, 46, poster("signal-fires"), place = SampleProgress(0.1f, 40), wide = wide("signal-fires")),
+        SampleTitle.Show("Harbour Lights", 2, 58, poster("harbour-lights"), place = SampleProgress(0.8f, 12), wide = wide("harbour-lights")),
         SampleTitle.Show("Low Orbit Café", 2, 26, newEpisode = true),
         SampleTitle.Show("Kettle Hill Dispatch", 1, 51, newEpisode = true),
         SampleTitle.Show("Verdigris Row", 2, 45),

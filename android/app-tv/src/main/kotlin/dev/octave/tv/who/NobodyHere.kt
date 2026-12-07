@@ -197,7 +197,10 @@ private fun AddPerson(requester: FocusRequester, size: DpSize, described: String
 }
 
 internal val WORDMARK_HEIGHT = 40.tvDp
-internal val TILE = DpSize(Tokens.sysSizePosterWidth.tvDp, Tokens.sysSizePosterWidth.tvDp)
+
+// A person's square, at the size this screen has always drawn it: the grid's poster width is not its measure.
+private val TILE_WIDTH = 240.tvDp
+internal val TILE = DpSize(TILE_WIDTH, TILE_WIDTH)
 
 // At large text a tile is wider and lower, a quarter of the row, so its name and the lines under it stay whole: the
 // picture gives way before words (screen 09, Accessibility).

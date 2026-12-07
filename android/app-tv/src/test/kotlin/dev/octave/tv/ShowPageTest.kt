@@ -282,7 +282,7 @@ class ShowPageTest {
     fun withOneSeasonItsHeadingStandsAlone() {
         compose.openShows()
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Signal Fires")
         compose.press(KEYCODE_DPAD_CENTER)
 
@@ -304,7 +304,7 @@ class ShowPageTest {
     fun quickPressesActInTheOrderTheyArrive() {
         compose.openShows()
         repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
-        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
 
         compose.pressTogether(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_RIGHT)
         assertEquals("Subtitles, Off", compose.focusedName())
@@ -343,7 +343,7 @@ class ShowPageTest {
     fun aShowWithManySeasonsShowsEveryTab() {
         compose.openShows()
         compose.press(KEYCODE_DPAD_DOWN)
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(4) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Orrery Lane")
         compose.press(KEYCODE_DPAD_CENTER)
 

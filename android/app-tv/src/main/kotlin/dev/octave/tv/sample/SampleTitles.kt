@@ -10,6 +10,10 @@ sealed interface SampleTitle {
     // The poster's name in the app's `sample-art` assets; none for a type card.
     val poster: String?
 
+    // The wide picture's name in the app's `sample-art` assets, drawn in the plate; the server serves none in its
+    // lists yet.
+    val wide: String?
+
     // Played to the end: a show is played once every episode is.
     val watched: Boolean
 
@@ -31,6 +35,7 @@ sealed interface SampleTitle {
         override val watched: Boolean = false,
         override val place: SampleProgress? = null,
         override val id: String = title,
+        override val wide: String? = null,
     ) : SampleTitle {
         override val inProgress get() = place != null && !watched
         override val minutesToGo get() = place?.minutesLeft ?: minutes
@@ -50,6 +55,7 @@ sealed interface SampleTitle {
         override val id: String = title,
         // Its first year, shown where its season count isn't known.
         val year: Int? = null,
+        override val wide: String? = null,
     ) : SampleTitle {
         override val inProgress get() = (place != null || partWay) && !watched
         override val minutesToGo get() = place?.minutesLeft ?: episodeMinutes

@@ -51,7 +51,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.octave.tv.home.clockTime
 import dev.octave.tv.sharedWords
 import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
@@ -128,15 +127,6 @@ private fun HeadingWords(grid: GridState, modifier: Modifier = Modifier) {
             )
         }
     }
-}
-
-// "39 films", or with a filter in use "8 of 39 films".
-@Composable
-private fun countWords(grid: GridState): String {
-    val collection = grid.collection
-    val total = sharedWords(collection.countWords, "count" to grid.titles.size)
-    if (!grid.filtering) return total
-    return sharedWords(SharedR.string.filter_of_total, "shown" to grid.shown.size, "total" to total)
 }
 
 @Composable
@@ -239,12 +229,6 @@ private fun chipKey(event: KeyEvent, grid: GridState, chip: Chip, lines: Map<Chi
         else -> return false
     }
     return true
-}
-
-@Composable
-private fun finishByLabel(time: Long?): String {
-    if (time == null) return stringResource(SharedR.string.filter_finish_by_any)
-    return sharedWords(SharedR.string.filter_finish_by, "time" to clockTime(time))
 }
 
 // Finish by keeps one width, its longest label's, so choosing a time moves nothing on the row.

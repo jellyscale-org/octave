@@ -28,7 +28,8 @@ internal sealed interface Expected {
     data class Control(
         override val name: String,
         val width: Int? = null,
-        val height: Int,
+        // The drawn height in dp, or none where it follows the words' own box.
+        val height: Int? = null,
         val named: Naming = Naming.Whole,
         val hangs: Int = 0,
     ) : Expected

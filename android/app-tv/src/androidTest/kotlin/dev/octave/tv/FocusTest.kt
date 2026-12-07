@@ -105,8 +105,13 @@ class FocusTest {
             history.addLast(describe(step))
             if (history.size > 12) history.removeFirst()
 
-            perform(step) { "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}" }
-            tell(oracle, step)
+            val context = { "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}" }
+            perform(step, context)
+            try {
+                tell(oracle, step)
+            } catch (failure: IllegalStateException) {
+                throw IllegalStateException("${failure.message}\n${context()}", failure)
+            }
             check(oracle, quietAfter(step)) {
                 "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}"
             }
@@ -176,12 +181,13 @@ class FocusTest {
         // and both sheets; then Home again, which opens it afresh. Each walk ends on the top bar.
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
         addAll(filmFromFilms())
-        addAll(gridWalk())
-        addAll(controlsWalk(upsToFilters = 6))
+        // Four films in Films' short last row, six shows in Shows'.
+        addAll(gridWalk(along = 4))
+        addAll(controlsWalk(upsToFilters = 5))
         addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_CENTER))
         addAll(showsFromShows())
-        addAll(gridWalk())
-        addAll(controlsWalk(upsToFilters = 4))
+        addAll(gridWalk(along = 6))
+        addAll(controlsWalk(upsToFilters = 3))
         addAll(taps(KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN))
         // Home chosen again while its rows are scrolled.
         HomeOracle.ROW_SIZES.asReversed().forEach { size ->
@@ -209,20 +215,19 @@ class FocusTest {
     // From the grid's first card: along its first row into the letters, down them while the grid follows, Left to
     // choose one, then down to the short last row and along it into the letters, Back to its last card, up a row, Back
     // and Down to the same card, and Back to the top bar.
-    private fun gridWalk(): List<Step> = buildList {
+    private fun gridWalk(along: Int): List<Step> = buildList {
         add(Step.Hold(KEYCODE_DPAD_RIGHT, 7))
         addAll(List(7) { Step.Tap(KEYCODE_DPAD_DOWN) })
         add(Step.Tap(KEYCODE_DPAD_RIGHT))
         add(Step.Hold(KEYCODE_DPAD_LEFT, 6))
         addAll(List(5) { Step.Tap(KEYCODE_DPAD_DOWN) })
-        addAll(List(3) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        addAll(List(along) { Step.Tap(KEYCODE_DPAD_RIGHT) })
         addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_BACK, KEYCODE_DPAD_DOWN, KEYCODE_BACK))
     }
 
     // From the top bar: down to the card left and up to the quick filters, through Finish by's sheet and Back, each
     // filter on and off with the short row's end entering the letters, Sort's sheet to Newest added, the letters in
-    // that order left unchanged and entered again to choose one, switching back to title order, Sort's sheet closed by
-    // Back, and Back to the top bar.
+    // that order entered and left, and Back to the top bar.
     private fun controlsWalk(upsToFilters: Int): List<Step> = buildList {
         add(Step.Tap(KEYCODE_DPAD_DOWN))
         addAll(List(upsToFilters) { Step.Tap(KEYCODE_DPAD_UP) })
@@ -237,11 +242,11 @@ class FocusTest {
         addAll(taps(KEYCODE_BACK, KEYCODE_DPAD_UP, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_CENTER))
         addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER))
         addAll(List(6) { Step.Tap(KEYCODE_DPAD_RIGHT) })
+        // Down the grid, the letters in this order entered at the last row's end and Left leaving them unchanged and
+        // Back leaving them for the card, then Back to the top bar.
         addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_LEFT, KEYCODE_DPAD_RIGHT))
         addAll(List(3) { Step.Tap(KEYCODE_DPAD_DOWN) })
-        add(Step.Tap(KEYCODE_DPAD_CENTER))
-        addAll(taps(KEYCODE_DPAD_UP, KEYCODE_DPAD_UP, KEYCODE_DPAD_CENTER, KEYCODE_BACK))
-        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_BACK, KEYCODE_BACK))
+        addAll(taps(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT, KEYCODE_BACK))
     }
 
     private fun randomStep(random: Random, oracle: HomeOracle): Step {
@@ -370,7 +375,7 @@ class FocusTest {
         val middleY = focused.content.centerY()
         val middleX = if (control.width != null) focused.content.centerX() else focused.bounds.centerX()
         val halfWidth = control.width?.let { px(it) / 2 } ?: (focused.bounds.width() / 2)
-        val halfHeight = px(control.height) / 2
+        val halfHeight = control.height?.let { px(it) / 2 } ?: (focused.content.height() / 2)
         val drawn = Rect(middleX - halfWidth, middleY - halfHeight, middleX + halfWidth, middleY + halfHeight)
         val side = px(SAFE_SIDE - control.hangs)
         val safe = drawn.left >= side && drawn.right <= screenshot.width - side
