@@ -429,6 +429,10 @@ a {
   --icon-source: url("../public/icons/alert.svg");
 }
 
+.icon--subtitles-and-audio {
+  --icon-source: url("../public/icons/subtitles-and-audio.svg");
+}
+
 /* Without hover, targets are at least twice the smallest. */
 @media (hover: none) {
   .button,

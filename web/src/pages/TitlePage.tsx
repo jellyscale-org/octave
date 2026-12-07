@@ -29,7 +29,7 @@ export function TitlePage() {
   const viewer = useViewer();
   const [attempt, setAttempt] = useState(0);
   const state = useTitle(titleId, viewer.historyOf, attempt);
-  const { wide, probe } = useWideTitle();
+  const { wide, compact, probe, compactProbe } = useWideTitle();
 
   if (state.status === "loading") return <p className="visually-hidden" role="status">{words["state.loading"]()}</p>;
   if (state.status !== "ok") return <TitleProblem state={state} onRetry={() => setAttempt((count) => count + 1)} />;
@@ -46,9 +46,10 @@ export function TitlePage() {
     <>
       <TitleColor key={details.id} title={sample ?? displayed(details, details.kind)} />
       <span className="title-layout-probe" ref={probe} aria-hidden="true" />
+      <span className="title-layout-probe title-layout-probe--compact" ref={compactProbe} aria-hidden="true" />
       {details.kind === "film"
-        ? <FilmPage key={details.id} details={details} sample={sample} wide={wide} />
-        : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} wide={wide} />}
+        ? <FilmPage key={details.id} details={details} sample={sample} wide={wide} compact={compact} />
+        : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} wide={wide} compact={compact} />}
     </>
   );
 }

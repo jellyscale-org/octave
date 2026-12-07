@@ -10,11 +10,19 @@ export interface Choice {
   disabled?: boolean;
 }
 
+// One heading and its choices, as the compact stage's single Subtitles and audio menu holds Audio, Subtitles and Version.
+export interface ChoiceGroup {
+  name: string;
+  choices: readonly Choice[];
+  onPick: (id: string) => void;
+}
+
 interface ChoiceMenuProps {
   name: string;
   button: ReactNode;
-  choices: readonly Choice[];
-  onPick: (id: string) => void;
+  choices?: readonly Choice[];
+  onPick?: (id: string) => void;
+  groups?: readonly ChoiceGroup[];
   className?: string;
   // Where the button's words alone don't say what it chooses.
   buttonName?: string;
@@ -22,8 +30,29 @@ interface ChoiceMenuProps {
   closesOnTab?: boolean;
 }
 
+function MenuChoice({ choice, onChoose }: { choice: Choice; onChoose: (id: string) => void }) {
+  return (
+    <li>
+      <button
+        className="menu__item menu__item--choice"
+        type="button"
+        role="menuitemradio"
+        aria-checked={choice.selected ?? false}
+        aria-disabled={choice.disabled ?? false}
+        aria-label={choice.detail ? `${choice.label}, ${choice.detail}` : undefined}
+        onClick={() => {
+          if (!choice.disabled) onChoose(choice.id);
+        }}
+      >
+        {choice.label}
+        {choice.detail && <span className="menu__detail">{choice.detail}</span>}
+      </button>
+    </li>
+  );
+}
+
 // A button with a small menu: Sort and Jump to a letter use the same opening, focus and placement rules.
-export function ChoiceMenu({ name, button, choices, onPick, className, buttonName, closesOnTab = false }: ChoiceMenuProps) {
+export function ChoiceMenu({ name, button, choices, onPick, groups, className, buttonName, closesOnTab = false }: ChoiceMenuProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -88,9 +117,9 @@ export function ChoiceMenu({ name, button, choices, onPick, className, buttonNam
     }
   }
 
-  function pick(id: string) {
+  function pick(id: string, choose: ((id: string) => void) | undefined) {
     setOpen(false);
-    onPick(id);
+    choose?.(id);
     trigger.current?.focus({ preventScroll: true });
   }
 
@@ -109,26 +138,24 @@ export function ChoiceMenu({ name, button, choices, onPick, className, buttonNam
       </button>
       {open && (
         <div className="menu" role="menu" aria-label={name} ref={menu} onKeyDown={onKeyDown}>
-          <ul className="menu__list">
-            {choices.map((choice) => (
-              <li key={choice.id}>
-                <button
-                  className="menu__item menu__item--choice"
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={choice.selected ?? false}
-                  aria-disabled={choice.disabled ?? false}
-                  aria-label={choice.detail ? `${choice.label}, ${choice.detail}` : undefined}
-                  onClick={() => {
-                    if (!choice.disabled) pick(choice.id);
-                  }}
-                >
-                  {choice.label}
-                  {choice.detail && <span className="menu__detail">{choice.detail}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {groups ? (
+            groups.map((group) => (
+              <div className="menu__group" role="group" aria-label={group.name} key={group.name}>
+                <p className="menu__group-name">{group.name}</p>
+                <ul className="menu__list">
+                  {group.choices.map((choice) => (
+                    <MenuChoice key={choice.id} choice={choice} onChoose={(id) => pick(id, group.onPick)} />
+                  ))}
+                </ul>
+              </div>
+            ))
+          ) : (
+            <ul className="menu__list">
+              {(choices ?? []).map((choice) => (
+                <MenuChoice key={choice.id} choice={choice} onChoose={(id) => pick(id, onPick)} />
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

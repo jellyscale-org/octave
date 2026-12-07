@@ -1,36 +1,48 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefCallback } from "react";
 
-// The first guess, before the probe is drawn: the page's width against the breakpoint at the page's text size.
-function guessWide(): boolean {
-  const root = getComputedStyle(document.documentElement);
-  const breakpoint = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-title-stacked-max")) / 16;
-  const width = document.getElementById("content")?.clientWidth ?? window.innerWidth;
-  return width > breakpoint * Number.parseFloat(root.fontSize);
+interface StageForm {
+  wide: boolean;
+  compact: boolean;
 }
 
-// Whether a film's or show's page draws its card. The page's stylesheet decides, with the same container query as the
-// narrow layout (in rem, so a zoomed or larger-text window takes the narrow layout sooner): it hides the probe at or
-// under the breakpoint. A control the flip removes gets focus back by its focus key, or the heading when it has none;
-// focus the viewer still has, or has blurred or moved meanwhile, is left alone.
-export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement> } {
-  const [wide, setWide] = useState(guessWide);
+// The first guess, before the probes are drawn: the window's width in CSS pixels against each breakpoint, and its
+// shape.
+function guessForm(): StageForm {
+  const root = getComputedStyle(document.documentElement);
+  const wideMost = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-title-stacked-max"));
+  const compactLeast = Number.parseFloat(root.getPropertyValue("--ref-breakpoint-width-lead-stacked-max"));
+  const width = window.innerWidth;
+  const wide = width > wideMost;
+  const compact = !wide && width > compactLeast && width <= wideMost && width >= window.innerHeight;
+  return { wide, compact };
+}
+
+// Whether a film's or show's page draws its wide or compact stage. The window's size in CSS pixels decides, so zoom
+// counts and a stage stays a stage at 200% text: the stylesheet hides each probe when its stage does not apply. A
+// control the flip removes gets focus back by its focus key, or the heading when it has none; focus the viewer still
+// has, or has blurred or moved meanwhile, is left alone.
+export function useWideTitle(): { wide: boolean; compact: boolean; probe: RefCallback<HTMLElement>; compactProbe: RefCallback<HTMLElement> } {
+  const [form, setForm] = useState(guessForm);
   const focused = useRef<HTMLElement | undefined>(undefined);
 
-  const probe = useCallback((element: HTMLElement | null) => {
+  const watch = useCallback((element: HTMLElement | null, field: keyof StageForm) => {
     if (!element) return;
     const observer = new ResizeObserver(() => {
       const next = element.getClientRects().length > 0;
-      const before = element.dataset["wide"];
-      element.dataset["wide"] = String(next);
+      const before = element.dataset[field];
+      element.dataset[field] = String(next);
       if (before !== undefined && before !== String(next)) {
         const active = document.activeElement;
         focused.current = active instanceof HTMLElement && active.closest("main") ? active : undefined;
       }
-      setWide(next);
+      setForm((current) => (current[field] === next ? current : { ...current, [field]: next }));
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  const probe = useCallback<RefCallback<HTMLElement>>((element) => watch(element, "wide"), [watch]);
+  const compactProbe = useCallback<RefCallback<HTMLElement>>((element) => watch(element, "compact"), [watch]);
 
   useLayoutEffect(() => {
     const was = focused.current;
@@ -41,7 +53,7 @@ export function useWideTitle(): { wide: boolean; probe: RefCallback<HTMLElement>
     const key = was.closest<HTMLElement>("[data-focus-key]")?.dataset["focusKey"];
     const target = key ? document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`) : null;
     (target ?? document.querySelector<HTMLElement>("main h1"))?.focus({ preventScroll: true });
-  }, [wide]);
+  }, [form.wide, form.compact]);
 
-  return { wide, probe };
+  return { wide: form.wide, compact: form.compact, probe, compactProbe };
 }

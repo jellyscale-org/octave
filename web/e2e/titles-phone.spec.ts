@@ -89,7 +89,7 @@ test("on a phone, a film's choice rows keep a 48 px touch target across the play
   await context.close();
 });
 
-// Twice the browser's text size in a desktop window: the show's two columns give way to one before anything runs out of room.
+// Twice the browser's text size in a desktop window: whatever form its size gives, nothing runs out of room.
 for (const width of [1024, 1280, 1439]) {
   for (const address of [film, show, `${appAddress}#/title/the-cartographer`, `${appAddress}#/title/empty-show`]) {
     test(`at ${width} px with doubled text, ${new URL(address).hash} keeps everything inside the window and its rows`, async ({ page }) => {
@@ -97,7 +97,7 @@ for (const width of [1024, 1280, 1439]) {
       await page.goto(address);
       await screenReady(page);
       await doubleText(page);
-      // Twice the text takes the one-column layout, as a window this many rem wide would.
+      // Twice the text takes the one-column layout, as a window this many rem wide would; wait for it to draw.
       await expect(page.locator(".title-card")).toHaveCount(0);
       expect(await findProblems(page)).toEqual([]);
       const covered = await page.evaluate(() => Array.from(document.querySelectorAll(".episode__row")).filter((row) => {

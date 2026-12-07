@@ -6,8 +6,8 @@ import { watchPolicy } from "./violations.ts";
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-// The narrow layout, at the breakpoint; a wide window's card is in titles-card.spec.ts.
-test.use({ viewport: { width: 1000, height: 800 } });
+// The narrow layout, under 600 px wide; the compact stage is in titles-compact.spec.ts, the wide stage in titles-card.spec.ts.
+test.use({ viewport: { width: 599, height: 800 } });
 
 function titleAddress(id: string, season?: number) {
   return `${appAddress}#/title/${id}${season ? `/season/${season}` : ""}`;

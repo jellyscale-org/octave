@@ -89,7 +89,7 @@ test("a poster on another origin is never asked for, and its card keeps its lett
 });
 
 test.describe("a title's page", () => {
-  test.use({ viewport: { width: 1000, height: 800 } });
+  test.use({ viewport: { width: 599, height: 800 } });
 
   test("in a narrow window shows a film's poster whole in the picture's place", async ({ page }) => {
     await open(page, `#/title/${quietCoast}`);

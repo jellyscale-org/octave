@@ -15,7 +15,7 @@ import { Picture } from "../components/Picture.tsx";
 import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { CastRow } from "../components/CastRow.tsx";
-import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
+import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
 import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
@@ -27,11 +27,12 @@ interface FilmPageProps {
   details: FilmDetails;
   // A sample build's own extras: its pictures, note, people and the viewer's place. A server gives none of them yet.
   sample?: DisplayTitle;
-  // A wide window draws the card; a narrow one, the one-column layout.
+  // A wide window draws the wide stage; a compact one, the same stage filling the window; a narrow one, the one-column layout.
   wide: boolean;
+  compact: boolean;
 }
 
-export function FilmPage({ details, sample, wide }: FilmPageProps) {
+export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
   const heading = useFocusOnNavigate();
   const navigate = useNavigate();
   const viewer = useViewer();
@@ -56,6 +57,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
   const place = sample && viewer.hasPlace(sample.id, Boolean(sample.place)) ? sample.place : undefined;
   const canMark = Boolean(sample) && serverCan.placeActions && (serverCan.keepPlaceWhenMarking || !place);
   const play = place ? words["action.resume"]() : words["action.play"]();
+  const staged = wide || compact;
 
   function time() {
     if (place && sample) return <PlaceLine title={sample} place={place} endsAt={endsAt(now, place.leftMinutes)} />;
@@ -65,7 +67,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
 
   // A sample plays its own film. A server's plays the version chosen here, or the one the server chooses for this device.
   const watch = sample ? `/watch/${sample.id}` : `/watch/${details.id}${chosenVersion ? `?${new URLSearchParams({ version: chosenVersion })}` : ""}`;
-  const action = wide ? (
+  const action = staged ? (
     <PlayButton
       action={play}
       title={details.name}
@@ -85,7 +87,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
   const audioNames = audio.map((named) => named.name);
   const subtitleNames = subtitles.map((named) => named.name);
   const notReady = notReadyVersions(details.versions);
-  const Row = wide ? CardChoice : ChoiceRow;
+  const Row = staged ? CardChoice : ChoiceRow;
   const choices = (
     <>
       <TrackRows
@@ -107,6 +109,18 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
       )}
     </>
   );
+  // The compact stage keeps every choice one step away, behind one button.
+  const compactGroups = compact
+    ? trackGroups(audio, subtitles, chosenAudio, chosenSubtitles, setChosenAudio, setChosenSubtitles)
+    : [];
+  if (compact && ready.length > 1) {
+    compactGroups.push({
+      name: words["heading.version"](),
+      onPick: setChosenVersion,
+      choices: ready.map((item, index) => ({ id: item.id, label: names[index] ?? "", selected: item === version })),
+    });
+  }
+  const stagedChoices = compact ? <SubtitlesAndAudio groups={compactGroups} /> : <div className="card-choices">{choices}</div>;
   const notReadyNote = <p className="title-page__not-ready" role="status">{words["title.notReady"]()}</p>;
   const menu = sample && {
     title: sample,
@@ -117,7 +131,7 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
     showDetails: false,
   };
 
-  if (wide) {
+  if (staged) {
     return (
       <article className="title-page title-page--card">
         <TitleCard
@@ -128,9 +142,10 @@ export function FilmPage({ details, sample, wide }: FilmPageProps) {
           facts={facts}
           description={sample?.note}
           people={sample?.people}
+          compact={compact}
           actions={(
             <>
-              {ready.length === 0 ? notReadyNote : <>{action}<div className="card-choices">{choices}</div></>}
+              {ready.length === 0 ? notReadyNote : <>{action}{stagedChoices}</>}
             </>
           )}
           rounds={(
