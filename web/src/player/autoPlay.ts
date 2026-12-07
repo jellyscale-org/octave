@@ -10,9 +10,11 @@ export function pressed(): void {
   streak = 0;
 }
 
-// A page the viewer opened themselves starts the run again; one the countdown started carries it on.
-export function opened(id: string): void {
+// A page the viewer opened themselves starts the run again; one the countdown started carries it on. Says which it
+// was, so the page the countdown took can say so and take the keyboard.
+export function opened(id: string): boolean {
   if (id !== lastStartedByItself) streak = 0;
+  return id === lastStartedByItself;
 }
 
 export function startedByItself(id: string): void {

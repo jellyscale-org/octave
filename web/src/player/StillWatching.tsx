@@ -8,7 +8,8 @@ export function StillWatching({ next, onPlay, onBack }: { next: NextUp; onPlay: 
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    dialog.current?.showModal();
+    const box = dialog.current;
+    if (box && !box.open) box.showModal();
   }, []);
 
   return (

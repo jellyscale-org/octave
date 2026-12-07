@@ -32,6 +32,12 @@ test("a press anywhere in a page starts the count again", () => {
   assert.equal(startsByItself(), true);
 });
 
+test("a page says whether the countdown took it there or the viewer opened it", () => {
+  startedByItself("two");
+  assert.equal(opened("two"), true);
+  assert.equal(opened("by-hand"), false);
+});
+
 test("a page the viewer opened themselves starts the count again", () => {
   opened("one");
   startedByItself("two");

@@ -189,7 +189,8 @@
 /* Above the band at its right, on the title's raised tone, the same sheet as a menu. */
 .player-next {
   position: absolute;
-  z-index: 4;
+  /* Below a sheet: the offer waits behind an open menu, so Close keeps its presses. */
+  z-index: 2;
   inset-block-end: calc(100% + var(--sys-space-s));
   inset-inline-end: var(--band-inset);
   display: grid;
