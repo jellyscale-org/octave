@@ -365,7 +365,7 @@ function listTitles(request: IncomingMessage, response: ServerResponse, kind: "f
   const after = titles[start + limit];
   const entries = page.map((title) => {
     const poster = listedPosters.get(title.id) ?? null;
-    return kind === "films" ? { ...title, label: null, poster } : { ...title, poster };
+    return kind === "films" ? { ...title, label: null, poster, widePicture: null } : { ...title, poster, widePicture: null };
   });
   json(response, 200, { [kind]: entries, next: after ? cursor(sort, order, after.id) : null });
 }
@@ -412,7 +412,7 @@ function notReady(id: string, state: string, reason?: string): Shaped {
 const plainTracks = [track("plain-audio", "audio", "eng", { default: true })];
 
 function film(id: string, name: string, year: number | null, versions: Shaped[], label: string | null = null): Shaped {
-  return { kind: "film", id, name, label, poster: null, ready: versions.some((version) => version.state === "ready"), year, versions };
+  return { kind: "film", id, name, label, poster: null, widePicture: null, ready: versions.some((version) => version.state === "ready"), year, versions };
 }
 
 interface EpisodeDraft {
@@ -442,7 +442,7 @@ function addShow(id: string, name: string, year: number | null, seasons: SeasonD
       seasonSpecials: season.specials ?? false, showName: name,
     })),
   }));
-  titleDetails.set(id, { kind: "show", id, name, poster: null, year, seasons: listed });
+  titleDetails.set(id, { kind: "show", id, name, poster: null, widePicture: null, year, seasons: listed });
   for (const season of listed) {
     titleDetails.set(season.id, { kind: "season", ...season, showId: id, showName: name });
     for (const episode of season.episodes) {
@@ -521,13 +521,13 @@ function continueEntry(entry: (typeof continueEntries)[number]): Shaped {
   const place = { positionMs: entry.positionMs, lengthMs: entry.lengthMs };
   if (entry.filmId) {
     const listed = catalog.films.find((film) => film.id === entry.filmId);
-    return { film: { ...listed, label: null, poster: listedPosters.get(entry.filmId) ?? null }, ...place };
+    return { film: { ...listed, label: null, poster: listedPosters.get(entry.filmId) ?? null, widePicture: null }, ...place };
   }
   const details = titleDetails.get(entry.episodeId ?? "") ?? {};
   const episodeFields = ["id", "number", "lastNumber", "name", "ready", "seasonName", "seasonNumber", "seasonSpecials", "showName"];
   const episode = Object.fromEntries(episodeFields.map((name) => [name, details[name]]));
   const listed = catalog.shows.find((show) => show.id === details.showId);
-  return { show: { ...listed, poster: listedPosters.get(String(details.showId)) ?? null }, episode, ...place };
+  return { show: { ...listed, poster: listedPosters.get(String(details.showId)) ?? null, widePicture: null }, episode, ...place };
 }
 
 // The cookie fake-continue-page makes pages smaller, so the app is seen to ask for every page. With
