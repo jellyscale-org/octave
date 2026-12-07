@@ -28,6 +28,9 @@ import kotlin.random.Random
 
 private const val PRESSES = 500
 
+// The scripted tour is longer than PRESSES, so it stops early to leave every seed its own random presses.
+private const val TOUR_TAPS = 400
+
 // Longer than any address the sign-in walk types.
 private const val FIELD_LENGTH = 40
 private const val MOVE_QUIET_MILLIS = 300L
@@ -95,13 +98,16 @@ class FocusTest {
         // The sign-in's taps are on top of the 500.
         val signInTaps = walkSignIn(seed)
         var taps = 0
+        // Every counted press, so the three seeds can be compared once they have all finished.
+        val presses = mutableListOf<String>()
 
         openOctave()
         check(oracle, MOVE_QUIET_MILLIS) { "seed $seed, at start" }
 
         while (taps < PRESSES) {
             // Held keys and bursts are extra: only individually checked single taps count towards 500.
-            val step = tour.removeFirstOrNull() ?: randomStep(random, oracle)
+            val scripted = taps < TOUR_TAPS && tour.isNotEmpty()
+            val step = if (scripted) tour.removeFirst() else randomStep(random, oracle)
             history.addLast(describe(step))
             if (history.size > 12) history.removeFirst()
 
@@ -116,8 +122,12 @@ class FocusTest {
                 "seed $seed, tap $taps of $PRESSES\nlast steps: ${history.joinToString()}"
             }
             oracle.settle()
-            if (step is Step.Tap) taps++
+            if (step is Step.Tap) {
+                taps++
+                presses.add(describe(step))
+            }
         }
+        GateRuns.record(seed, presses)
         Log.i("FocusTest", "seed $seed: $signInTaps + $taps checked single taps, no wrong, lost or clipped focus")
     }
 
@@ -497,5 +507,25 @@ class FocusTest {
     private fun px(dp: Int): Int {
         val density = instrumentation.targetContext.resources.displayMetrics.density
         return (dp * density).roundToInt()
+    }
+}
+
+// The gate's three runs share one process: the last to finish proves every seed pressed all 500 of its taps, each
+// on its own steps. A filtered single-run check leaves this waiting for runs that never come.
+private object GateRuns {
+    private const val RUNS = 3
+    private val pressesBySeed = mutableMapOf<Int, List<String>>()
+
+    @Synchronized
+    fun record(seed: Int, presses: List<String>) {
+        pressesBySeed[seed] = presses
+        if (pressesBySeed.size < RUNS) return
+        val seeds = pressesBySeed.keys.sorted()
+        seeds.forEach { each ->
+            check(pressesBySeed.getValue(each).size == PRESSES) {
+                "seed $each pressed ${pressesBySeed.getValue(each).size} of $PRESSES taps"
+            }
+        }
+        check(pressesBySeed.values.toSet().size == RUNS) { "seeds $seeds pressed the same steps" }
     }
 }
