@@ -13,8 +13,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import dev.octave.tv.grid.PLATE_SUMMARY_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -179,7 +181,9 @@ class LetterIndexTest {
         compose.press(KEYCODE_DPAD_CENTER)
 
         compose.assertFocused("Neon Allotment")
-        compose.onNode(hasText("Sorted by title, A to Z, to jump to N.")).assertIsDisplayed()
+        // The plate's summary line says so; the hidden heading says it too while the plate shows.
+        compose.onNode(hasTestTag(PLATE_SUMMARY_TAG) and hasText("Sorted by title, A to Z, to jump to N."), useUnmergedTree = true)
+            .assertIsDisplayed()
         // Until the next change.
         compose.press(KEYCODE_DPAD_UP)
         compose.press(KEYCODE_DPAD_UP)

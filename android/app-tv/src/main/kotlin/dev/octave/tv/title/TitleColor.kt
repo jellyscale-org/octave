@@ -54,13 +54,13 @@ private var SemanticsPropertyReceiver.pageColor by PageColor
 // from the row it showed to the new one. With reduced motion it changes at once; with more contrast the row is neutral.
 @Composable
 internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Unit) {
-    val colour = subjectColour(subject)
+    val color = subjectColor(subject)
     val tokens = OctaveTokens
     val neutral = remember(tokens) { ambientRow(tokens, TitleColour.Neutral) }
     val contrast = isHigherContrast()
-    val target = if (contrast) neutral else ambientRow(tokens, colour.colour)
-    val shown = remember { mutableStateOf(if (colour.knownAtOpen) target else neutral) }
-    val share = remember { Animatable(if (colour.knownAtOpen) 1f else 0f) }
+    val target = if (contrast) neutral else ambientRow(tokens, color.value)
+    val shown = remember { mutableStateOf(if (color.knownAtOpen) target else neutral) }
+    val share = remember { Animatable(if (color.knownAtOpen) 1f else 0f) }
     val reduced = isReducedMotion()
     LaunchedEffect(target) {
         val from = shown.value
@@ -77,7 +77,7 @@ internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Uni
             shown.value = rowBetween(from, target, value)
         }
     }
-    val reported = if (contrast) ShownColor(TitleColour.Neutral, 1f) else ShownColor(colour.colour, share.value)
+    val reported = if (contrast) ShownColor(TitleColour.Neutral, 1f) else ShownColor(color.value, share.value)
     TitleRowTheme(shown.value) {
         val colors = OctaveColors
         Box(
@@ -91,10 +91,10 @@ internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Uni
 
 // Whether the color is known as the screen opens, and the color itself: the name's at once where there is no picture,
 // else the picture's if it is kept; otherwise none yet, and the picture is read for it.
-private class SubjectColour(val colour: TitleColour, val knownAtOpen: Boolean)
+private class SubjectColor(val value: TitleColour, val knownAtOpen: Boolean)
 
 @Composable
-private fun subjectColour(subject: TitleSubject?): SubjectColour {
+private fun subjectColor(subject: TitleSubject?): SubjectColor {
     val source = LocalPictureSource.current
     val picture = subject?.let { it.art.poster ?: it.art.wide }
     val opened = remember(subject) { subject?.let { openingColor(source, it.name, picture) } }
@@ -103,7 +103,7 @@ private fun subjectColour(subject: TitleSubject?): SubjectColour {
         if (arrived != null || picture == null) return@LaunchedEffect
         arrived = loadColor(source, picture)
     }
-    return SubjectColour(arrived ?: TitleColour.Neutral, opened != null)
+    return SubjectColor(arrived ?: TitleColour.Neutral, opened != null)
 }
 
 // Known as the screen opens: the name's at once where there is no picture, else the picture's if it is kept.
