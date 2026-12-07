@@ -277,9 +277,20 @@ const listedPosters = new Map([
 ]);
 const detailPosters = new Map([...listedPosters, ["5eb97db7-0e14-4f7e-a883-38f7173f875f", quietCoastPoster]]);
 
+// Every poster link that reached the server with a browser's session cookie, as an image element sends it, so a test
+// can see what its own browser asked for and what its cache served instead.
+const postersAsked = new Map<string, { path: string; served: boolean }[]>();
+
+function notePosterAsked(request: IncomingMessage, path: string, served: boolean) {
+  const session = cookies(request).get(sessionCookie);
+  if (!session) return;
+  postersAsked.set(session, [...(postersAsked.get(session) ?? []), { path, served }]);
+}
+
 // It reads no sign-in: a poster loads for anyone with its link.
-function getPoster(response: ServerResponse, pathname: string) {
+function getPoster(request: IncomingMessage, response: ServerResponse, pathname: string) {
   const file = posterFiles.get(pathname);
+  notePosterAsked(request, pathname, file !== undefined);
   if (!file) return refuse(response, "picture-not-found");
   const bytes = readFileSync(fileURLToPath(new URL(`../../src/data/sample-art/${file}`, import.meta.url)));
   response.writeHead(200, {
@@ -940,6 +951,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     case "POST /fake/end":
       sessions.delete(query.get("session") ?? "");
       return json(response, 200, {});
+    case "GET /fake/posters-asked":
+      return json(response, 200, postersAsked.get(query.get("session") ?? "") ?? []);
     case "GET /fake/blank":
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return response.end("<!doctype html><title>Elsewhere</title><h1>Elsewhere</h1>");
@@ -952,7 +965,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (await tvRoutes(request, response, address)) return;
   const titlePath = /^\/api\/v1\/titles\/([^/]+)$/.exec(address.pathname);
   if (request.method === "GET" && titlePath?.[1]) return getTitle(request, response, decodeURIComponent(titlePath[1]));
-  if (request.method === "GET" && address.pathname.startsWith("/api/stream/v1/pictures/")) return getPoster(response, address.pathname);
+  if (request.method === "GET" && address.pathname.startsWith("/api/stream/v1/pictures/")) return getPoster(request, response, address.pathname);
   if (address.pathname.startsWith("/api")) return refuse(response, "not-offered");
   if (request.method !== "GET") return refuse(response, "unknown-address");
   serveFile(response, address.pathname);

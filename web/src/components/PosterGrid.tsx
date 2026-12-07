@@ -228,6 +228,7 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
       <Link
         className="poster-card"
         to={`/title/${title.id}`}
+        data-ask-ahead={title.id}
         aria-label={cardName(title, started, lines)}
         tabIndex={tabStop ? 0 : -1}
         data-index={index}
@@ -258,6 +259,7 @@ function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown 
       <Link
         className="poster-card"
         to={`/title/${title.id}`}
+        data-ask-ahead={title.id}
         aria-label={cardName(title, started, lines)}
         tabIndex={tabStop ? 0 : -1}
         data-index={index}

@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
+import { askAhead, askAheadPause, stopAskingAhead } from "../data/askAhead.ts";
 import type { DisplayTitle } from "../data/display.ts";
 import { durationWord, factLine, placeEpisode, placeKey, placeWatched, resumes, watchPath } from "../data/display.ts";
 import { onContinue } from "../data/home.ts";
@@ -44,6 +46,14 @@ export function Lead({ title }: { title: DisplayTitle }) {
   const episodeNote = hasPlace ? placeEpisode(title)?.episode.note : undefined;
   const note = episodeNote ?? title.note;
   const episode = leadEpisode(title, hasPlace);
+  // The lead is the title most likely opened next; Home's own lists are asked for first.
+  useEffect(() => {
+    const timer = window.setTimeout(() => askAhead(title.id), askAheadPause);
+    return () => {
+      window.clearTimeout(timer);
+      stopAskingAhead(title.id);
+    };
+  }, [title.id]);
   // Removing the lead makes the next title the lead, under the same Resume; with none left, the next row's first card.
   const afterRemove = () => {
     const resume = document.querySelector<HTMLElement>("[data-focus-key='lead/resume']");

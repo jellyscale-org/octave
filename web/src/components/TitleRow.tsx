@@ -236,7 +236,7 @@ function PosterCard({ title, bind }: { title: DisplayTitle; bind: CardBinding })
   const viewer = useViewer();
   const hasPlace = viewer.hasPlace(placeKey(title), Boolean(title.place));
   return (
-    <Link className="poster-card" to={`/title/${title.id}`} aria-label={pictureName(title, "poster", cardName(title, hasPlace))} {...bind}>
+    <Link className="poster-card" to={`/title/${title.id}`} data-ask-ahead={title.id} aria-label={pictureName(title, "poster", cardName(title, hasPlace))} {...bind}>
       <Picture title={title} shape="poster" />
       <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
       <span className="poster-card__meta">{titleMeta(title, hasPlace)}</span>
@@ -256,7 +256,7 @@ function WideCard({ title, bind, titleBind }: { title: DisplayTitle; bind: CardB
         <span className="wide-card__play" aria-hidden="true"><Icon name="play" /></span>
       </Link>
       {title.place && hasPlace && <PlaceLine title={title} place={title.place} />}
-      <Link className="wide-card__title" to={`/title/${title.id}`} title={title.name} {...titleBind}>
+      <Link className="wide-card__title" to={`/title/${title.id}`} data-ask-ahead={title.id} title={title.name} {...titleBind}>
         <span className="wide-card__title-words">{title.name}</span>
       </Link>
       <span className="wide-card__meta">{titleMeta(title, hasPlace)}</span>

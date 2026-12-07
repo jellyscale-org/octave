@@ -29,16 +29,35 @@ function sampleState(id: string, historyOf: string | null): TitleState {
 // Enough for a show's seasons of episodes and the titles opened around them.
 const keptTitles = keptAnswers<TitleDetails>(200);
 
-export async function loadTitle(id: string, historyOf: string | null): Promise<TitleState> {
-  if (!listsFromServer) return sampleState(id, historyOf);
+// Titles being asked for. One asked for ahead and opened before its answer comes shares that answer, unless something
+// was cleared since it was asked.
+const asking = new Map<string, { era: number; answer: Promise<TitleState> }>();
+
+export function loadTitle(id: string, historyOf: string | null): Promise<TitleState> {
+  if (!listsFromServer) return Promise.resolve(sampleState(id, historyOf));
   const era = answersEra();
-  const state = stateOf(await getTitle(id));
-  if (state.status === "ok" && !playing.has(id)) keptTitles.keep(id, state.details, era);
-  return state;
+  const pending = asking.get(id);
+  if (pending?.era === era) return pending.answer;
+  const answer = getTitle(id)
+    .then((result) => {
+      const state = stateOf(result);
+      if (state.status === "ok" && !playing.has(id)) keptTitles.keep(id, state.details, era);
+      return state;
+    })
+    .finally(() => {
+      if (asking.get(id)?.answer === answer) asking.delete(id);
+    });
+  asking.set(id, { era, answer });
+  return answer;
 }
 
 export function keptTitle(id: string): TitleDetails | undefined {
   return listsFromServer ? keptTitles.kept(id) : undefined;
+}
+
+// Kept, or being asked for since the last clear: asking for it now would add nothing.
+export function titleKnownOrAsked(id: string): boolean {
+  return keptTitle(id) !== undefined || asking.get(id)?.era === answersEra();
 }
 
 // A title playing, and its show, change as it plays: neither is kept from the start of its playback to its end.
@@ -60,7 +79,10 @@ export function playbackEnds(ids: readonly string[]): void {
 }
 
 function forgetPlayed(ids: readonly string[]): void {
-  for (const id of ids) keptTitles.forget(id);
+  for (const id of ids) {
+    keptTitles.forget(id);
+    asking.delete(id);
+  }
   forgetKeptContinue();
 }
 
