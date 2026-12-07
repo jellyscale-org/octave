@@ -32,10 +32,12 @@ import dev.octave.tv.title.stage.OnFill
 import dev.octave.tv.title.stage.WithoutMarks
 import dev.octave.tv.title.stage.wordsMark
 import dev.octave.tv.ui.theme.OctaveColors
+import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
+import dev.octave.tv.ui.theme.tokenColor
 import dev.octave.tv.ui.theme.tvDp
 import dev.octave.design.OctaveTokensTvDark as Tokens
 
@@ -66,8 +68,10 @@ internal fun RoundButton(
     val size = if (isLargeText()) Tokens.sysLargeTextControl.tvDp else Tokens.sysSizeControl.tvDp
     val lit = on == true
     val fill = if (lit) colors.accentTint else colors.surfaceControl.copy(alpha = if (focused) FOCUS_FILL else REST_FILL)
-    // Over a picture, the icon is held to its contrast on the fill it has at rest.
-    val restFill = if (lit) colors.accentTint else colors.surfaceControl.copy(alpha = REST_FILL)
+    // Over a picture, the icon is held to its contrast on the fill it has at rest. The scrim's rule takes a control
+    // tone at its brightest in any title's color, so the neutral one stands for all and a color arriving moves nothing.
+    val neutralControl = tokenColor(OctaveTokens.refColorAmbientNeutralControl)
+    val restFill = if (lit) colors.accentTint else neutralControl.copy(alpha = REST_FILL)
     val acts = if (on == null) {
         Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
     } else {

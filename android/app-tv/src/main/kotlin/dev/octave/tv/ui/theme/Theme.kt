@@ -39,14 +39,17 @@ val Int.tvDp: Dp get() = (this / 2f).dp
 internal fun tokenColor(hex: String, alpha: Double = 1.0): Color =
     Color(android.graphics.Color.parseColor(hex)).copy(alpha = alpha.toFloat())
 
-class OctavePalette(tokens: TvDarkTokens) {
-    val ground = tokenColor(tokens.sysColorGround)
+// The colors of one variant of the design. On a title's screens `row` stands in for the neutral ground, raised and
+// control tones.
+class OctavePalette(tokens: TvDarkTokens, row: AmbientRow? = null) {
+    val ground = row?.ground ?: tokenColor(tokens.sysColorGround)
+    val wash = row?.wash ?: tokenColor(tokens.refColorAmbientNeutralWash)
     val textPrimary = tokenColor(tokens.sysColorTextPrimary)
     val textSecondary = tokenColor(tokens.sysColorTextSecondary)
     val textDisplay = tokenColor(tokens.sysColorTextDisplay)
     val focusRing = tokenColor(tokens.sysColorFocusRing)
-    val placeholder = tokenColor(tokens.sysColorSurfacePlaceholder)
-    val surfaceControl = tokenColor(tokens.sysColorSurfaceControl)
+    val placeholder = row?.raised ?: tokenColor(tokens.sysColorSurfacePlaceholder)
+    val surfaceControl = row?.control ?: tokenColor(tokens.sysColorSurfaceControl)
     val tabTextRest = tokenColor(tokens.compTabTextRest)
     val tabTextSelected = tokenColor(tokens.compTabTextSelected)
     val tabIndicator = tokenColor(tokens.compTabIndicator)
@@ -64,8 +67,8 @@ class OctavePalette(tokens: TvDarkTokens) {
     val lineStrong = tokenColor(tokens.sysColorLineStrong)
     val lineSubtle = tokenColor(tokens.sysColorLineSubtle)
     val lineHairline = tokenColor(tokens.sysColorLineHairline, tokens.sysColorLineHairlineAlpha)
-    val sheetFill = tokenColor(tokens.compSheetFill)
-    val rowFillCurrent = tokenColor(tokens.compRowFillCurrent)
+    val sheetFill = row?.raised ?: tokenColor(tokens.compSheetFill)
+    val rowFillCurrent = row?.control ?: tokenColor(tokens.compRowFillCurrent)
     val scrim = tokenColor(tokens.compSheetScrim, tokens.compSheetScrimAlpha)
     val playerBand = tokenColor(tokens.sysColorPlayerBand, tokens.sysColorPlayerBandAlpha)
     val playerFill = tokenColor(tokens.sysColorPlayerFill)
@@ -74,15 +77,20 @@ class OctavePalette(tokens: TvDarkTokens) {
     val scrubberThumb = tokenColor(tokens.compScrubberThumb)
     val stateDanger = tokenColor(tokens.sysColorStateDanger)
     val textOnAccent = tokenColor(tokens.sysColorTextOnAccent)
-    val surfaceRaised = tokenColor(tokens.sysColorSurfaceRaised)
+    val surfaceRaised = row?.raised ?: tokenColor(tokens.sysColorSurfaceRaised)
     val fieldFill = tokenColor(tokens.compFieldFill)
     val fieldRule = tokenColor(tokens.compFieldRule)
     val fieldRuleError = tokenColor(tokens.compFieldRuleError)
 }
 
-// The design's variant for the device's contrast and motion settings.
-internal class ThemeVariant(val tokens: TvDarkTokens, val reducedMotion: Boolean, val higherContrast: Boolean) {
-    val colors = OctavePalette(tokens)
+// The design's variant for the device's contrast and motion settings, on a title's ambient `row` where one is given.
+internal class ThemeVariant(
+    val tokens: TvDarkTokens,
+    val reducedMotion: Boolean,
+    val higherContrast: Boolean,
+    row: AmbientRow? = null,
+) {
+    val colors = OctavePalette(tokens, row)
 }
 
 private fun tokensFor(higherContrast: Boolean, reducedMotion: Boolean): TvDarkTokens = when {
@@ -102,6 +110,14 @@ internal fun OctaveTheme(higherContrast: Boolean, reducedMotion: Boolean, conten
         ThemeVariant(tokensFor(higherContrast, reducedMotion), reducedMotion, higherContrast)
     }
     CompositionLocalProvider(LocalOctaveTheme provides theme, content = content)
+}
+
+// `content` sits on a title's ambient row: its ground, raised and control tones stand in for the neutral ones.
+@Composable
+internal fun TitleRowTheme(row: AmbientRow, content: @Composable () -> Unit) {
+    val theme = LocalOctaveTheme.current
+    val titled = remember(theme, row) { ThemeVariant(theme.tokens, theme.reducedMotion, theme.higherContrast, row) }
+    CompositionLocalProvider(LocalOctaveTheme provides titled, content = content)
 }
 
 // Follows the device's settings for as long as it is shown.

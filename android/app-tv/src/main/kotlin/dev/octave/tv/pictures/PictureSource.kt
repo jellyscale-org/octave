@@ -21,6 +21,9 @@ sealed interface Fetched {
 // Where the pictures a library's titles name come from. Cancelling the caller stops the fetch.
 fun interface PictureSource {
     suspend fun fetch(name: String): Fetched
+
+    // Whose pictures these are, so two servers' pictures of one name are told apart. Empty for the app's own.
+    val server: String get() = ""
 }
 
 // The sample's invented pictures, by their names in the app's `sample-art` assets.

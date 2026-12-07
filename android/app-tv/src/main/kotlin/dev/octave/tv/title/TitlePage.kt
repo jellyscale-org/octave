@@ -71,8 +71,9 @@ internal fun TitlePage(state: TitlePageState, onRetry: () -> Unit, onBack: () ->
             .onPreviewKeyEvent { state.key(it) || (it.isDirectionPress() && state.press(it.key)) },
     ) {
         when (state) {
-            is FilmPageState -> FilmPage(state)
-            is ShowPageState -> ShowPage(state)
+            is FilmPageState -> TitleColored(state.page.film.title, state.page.art) { FilmPage(state) }
+            // An episode's page opens inside its show's, in its show's color.
+            is ShowPageState -> TitleColored(state.page.show.title, state.page.art) { ShowPage(state) }
             is LoadingPage -> LoadingTitle(state)
             is MessagePage -> MessageTitle(state, onRetry, onBack)
         }
