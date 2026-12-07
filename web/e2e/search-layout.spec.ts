@@ -89,27 +89,38 @@ for (const { text, ...size } of [
   });
 }
 
+// Watches Home's lead's probe for the flip away from the wide stage, and acts in the same task. It returns once the
+// observer is attached, so the window's size change that follows can never race the observer being there.
+async function actOnLeadFlip(page: Page, act: "focus search" | "blur") {
+  await page.evaluate((what) => {
+    const probe = document.querySelector(".title-layout-probe");
+    if (!probe) throw new Error("no lead to flip");
+    const state = window as unknown as { leadFlipped?: boolean };
+    state.leadFlipped = false;
+    const observer = new MutationObserver(() => {
+      if (probe.getAttribute("data-wide") !== "false") return;
+      observer.disconnect();
+      if (what === "focus search") document.getElementById("search-field")?.focus();
+      if (what === "blur" && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      state.leadFlipped = true;
+    });
+    observer.observe(probe, { attributes: true });
+  }, act);
+}
+
+async function awaitLeadFlip(page: Page) {
+  await page.waitForFunction(() => (window as unknown as { leadFlipped?: boolean }).leadFlipped === true);
+}
+
 test("when Home's lead changes layout, the search field keeps focus", async ({ page }) => {
   await page.setViewportSize({ width: 1001, height: 900 });
   await page.goto(appAddress);
   await screenReady(page, "Home");
   await page.getByRole("heading", { level: 1, name: "Home" }).focus();
   // The lead's layout flips as soon as the probe reports it; the viewer reaches Search before that flip draws.
-  const flipped = page.evaluate(async () => {
-    const probe = document.querySelector(".title-layout-probe");
-    if (!probe) throw new Error("no lead to flip");
-    await new Promise((resolve) => {
-      const observer = new MutationObserver(() => {
-        if (probe.getAttribute("data-wide") !== "false") return;
-        observer.disconnect();
-        document.getElementById("search-field")?.focus();
-        resolve(undefined);
-      });
-      observer.observe(probe, { attributes: true });
-    });
-  });
+  await actOnLeadFlip(page, "focus search");
   await page.setViewportSize({ width: 1000, height: 900 });
-  await flipped;
+  await awaitLeadFlip(page);
   await expect(page.getByRole("combobox", { name: "Search films and shows" })).toBeFocused();
 });
 
@@ -120,21 +131,9 @@ test("a viewer's blur is left alone when Home's lead changes layout", async ({ p
   const heading = page.getByRole("heading", { level: 1, name: "Home" });
   await heading.focus();
   // The lead's layout flips as soon as the probe reports it; the viewer blurs before that flip draws.
-  const flipped = page.evaluate(async () => {
-    const probe = document.querySelector(".title-layout-probe");
-    if (!probe) throw new Error("no lead to flip");
-    await new Promise((resolve) => {
-      const observer = new MutationObserver(() => {
-        if (probe.getAttribute("data-wide") !== "false") return;
-        observer.disconnect();
-        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        resolve(undefined);
-      });
-      observer.observe(probe, { attributes: true });
-    });
-  });
+  await actOnLeadFlip(page, "blur");
   await page.setViewportSize({ width: 1000, height: 900 });
-  await flipped;
+  await awaitLeadFlip(page);
   await expect(heading).not.toBeFocused();
   await expect(page.locator("body")).toBeFocused();
 });
