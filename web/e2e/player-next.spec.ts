@@ -33,6 +33,14 @@ async function seekNearTheEnd(page: Page) {
   await timeline.fill(String(length - 15));
 }
 
+// The page the next episode opens on runs from its own beginning, playing; the URL turns over before React swaps the
+// video, so both are read once the new one is in place.
+async function playingTheNewPage(page: Page) {
+  await expect
+    .poll(() => video(page).evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0))
+    .toBe(true);
+}
+
 // Inside the window, and the top element at its middle is the control itself.
 function insideWindow(control: Locator) {
   return control.evaluate((element) => {
@@ -57,8 +65,7 @@ test("the next episode is offered near the end of an episode, and Play now takes
 
   await offer.getByRole("button", { name: words["action.playNow"]() }).click();
   await expect(page).toHaveURL(next);
-  await expect.poll(() => currentTime(page)).toBeGreaterThan(0);
-  expect(await isPaused(page)).toBe(false);
+  await playingTheNewPage(page);
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""))).toEqual([]);
@@ -71,8 +78,7 @@ test("at zero the next episode plays by itself", async ({ page }) => {
   await expect(nextOffer(page)).toBeVisible();
 
   await expect(page).toHaveURL(next, { timeout: 15_000 });
-  await expect.poll(() => currentTime(page)).toBeGreaterThan(0);
-  expect(await isPaused(page)).toBe(false);
+  await playingTheNewPage(page);
 });
 
 test("Watch the credits stops the offer and the episode plays on, and it is not offered again", async ({ page }) => {
@@ -146,7 +152,7 @@ test("Still watching? asks before a fourth episode starts, and Play takes the on
 
   await play.click();
   await expect(page).toHaveURL(next);
-  await expect.poll(() => currentTime(page)).toBeGreaterThan(0);
+  await playingTheNewPage(page);
 });
 
 test("the end of an episode with nothing next opens the show's page", async ({ page }) => {
