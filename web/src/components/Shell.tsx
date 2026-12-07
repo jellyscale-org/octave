@@ -12,6 +12,7 @@ import type { Preferences } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { useWho } from "../data/who.ts";
 import { AccountButton, useAccountMenu, WithOthersLine } from "./AccountMenu.tsx";
+import { askAheadEvents } from "./askAheadEvents.ts";
 import { focusControl } from "./browseLayout.ts";
 import { words } from "../words.ts";
 import { Icon } from "./Icons.tsx";
@@ -156,7 +157,7 @@ export function Shell({ children, mainRef }: ShellProps) {
         </div>
         {account && <WithOthersLine account={account} />}
       </header>
-      <main className="main" id="content" tabIndex={-1} ref={mainRef}>
+      <main className="main" id="content" tabIndex={-1} ref={mainRef} {...askAheadEvents}>
         {children}
       </main>
       {account?.layer}
