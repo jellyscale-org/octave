@@ -67,10 +67,7 @@ export function Picture({ title, shape, priority = false, initialOnly = false }:
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         onError={onError}
-        onLoad={(event) => {
-          // shortcut: only posters give a color, as jellyscale serves no wide pictures; decode a wide one for a title without a poster once it does.
-          if (drawn === "poster") notePosterColor(source.address, event.currentTarget);
-        }}
+        onLoad={(event) => notePosterColor(source.address, event.currentTarget)}
       />
     </span>
   );

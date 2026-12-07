@@ -1,6 +1,6 @@
 import type { TitleDetails } from "./catalog.ts";
 import { answersEra, onKeptAnswersClear } from "./keptAnswers.ts";
-import { currentPoster, posterArt, retryWait } from "./posters.ts";
+import { currentPoster, posterArt, retryWait, wideArt } from "./posters.ts";
 import { listsFromServer } from "./serverLists.ts";
 import { loadTitle, titleKnownOrAsked } from "./titles.ts";
 
@@ -65,7 +65,7 @@ async function ask(titleId: string): Promise<void> {
 // Loaded as the page's picture loads it, by its link, so the browser's cache serves the page.
 function loadPoster(details: TitleDetails): void {
   if (details.kind !== "film" && details.kind !== "show") return;
-  const address = currentPoster(posterArt(details.poster)?.poster);
+  const address = currentPoster(posterArt(details.poster)?.poster ?? wideArt(details.widePicture));
   if (address === undefined) return;
   const image = new Image();
   image.decoding = "async";
