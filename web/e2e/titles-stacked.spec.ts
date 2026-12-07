@@ -74,12 +74,21 @@ test("a show's stacked page puts its action and choices before the seasons, and 
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=4$/);
 });
 
-test("a taller-than-wide window is stacked too: separate choices, no combined button", async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 1000 });
-  await open(page, `${appAddress}#/title/the-long-quiet`);
-  await expect(page.getByRole("button", { name: "Subtitles and audio", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Audio Spanish 5.1" })).toBeVisible();
-  await expect(page.locator(".play-group")).toBeVisible();
+for (const size of [{ width: 900, height: 1000 }, { width: 1440, height: 1600 }]) {
+  test(`at ${size.width} by ${size.height} a taller-than-wide window is stacked too, with separate choices`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, `${appAddress}#/title/the-long-quiet`);
+    await expect(page.getByRole("button", { name: "Subtitles and audio", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Audio Spanish 5.1" })).toBeVisible();
+    await expect(page.locator(".play-group")).toBeVisible();
+  });
+}
+
+test("at 1440 by 1600 the stacked form is drawn, not the wide stage", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await open(page, film);
+  await expect(page.locator(".title-card")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Glasshouse" })).toBeVisible();
 });
 
 test("a poster arriving moves nothing: the picture's place is set by the list, before anything loads", async ({ page }) => {

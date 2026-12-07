@@ -3,18 +3,19 @@
  * facts, description, actions and credits, over a scrim; then the cast or the season. The narrow layout is in title.css.
  */
 
-/* Drawn only above the breakpoint, by the narrow layout's own container query; the page draws its stage while it is. */
+/* The wide stage's probe draws only in a window wider than its breakpoint and at least as wide as tall; the page draws
+   its stage while it is. The form follows the window's size in CSS pixels, so a stage stays a stage at 200% text. */
 .title-layout-probe {
+  display: none;
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
   pointer-events: none;
 }
 
-/* The form follows the window's size in CSS pixels: a stage stays a stage at 200% text. */
-@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
+@media (min-width: calc(@breakpoint(ref.breakpoint.width.title-stacked-max) + 1px)) and (min-aspect-ratio: 1/1) {
   .title-layout-probe {
-    display: none;
+    display: block;
   }
 }
 
