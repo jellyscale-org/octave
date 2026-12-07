@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -26,6 +27,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import dev.octave.design.OctaveTokensTvDark as Tokens
+import dev.octave.tv.home.CAPTION_TAG
 
 // What a viewer with a remote sees on Films and Shows, written from octave-docs: docs/design/screens/02-films-and-shows.md
 // and the TV supplement's focus rules.
@@ -175,6 +178,26 @@ class GridNavigationTest {
             assertFocusedCardIsWhole(firstRowTop, "going up ${row + 1}")
         }
         compose.assertFocused("Bumper Cars")
+    }
+
+    // The row below starts a step's `l` under the lowest last baseline among the row's captions, not under a line
+    // box's foot, so the gap the grid shows while it moves a row is the rhythm's step.
+    @Test
+    fun theNextRowsPicturesStartAStepUnderTheLowestCaptionBaseline() {
+        compose.openFilms()
+        val below = compose.card(ROW_TWO_START).fetchSemanticsNode().boundsInRoot.top
+        val lowest = compose.onAllNodes(hasTestTag(CAPTION_TAG), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .map { it.boundsInRoot.bottom }
+            .filter { it < below }
+            .max()
+
+        assertEquals(
+            "the next row starts at $below, the lowest caption at $lowest",
+            Tokens.sysSpaceL.toFloat(),
+            below - lowest,
+            1f,
+        )
     }
 
     @Test

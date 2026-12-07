@@ -87,6 +87,12 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
         return row + controlItems
     }
 
+    // The plate is shown at the default text size while focus is in the grid; the controls take its place above it.
+    val plated = LocalDensity.current.fontScale <= 1f
+    // A row comes to rest `m` under the plate's foot; at large text the controls take that place under the top bar.
+    // Between the two the filter line heads the list instead, a step's `l` above the first row.
+    val firstGap = if (plated || large) Tokens.sysSpaceM else Tokens.sysSpaceL
+
     val list = remember(grid, columns) { LazyListState(topItem(grid.place / columns)) }
     val scope = rememberCoroutineScope()
     val scroller = remember(list) { RowScroller(list, scope, ::topItem) }
@@ -123,8 +129,6 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
         delay(tokens.sysMotionDurationDwell.toLong())
         grid.restOn(showing)
     }
-    // The plate is shown at the default text size while focus is in the grid; the controls take its place above it.
-    val plated = LocalDensity.current.fontScale <= 1f
     val plateShown = plated && grid.shown.isNotEmpty() && !grid.atControls
 
     val label = stringResource(grid.collection.heading)
@@ -150,8 +154,9 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
                             // Read after the letters: a grid that keeps loading would leave them out of reach.
                             traversalIndex = GRID_READ_AFTER_LETTERS
                         },
-                    // A row's top space: the grid's first row `m` under the plate, each row `l` under the one above.
-                    contentPadding = PaddingValues(top = Tokens.sysSpaceM.tvDp, bottom = Tokens.sysSpaceInsetY.tvDp),
+                    // The gap above the first row, `m` under the plate; each row then sits `l` under the one above,
+                    // and a row brought to the list's top keeps that same gap through the scroll.
+                    contentPadding = PaddingValues(top = firstGap.tvDp, bottom = Tokens.sysSpaceInsetY.tvDp),
                     verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceL.tvDp),
                 ) {
                     if (large) {

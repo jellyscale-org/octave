@@ -109,6 +109,20 @@ class LetterIndexTest {
         compose.assertFocusedCaption()
     }
 
+    // A title reached from the letters is brought to the top where every focused row sits, its ring whole: the list
+    // keeps the plate's `m` gap above it rather than laying the row flush under the plate's foot.
+    @Test
+    fun aTitleReachedFromTheLettersKeepsEveryRowsPlace() {
+        enterAtB()
+        repeat(9) { compose.press(KEYCODE_DPAD_DOWN) }
+
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        compose.assertFocused("Midnight Laundromat")
+        assertEquals(545f, compose.focusedArea("card-picture").top, 1f)
+        compose.assertFocusedCaption()
+    }
+
     // The first title under L is Lantern Ferry: The Long Quiet files under L too, after it.
     @Test
     fun leftAlsoChooses() {
