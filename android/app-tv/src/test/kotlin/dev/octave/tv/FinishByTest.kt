@@ -136,7 +136,8 @@ class FinishByTest {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("Finish by 22:30", substring = true)).assertIsDisplayed()
+        // The plate's summary line also carries the time; the chip is the control the test means.
+        compose.onNode(control("Finish by 22:30")).assertIsDisplayed()
         compose.card("Pip and the Paper Boats")
             .assertContentDescriptionEquals("Pip and the Paper Boats, 2 seasons, 11 min, ends at 21:51")
     }

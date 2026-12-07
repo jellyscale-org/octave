@@ -42,7 +42,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
@@ -171,14 +170,15 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
     }
 }
 
-// The plate above the grid, or the controls while one of them has focus. The controls stay composed, unseen, so that
-// Up from the grid reaches one in the same step; a screen reader reads them once they show.
+// The plate above the grid, or the controls while one of them has focus. The controls stay composed and readable while
+// they are unseen, so that Up from the grid reaches one in the same step and a screen reader can reach the filters
+// whenever it can reach them with the plate away.
 @Composable
 private fun GridHeader(grid: GridState, plateShown: Boolean) {
     Box(Modifier.height(PLATE_HEIGHT)) {
         if (plateShown) grid.resting?.let { GridPlate(grid, it) }
         val hidden = if (plateShown) {
-            Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}
+            Modifier.graphicsLayer { alpha = 0f }
         } else {
             Modifier
         }

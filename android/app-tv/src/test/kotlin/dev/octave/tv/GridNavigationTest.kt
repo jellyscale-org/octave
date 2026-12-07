@@ -152,12 +152,16 @@ class GridNavigationTest {
         compose.assertFocused("A Weathervane for Ida")
     }
 
-    // The spec keeps one whole row in view, with the next peeking below it and showing no captions.
+    // The grid keeps one whole row in view, with the next row's pictures starting below its captions and showing
+    // no words. LP4 asks for rows `l` apart and for the next row not to peek; those contradict at the default text
+    // size, and octave-docs#42 proposes the wording this holds to.
     @Test
     fun theGridScrollsAWholeRowAtATimeAndTheRowBelowShowsNoWords() {
         compose.openFilms()
         val firstRowTop = compose.focusedBounds().top
-        compose.screen().assertNoWords(compose.card(ROW_TWO_START).fetchSemanticsNode().boundsInRoot)
+        val nextRow = compose.card(ROW_TWO_START).fetchSemanticsNode().boundsInRoot
+        assertTrue("the next row starts at ${nextRow.top}", nextRow.top > compose.focusedArea("card-caption").bottom)
+        compose.screen().assertNoWords(nextRow)
 
         repeat(5) { row ->
             assertFocusedCardIsWhole(firstRowTop, "row ${row + 1}")

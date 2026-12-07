@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -18,12 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -58,8 +59,15 @@ private const val POSTER_WIDTH = 311
 private const val POSTER_HEIGHT = 467
 private const val WORDS_WIDTH = 780
 
+// The plate's parts, for a test to measure: LP1 gives the picture 830 by 467 at x 914, y 54, and the words the
+// column from x 96 with the summary at y 142.
+internal const val PICTURE_TAG = "plate-picture"
+internal const val PLATE_SUMMARY_TAG = "plate-summary"
+internal const val PLATE_TITLE_TAG = "plate-title"
+internal const val PLATE_FACTS_TAG = "plate-facts"
+internal const val PLATE_WORDS_TAG = "plate-words"
+
 private const val LIFT = WORDS_TOP - PICTURE_TOP
-private val STAGE_HEIGHT = PICTURE_HEIGHT + Tokens.sysSpaceM
 
 // The plate's height in the screen's content: from its words' top to its picture's foot. The grid's own top space
 // puts its first row 24 under that foot.
@@ -77,35 +85,33 @@ internal fun GridPlate(grid: GridState, resting: SampleTitle) {
             .fillMaxWidth()
             .height(PLATE_HEIGHT),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(STAGE_HEIGHT.tvDp)
-                .offset(y = (-LIFT).tvDp),
-        ) {
-            PlateArtwork(resting, art, form)
-            PlateWords(grid, resting)
-        }
+        PlateArtwork(resting, art, form, Modifier.align(Alignment.TopEnd))
+        PlateWords(grid, resting)
     }
+}
+
+// The picture stands on the plate's foot at its own size, so that its top is level with the top bar's; the plate's box
+// is only as tall as the words above the grid.
+private fun Modifier.standingOnThePlateFoot(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    layout(placeable.width, constraints.maxHeight) { placeable.place(0, constraints.maxHeight - placeable.height) }
 }
 
 // The picture in its place at the right; only a poster, the poster whole; neither, its type card.
 @Composable
-private fun PlateArtwork(title: SampleTitle, art: SampleArt, form: StageForm) {
+private fun PlateArtwork(title: SampleTitle, art: SampleArt, form: StageForm, modifier: Modifier) {
     val width = PICTURE_WIDTH.tvDp
     val height = PICTURE_HEIGHT.tvDp
     Box(
-        Modifier
-            .fillMaxSize()
-            .padding(top = PICTURE_TOP.tvDp),
+        modifier.standingOnThePlateFoot(),
         contentAlignment = Alignment.TopEnd,
     ) {
         when (form) {
             StageForm.Wide -> WidePicture(art, width, height)
-            StageForm.Poster -> Box(Modifier.clearAndSetSemantics {}) {
+            StageForm.Poster -> Box(Modifier.clearAndSetSemantics { testTag = PICTURE_TAG }) {
                 Artwork(title.title, art, wide = false, POSTER_WIDTH.tvDp, POSTER_HEIGHT.tvDp, corner = OctaveCorners.large)
             }
-            StageForm.TypeCard -> Box(Modifier.clearAndSetSemantics {}) {
+            StageForm.TypeCard -> Box(Modifier.clearAndSetSemantics { testTag = PICTURE_TAG }) {
                 TypeCard(title.title, wide = true, width, height, corner = OctaveCorners.large)
             }
         }
@@ -124,7 +130,7 @@ private fun WidePicture(art: SampleArt, width: Dp, height: Dp) {
             .size(width, height)
             .clip(cornerShape(OctaveCorners.large))
             .background(OctaveColors.placeholder)
-            .clearAndSetSemantics {},
+            .clearAndSetSemantics { testTag = PICTURE_TAG },
     ) {
         if (picture == null) return@Box
         Image(
@@ -142,15 +148,19 @@ private fun WidePicture(art: SampleArt, width: Dp, height: Dp) {
 private fun PlateWords(grid: GridState, resting: SampleTitle) {
     Column(
         Modifier
-            .padding(start = Tokens.sysSpaceInsetX.tvDp, top = LIFT.tvDp)
-            .widthIn(max = WORDS_WIDTH.tvDp),
+            .padding(start = Tokens.sysSpaceInsetX.tvDp)
+            .widthIn(max = WORDS_WIDTH.tvDp)
+            .semantics { testTag = PLATE_WORDS_TAG },
     ) {
         OctaveText(
             summaryLine(grid),
             OctaveType.meta,
             Modifier
                 .endsOnBaseline()
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    testTag = PLATE_SUMMARY_TAG
+                },
             OctaveColors.textSecondary,
         )
         PlateTitle(resting.title)
@@ -159,7 +169,7 @@ private fun PlateWords(grid: GridState, resting: SampleTitle) {
             OctaveType.meta,
             Modifier
                 .capLineBelow(Tokens.sysSpaceL.tvDp, OctaveType.meta)
-                .clearAndSetSemantics {},
+                .clearAndSetSemantics { testTag = PLATE_FACTS_TAG },
             OctaveColors.textSecondary,
         )
     }
@@ -179,7 +189,7 @@ private fun PlateTitle(title: String) {
         if (fits) hero else OctaveType.title,
         Modifier
             .capLineBelow(Tokens.sysSpaceS.tvDp, if (fits) hero else OctaveType.title)
-            .clearAndSetSemantics {},
+            .clearAndSetSemantics { testTag = PLATE_TITLE_TAG },
         OctaveColors.textDisplay,
         maxLines = 2,
     )
