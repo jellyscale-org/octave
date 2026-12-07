@@ -39,7 +39,8 @@ function seriousOrCritical(results: { violations: { impact?: string | null }[] }
 }
 
 // The page the next episode opens on runs from its own beginning, playing; the URL turns over before React swaps the
-// video, so both are read once the new one is in place.
+// video, so both are read once the new one is in place. Until then its timeline has no length and a seek lands at the
+// start, so the page is left alone until this holds.
 async function playingTheNewPage(page: Page) {
   await expect
     .poll(() => video(page).evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0))
@@ -189,6 +190,7 @@ test("Still watching? asks before a fourth episode starts, and Play takes the on
     await seekNearTheEnd(page);
     await expect(nextOffer(page)).toBeVisible();
     await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 25_000 });
+    await playingTheNewPage(page);
   }
   await seekNearTheEnd(page);
   await expect(nextOffer(page)).toBeVisible();
@@ -215,7 +217,6 @@ test("Space or K on each of three episodes is a press, so the fourth plays witho
   const pauses: [number, string][] = [[2, "Space"], [3, "k"], [4, "Space"]];
   for (const [number, key] of pauses) {
     // The keyboard is on the page itself, as it is after the countdown took it there.
-    await playingTheNewPage(page);
     await page.keyboard.press(key);
     await expect.poll(() => isPaused(page), { message: key }).toBe(true);
     await page.keyboard.press(key);
@@ -224,6 +225,7 @@ test("Space or K on each of three episodes is a press, so the fourth plays witho
     await seekNearTheEnd(page);
     await expect(nextOffer(page)).toBeVisible();
     await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 25_000 });
+    await playingTheNewPage(page);
   }
 
   // Three presses behind it, the fourth episode plays on by itself, with no question.
@@ -243,6 +245,7 @@ test("with nothing focused in the page, Space or K is still a press, so Still wa
     await seekNearTheEnd(page);
     await expect(nextOffer(page)).toBeVisible();
     await expect(page).toHaveURL(`${appAddress}#/watch/saltmarsh-radio@2.${number}`, { timeout: 25_000 });
+    await playingTheNewPage(page);
   }
 
   // On the third of them the keyboard is on the page itself, as it is after the countdown took it there.
