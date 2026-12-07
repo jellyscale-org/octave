@@ -5,7 +5,7 @@ import dev.octave.design.TvDarkTokens
 
 // The tones a title's screens take from its colour: one ambient row of the design's tokens per bin, and the neutral
 // row. The generated tokens have no list by bin, so this table names each row; it reads the tones from the tokens.
-class AmbientRow(
+data class AmbientRow(
     val ground: Color,
     val wash: Color,
     val control: Color,

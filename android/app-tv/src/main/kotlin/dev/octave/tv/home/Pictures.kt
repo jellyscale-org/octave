@@ -93,7 +93,7 @@ internal fun Artwork(
         return
     }
     val picture = rememberPicture(drawn)
-    if (picture != null && drawn.name == art.poster) KeepColour(drawn.name, picture)
+    if (picture != null && drawn.name == art.poster) KeepColor(drawn.name, picture)
     Box(
         modifier
             .size(width, height)
@@ -108,9 +108,9 @@ internal fun Artwork(
     }
 }
 
-// A poster once drawn gives the colour store its title's colour, so the title's page usually knows it as it opens.
+// A poster once drawn gives the color store its title's color, so the title's page usually knows it as it opens.
 @Composable
-private fun KeepColour(poster: String, picture: ImageBitmap) {
+private fun KeepColor(poster: String, picture: ImageBitmap) {
     val source = LocalPictureSource.current
     LaunchedEffect(source, poster, picture) { KeptColours.keepFrom(source.server, poster, picture.asAndroidBitmap()) }
 }
