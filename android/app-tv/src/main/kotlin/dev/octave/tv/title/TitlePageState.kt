@@ -38,17 +38,15 @@ internal class LoadingPage(override val id: String, override val name: String) :
     override fun back() = false
 }
 
-// The reason's words in place of the page, with its button focused. With no problem, a show with no episode yet,
-// which says so with no button; Back leaves.
+// The reason's words in place of the page, with its button focused. Back leaves.
 internal class MessagePage(
     override val id: String,
     override val name: String,
-    val problem: Loaded.Problem? = null,
+    val problem: Loaded.Problem,
 ) : TitlePageState {
     val button = FocusRequester()
 
     override fun focusOpening() {
-        if (problem == null) return
         button.requestFocus()
     }
 
@@ -80,7 +78,7 @@ internal fun loadedPage(
     is Loaded.Problem -> problemPage(id, name, loaded)
     is Loaded.Ready -> when (val title = loaded.value) {
         is TitleData.Film -> FilmPageState(title.page, gate, play)
-        is TitleData.Show -> showPage(id, name, title, gate, play)
+        is TitleData.Show -> ShowPageState(title.page, gate, play)
     }
 }
 
@@ -88,17 +86,6 @@ internal fun loadedPage(
 // until they refresh; remove it once lists refresh while Octave is open.
 private fun problemPage(id: String, name: String, problem: Loaded.Problem): TitlePageState =
     MessagePage(id, name, problem)
-
-private fun showPage(
-    id: String,
-    name: String,
-    show: TitleData.Show,
-    gate: KeyGate,
-    play: (PlayAsk) -> Unit,
-): TitlePageState {
-    if (show.page.seasons.isEmpty()) return MessagePage(id, name)
-    return ShowPageState(show.page, gate, play)
-}
 
 // Kept across Android rebuilding the screen: which title is open. The page opens again on its opening focus.
 internal fun titlePageSaver(

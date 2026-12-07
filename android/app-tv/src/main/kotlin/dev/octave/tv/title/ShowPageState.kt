@@ -36,6 +36,9 @@ internal sealed interface ShowSpot {
 
     // The whole note, in its sheet.
     data object Note : ShowSpot
+
+    // "No episodes yet", under an empty show's note, read as one block.
+    data object NoEpisodes : ShowSpot
 }
 
 // A show's page (the TV supplement, SP1 to SP13): below 130% the stage, then the season tabs and the open season's
@@ -52,6 +55,9 @@ internal class ShowPageState(
     // The episode the action plays.
     val next: EpisodeAt = page.nextEpisode()
 
+    // A show with nothing to play: no action, no choices and no seasons, only its note and the words that say so.
+    val noEpisodes: Boolean = page.seasons.isEmpty()
+
     val source = ChoiceSource(page.tracks, qualities = page.qualities)
     val menus = titleChoices(page.tracks, versions = 0, page.qualities)
     val rows: List<ChoiceKind> = menus.kinds
@@ -61,7 +67,7 @@ internal class ShowPageState(
         private set
     var noteOpen by mutableStateOf(false)
         private set
-    var spot: ShowSpot by mutableStateOf(ShowSpot.Action)
+    var spot: ShowSpot by mutableStateOf(if (noEpisodes) ShowSpot.NoEpisodes else ShowSpot.Action)
         private set
 
     // Set as the page is laid out: whether the note is cut short, whether it shows as a block at 200%, and the height
@@ -73,6 +79,7 @@ internal class ShowPageState(
     val action = FocusRequester()
     val watched = FocusRequester()
     val noteMore = FocusRequester()
+    val noEpisodesWords = FocusRequester()
     val noteWords = FocusRequester()
     // At 200% the note as a block on the stage, where Up from Resume reads the rest of it.
     val noteBlock = FocusRequester()
@@ -141,10 +148,19 @@ internal class ShowPageState(
     override fun focusOpening() {
         val shown = episodePage
         if (shown == null) {
-            action.requestFocus()
+            focusTheStage()
             return
         }
         shown.focusOpening()
+    }
+
+    // An empty show opens on its note's More, or on the words that say there are none.
+    private fun focusTheStage() {
+        if (noEpisodes) {
+            if (noteCut) noteMore.requestFocus() else noEpisodesWords.requestFocus()
+            return
+        }
+        action.requestFocus()
     }
 
     fun focused(at: ShowSpot) {
@@ -203,9 +219,19 @@ internal class ShowPageState(
             menus.open != null -> menus.press(key)
             episodeMenu.open -> episodeMenu.press(key)
             noteOpen -> scrollNote(key)
+            noEpisodes -> pressOnNoEpisodes(key)
             else -> stageKeys.press(spot, key)
         }
         return true
+    }
+
+    // The note's More and the words under it: Down from More reads them, Up returns, and nothing else moves.
+    private fun pressOnNoEpisodes(key: Key) {
+        when (key) {
+            Key.DirectionDown -> if (spot == ShowSpot.NoteMore) noEpisodesWords.requestFocus()
+            Key.DirectionUp -> if (noteCut && spot == ShowSpot.NoEpisodes) noteMore.requestFocus()
+            else -> Unit
+        }
     }
 
     fun focusRow(kind: ChoiceKind) {
@@ -367,7 +393,11 @@ internal class ShowPageState(
         }
         if (!noteOpen) return false
         noteOpen = false
-        if (noteFrom == ShowSpot.Note) noteBlock.requestFocus() else noteMore.requestFocus()
+        when (noteFrom) {
+            ShowSpot.Note -> noteBlock.requestFocus()
+            ShowSpot.NoEpisodes -> noEpisodesWords.requestFocus()
+            else -> noteMore.requestFocus()
+        }
         return true
     }
 

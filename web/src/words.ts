@@ -459,6 +459,8 @@ export const words = {
   "empty.libraryBody": () => `Films and shows appear here as soon as they’re added to your library.`,
   "empty.seasonTitle": () => `No episodes in this season yet`,
   "empty.seasonBody": () => `Episodes appear here as soon as they’re added to your library.`,
+  "empty.showTitle": () => `No episodes yet`,
+  "empty.showBody": () => `Episodes appear here as soon as they are added to your server.`,
   "empty.filtered": ({ kind }: { kind: string | number }) => `${select(kind, { "show": () => `No shows match these filters`, "other": () => `No films match these filters` })}`,
   "error.loadFilms": () => `Couldn’t load films.`,
   "error.loadShows": () => `Couldn’t load shows.`,

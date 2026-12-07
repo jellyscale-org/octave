@@ -81,7 +81,7 @@ internal const val LARGEST_WORDS_WIDTH = 1416
 internal const val STAGE_WORDS_END = 868
 private const val TITLE_WIDTH = 900
 private const val TITLE_LINES = 2
-private const val DESCRIPTION_LINES = 2
+internal const val STAGE_DESCRIPTION_LINES = 2
 internal const val LARGEST_TEXT = 2f
 
 private const val CANVAS_HEIGHT = 1080
@@ -387,7 +387,7 @@ internal fun StageDescription(note: String?, more: StageMore, modifier: Modifier
                     note,
                     Modifier.wordsMark(OctaveColors.textSecondary),
                     style = OctaveType.body.copy(color = OctaveColors.textSecondary),
-                    maxLines = DESCRIPTION_LINES,
+                    maxLines = STAGE_DESCRIPTION_LINES,
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = {
                         laidOut[0] = it

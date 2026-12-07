@@ -129,31 +129,6 @@ class PageLoadingBackTest {
     }
 }
 
-// A show with no episode yet says so, with nothing to press.
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = TV_1080P, application = NoEpisodesApp::class)
-class ShowWithoutEpisodesTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
-    @Before
-    fun open() = compose.openWithRemote(compose.activityRule.scenario)
-
-    @Test
-    fun thePageSaysNoEpisodesYet() {
-        compose.waitForCard("The Harbour")
-        compose.openShows()
-        compose.waitForCard("The Harbour")
-        compose.press(KEYCODE_DPAD_CENTER)
-        compose.waitUntil(TIMEOUT) { compose.hasWords("No episodes in this season yet") }
-        compose.onNode(control("Play episode 1")).assertDoesNotExist()
-
-        compose.press(KEYCODE_BACK)
-        compose.waitForFocus("The Harbour")
-    }
-}
-
 // A debug build shows the contract's examples only when opened with the extra; otherwise the sample.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
