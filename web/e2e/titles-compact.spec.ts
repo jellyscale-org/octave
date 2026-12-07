@@ -12,6 +12,7 @@ const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const film = `${appAddress}#/title/glasshouse`;
 const show = `${appAddress}#/title/saltmarsh-radio`;
 const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
+const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 
 test("a film's compact stage puts every choice behind one named button, which the keyboard opens, chooses from and returns to", async ({ page }) => {
   await page.goto(film);
@@ -91,6 +92,32 @@ test.describe("on a server's show", () => {
     await expect(page.getByRole("group", { name: "Audio" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Subtitles" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Version" })).toHaveCount(0);
+  });
+});
+
+test.describe("at 600 by 600, the narrowest compact stage", () => {
+  test.use({ storageState: emptyBrowser, viewport: { width: 600, height: 600 } });
+
+  test("a poster-only film keeps its action and its choice button reachable, with no serious accessibility finding", async ({ page }) => {
+    await seedSignIn(page, page.request);
+    await page.goto(`${fakeServerAddress}#/title/${quietCoast}`);
+    const heading = page.getByRole("heading", { level: 1, name: "The Quiet Coast" });
+    await expect(heading).toBeVisible();
+    const play = page.getByRole("button", { name: /^The Quiet Coast, Play/ });
+    const choices = page.getByRole("button", { name: "Subtitles and audio", exact: true });
+
+    await heading.focus();
+    await page.keyboard.press("Tab");
+    await expect(play).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(choices).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("group", { name: "Subtitles" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(choices).toBeFocused();
+
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
   });
 });
 

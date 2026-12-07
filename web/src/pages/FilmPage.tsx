@@ -120,7 +120,10 @@ export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
       choices: ready.map((item, index) => ({ id: item.id, label: names[index] ?? "", selected: item === version })),
     });
   }
-  const stagedChoices = compact ? <SubtitlesAndAudio groups={compactGroups} /> : <div className="card-choices">{choices}</div>;
+  // A film whose only ready version has no tracks has nothing to choose, as on the wide stage.
+  const stagedChoices = compact
+    ? compactGroups.length > 0 && <SubtitlesAndAudio groups={compactGroups} />
+    : <div className="card-choices">{choices}</div>;
   const notReadyNote = <p className="title-page__not-ready" role="status">{words["title.notReady"]()}</p>;
   const menu = sample && {
     title: sample,

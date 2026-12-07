@@ -50,7 +50,7 @@ export function Lead({ title }: { title: DisplayTitle }) {
   const episodeNote = hasPlace ? placeEpisode(title)?.episode.note : undefined;
   const note = episodeNote ?? title.note;
   const episode = leadEpisode(title, hasPlace);
-  const { wide, probe } = useWideTitle();
+  const { wide, compact, probe, compactProbe } = useWideTitle();
   // The lead is the title most likely opened next; Home's own lists are asked for first.
   useEffect(() => {
     const timer = window.setTimeout(() => askAhead(title.id), askAheadPause);
@@ -82,10 +82,10 @@ export function Lead({ title }: { title: DisplayTitle }) {
     </>
   );
 
-  // A wide window sets the lead on the stage a title's page has there; a narrower one keeps its picture above or
-  // beside the words, as a title's page does.
+  // A window wider than tall sets the lead on the stage a title's page has there, wide or compact; a narrower one
+  // keeps its picture above or beside the words, as a title's page does.
   const stage = (
-    <Stage title={title}>
+    <Stage title={title} compact={compact}>
       <div className="title-card__intro">
         <h2 className="title-card__name" id="lead-title">{title.name}</h2>
         {episode && <p className="title-card__label">{episode}</p>}
@@ -109,10 +109,11 @@ export function Lead({ title }: { title: DisplayTitle }) {
   );
 
   const lead = (
-    <section className={wide ? "lead lead--stage" : "lead"} aria-labelledby="lead-title">
+    <section className={wide || compact ? "lead lead--stage" : "lead"} aria-labelledby="lead-title">
       <TitleColor key={title.id} title={title} />
       <span className="title-layout-probe" ref={probe} aria-hidden="true" />
-      {wide ? stage : inset}
+      <span className="title-layout-probe title-layout-probe--compact" ref={compactProbe} aria-hidden="true" />
+      {wide || compact ? stage : inset}
     </section>
   );
 

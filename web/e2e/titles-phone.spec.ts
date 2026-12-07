@@ -37,7 +37,8 @@ function findProblems(page: Page) {
     if (document.documentElement.scrollWidth > width) found.push("the page scrolls sideways");
     for (const part of document.querySelectorAll<HTMLElement>("main *")) {
       const box = part.getBoundingClientRect();
-      if (box.width === 0 || part.closest(".visually-hidden")) continue;
+      // The picture is decoration, hidden from a reader and clipped by its box: it may bleed past the edge.
+      if (box.width === 0 || part.closest(".visually-hidden") || part.closest("[aria-hidden='true']")) continue;
       if (box.left < -tolerance || box.right > width + tolerance) found.push(`${part.className || part.tagName} reaches outside the window`);
     }
     for (const row of document.querySelectorAll<HTMLElement>(".episode")) {
@@ -49,9 +50,10 @@ function findProblems(page: Page) {
         if (outside) found.push(`${part.className || part.tagName} reaches outside its episode row`);
       }
     }
-    // Only words in a box that clips them can be cut.
+    // Only words in a box that clips them can be cut; a stage's description is clamped to two lines by design, with More.
     for (const words of document.querySelectorAll<HTMLElement>("main *")) {
       if (getComputedStyle(words).overflowY === "visible" || !words.textContent || words.closest(".visually-hidden")) continue;
+      if (words.classList.contains("card-description__text")) continue;
       if (words.scrollHeight > words.clientHeight + tolerance) found.push(`${words.className || words.tagName} is cut`);
     }
     return found;
@@ -97,8 +99,8 @@ for (const width of [1024, 1280, 1439]) {
       await page.goto(address);
       await screenReady(page);
       await doubleText(page);
-      // Twice the text takes the one-column layout, as a window this many rem wide would; wait for it to draw.
-      await expect(page.locator(".title-card")).toHaveCount(0);
+      // The window's size in CSS pixels keeps the stage a stage at 200% text; wait for it to draw.
+      await expect(page.locator(".title-card")).toBeVisible();
       expect(await findProblems(page)).toEqual([]);
       const covered = await page.evaluate(() => Array.from(document.querySelectorAll(".episode__row")).filter((row) => {
         const more = row.querySelector(".episode__more")?.getBoundingClientRect();

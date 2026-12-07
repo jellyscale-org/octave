@@ -11,23 +11,22 @@
   pointer-events: none;
 }
 
-@container page (max-width: @breakpoint-rem(ref.breakpoint.width.title-stacked-max)) {
+/* The form follows the window's size in CSS pixels: a stage stays a stage at 200% text. */
+@media (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
   .title-layout-probe {
     display: none;
   }
 }
 
-/* The compact stage's probe draws only at a page at least 600 px wide, at most the wide stage's breakpoint, and in a
-   window at least as wide as tall. */
+/* The compact stage's probe draws only in a window at least 600 px wide, at most the wide stage's breakpoint, and at
+   least as wide as tall. */
 .title-layout-probe--compact {
   display: none;
 }
 
-@container page (min-width: calc(@breakpoint(ref.breakpoint.width.lead-stacked-max) + 1px)) and (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) {
-  @media (min-aspect-ratio: 1/1) {
-    .title-layout-probe--compact {
-      display: block;
-    }
+@media (min-width: calc(@breakpoint(ref.breakpoint.width.lead-stacked-max) + 1px)) and (max-width: @breakpoint(ref.breakpoint.width.title-stacked-max)) and (min-aspect-ratio: 1/1) {
+  .title-layout-probe--compact {
+    display: block;
   }
 }
 
@@ -57,12 +56,11 @@
   padding: var(--sys-space-xl) var(--stage-inset);
 }
 
-/* Compact: the stage fills the window under the top bar, its words at most 36 rem wide, never shorter than them. The
-   column and its least are the tablet form factor's stage sizes; the web's token sheet carries the desktop ones. */
+/* Compact: the stage fills the window under the top bar, its words at most the tablet form factor's 36 rem, never
+   shorter than them; the token sheet takes that size and its 22 rem least in the same window. The header's measured
+   height, since it wraps taller than its least in a window this narrow. */
 .title-card--compact {
-  --stage-height: calc(100svh - var(--sys-size-nav-height));
-  --stage-words: 36rem;
-  --stage-words-min: 22rem;
+  --stage-height: calc(100svh - var(--header-block-size));
 }
 
 .title-card:dir(rtl) {
