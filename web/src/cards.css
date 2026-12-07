@@ -16,10 +16,10 @@
 
 .place__bar {
   flex: 1 1 auto;
-  min-inline-size: var(--ref-space-0);
+  min-inline-size: 0;
   block-size: var(--sys-size-progress);
-  padding: var(--ref-space-0);
-  border: var(--ref-space-0);
+  padding: 0;
+  border: 0;
   appearance: none;
   background: var(--sys-color-place-track);
 }
@@ -42,11 +42,11 @@
 }
 
 .place__bar[value="0"]::-webkit-progress-value {
-  border-inline-end-width: var(--ref-space-0);
+  border-inline-end-width: 0;
 }
 
 .place__bar[value="0"]::-moz-progress-bar {
-  border-inline-end-width: var(--ref-space-0);
+  border-inline-end-width: 0;
 }
 
 .place__time {

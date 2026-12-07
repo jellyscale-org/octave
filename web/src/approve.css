@@ -3,7 +3,7 @@
 .approve__facts {
   display: grid;
   gap: var(--sys-space-m);
-  margin: var(--ref-space-0);
+  margin: 0;
 }
 
 .approve__fact {
@@ -23,7 +23,7 @@
 .approve__fact dd {
   display: grid;
   gap: var(--sys-space-xs);
-  margin: var(--ref-space-0);
+  margin: 0;
   min-inline-size: 0;
 }
 

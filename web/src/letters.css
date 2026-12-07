@@ -28,8 +28,8 @@
 .letter-index__list {
   display: grid;
   grid-auto-flow: column;
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -38,8 +38,8 @@
   inline-size: 100%;
   min-inline-size: var(--sys-size-control);
   min-block-size: var(--sys-size-target-min);
-  padding: var(--ref-space-0) var(--sys-space-s);
-  border: var(--ref-space-0);
+  padding: 0 var(--sys-space-s);
+  border: 0;
   border-inline-start: var(--ref-border-heavy) solid transparent;
   background: transparent;
   color: var(--sys-color-text-secondary);
@@ -79,7 +79,7 @@
 
 /* The strip's column beside the grid: what of its 48 px the right gutter doesn't already give. */
 .browse__strip-room {
-  inline-size: max(var(--ref-space-0), calc(var(--sys-size-target-min) * 2 - var(--page-inset)));
+  inline-size: max(0px, calc(var(--sys-size-target-min) * 2 - var(--page-inset)));
 }
 
 /* One control down the window's right edge, 48 px wide, its letters drawn small. Its size and place come from the
@@ -99,7 +99,7 @@
     max(var(--strip-start, 50svh), 50svh - var(--strip-height) / 2),
     100svh - var(--strip-height) - var(--sys-space-s)
   );
-  inset-inline-end: var(--ref-space-0);
+  inset-inline-end: 0;
   inline-size: calc(var(--sys-size-target-min) * 2);
   block-size: var(--strip-height);
   font-family: var(--sys-type-card-title-font-family);
@@ -118,8 +118,8 @@
   display: grid;
   grid-template-rows: repeat(27, minmax(0, 1fr));
   block-size: 100%;
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -132,8 +132,8 @@
   display: grid;
   place-items: center;
   min-block-size: 0;
-  padding: var(--ref-space-0);
-  border: var(--ref-space-0);
+  padding: 0;
+  border: 0;
   background: transparent;
   color: var(--sys-color-text-secondary);
   font: inherit;

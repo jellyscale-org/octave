@@ -22,7 +22,7 @@
   --stage-inset: var(--page-edge);
   display: block;
   margin-block-start: calc(-1 * var(--sys-space-l));
-  margin-inline: var(--ref-space-0);
+  margin-inline: 0;
 }
 
 /* ---------- The stage ---------- */
@@ -52,8 +52,8 @@
 .title-card__art {
   position: absolute;
   z-index: -2;
-  inset-block-start: var(--ref-space-0);
-  inset-inline: var(--ref-space-0);
+  inset-block-start: 0;
+  inset-inline: 0;
   block-size: var(--stage-height);
   overflow: hidden;
   mask-image: linear-gradient(to top, transparent, rgb(0 0 0 / 40%) 14%, #000 34%);
@@ -63,7 +63,7 @@
 .title-card__art .type-card {
   block-size: 100%;
   aspect-ratio: auto;
-  border-radius: var(--ref-space-0);
+  border-radius: 0;
 }
 
 .title-card__picture {
@@ -93,7 +93,7 @@
   --fade-up: max(15rem, var(--tall) * 0.5);
   position: absolute;
   z-index: -1;
-  inset: var(--ref-space-0);
+  inset: 0;
   pointer-events: none;
   background: var(--scrim);
   opacity: 0.94;
@@ -148,8 +148,8 @@
 
 .title-card__poster {
   position: absolute;
-  inset-block-start: var(--ref-space-0);
-  inset-inline-end: var(--ref-space-0);
+  inset-block-start: 0;
+  inset-inline-end: 0;
   block-size: var(--place-height);
   aspect-ratio: 2 / 3;
 }
@@ -157,7 +157,7 @@
 /* A poster of another shape is fitted whole against the trailing edge and the top; the title's color fills the rest. */
 .title-card__poster .picture {
   block-size: 100%;
-  border-radius: var(--ref-space-0);
+  border-radius: 0;
   background: transparent;
 }
 
@@ -266,13 +266,13 @@
 /* A small More at the end of the second line; open, Less follows the whole description. */
 .card-description__toggle {
   position: absolute;
-  inset-inline-end: var(--ref-space-0);
-  inset-block-end: var(--ref-space-0);
+  inset-inline-end: 0;
+  inset-block-end: 0;
   display: inline-flex;
   min-block-size: var(--sys-size-target-min);
   align-items: flex-end;
-  padding: var(--ref-space-0) var(--ref-space-0) var(--ref-space-0) var(--sys-space-l);
-  border: var(--ref-space-0);
+  padding: 0 0 0 var(--sys-space-l);
+  border: 0;
   background: none;
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
@@ -284,7 +284,7 @@
 
 .card-description[data-open] .card-description__toggle {
   position: static;
-  padding: var(--ref-space-0);
+  padding: 0;
 }
 
 /* ---------- The action row ---------- */
@@ -307,7 +307,7 @@
   display: flex;
   min-block-size: var(--sys-size-control);
   align-items: center;
-  margin: var(--ref-space-0) var(--sys-space-m) var(--ref-space-0) var(--ref-space-0);
+  margin: 0 var(--sys-space-m) 0 0;
 }
 
 /* Audio, Subtitles and Version: quiet buttons naming what will play. */
@@ -322,9 +322,9 @@
   display: inline-flex;
   min-block-size: var(--sys-size-control);
   align-items: center;
-  gap: 6px;
-  padding-inline: 10px;
-  border: var(--ref-space-0);
+  gap: var(--sys-space-xs);
+  padding-inline: var(--sys-space-s);
+  border: 0;
   border-radius: var(--ref-radius-full);
   background: transparent;
   color: var(--sys-color-text-primary);
@@ -378,7 +378,7 @@
   gap: var(--sys-space-s);
   /* Centers the icon in the circle at the end the button keeps at rest. */
   padding-inline: calc((var(--circle) - var(--sys-size-icon)) / 2) var(--sys-space-m);
-  border: var(--ref-space-0);
+  border: 0;
   border-radius: var(--ref-radius-full);
   background: color-mix(in srgb, var(--sys-color-surface-control) 86%, transparent);
   color: var(--sys-color-text-primary);
@@ -505,16 +505,16 @@
 /* ---------- Below the stage: the cast, or the season ---------- */
 
 .title-section {
-  padding: var(--ref-space-0) var(--stage-inset);
+  padding: 0 var(--stage-inset);
 }
 
 .title-section__heading {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sys-space-xs);
   margin-block-end: var(--sys-space-m);
-  padding: var(--ref-space-0);
-  border: var(--ref-space-0);
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
@@ -542,8 +542,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sys-space-l) var(--sys-space-xl);
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -589,8 +589,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(14rem, 13cqi)), 1fr));
   gap: var(--sys-space-l);
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -620,13 +620,13 @@
 
 .episode-card__place {
   position: absolute;
-  inset-inline: var(--ref-space-0);
-  inset-block-end: var(--ref-space-0);
+  inset-inline: 0;
+  inset-block-end: 0;
   inline-size: 100%;
 }
 
 .episode-card__meta {
-  margin-block: var(--sys-space-s) 2px;
+  margin-block: var(--sys-space-s) var(--sys-space-xs);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
@@ -643,7 +643,7 @@
 
 .episode-card__name {
   min-inline-size: 0;
-  margin: var(--ref-space-0);
+  margin: 0;
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-body-font-size);
   font-weight: var(--sys-type-label-font-weight);
@@ -661,7 +661,7 @@
 .episode-card__play::after {
   content: "";
   position: absolute;
-  inset: var(--ref-space-0);
+  inset: 0;
   border-radius: var(--ref-radius-large);
 }
 
@@ -677,17 +677,18 @@
 .episode-card:hover .episode-card__play {
   text-decoration: underline;
   text-decoration-thickness: var(--ref-border-rule);
-  text-underline-offset: var(--ref-space-2);
+  text-underline-offset: var(--sys-space-xs);
 }
 
-/* A 24 px icon in a 48 px target; its space is kept, so showing it moves nothing. */
+/* A 24 px icon in a 48 px target; its space is kept, so showing it moves nothing. The target's room round its icon,
+   half an icon, hangs outside the card's lines, so the icon sits on them. */
 .episode-card__more {
   position: relative;
   z-index: 1;
   inline-size: calc(var(--sys-size-target-min) * 2);
   block-size: calc(var(--sys-size-target-min) * 2);
-  margin-block: -12px;
-  margin-inline-end: -12px;
+  margin-block: calc(var(--sys-size-target-min) / -2);
+  margin-inline-end: calc(var(--sys-size-target-min) / -2);
   border-color: transparent;
   border-radius: var(--ref-radius-full);
   opacity: 0;

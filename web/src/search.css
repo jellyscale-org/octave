@@ -13,7 +13,7 @@
   position: absolute;
   z-index: 10;
   inset-block-start: calc(100% + var(--sys-space-s));
-  inset-inline-end: var(--ref-space-0);
+  inset-inline-end: 0;
   inline-size: max(100%, min(26rem, calc(100vw - 2 * var(--header-inset))));
   max-block-size: calc(100dvh - var(--header-block-size) - var(--sys-space-m));
   overflow-y: auto;
@@ -36,7 +36,7 @@
 .search-popup__list {
   display: grid;
   gap: var(--ref-border-hairline);
-  padding: var(--ref-space-0);
+  padding: 0;
   list-style: none;
 }
 
@@ -58,7 +58,7 @@
 .search-suggestion .type-card {
   align-items: center;
   justify-content: center;
-  padding: var(--ref-space-0);
+  padding: 0;
 }
 
 .search-suggestion .type-card__initial {
@@ -69,7 +69,7 @@
 .search-suggestion__words {
   display: grid;
   min-inline-size: 0;
-  gap: var(--ref-border-heavy);
+  gap: var(--sys-space-xs);
 }
 
 /* Whole, wrapping as it must: a suggestion is how the title is chosen. */
@@ -116,7 +116,7 @@
   content: "";
   position: absolute;
   inset-block: var(--sys-space-s);
-  inset-inline-start: var(--ref-space-0);
+  inset-inline-start: 0;
   inline-size: var(--ref-border-heavy);
   border-radius: var(--ref-radius-full);
   background: var(--sys-color-accent-mark);

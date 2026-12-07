@@ -46,7 +46,7 @@
 
 .play-group__time .place {
   flex-wrap: wrap;
-  margin-block-start: var(--ref-space-0);
+  margin-block-start: 0;
   column-gap: var(--sys-space-m);
 }
 
@@ -129,8 +129,8 @@
 }
 
 .choices {
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -145,9 +145,9 @@
   align-items: center;
   gap: var(--sys-space-xs) var(--sys-space-m);
   inline-size: 100%;
-  min-block-size: var(--ref-space-48);
+  min-block-size: calc(var(--sys-size-target-min) * 2);
   padding: var(--sys-space-s) var(--sys-space-s);
-  border: var(--ref-space-0);
+  border: 0;
   border-radius: var(--ref-radius-small);
   background: none;
   color: inherit;
@@ -162,7 +162,7 @@
 
 .choice:focus-visible {
   outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
-  outline-offset: var(--ref-space-0);
+  outline-offset: 0;
 }
 
 .choice--fixed {
@@ -240,7 +240,7 @@
   max-inline-size: 152px;
   min-block-size: 76px;
   padding: var(--sys-space-s);
-  border: var(--ref-space-0);
+  border: 0;
   border-radius: var(--ref-radius-small);
   background: var(--comp-button-secondary-fill-rest);
   color: var(--comp-button-secondary-text-rest);
@@ -283,14 +283,14 @@
 }
 
 .title-page__heading:first-child {
-  margin-block-start: var(--ref-space-0);
+  margin-block-start: 0;
 }
 
 .about {
   display: grid;
   gap: var(--sys-space-m);
   max-inline-size: 65ch;
-  margin: var(--ref-space-0);
+  margin: 0;
 }
 
 .about__item {
@@ -306,7 +306,7 @@
 }
 
 .about__item dd {
-  margin: var(--ref-space-0);
+  margin: 0;
   overflow-wrap: break-word;
 }
 
@@ -321,8 +321,8 @@
   /* Columns widen with the text, so names keep their words whole; the pictures keep their size. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc(var(--sys-size-target-min) * 3.5), 6em)), 1fr));
   gap: var(--sys-space-l) var(--sys-space-m);
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -385,7 +385,7 @@
     "words tiles"
     "about about";
   /* Each part sets its own gap above: the tiles one group on, Cast and crew one section on. */
-  row-gap: var(--ref-space-0);
+  row-gap: 0;
 }
 
 .title-page--film > .tiles {
@@ -456,7 +456,7 @@
 }
 
 .seasons--many {
-  border: var(--ref-space-0);
+  border: 0;
 }
 
 .seasons__tab {
@@ -465,8 +465,8 @@
   padding-inline: var(--sys-space-m);
   color: var(--comp-tab-text-rest);
   background: transparent;
-  border: var(--ref-space-0);
-  border-radius: var(--ref-radius-small) var(--ref-radius-small) var(--ref-space-0) var(--ref-space-0);
+  border: 0;
+  border-radius: var(--ref-radius-small) var(--ref-radius-small) 0 0;
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
@@ -539,8 +539,8 @@
   --number-column: 2.25rem;
   display: grid;
   gap: var(--sys-space-xs);
-  margin: var(--ref-space-0);
-  padding: var(--ref-space-0);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -604,7 +604,7 @@
 .episode__play::after {
   content: "";
   position: absolute;
-  inset: var(--ref-space-0);
+  inset: 0;
 }
 
 .episode__number {
@@ -666,7 +666,7 @@
 .episode__row:hover .episode__name {
   text-decoration: underline;
   text-decoration-thickness: var(--ref-border-rule);
-  text-underline-offset: var(--ref-space-2);
+  text-underline-offset: var(--sys-space-xs);
 }
 
 .episode__meta {
@@ -781,7 +781,7 @@
       "number note more"
       "number . more";
     column-gap: var(--sys-space-m);
-    padding-inline: var(--sys-space-xs) var(--ref-space-0);
+    padding-inline: var(--sys-space-xs) 0;
   }
 
   .episode__row--still-less {

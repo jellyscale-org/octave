@@ -75,7 +75,7 @@
   block-size: var(--sys-size-control);
   flex: none;
   place-items: center;
-  padding: var(--ref-space-0);
+  padding: 0;
   border: var(--ref-border-rule) solid var(--sys-color-line-strong);
   border-radius: var(--ref-radius-full);
   background: transparent;
@@ -100,13 +100,14 @@
   }
 }
 
-/* The track reaches the window's edges, with no scrollbar; its cards start at the page's margin and come to rest there. */
+/* The track reaches the window's edges, with no scrollbar; its cards start at the page's margin and come to rest there.
+   Its room above is the row heading's gap to the cards, and keeps a focused card's ring inside the track. */
 .shelf__track {
   display: flex;
   gap: var(--sys-space-m);
   min-inline-size: 0;
-  margin: var(--ref-space-0);
-  padding-block: var(--sys-space-s) var(--sys-space-xs);
+  margin: 0;
+  padding-block: var(--sys-space-m) var(--sys-space-xs);
   padding-inline: var(--page-inset);
   scroll-padding-inline: var(--page-inset);
   overflow-x: auto;
@@ -241,7 +242,7 @@
 .wide-card__title:hover {
   text-decoration: underline;
   text-decoration-thickness: var(--ref-border-rule);
-  text-underline-offset: var(--ref-space-2);
+  text-underline-offset: var(--sys-space-xs);
 }
 
 .wide-card {
@@ -339,8 +340,8 @@
     content: "";
     position: absolute;
     z-index: 1;
-    inset-inline: var(--ref-space-0);
-    inset-block: min(var(--ref-space-0), calc((100% - var(--sys-size-target-min) * 2) / 2));
+    inset-inline: 0;
+    inset-block: min(0px, calc((100% - var(--sys-size-target-min) * 2) / 2));
   }
 }
 
