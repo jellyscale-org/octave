@@ -95,7 +95,7 @@ export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
           />
         )}
       </div>
-      <p className="player-panel__note">{words["player.captionSettings"]()}</p>
+      <p className="player-sheet__note">{words["player.captionSettings"]()}</p>
     </Popover>
   );
 }

@@ -199,41 +199,90 @@ test("a click outside the shortcut list closes it without pausing", async ({ pag
   expect(await isPaused(page)).toBe(false);
 });
 
-const bandControls = [
-  words["action.backToDetails"](),
-  words["player.timeline"](),
-  words["action.skipBack"]({ count: 10 }),
-  words["action.pause"](),
-  words["action.skipForward"]({ count: 10 }),
-  words["action.mute"](),
-  words["player.volume"](),
-  words["action.subtitlesAndAudio"](),
-  words["action.howItPlays"](),
-];
+// Every control the player draws, named as the viewer hears it, in the tab order the web player sets.
+async function controlNames(page: Page): Promise<string[]> {
+  const pip = await page.getByRole("button", { name: words["action.pictureInPicture"]() }).count();
+  const volume = await page.getByRole("slider", { name: words["player.volume"]() }).count();
+  return [
+    words["action.backToDetails"](),
+    ...(pip > 0 ? [words["action.pictureInPicture"]()] : []),
+    words["action.fullScreen"](),
+    ...(volume > 0 ? [words["player.volume"]()] : []),
+    words["action.mute"](),
+    words["action.skipBack"]({ count: 10 }),
+    words["action.pause"](),
+    words["action.skipForward"]({ count: 10 }),
+    words["action.subtitlesAndAudio"](),
+    words["action.howItPlays"](),
+    words["player.timeline"](),
+  ];
+}
 
-for (const width of [320, 390]) {
-  test(`at ${width} wide with 200% text the keyboard reaches every band control inside the window`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 700 });
+// Tabs from Back through every control: each is named, inside the window, the top thing at its middle, and ringed.
+async function tabThroughControls(page: Page): Promise<string[]> {
+  const names = await controlNames(page);
+  await page.mouse.move(120, 120);
+  await page.getByRole("link", { name: words["action.backToDetails"]() }).focus();
+  const reached: string[] = [];
+  for (const [index] of names.entries()) {
+    if (index > 0) await page.keyboard.press("Tab");
+    const focused = page.locator(":focus");
+    reached.push(await focused.evaluate((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""));
+    await expect.poll(() => focused.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const inside = box.left >= -1 && box.top >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1;
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      const ring = getComputedStyle(element).outlineStyle !== "none";
+      const still = document.documentElement.scrollWidth <= window.innerWidth;
+      return inside && hit !== null && (element.contains(hit) || hit.contains(element)) && ring && still;
+    })).toBe(true);
+  }
+  return reached;
+}
+
+// A phone at 200% zoom is a window half as wide and half as tall: 195×422 upright, 422×195 sideways.
+for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }, { width: 844, height: 390 }, { width: 195, height: 422 }, { width: 422, height: 195 }]) {
+  test(`at ${size.width}×${size.height} the keyboard reaches every control, whole and ringed`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(film);
+    await startPlaying(page);
+    expect(await tabThroughControls(page)).toEqual(await controlNames(page));
+  });
+}
+
+test("at 390 and 844×390 with 200% text the keyboard reaches every control, whole and ringed", async ({ page }) => {
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size);
     await page.goto(film);
     await startPlaying(page);
     await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-    await page.getByRole("link", { name: words["action.backToDetails"]() }).focus();
+    expect(await tabThroughControls(page)).toEqual(await controlNames(page));
+  }
+});
 
-    const reached: string[] = [];
-    while (reached.length < bandControls.length) {
-      if (reached.length > 0) await page.keyboard.press("Tab");
-      const focused = page.locator(":focus");
-      reached.push(await focused.evaluate((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""));
-      await expect.poll(() => focused.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        const inside = box.left >= -1 && box.top >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1;
-        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        return inside && hit !== null && (element.contains(hit) || hit.contains(element));
-      })).toBe(true);
-    }
-    expect(reached).toEqual(bandControls);
-  });
-}
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+  test.skip(({ browserName }) => browserName === "firefox", "Firefox switches no pointer media query for a touch screen, so its targets stay the mouse's 44 px");
+
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    test(`at ${size.width}×${size.height} every control is reachable and its target is 48 px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(film);
+      await startPlaying(page);
+      expect(await tabThroughControls(page)).toEqual(await controlNames(page));
+
+      const controls = page.locator(".player__controls button, .player__controls a, .player__controls input");
+      const small = await controls.evaluateAll((elements) => elements
+        .filter((element) => element.checkVisibility())
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          return box.width < 48 || box.height < 48;
+        })
+        .map((element) => element.getAttribute("aria-label")));
+      expect(small).toEqual([]);
+    });
+  }
+});
 
 test("tooltips and the time pointed at on the timeline stay inside a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useViewer } from "../data/viewer.tsx";
 import { beforeAsk, forgetPlayerStart, notePlayerTime } from "../data/who.ts";
 import { opened, pressed, startedByItself, startsByItself } from "./autoPlay.ts";
-import { Band, type PlayerMenu } from "./Band.tsx";
+import { PlayerControls, type PlayerMenu } from "./Controls.tsx";
 import { CantPlay } from "./CantPlay.tsx";
 import { Countdown } from "./Countdown.tsx";
 import type { PlayerSource } from "./engine.ts";
@@ -63,20 +63,20 @@ function filmLength(browserSeconds: number, source: PlayerSource): number {
   return browserSeconds + (source.streamStart ?? 0);
 }
 
-// Subtitles and the menus keep clear of the band, whose height changes as it wraps.
-function useBandSize(band: HTMLElement | null, container: HTMLElement | null) {
+// Subtitles, the transport and the menus keep clear of the panel, whose height changes as it wraps.
+function usePanelSize(panel: HTMLElement | null, container: HTMLElement | null) {
   useEffect(() => {
-    if (!band || !container) return;
-    const observer = new ResizeObserver(() => container.style.setProperty("--band-block-size", `${band.offsetHeight}px`));
-    observer.observe(band);
+    if (!panel || !container) return;
+    const observer = new ResizeObserver(() => container.style.setProperty("--panel-block-size", `${panel.offsetHeight}px`));
+    observer.observe(panel);
     return () => observer.disconnect();
-  }, [band, container]);
+  }, [panel, container]);
 }
 
 export function Player({ title, episode, kind, back, source, next, id, onVideo, takeError, onRetry }: PlayerProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const [bandBox, setBandBox] = useState<HTMLDivElement | null>(null);
+  const [panelBox, setPanelBox] = useState<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<PlayerMenu>(undefined);
   const [shortcuts, setShortcuts] = useState(false);
   const [bandHeld, setBandHeld] = useState(false);
@@ -103,7 +103,7 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
   const counting = atCredits && !countdownStopped && !asking;
   const left = counting ? countdownLeft(state.time, state.duration) : undefined;
   const band = useBand(state.paused || menu !== undefined || bandHeld || counting || asking);
-  useBandSize(bandBox, container);
+  usePanelSize(panelBox, container);
 
   // A page the viewer opened starts the run of untouched pages again; one the countdown started carries it on.
   useEffect(() => {
@@ -214,14 +214,13 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
       {engine.failed && <CantPlay kind={kind} back={back} onRetry={onRetry ?? engine.retry} />}
       {!engine.failed && (
         <div
-          ref={setBandBox}
-          className="player__band"
+          className="player__controls"
           onPointerEnter={() => setBandHeld(true)}
           onPointerLeave={() => setBandHeld(false)}
           onFocus={(event) => setBandHeld(event.target.matches(":focus-visible"))}
           onBlur={() => setBandHeld(false)}
         >
-          <Band
+          <PlayerControls
             title={title}
             episode={episode}
             back={back}
@@ -237,6 +236,7 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
             onSubtitles={chooseSubtitles}
             onAudio={engine.chooseAudio}
             pause={pause}
+            panel={setPanelBox}
           />
           {next && counting && left !== undefined && (
             <Countdown
