@@ -72,7 +72,7 @@
 /* A note is never cut. */
 .title-page__note {
   max-inline-size: 65ch;
-  margin-block-start: var(--sys-space-l);
+  margin-block-start: var(--sys-space-s);
   font-family: var(--sys-type-note-font-family);
   font-size: var(--sys-type-note-font-size);
   line-height: var(--sys-type-note-line-height);
@@ -80,7 +80,7 @@
 
 .title-page__message {
   color: var(--sys-color-text-secondary);
-  margin-block-end: var(--sys-space-l);
+  margin-block: var(--sys-space-l);
 }
 
 .title-page__picture .picture {
@@ -94,7 +94,7 @@
 
 /* A film's own cut, once, after its title. */
 .title-page__label {
-  margin-block-start: var(--sys-space-xs);
+  margin-block-start: var(--sys-space-s);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
@@ -103,7 +103,7 @@
 }
 
 .title-page__not-ready {
-  margin-block-start: var(--sys-space-2xl);
+  margin-block-start: var(--sys-space-l);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
   font-weight: var(--sys-type-label-font-weight);
@@ -116,7 +116,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
-  margin-block-start: var(--sys-space-2xl);
+  margin-block-start: var(--sys-space-l);
   padding: var(--sys-space-s);
   border-radius: var(--ref-radius-large);
   background: var(--sys-color-surface-raised);
@@ -384,11 +384,13 @@
     "words picture"
     "words tiles"
     "about about";
-  row-gap: var(--sys-space-xl);
+  /* Each part sets its own gap above: the tiles one group on, Cast and crew one section on. */
+  row-gap: var(--ref-space-0);
 }
 
 .title-page--film > .tiles {
   grid-area: tiles;
+  margin-block-start: var(--sys-space-l);
 }
 
 .title-page--film > .title-page__words {
@@ -424,7 +426,7 @@
 
 .title-page--show {
   grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr);
-  column-gap: var(--sys-space-2xl);
+  gap: var(--sys-space-xl) var(--sys-space-2xl);
 }
 
 .title-page--show .title-page__picture {
@@ -741,6 +743,10 @@
 
   .title-page--film {
     grid-template-rows: none;
+  }
+
+  .title-page--film > .title-page__words {
+    margin-block-start: var(--sys-space-l);
   }
 
   /* One column: the tiles share the width four across. */

@@ -53,7 +53,7 @@
 
 .lead__what {
   grid-area: what;
-  margin-block-start: var(--sys-space-xs);
+  margin-block-start: var(--sys-space-s);
   font-family: var(--sys-type-lead-font-family);
   font-size: var(--sys-type-lead-font-size);
   line-height: var(--sys-type-lead-line-height);
@@ -62,7 +62,7 @@
 .lead__note {
   grid-area: note;
   max-inline-size: 46ch;
-  margin-block-start: var(--sys-space-m);
+  margin-block-start: var(--sys-space-s);
   color: var(--sys-color-text-secondary);
   font-family: var(--sys-type-note-font-family);
   font-size: var(--sys-type-note-font-size);
@@ -74,7 +74,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sys-space-m);
+  gap: var(--sys-space-s);
   margin-block-start: var(--sys-space-l);
 }
 
@@ -115,16 +115,6 @@
       ". picture"
       ". note";
     column-gap: var(--sys-space-l);
-  }
-}
-
-@media (max-height: @breakpoint(ref.breakpoint.height.short)) {
-  .lead__facts {
-    margin-block-start: var(--sys-space-s);
-  }
-
-  .lead__actions {
-    margin-block-start: var(--sys-space-m);
   }
 }
 
@@ -178,7 +168,7 @@
     justify-self: start;
     /* The picture gives way first: at larger text it leaves the words, Resume and the header about 24rem. */
     max-inline-size: max(calc(var(--sys-space-2xl) * 2), min(calc(30vh * 16 / 9), calc((100svh - 24rem) * 16 / 9)));
-    margin-block-end: var(--sys-space-m);
+    margin-block-end: var(--sys-space-l);
   }
 
   .lead__actions > .button,
