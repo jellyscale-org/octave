@@ -1,4 +1,4 @@
-import { actions, service, type Action, type Chapter, type Chosen, type ContinueWatching, type ContinueWatchingEntry, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type HowSound, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice } from "./models.ts";
+import { actions, service, type Action, type Chapter, type Chosen, type ContinueWatching, type ContinueWatchingEntry, type Device, type DeviceList, type Episode, type EpisodeDetails, type Film, type FilmDetails, type FilmList, type How, type HowPicture, type HowSound, type Identity, type IdentityVersion, type LetterList, type LetterListLetter, type Me, type Picture, type Playback, type Refusal, type Season, type SeasonDetails, type Show, type ShowDetails, type ShowList, type SignedInDevice, type Track, type TrackDelivery, type TvApproval, type TvSignIn, type TvSignInWaiting, type Version, type WebDevice, type WidePicture } from "./models.ts";
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -117,6 +117,17 @@ export function decodeWebDevice(body: unknown): WebDevice {
   return { device: signedInDevice(field(answer, "device")) };
 }
 
+function widePicture(value: unknown): WidePicture | null {
+  if (value === null) return null;
+  const picture = object(value, "a wide picture");
+  return {
+    link: text(field(picture, "link"), "widePicture.link"),
+    width: wholeNumber(field(picture, "width"), "widePicture.width"),
+    height: wholeNumber(field(picture, "height"), "widePicture.height"),
+    lettering: bool(field(picture, "lettering"), "widePicture.lettering"),
+  };
+}
+
 function film(value: unknown): Film {
   const entry = object(value, "a film");
   const label = field(entry, "label");
@@ -128,6 +139,7 @@ function film(value: unknown): Film {
     label: label === null ? null : text(label, "film.label"),
     year: year === null ? null : wholeNumber(year, "film.year"),
     poster: poster === null ? null : text(poster, "film.poster"),
+    widePicture: widePicture(field(entry, "widePicture")),
   };
 }
 
@@ -140,6 +152,7 @@ function show(value: unknown): Show {
     name: text(field(entry, "name"), "show.name"),
     year: year === null ? null : wholeNumber(year, "show.year"),
     poster: poster === null ? null : text(poster, "show.poster"),
+    widePicture: widePicture(field(entry, "widePicture")),
   };
 }
 
@@ -303,6 +316,7 @@ export function decodeFilmDetails(body: unknown): FilmDetails {
     label: label === null ? null : text(label, "film.label"),
     year: year === null ? null : wholeNumber(year, "film.year"),
     poster: poster === null ? null : text(poster, "film.poster"),
+    widePicture: widePicture(field(answer, "widePicture")),
     ready: bool(field(answer, "ready"), "film.ready"),
     versions: array(field(answer, "versions"), "film.versions").map(version),
   };
@@ -318,6 +332,7 @@ export function decodeShowDetails(body: unknown): ShowDetails {
     name: text(field(answer, "name"), "show.name"),
     year: year === null ? null : wholeNumber(year, "show.year"),
     poster: poster === null ? null : text(poster, "show.poster"),
+    widePicture: widePicture(field(answer, "widePicture")),
     seasons: array(field(answer, "seasons"), "show.seasons").map(season),
   };
 }

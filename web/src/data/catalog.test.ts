@@ -88,8 +88,8 @@ test("a list request asks for its sort, order, cursor and limit", async () => {
 test("the pages follow the server's cursor until the list ends", async () => {
   asked.length = 0;
   replies = [
-    { status: 200, body: { films: [{ id: "one", name: "A Film", label: null, year: 1961, poster: null }], next: "cursor-2" } },
-    { status: 200, body: { films: [{ id: "two", name: "Another Film", label: "Part 2", year: null, poster: null }], next: null } },
+    { status: 200, body: { films: [{ id: "one", name: "A Film", label: null, year: 1961, poster: null, widePicture: null }], next: "cursor-2" } },
+    { status: 200, body: { films: [{ id: "two", name: "Another Film", label: "Part 2", year: null, poster: null, widePicture: null }], next: null } },
   ];
   const films = await allFilms({ sort: "name" });
   assert.equal(films.kind, "ok");
@@ -102,7 +102,7 @@ test("the pages follow the server's cursor until the list ends", async () => {
 
 test("a cursor the server gives again stops the pages", async () => {
   asked.length = 0;
-  answer({ films: [{ id: "one", name: "A Film", label: null, year: 1961, poster: null }], next: "cursor-1" });
+  answer({ films: [{ id: "one", name: "A Film", label: null, year: 1961, poster: null, widePicture: null }], next: "cursor-1" });
   const films = await allFilms({ from: "cursor-1" });
   assert.equal(films.kind, "ok");
   if (films.kind !== "ok") return;
@@ -128,7 +128,7 @@ test("a page size the contract does not allow is left out", async () => {
 test("the shows list follows its own cursor until the list ends", async () => {
   asked.length = 0;
   replies = [
-    { status: 200, body: { shows: [{ id: "one", name: "A Show", year: 2012, poster: null }], next: "cursor-2" } },
+    { status: 200, body: { shows: [{ id: "one", name: "A Show", year: 2012, poster: null, widePicture: null }], next: "cursor-2" } },
     { status: 200, body: { shows: [], next: null } },
   ];
   const shows = await allShows();
