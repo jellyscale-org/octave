@@ -264,10 +264,13 @@ const catalog: Record<"films" | "shows", Listed[]> = {
 const quietCoastPoster = "/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/q8bVb0d2mJx4Lk1nT7pZcA3sR9yE6uWf0hG2jK5oN1M";
 const harbourPoster = "/api/stream/v1/pictures/0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11/Vn3Kp8sQ1xD7cF0bH4mJ2wL9tR6yA5eG1uZ3iO8kN0E";
 const birchPoster = `/api/stream/v1/pictures/film-1/${createHash("sha256").update("birch").digest("base64url")}`;
+// Cinder 1's poster came after the list was read: only its details give it.
+const cinderPoster = `/api/stream/v1/pictures/film-2/${createHash("sha256").update("cinder").digest("base64url")}`;
 const posterFiles = new Map([
   [quietCoastPoster, "p-harbour-lights.webp"],
   [harbourPoster, "p-cartographer.webp"],
   [birchPoster, "p-ironwood.webp"],
+  [cinderPoster, "p-ironwood.webp"],
 ]);
 const listedPosters = new Map([
   ["5eb97db7-0e14-4f7e-a883-38f7173f875f", `/api/stream/v1/pictures/5eb97db7-0e14-4f7e-a883-38f7173f875f/${createHash("sha256").update("old").digest("base64url")}`],
@@ -275,7 +278,7 @@ const listedPosters = new Map([
   ["film-1", birchPoster],
   ["film-3", "https://elsewhere.invalid/poster.webp"],
 ]);
-const detailPosters = new Map([...listedPosters, ["5eb97db7-0e14-4f7e-a883-38f7173f875f", quietCoastPoster]]);
+const detailPosters = new Map([...listedPosters, ["5eb97db7-0e14-4f7e-a883-38f7173f875f", quietCoastPoster], ["film-2", cinderPoster]]);
 
 // Every poster link that reached the server with a browser's session cookie, as an image element sends it, so a test
 // can see what its own browser asked for and what its cache served instead.

@@ -55,6 +55,11 @@ export function keptAnswers<Value>(atMost: number): KeptAnswers<Value> {
   };
 }
 
+// For what isn't an answer but must go with them, such as titles waiting to be asked for.
+export function onKeptAnswersClear(clear: () => void): void {
+  clears.add(clear);
+}
+
 export function clearKeptAnswers(): void {
   era += 1;
   clears.forEach((clear) => clear());

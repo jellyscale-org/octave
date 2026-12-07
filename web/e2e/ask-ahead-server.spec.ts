@@ -8,7 +8,6 @@ test.use({ storageState: emptyBrowser, viewport: { width: 1280, height: 800 } })
 
 const pause = 200;
 const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
-const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 const roomsName = "12 Rooms, 2004, no picture";
 
 function titlesAsked(sent: readonly { url: string }[]): string[] {
@@ -24,13 +23,13 @@ function grid(page: Page): Locator {
 }
 
 // Films, its cards drawn, with the page's clock stopped so that every pause is run through by the test.
-async function openFilmsStill(page: Page): Promise<{ url: string }[]> {
-  await seedSignIn(page, page.request);
+async function openFilmsStill(page: Page): Promise<{ sent: { url: string }[]; session: string }> {
+  const { session } = await seedSignIn(page, page.request);
   await page.clock.install();
   await page.goto(`${fakeServerAddress}#/films`);
   await expect(grid(page).first()).toBeVisible();
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
-  return recordRequests(page);
+  return { sent: recordRequests(page), session };
 }
 
 // Title answers wait until let go.
@@ -51,7 +50,7 @@ function idOf(link: Locator): Promise<string> {
 }
 
 test("resting on a card asks for its title once, after a pause, and changes nothing on screen", async ({ page }) => {
-  const sent = await openFilmsStill(page);
+  const { sent } = await openFilmsStill(page);
   const card = page.getByRole("link", { name: roomsName, exact: true });
   await card.focus();
   const address = page.url();
@@ -73,7 +72,7 @@ test("resting on a card asks for its title once, after a pause, and changes noth
 });
 
 test("a title asked for ahead opens with its details drawn at once, then asks for itself again", async ({ page }) => {
-  const sent = await openFilmsStill(page);
+  const { sent } = await openFilmsStill(page);
   const card = page.getByRole("link", { name: roomsName, exact: true });
   await card.hover();
   const answered = page.waitForResponse(titleAsked("film-rooms"));
@@ -91,7 +90,7 @@ test("a title asked for ahead opens with its details drawn at once, then asks fo
 });
 
 test("a pointer sweeping across cards asks for none of them; only the card it rests on is asked for", async ({ page }) => {
-  const sent = await openFilmsStill(page);
+  const { sent } = await openFilmsStill(page);
   const cards = grid(page);
   const first = await cards.nth(0).boundingBox();
   const last = await cards.nth(4).boundingBox();
@@ -106,7 +105,7 @@ test("a pointer sweeping across cards asks for none of them; only the card it re
 });
 
 test("focus moved quickly through cards from the keyboard asks only for the card it stops on", async ({ page }) => {
-  const sent = await openFilmsStill(page);
+  const { sent } = await openFilmsStill(page);
   const cards = grid(page);
   await cards.first().focus();
   for (let press = 0; press < 4; press += 1) await page.keyboard.press("ArrowRight");
@@ -117,7 +116,7 @@ test("focus moved quickly through cards from the keyboard asks only for the card
 });
 
 test("while the server is too busy nothing is asked for ahead, nothing shows, and nothing is kept", async ({ page }) => {
-  const sent = await openFilmsStill(page);
+  const { sent } = await openFilmsStill(page);
   await page.route("**/api/v1/titles/**", (route: Route) => route.fulfill({ status: 429, json: { service: "jellyscale", reason: "too-busy", action: "retry" } }));
   const cards = grid(page);
   const [first, second, third] = [cards.nth(0), cards.nth(1), cards.nth(2)];
@@ -144,34 +143,93 @@ test("while the server is too busy nothing is asked for ahead, nothing shows, an
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
+test("a card left before its turn comes is never asked for", async ({ page }) => {
+  const { sent } = await openFilmsStill(page);
+  const release = await holdTitles(page);
+  const cards = grid(page);
+  const [first, second, third] = [cards.nth(0), cards.nth(1), cards.nth(2)];
+
+  const firstAsked = page.waitForRequest((request) => new URL(request.url()).pathname.startsWith("/api/v1/titles/"));
+  await first.hover();
+  await page.clock.runFor(pause);
+  await firstAsked;
+  // The second waits for the first, and is left while it waits.
+  await second.hover();
+  await page.clock.runFor(pause);
+  await page.mouse.move(1, 1);
+  release();
+  await third.hover();
+  await page.clock.runFor(pause);
+  await expect.poll(() => titlesAsked(sent)).toEqual([`/api/v1/titles/${await idOf(first)}`, `/api/v1/titles/${await idOf(third)}`]);
+});
+
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
 
-  test("a touch on a card asks for its title as the finger lands", async ({ page }) => {
-    const sent = await openFilmsStill(page);
+  async function touch(card: Locator, moveBy: number) {
+    const box = await card.boundingBox();
+    if (!box) throw new Error("the card is not drawn");
+    const at = (offset: number) => [{ identifier: 1, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 + offset }];
+    await card.dispatchEvent("touchstart", { touches: at(0), changedTouches: at(0) });
+    if (moveBy !== 0) await card.dispatchEvent("touchmove", { touches: at(moveBy), changedTouches: at(moveBy) });
+    await card.dispatchEvent("touchend", { touches: [], changedTouches: at(moveBy) });
+  }
+
+  test("a tap on a card asks for its title once, as the finger lifts", async ({ page }) => {
+    const { sent } = await openFilmsStill(page);
     const card = page.getByRole("link", { name: roomsName, exact: true });
-    await card.dispatchEvent("touchstart");
+    await touch(card, 0);
     await expect.poll(() => titlesAsked(sent)).toEqual(["/api/v1/titles/film-rooms"]);
+    await touch(card, 0);
+    await touch(grid(page).nth(1), 0);
+    await expect.poll(() => titlesAsked(sent)).toEqual(["/api/v1/titles/film-rooms", `/api/v1/titles/${await idOf(grid(page).nth(1))}`]);
+  });
+
+  test("a swipe that starts on a card asks for nothing", async ({ page }) => {
+    const { sent } = await openFilmsStill(page);
+    await touch(page.getByRole("link", { name: roomsName, exact: true }), 60);
+    // The next tap is the first title asked for.
+    const tapped = grid(page).nth(1);
+    await touch(tapped, 0);
+    await expect.poll(() => titlesAsked(sent)).toEqual([`/api/v1/titles/${await idOf(tapped)}`]);
   });
 });
 
-test("a title asked for ahead for one viewer never shows at once once who is watching changes", async ({ page }) => {
-  await seedSignIn(page, page.request);
+function postersServed(page: Page, session: string): Promise<string[]> {
+  return page.request.get(`${fakeServerAddress}fake/posters-asked?session=${session}`)
+    .then((answer) => answer.json() as Promise<{ path: string; served: boolean }[]>)
+    .then((asked) => asked.filter((poster) => poster.served).map((poster) => poster.path));
+}
+
+const cinderName = "Cinder 1, 1952, no picture";
+const isCinderPoster = (path: string) => path.startsWith("/api/stream/v1/pictures/film-2/");
+
+test("a title asked for ahead when who is watching changes is never kept, nor its poster loaded, for the next", async ({ page }) => {
+  const { session } = await seedSignIn(page, page.request);
   await page.goto(`${fakeServerAddress}#/films`);
-  const card = page.getByRole("link", { name: roomsName, exact: true });
-  const answered = page.waitForResponse(titleAsked("film-rooms"));
-  await card.hover();
-  await answered;
+  const release = await holdTitles(page);
+  const cinder = page.getByRole("link", { name: cinderName, exact: true });
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/v1/titles/film-2");
+  await cinder.hover();
+  await asked;
 
   await page.getByRole("button", { name: /^Account/ }).click();
   await page.getByRole("menuitem", { name: /^Watch with others/ }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Films" }).click();
-  const release = await holdTitles(page);
-  await card.click();
-  await expect(page.getByRole("status")).toHaveText("Loading…");
-  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toHaveCount(0);
+  // Asked for once Cinder 1's answer has come and been dealt with: one at a time.
+  const after = page.getByRole("link", { name: roomsName, exact: true });
+  const afterAnswered = page.waitForResponse(titleAsked("film-rooms"));
+  await after.hover();
   release();
-  await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+  await afterAnswered;
+  expect((await postersServed(page, session)).filter(isCinderPoster)).toEqual([]);
+
+  const holdAgain = await holdTitles(page);
+  await cinder.click();
+  await expect(page.getByRole("status")).toHaveText("Loading…");
+  await expect(page.getByRole("heading", { level: 1, name: "Cinder 1" })).toHaveCount(0);
+  holdAgain();
+  await expect(page.getByRole("heading", { level: 1, name: "Cinder 1" })).toBeVisible();
 });
 
 test("after signing out, a title asked for ahead never shows from memory", async ({ page }) => {
@@ -194,6 +252,7 @@ test("after signing out, a title asked for ahead never shows from memory", async
   await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
 });
 
+// Home itself never asks for its lead's details; only asking ahead does.
 test("Home's lead is asked for ahead once, and its Details opens drawn at once", async ({ page }) => {
   const sent = recordRequests(page);
   await seedSignIn(page, page.request);
@@ -201,6 +260,7 @@ test("Home's lead is asked for ahead once, and its Details opens drawn at once",
   await page.waitForResponse(titleAsked(harbour));
   const details = page.locator("[data-focus-key='lead/details']");
   await expect(details).toBeVisible();
+  expect(titlesAsked(sent).filter((path) => path === `/api/v1/titles/${harbour}`)).toHaveLength(1);
 
   const release = await holdTitles(page);
   await details.click();
@@ -209,35 +269,38 @@ test("Home's lead is asked for ahead once, and its Details opens drawn at once",
   await expect.poll(() => titlesAsked(sent).filter((path) => path === `/api/v1/titles/${harbour}`)).toHaveLength(2);
 });
 
-// No routes here: a page with routes skips the browser's cache, which is what this measures.
-test("each poster is fetched from the server at most once in a visit, through Back, a revisit and asking ahead", async ({ page }) => {
-  const seed = await seedSignIn(page, page.request);
-  await page.goto(fakeServerAddress);
+// No routes here: a page with routes skips the browser's cache, which is what this measures. Cinder 1's list gives no
+// poster and its details one, so only asking ahead can load that poster before its page opens.
+test("a poster asked for ahead is fetched once, and never again through its page, Back, a revisit and Home", async ({ page }) => {
+  const { session } = await openFilmsStill(page);
+  const cinder = page.getByRole("link", { name: cinderName, exact: true });
+  await cinder.hover();
+  const answered = page.waitForResponse(titleAsked("film-2"));
+  await page.clock.runFor(pause);
+  await answered;
+  await expect.poll(async () => (await postersServed(page, session)).filter(isCinderPoster)).toHaveLength(1);
+
+  await page.clock.resume();
+  const picture = page.locator(".title-card__poster img");
+  for (let visit = 0; visit < 2; visit += 1) {
+    await cinder.click();
+    await expect(page.getByRole("heading", { level: 1, name: "Cinder 1" })).toBeVisible();
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await page.goBack();
+    await expect(cinder).toBeVisible();
+  }
+
+  // Home's lead and rows, a show's page and Back.
+  await page.getByRole("link", { name: "Octave" }).click();
   const lead = page.locator(".lead__picture img");
   await expect.poll(() => lead.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-
-  // Resting on The Harbour's card asks for it ahead, poster included; then its page, Back, and Home again.
-  const shows = page.getByRole("region", { name: "Shows" });
-  const harbourCard = shows.getByRole("link", { name: "The Harbour 2012", exact: true });
-  await harbourCard.scrollIntoViewIfNeeded();
-  await harbourCard.hover();
+  const harbourCard = page.getByRole("region", { name: "Shows" }).getByRole("link", { name: "The Harbour 2012", exact: true });
   await harbourCard.click();
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
   await page.goBack();
   await expect(harbourCard).toBeVisible();
 
-  // The Quiet Coast's listed link is stale; its page gives the current one.
-  await page.goto(`${fakeServerAddress}#/title/${quietCoast}`);
-  await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Films" }).click();
-  await expect(grid(page).first()).toBeVisible();
-  await page.goBack();
-  await page.goBack();
-  await expect(harbourCard).toBeVisible();
-  await expect.poll(() => lead.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-
-  const asked: { path: string; served: boolean }[] = await (await page.request.get(`${fakeServerAddress}fake/posters-asked?session=${seed.session}`)).json();
-  const served = asked.filter((poster) => poster.served).map((poster) => poster.path);
-  expect(served.length).toBeGreaterThan(0);
+  const served = await postersServed(page, session);
+  expect(served.filter(isCinderPoster)).toHaveLength(1);
   expect(served.filter((path, index) => served.indexOf(path) !== index)).toEqual([]);
 });
