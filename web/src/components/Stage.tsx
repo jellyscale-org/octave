@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { DisplayTitle } from "../data/display.ts";
+import { notePosterColor } from "./pictureColor.ts";
 import { Picture } from "./Picture.tsx";
+import { usePictureSource } from "./usePictureSource.ts";
 import { useStage, type StageForm } from "./stage/useStage.ts";
 
 // What fills the stage, from the pictures the server lists, never from what loads, so nothing moves as they arrive.
@@ -25,6 +27,8 @@ export function Stage({ title, settling = false, compact = false, children }: St
   const form = stageForm(title);
   const { stage, body, scrim, picture } = useStage(form);
   const wide = title.art?.wide;
+  const wideSource = usePictureSource(title.id, wide);
+  const showing = wideSource.source.status === "showing" ? wideSource.source : undefined;
   return (
     <div className={`title-card title-card--${form}${compact ? " title-card--compact" : ""}`} ref={stage}>
       {form === "poster" ? (
@@ -32,7 +36,22 @@ export function Stage({ title, settling = false, compact = false, children }: St
         <div className="title-card__poster" aria-hidden="true"><Picture title={title} shape="poster" priority /></div>
       ) : (
         <div className="title-card__art" aria-hidden="true">
-          {wide && <img className="title-card__picture" ref={picture} src={wide} alt="" width={1280} height={720} decoding="async" fetchPriority="high" />}
+          {showing && (
+            <img
+              className="title-card__picture"
+              ref={picture}
+              src={showing.address}
+              alt=""
+              width={1280}
+              height={720}
+              decoding="async"
+              fetchPriority="high"
+              // A stale wide link can resolve to a poster; show that whole instead of cropping it.
+              style={showing.address === wide ? undefined : { objectFit: "contain" }}
+              onError={wideSource.onError}
+              onLoad={(event) => notePosterColor(showing.address, event.currentTarget)}
+            />
+          )}
           {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
         </div>
       )}

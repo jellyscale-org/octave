@@ -25,19 +25,18 @@ export function useTitleColor(title: DisplayTitle): void {
   const [opened] = useState(() => knownColor(title));
   const [arrived, setArrived] = useState<HueBin>();
   const link = colorPicture(title);
-  // The page draws the poster itself; a wide picture in its place leaves the poster to be loaded for its color.
-  const drawsPoster = !title.art?.wide;
 
   useEffect(() => {
     if (opened !== undefined || link === undefined) return undefined;
     let done = false;
+    // The page draws the picture itself and notes its color then; a second load would decode the same file twice.
     const stop = awaitColor(link, (bin) => {
       if (done) return;
       done = true;
       setArrived(bin);
-    }, !drawsPoster);
+    }, false);
     return stop;
-  }, [opened, link, drawsPoster]);
+  }, [opened, link]);
 
   const bin = opened ?? arrived;
   useLayoutEffect(() => {
