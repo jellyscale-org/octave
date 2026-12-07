@@ -246,13 +246,16 @@
 .browse__grid {
   --title-line: calc(var(--sys-type-card-title-font-size) * var(--sys-type-label-line-height));
   --meta-line: calc(var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height));
+  --title-lines: 1;
   --meta-lines: 1;
   --place-lines: 1;
+  --place-room: 0px;
   --column-gap: var(--sys-space-gutter);
   --card-min: 8rem;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--sys-space-s);
+  gap: var(--sys-space-gutter);
 }
 
 /* While Finish by is set, the meta line and the place line's words may take two lines each. */
@@ -286,24 +289,56 @@
   min-inline-size: 0;
 }
 
-/* Every caption reserves the same room, whatever it holds, so every row is the same height; that is
-   what lets rows out of sight stay unmounted. Its words start at the top and the spare room is at its foot. */
+/* A row keeps room for a second title line, or a place line, only where one of its own cards has one; every card in
+   the row keeps that room, so the row's lines line up. The room is set, never left to the words, so a row out of sight
+   is exactly as tall as the ruler's row of its shape. Its words start at the top and the spare room is at its foot. */
+.browse__row--two-lines {
+  --title-lines: 2;
+}
+
+.browse__row--place {
+  --place-room: calc(var(--sys-size-progress) + var(--place-lines) * var(--meta-line) + 3 * var(--sys-space-xs));
+}
+
 .poster-card__caption {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--sys-space-xs);
   block-size: calc(
-    2 * var(--title-line) + var(--meta-lines) * var(--meta-line) +
-    var(--sys-size-progress) + var(--place-lines) * var(--meta-line) + 4 * var(--sys-space-xs)
+    var(--title-lines) * var(--title-line) + var(--meta-lines) * var(--meta-line) + var(--sys-space-xs) + var(--place-room)
   );
 }
 
-/* Two lines at most, at any text size: the whole title is in the card's name and its tooltip. */
+/* The lines its row keeps, two at most, at any text size: the whole title is in the card's name and its tooltip. */
 .browse__grid .poster-card__title {
   display: -webkit-box;
   overflow: hidden;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--title-lines);
+}
+
+/* The grid's rows of each shape, measured to stand in for rows out of sight; clipped, so they take no room. */
+.browse__ruler {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The ruler's empty card keeps a card's shape: one column, the poster's 2:3 slot, then its caption. */
+.browse__ruler-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sys-space-xs);
+}
+
+.browse__ruler-card > .browse__ruler-picture {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 2 / 3;
+  margin-block-end: var(--sys-space-s);
 }
 
 .browse__item .poster-card__meta,
