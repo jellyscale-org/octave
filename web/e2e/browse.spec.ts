@@ -714,6 +714,26 @@ test("a crowded library mounts a screenful and keeps letters, keys, Back and fil
   expect(await grid.getByRole("link").count()).toBeLessThan(200);
 });
 
+test("the page's height stays put as the grid draws and undraws rows on the way down and back", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.goto(films);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await expect(grid.locator("[data-index='0']")).toBeAttached();
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const atTop = await height();
+  expect(atTop).toBeGreaterThan(2000);
+  const deepest = atTop - 500;
+  // Started rows keep a place line and some titles take two lines; a drawn row and the gap standing in for it are the
+  // same height, so the page never grows or shrinks as the window moves over them. A rounded pixel is no jump.
+  const heights: number[] = [atTop];
+  for (const top of [600, 1800, deepest, 900, 0]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+    await page.waitForTimeout(150);
+    heights.push(await height());
+  }
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+});
+
 test("quick filters work from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 720, height: 740 });
   await page.goto(films);

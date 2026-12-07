@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { BrowseKind } from "../data/browse.ts";
@@ -13,7 +13,7 @@ import { Picture, pictureName } from "./Picture.tsx";
 import { TitleMenu } from "./TitleMenu.tsx";
 import { savedFocusKey } from "./focus.ts";
 import { endsAt } from "./useClock.ts";
-import { useRowWindow } from "./rowWindow.ts";
+import { rowShapes, useRowWindow, type RowShape } from "./rowWindow.ts";
 
 export interface PosterGridHandle {
   // Whether that letter's first title is in the list yet.
@@ -41,15 +41,40 @@ interface PosterGridProps {
   onRange?: (last: number) => void;
 }
 
+function isStarted(title: DisplayTitle, viewer: ViewerValue): boolean {
+  return viewer.hasPlace(placeKey(title), Boolean(title.place));
+}
+
+// A card draws its place line for a started title that has its title menu.
+function showsPlace(title: DisplayTitle, viewer: ViewerValue): boolean {
+  return !title.listOnly && Boolean(title.place) && isStarted(title, viewer);
+}
+
+function rowClass({ twoLines, place }: RowShape): string {
+  let name = "browse__row";
+  if (twoLines) name += " browse__row--two-lines";
+  if (place) name += " browse__row--place";
+  return name;
+}
+
 export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange }: PosterGridProps) {
   const grid = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+  const viewer = useViewer();
+  // The server's list grows in place, so its length says when the cards are new as well as the list itself.
+  const cards = useMemo(
+    () => titles.map((title) => ({ name: title.name, place: showsPlace(title, viewer) })),
+    [titles, titles.length, viewer],
+  );
   const [chosen, setActive] = useState(() => {
     const key = savedFocusKey();
     return Math.max(0, titles.findIndex((title) => `${kind}/${title.id}` === key));
   });
   const active = Math.max(0, Math.min(chosen, titles.length - 1));
   const restoreFocus = useRef(false);
-  const previousColumns = useRef(0);
+  // Whether the grid held focus before this render's DOM changes: read then, since a change can unmount the card.
+  const gridHadFocus = useRef(false);
+  gridHadFocus.current = Boolean(grid.current?.contains(document.activeElement));
 
   // Capture focus before the windowing listener changes the rows for a new width. One resize can change the columns
   // more than once, as the layout around the grid follows, so focus is kept until the viewer next acts.
@@ -70,16 +95,21 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
     };
   }, []);
 
-  const { columns, segments, rowCount, lastMounted } = useRowWindow(grid, titles.length, active);
+  const { columns, segments, rowCount, lastMounted, layoutVersion } = useRowWindow(grid, ruler, cards, active);
   const lastIndex = Math.min(titles.length - 1, (lastMounted + 1) * columns - 1);
   useEffect(() => {
     onRange?.(lastIndex);
   }, [onRange, lastIndex]);
 
+  // A new width or a new text size changes the rows' places; the card the viewer was on is drawn again where it now
+  // sits and brought back into view. One resize can change the layout more than once, as the page around the grid
+  // follows, so focus is kept until the viewer next acts.
+  const laidOut = useRef({ columns: 0, version: 0 });
   useLayoutEffect(() => {
-    if (previousColumns.current === columns) return;
-    previousColumns.current = columns;
-    if (!restoreFocus.current) return;
+    const changed = laidOut.current.columns !== columns || laidOut.current.version !== layoutVersion;
+    laidOut.current = { columns, version: layoutVersion };
+    if (!changed) return;
+    if (!restoreFocus.current && !gridHadFocus.current) return;
     const focused = document.activeElement;
     const movedAway = focused !== null && focused !== document.body && !grid.current?.contains(focused);
     if (movedAway) {
@@ -89,7 +119,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
     const card = grid.current?.querySelector<HTMLElement>(`[data-index="${active}"]`);
     card?.focus({ preventScroll: true });
     card?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [active, columns]);
+  }, [active, columns, layoutVersion]);
 
   // The card is mounted first, since it may be far outside the rows on screen.
   function mount(index: number): HTMLElement | null | undefined {
@@ -157,13 +187,14 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
       aria-rowcount={rowCount}
       aria-colcount={columns}
     >
+      <RowRuler ref={ruler} />
       {segments.map((segment) => {
         if (segment.kind === "gap") {
           return <div key={`gap-${segment.row}`} role="presentation" style={{ blockSize: segment.height }} />;
         }
         const first = segment.row * columns;
         return (
-          <div className="browse__row" role="row" aria-rowindex={segment.row + 1} key={segment.row}>
+          <div className={rowClass(segment.shape)} role="row" aria-rowindex={segment.row + 1} key={segment.row}>
             {titles.slice(first, first + columns).map((title, column) => (
               <div className="browse__item" role="gridcell" aria-colindex={column + 1} key={title.id}>
                 <PosterCell
@@ -180,6 +211,28 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
           </div>
         );
       })}
+    </div>
+  );
+}
+
+// One row of each shape, each with one empty card, laid out by the grid's own styles and never seen: their heights
+// stand in for the rows out of sight, and their title gives a title's room and font. It carries no card's own class,
+// so what reads the grid's cards never counts it.
+function RowRuler({ ref }: { ref: Ref<HTMLDivElement> }) {
+  return (
+    <div className="browse__ruler" ref={ref} aria-hidden="true" role="presentation">
+      {rowShapes.map((shape) => (
+        <div className={rowClass(shape)} key={rowClass(shape)}>
+          <div className="browse__item">
+            <span className="browse__ruler-card">
+              <span className="browse__ruler-picture" />
+              <span className="poster-card__caption">
+                <span className="poster-card__title" data-ruler-title="" />
+              </span>
+            </span>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -219,7 +272,7 @@ function cardName(title: DisplayTitle, started: boolean, { meta, placeEnds }: Ca
 
 function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown }: PosterCellProps) {
   const viewer = useViewer();
-  const started = viewer.hasPlace(placeKey(title), Boolean(title.place));
+  const started = isStarted(title, viewer);
   const lines = caption(title, viewer, started, endsFrom);
   // shortcut: a server's title opens its page but has no title menu, since nothing of it plays or is marked yet;
   // give it the menu once the server serves playback or watched marks.
