@@ -385,6 +385,19 @@ test.describe("in a wide window", () => {
     expect(await page.evaluate("window.__imageObjects")).toBe(0);
   });
 
+  test("a portrait file sent as a wide picture is not drawn over the title's words", async ({ page }) => {
+    await page.route("**/api/v1/titles/film-rooms", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ status: 200, json: { ...body, poster: servedPoster, widePicture: { link: servedWide, width: 2000, height: 3000, lettering: false } } });
+    });
+    await openSignedIn(page, titleAddress("film-rooms"));
+    await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
+    await expect(page.locator(".title-card--poster .picture__image")).toHaveAttribute("src", new URL(servedPoster, fakeServerAddress).href);
+    await expect(page.locator(".title-card--wide")).toHaveCount(0);
+    await expect(page.locator(".title-card__picture")).toHaveCount(0);
+  });
+
   test("a wide picture gone stale gives way to the title's current poster", async ({ page }) => {
     const stale = "/api/stream/v1/pictures/film-1/stale";
     await page.route("**/api/v1/titles/film-rooms", async (route) => {

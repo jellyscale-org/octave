@@ -16,8 +16,9 @@ export function posterArt(poster: string | null): TitleArt | undefined {
 }
 
 // The stage prints the title over the picture's foot, so a file that already carries the lettering is not used.
+// A file no wider than it is tall is a poster, not a background: sending one as wide would crop it over the words.
 export function wideArt(picture: WidePicture | null | undefined): string | undefined {
-  if (!picture || picture.lettering) return undefined;
+  if (!picture || picture.lettering || picture.width <= picture.height) return undefined;
   return posterAddress(picture.link);
 }
 
