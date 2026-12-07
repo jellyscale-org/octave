@@ -25,13 +25,13 @@ import kotlin.coroutines.resume
 
 private const val OK = 200
 
-// The server may hold a poster's request up to 10 seconds at each step before it answers.
+// The server may hold a picture's request up to 10 seconds at each step before it answers.
 private const val ANSWER_TIMEOUT_SECONDS = 20L
 private const val CALL_LIMIT_SECONDS = 60L
 
-// A poster larger than this is not drawn, and stops downloading as soon as that is known. The server sends a poster as
-// stored, up to 10 MiB; three are fetched at once, so this keeps their bytes to 12 MiB of a low-memory TV's 280 MB.
-// shortcut: a poster between 4 and 10 MiB shows the placeholder; raise this once a TV is measured holding more.
+// A picture larger than this is not drawn, and stops downloading as soon as that is known. The server sends a picture
+// as stored, up to 10 MiB; three are fetched at once, so this keeps their bytes to 12 MiB of a low-memory TV's 280 MB.
+// shortcut: a picture between 4 and 10 MiB shows the placeholder; raise this once a TV is measured holding more.
 private const val LARGEST_PICTURE_BYTES = 4L * 1024 * 1024
 
 // A refusal is a few lines; anything longer is no refusal.
@@ -62,8 +62,8 @@ internal class ServerPictures(private val signIns: SignIns) : PictureSource {
         return true
     }
 
-    // One client per sign-in, so its connections are kept between posters. Once the TV is signed out, or signed in
-    // anew, the former client's posters stop, its connections close and the pictures drawn from it are forgotten.
+    // One client per sign-in, so its connections are kept between pictures. Once the TV is signed out, or signed in
+    // anew, the former client's pictures stop, its connections close and the pictures drawn from it are forgotten.
     // Called only under the lock.
     private fun clientFor(signedIn: SignedInServer?): HeldClient? {
         held?.takeIf { it.signedIn === signedIn }?.let { return it }
