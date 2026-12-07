@@ -100,7 +100,8 @@ test("a poster arriving moves nothing: the picture's place is set by the list, b
     await held;
     await route.continue();
   });
-  await page.goto(posterFilm);
+  // The held poster stops the page's load event until it is released.
+  await page.goto(posterFilm, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { level: 1, name: "Paper Lanterns" })).toBeVisible();
   const before = await page.evaluate(() => ({
     heading: document.querySelector("h1")?.getBoundingClientRect().top,
