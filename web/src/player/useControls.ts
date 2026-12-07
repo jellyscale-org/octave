@@ -90,8 +90,10 @@ export function useControls(video: HTMLVideoElement | null, container: HTMLEleme
     },
     toggleFullScreen: () => {
       if (document.fullscreenElement) return void document.exitFullscreen().catch(() => undefined);
-      if (container?.requestFullscreen) return void container.requestFullscreen().catch(() => undefined);
-      (video as SafariVideo | null)?.webkitEnterFullscreen?.();
+      const handOver = () => (video as SafariVideo | null)?.webkitEnterFullscreen?.();
+      if (!container?.requestFullscreen) return handOver();
+      // An iPad has requestFullscreen; an iPhone answers only webkitEnterFullscreen, so a refusal still hands over.
+      container.requestFullscreen().catch(handOver);
     },
     togglePictureInPicture: () => {
       if (!video) return;

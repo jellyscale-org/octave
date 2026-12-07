@@ -142,6 +142,27 @@ test("the band names the episode and says when it ends", async ({ page }) => {
   expect(expected.map((time) => words["player.endsAt"]({ time }))).toContain(shown);
 });
 
+// An iPad has requestFullscreen; an iPhone answers it by refusing, and only webkitEnterFullscreen goes full screen.
+test("where the page's own full screen is refused, an iPhone's picture is handed to Safari's player", async ({ page }) => {
+  const uncaught: Error[] = [];
+  page.on("pageerror", (error) => uncaught.push(error));
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new Error("Not allowed"));
+    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", {
+      configurable: true,
+      value(this: HTMLVideoElement) {
+        Reflect.set(window, "handedToSafari", true);
+      },
+    });
+  });
+  await page.goto(film);
+  await startPlaying(page);
+
+  await page.getByRole("button", { name: words["action.fullScreen"]() }).click();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, "handedToSafari") === true)).toBe(true);
+  expect(uncaught).toEqual([]);
+});
+
 for (const menu of ["subtitlesAndAudio", "howItPlays"] as const) {
   test(`in a narrow window ${menu} closes from its own button and from a click on the picture, without pausing`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
@@ -250,6 +271,119 @@ for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }, {
   });
 }
 
+// Every control's whole target: where a press lands, a quarter in from each of a target's corners.
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface Target extends Box {
+  name: string;
+}
+
+async function controlTargets(page: Page): Promise<Target[]> {
+  return page.locator(".player__controls button, .player__controls a, .player__controls input").evaluateAll((elements) =>
+    elements.filter((element) => element.checkVisibility()).map((element) => {
+      const box = element.getBoundingClientRect();
+      return { name: element.getAttribute("aria-label") ?? "", x: box.x, y: box.y, width: box.width, height: box.height };
+    }));
+}
+
+function shareAPoint(one: Box, other: Box): boolean {
+  return one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
+}
+
+// Where a press at (x, y) lands: the control that takes it. The press lifts elsewhere, so the control never acts.
+async function pressedControl(page: Page, x: number, y: number): Promise<string> {
+  await page.evaluate(() => {
+    Reflect.set(window, "pressedControl", "");
+    document.addEventListener("pointerdown", (event) => {
+      const control = event.target instanceof Element ? event.target.closest("button, a, input") : null;
+      Reflect.set(window, "pressedControl", control?.getAttribute("aria-label") ?? "none");
+    }, { capture: true, once: true });
+  });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // Straight up, so a pressed slider keeps the place it was pressed at, and no control takes the lift as a press.
+  await page.mouse.move(x, 1);
+  await page.mouse.up();
+  return page.evaluate(() => Reflect.get(window, "pressedControl") as string);
+}
+
+// No control's target shares a point with another's, and each takes a press a quarter in from each of its corners.
+async function expectEveryTargetTakesItsCorners(page: Page) {
+  const targets = await controlTargets(page);
+  expect(targets.length).toBeGreaterThan(0);
+
+  const shared: string[] = [];
+  for (const [index, one] of targets.entries()) {
+    for (const other of targets.slice(index + 1)) {
+      if (shareAPoint(one, other)) shared.push(`${one.name} × ${other.name}`);
+    }
+  }
+  expect(shared).toEqual([]);
+
+  for (const target of targets) {
+    const corners = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
+    for (const [across, down] of corners) {
+      const where = `${target.name} at ${across}, ${down}`;
+      expect(await pressedControl(page, target.x + target.width * across, target.y + target.height * down), where).toBe(target.name);
+    }
+  }
+}
+
+// The transport sits over the middle of a short window, so a press a quarter in from a skip button's corner must still
+// reach it rather than the icon above or below it.
+for (const size of [{ width: 422, height: 195 }, { width: 195, height: 422 }]) {
+  test(`at ${size.width}×${size.height} every control takes a press a quarter in from each of its corners`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(film);
+    await startPlaying(page);
+    await expectEveryTargetTakesItsCorners(page);
+  });
+}
+
+test("at 390×844 with 200% text the panel's words stay whole and apart, and the time stays reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(film);
+  await startPlaying(page);
+  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+
+  const words = page.locator(".player-panel__title, .player-panel__episode, .player-panel__ends, .timeline__time, .timeline__remaining");
+  const boxes = await words.evaluateAll((elements) => elements
+    .filter((element) => element.checkVisibility())
+    .map((element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        word: element.textContent ?? "",
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        cut: element.scrollHeight > element.clientHeight + 1,
+      };
+    }));
+  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  expect(boxes.filter((box) => box.cut).map((box) => box.word)).toEqual([]);
+
+  const overlapping: string[] = [];
+  for (const [index, one] of boxes.entries()) {
+    for (const other of boxes.slice(index + 1)) {
+      if (shareAPoint(one, other)) overlapping.push(`${one.word} × ${other.word}`);
+    }
+  }
+  expect(overlapping).toEqual([]);
+
+  const panel = await page.locator(".player-panel").boundingBox();
+  if (!panel) throw new Error("The panel has no box");
+  const outside = boxes.filter((box) => box.y < panel.y - 1 || box.y + box.height > panel.y + panel.height + 1);
+  expect(outside.map((box) => box.word)).toEqual([]);
+
+  expect(await tabThroughControls(page)).toEqual(await controlNames(page));
+});
+
 test("at 390 and 844×390 with 200% text the keyboard reaches every control, whole and ringed", async ({ page }) => {
   for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(size);
@@ -264,7 +398,7 @@ test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
   test.skip(({ browserName }) => browserName === "firefox", "Firefox switches no pointer media query for a touch screen, so its targets stay the mouse's 44 px");
 
-  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 195, height: 422 }, { width: 422, height: 195 }]) {
     test(`at ${size.width}×${size.height} every control is reachable and its target is 48 px`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto(film);
@@ -282,6 +416,46 @@ test.describe("on a touch screen", () => {
       expect(small).toEqual([]);
     });
   }
+
+  test("at 422×195 sideways no control covers another and each takes its corners", async ({ page }) => {
+    await page.setViewportSize({ width: 422, height: 195 });
+    await page.goto(film);
+    await startPlaying(page);
+    await expectEveryTargetTakesItsCorners(page);
+  });
+
+  test("at 195×422 a tap at either end of the timeline reaches it", async ({ page }) => {
+    await page.setViewportSize({ width: 195, height: 422 });
+    await page.goto(film);
+    await startPlaying(page);
+    await page.keyboard.press("k");
+    await expect.poll(() => isPaused(page)).toBe(true);
+    await pressAtTimelineEnds(page, (x, y) => page.touchscreen.tap(x, y));
+  });
+});
+
+// The timeline keeps a whole target at 195×422, so a press at either end of its line reaches that time.
+async function pressAtTimelineEnds(page: Page, press: (x: number, y: number) => Promise<void>) {
+  const slider = await page.getByRole("slider", { name: words["player.timeline"]() }).boundingBox();
+  if (!slider) throw new Error("The timeline has no box");
+  expect(slider.width).toBeGreaterThanOrEqual(44);
+  const duration = await video(page).evaluate((element: HTMLVideoElement) => element.duration);
+  const middle = slider.y + slider.height / 2;
+
+  await press(slider.x + 2, middle);
+  await expect.poll(() => currentTime(page)).toBeLessThan(2);
+
+  await press(slider.x + slider.width - 2, middle);
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(duration - 2);
+}
+
+test("at 195×422 a click at either end of the timeline reaches it", async ({ page }) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  await page.goto(film);
+  await startPlaying(page);
+  await page.keyboard.press("k");
+  await expect.poll(() => isPaused(page)).toBe(true);
+  await pressAtTimelineEnds(page, (x, y) => page.mouse.click(x, y));
 });
 
 test("tooltips and the time pointed at on the timeline stay inside a narrow window", async ({ page }) => {
