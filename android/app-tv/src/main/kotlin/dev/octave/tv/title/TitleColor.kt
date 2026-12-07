@@ -34,52 +34,79 @@ import dev.octave.tv.ui.theme.TitleColour
 import dev.octave.tv.ui.theme.TitleRowTheme
 import dev.octave.tv.ui.theme.ambientRow
 import dev.octave.tv.ui.theme.isHigherContrast
+import dev.octave.tv.ui.theme.isReducedMotion
 import dev.octave.tv.ui.theme.nameColour
 import kotlinx.coroutines.delay
 
-// The color a title's page shows, and how far it has come in from neutral, for a test to read.
+// The title a screen shows: its name and its pictures.
+internal data class TitleSubject(val name: String, val art: SampleArt)
+
+// The color a title's page shows, and how far it has come in from the row it showed before, for a test to read.
 internal data class ShownColor(val color: TitleColour, val share: Float)
 
 internal val PageColor = SemanticsPropertyKey<ShownColor>("PageColor")
 private var SemanticsPropertyReceiver.pageColor by PageColor
 
-// A title's page on its title's ambient row (foundations.md, Ambient): the wash from the screen's top to its ground at
-// the screen's foot, and the row's ground, raised and control tones in place of the neutral ones. The color comes from
-// the poster, else the wide picture, else the name. It is taken once: as the page opens where it is known, else when
-// the picture has loaded, in one crossfade in linear light (at once with reduced motion), never again while the page
-// is open. With more contrast the page keeps the neutral row.
+// A screen whose subject is one title takes its title's color (foundations.md, Ambient): the wash from the screen's top
+// to its ground at the screen's foot, and the row's ground, raised and control tones in place of the neutral ones. The
+// color comes from the poster, else the wide picture, else the name. It is taken where it is known as the screen opens;
+// else it comes in when the picture has loaded, in one crossfade in linear light. A plate's color follows its plate,
+// from the row it showed to the new one. With reduced motion it changes at once; with more contrast the row is neutral.
 @Composable
-internal fun TitleColored(name: String, art: SampleArt, content: @Composable () -> Unit) {
-    val source = LocalPictureSource.current
-    val picture = art.poster ?: art.wide
-    val opened = remember { openingColor(source, name, picture) }
-    var arrived by remember { mutableStateOf<TitleColour?>(null) }
-    LaunchedEffect(Unit) {
-        if (opened != null || picture == null) return@LaunchedEffect
-        arrived = loadColor(source, picture)
-    }
-    val color = opened ?: arrived ?: TitleColour.Neutral
+internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Unit) {
+    val colour = subjectColour(subject)
     val tokens = OctaveTokens
-    val share = remember { Animatable(if (opened != null) 1f else 0f) }
-    LaunchedEffect(color) {
-        if (color == TitleColour.Neutral) return@LaunchedEffect
+    val neutral = remember(tokens) { ambientRow(tokens, TitleColour.Neutral) }
+    val contrast = isHigherContrast()
+    val target = if (contrast) neutral else ambientRow(tokens, colour.colour)
+    val shown = remember { mutableStateOf(if (colour.knownAtOpen) target else neutral) }
+    val share = remember { Animatable(if (colour.knownAtOpen) 1f else 0f) }
+    val reduced = isReducedMotion()
+    LaunchedEffect(target) {
+        val from = shown.value
+        if (from == target) return@LaunchedEffect
+        if (reduced) {
+            shown.value = target
+            share.snapTo(1f)
+            return@LaunchedEffect
+        }
         val curve = tokens.sysMotionEasingStandard
         val easing = CubicBezierEasing(curve[0], curve[1], curve[2], curve[3])
-        share.animateTo(1f, tween(tokens.sysMotionDurationCrossfade, easing = easing))
+        share.snapTo(0f)
+        share.animateTo(1f, tween(tokens.sysMotionDurationCrossfade, easing = easing)) {
+            shown.value = rowBetween(from, target, value)
+        }
     }
-    val shown = if (isHigherContrast()) ShownColor(TitleColour.Neutral, 1f) else ShownColor(color, share.value)
-    TitleRowTheme(rowBetween(tokens, shown)) {
+    val reported = if (contrast) ShownColor(TitleColour.Neutral, 1f) else ShownColor(colour.colour, share.value)
+    TitleRowTheme(shown.value) {
         val colors = OctaveColors
         Box(
             Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(colors.wash, colors.ground)))
-                .semantics { pageColor = shown },
+                .semantics { pageColor = reported },
         ) { content() }
     }
 }
 
-// Known as the page opens: the name's at once where there is no picture, else the picture's if it is kept.
+// Whether the color is known as the screen opens, and the color itself: the name's at once where there is no picture,
+// else the picture's if it is kept; otherwise none yet, and the picture is read for it.
+private class SubjectColour(val colour: TitleColour, val knownAtOpen: Boolean)
+
+@Composable
+private fun subjectColour(subject: TitleSubject?): SubjectColour {
+    val source = LocalPictureSource.current
+    val picture = subject?.let { it.art.poster ?: it.art.wide }
+    val opened = remember(subject) { subject?.let { openingColor(source, it.name, picture) } }
+    var arrived by remember(subject) { mutableStateOf(opened) }
+    LaunchedEffect(subject) {
+        if (arrived != null || picture == null) return@LaunchedEffect
+        arrived = loadColor(source, picture)
+    }
+    return SubjectColour(arrived ?: TitleColour.Neutral, opened != null)
+}
+
+// Known as the screen opens: the name's at once where there is no picture, else the picture's if it is kept.
 private fun openingColor(source: PictureSource, name: String, picture: String?): TitleColour? {
     if (picture == null) return nameColour(name)
     return KeptColours.kept(source.server, picture)
@@ -101,11 +128,9 @@ private suspend fun fetchPatiently(source: PictureSource, name: String): Fetched
     }
 }
 
-// The neutral row's tones moved `share` of the way to the shown color's, in linear light.
-private fun rowBetween(tokens: TvDarkTokens, shown: ShownColor): AmbientRow {
-    val neutral = ambientRow(tokens, TitleColour.Neutral)
-    val titled = ambientRow(tokens, shown.color)
-    fun mixed(role: (AmbientRow) -> Color) = mixLinear(role(neutral), role(titled), shown.share)
+// The row moved `share` of the way from one to another, in linear light.
+private fun rowBetween(from: AmbientRow, to: AmbientRow, share: Float): AmbientRow {
+    fun mixed(role: (AmbientRow) -> Color) = mixLinear(role(from), role(to), share)
     return AmbientRow(
         ground = mixed { it.ground },
         wash = mixed { it.wash },

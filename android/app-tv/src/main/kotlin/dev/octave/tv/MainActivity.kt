@@ -54,14 +54,17 @@ import dev.octave.tv.player.PlayerControls
 import dev.octave.tv.player.PlayerScreen
 import dev.octave.tv.player.playRequestSaver
 import dev.octave.tv.player.request
+import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.settings.PlaybackChoices
 import dev.octave.tv.settings.PlaybackSettings
 import dev.octave.tv.settings.SettingsPanel
 import dev.octave.tv.settings.SettingsState
 import dev.octave.tv.title.LoadingPage
 import dev.octave.tv.title.MessagePage
+import dev.octave.tv.title.TitleColored
 import dev.octave.tv.title.TitlePage
 import dev.octave.tv.title.TitlePageState
+import dev.octave.tv.title.TitleSubject
 import dev.octave.tv.title.loadedPage
 import dev.octave.tv.title.openingPage
 import dev.octave.tv.title.titlePageSaver
@@ -345,39 +348,44 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
             key(shownPage) { TitlePage(shownPage, onRetry = ::retryPage, onBack = ::closePage) }
             return@Box
         }
+        // A grid's screen takes the color of the title its plate shows; the top bar lies on it too.
+        val subject = shownGrid?.resting?.let { TitleSubject(it.title, SampleArt(poster = it.poster, wide = it.wide)) }
         // Home lies under the top bar, which moves up with its page; the other screens start under it.
         val shownHome = home?.takeIf { tab == Tab.Home }
-        shownHome?.let { HomeScreen(it, ::openPage, lists::loadHome) }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(top = Tokens.sysSpaceInsetY.tvDp),
-            // The bar's rooms are a control tall, so the screens below it start a step closer than before.
-            verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
-        ) {
-            TopBar(
-                modifier = Modifier.offset { IntOffset(0, -(shownHome?.barShift() ?: 0)) },
-                state = topBar,
-                current = tab,
-                accountInitial = library.accountInitial,
-                onSelect = { selected ->
-                    settingsOpen = false
-                    tab = selected
-                    // Choosing Home opens it afresh, on its opening focus.
-                    if (selected == Tab.Home) homeRows?.let { homeHolder?.value = HomeState.of(it) }
-                    // A grid still composed does not open again, so its card is asked for here.
-                    if (isComposed(selected)) gridOn(selected)?.focusPlace()
-                },
-                onAccount = ::openSettings,
-                onDown = ::goDown,
-            )
-            if (shownHome != null) return@Column
-            val list = listOn(tab)
-            if (home == null && shownGrid == null && list != null) {
-                ListState(tab, list, messageButton, onRetry = { retry(tab) }, onEmpty = { topBar.focus(tab) })
-                return@Column
+        // The wrapper stays whether or not a title colors the screen, so that choosing a tab never rebuilds the bar.
+        TitleColored(subject) {
+            shownHome?.let { HomeScreen(it, ::openPage, lists::loadHome) }
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = Tokens.sysSpaceInsetY.tvDp),
+                // The bar's rooms are a control tall, so the screens below it start a step closer than before.
+                verticalArrangement = Arrangement.spacedBy(Tokens.sysSpaceS.tvDp),
+            ) {
+                TopBar(
+                    modifier = Modifier.offset { IntOffset(0, -(shownHome?.barShift() ?: 0)) },
+                    state = topBar,
+                    current = tab,
+                    accountInitial = library.accountInitial,
+                    onSelect = { selected ->
+                        settingsOpen = false
+                        tab = selected
+                        // Choosing Home opens it afresh, on its opening focus.
+                        if (selected == Tab.Home) homeRows?.let { homeHolder?.value = HomeState.of(it) }
+                        // A grid still composed does not open again, so its card is asked for here.
+                        if (isComposed(selected)) gridOn(selected)?.focusPlace()
+                    },
+                    onAccount = ::openSettings,
+                    onDown = ::goDown,
+                )
+                if (shownHome != null) return@Column
+                val list = listOn(tab)
+                if (home == null && shownGrid == null && list != null) {
+                    ListState(tab, list, messageButton, onRetry = { retry(tab) }, onEmpty = { topBar.focus(tab) })
+                    return@Column
+                }
+                Screen(tab, shownGrid, ::openPage)
             }
-            Screen(tab, shownGrid, ::openPage)
         }
         // Nothing drawn for one grid is carried over to the other.
         if (shownGrid != null) key(shownGrid) { GridSheets(shownGrid) }

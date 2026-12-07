@@ -173,11 +173,11 @@ class QuickFilterTest {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("27 shows")).assertIsDisplayed()
+        compose.onNode(hasText("27 shows. Sort: Title, A to Z")).assertIsDisplayed()
         compose.press(KEYCODE_BACK)
         compose.press(KEYCODE_DPAD_LEFT)
         compose.press(KEYCODE_DPAD_CENTER)
-        compose.onNode(hasText("34 of 39 films")).assertIsDisplayed()
+        compose.onNode(hasText("Not watched yet. 34 of 39 films. Sort: Title, A to Z")).assertIsDisplayed()
     }
 
     // Choosing and moving on before anything is drawn: Down reaches the first card of the changed grid.

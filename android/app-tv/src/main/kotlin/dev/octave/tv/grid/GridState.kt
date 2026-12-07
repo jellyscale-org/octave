@@ -37,6 +37,10 @@ internal sealed interface Spot {
     data object InSheet : Spot
 }
 
+// The controls above the grid: the plate gives way to them while one has focus.
+internal val Spot.isControl: Boolean
+    get() = this is Spot.Filter || this == Spot.SortButton
+
 // How the screen brings a row into view, set by the screen as it is drawn.
 internal interface GridMover {
     // The row holding this title, where the focused row sits, laid out at once so its card can take focus.
@@ -100,9 +104,27 @@ internal class GridState(
     val filtering: Boolean get() = toggles.isNotEmpty() || tonight.finishBy != null
 
     // Where focus is now, and where Down from the top bar returns to.
-    var spot: Spot = Spot.Card
+    var spot by mutableStateOf<Spot>(Spot.Card)
         private set
     private var returnSpot: Spot = Spot.Card
+
+    // The controls above the grid, rather than the plate, are what the screen shows: while one has focus, and while a
+    // sheet opened from one covers them. A sheet keeps what was behind it, its chips under its scrim.
+    val atControls: Boolean
+        get() = spot.isControl || (spot == Spot.InSheet && returnSpot.isControl)
+
+    // The title the plate above the grid shows: the focused card's, once focus has rested on it.
+    var resting by mutableStateOf<SampleTitle?>(null)
+        private set
+
+    fun restOn(title: SampleTitle) {
+        resting = title
+    }
+
+    init {
+        // Opening, the plate shows the card the viewer left.
+        resting = shown.getOrNull(place)
+    }
 
     var mover: GridMover = StandingStill
 

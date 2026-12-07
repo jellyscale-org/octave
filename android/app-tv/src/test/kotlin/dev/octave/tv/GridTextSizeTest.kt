@@ -76,7 +76,7 @@ class GridTextSizeTest(private val textScale: Float) {
     // Along the first row into the letters, up to the first, and down through every one in reading order.
     @Test
     fun everyLetterWithTitlesIsReachedWhole() {
-        val columns = if (textScale >= 1.3f) 2 else 6
+        val columns = if (textScale >= 1.3f) 2 else 7
         repeat(columns) { compose.press(KEYCODE_DPAD_RIGHT) }
         repeat(LETTERS_WITH_FILMS.size) { compose.press(KEYCODE_DPAD_UP) }
         LETTERS_WITH_FILMS.forEachIndexed { index, letter ->

@@ -131,13 +131,13 @@ private fun numberedShowWalk(): List<Step> = buildList {
     addAll(taps(KEYCODE_BACK, KEYCODE_BACK))
 }
 
-// From Films' first card: Nine Winters North, the third row's last card, its page, and back to the first card.
+// From Films' first card: Nine Winters North, the third row's fourth card, its page, and back to the first card.
 internal fun filmFromFilms(): List<Step> = buildList {
     addAll(times(2, KEYCODE_DPAD_DOWN))
-    addAll(times(5, KEYCODE_DPAD_RIGHT))
+    addAll(times(3, KEYCODE_DPAD_RIGHT))
     add(Step.Tap(KEYCODE_DPAD_CENTER))
     addAll(filmWalk(rows = 4, hasMore = true, descriptionCut = true, hasCast = true))
-    addAll(times(5, KEYCODE_DPAD_LEFT))
+    addAll(times(3, KEYCODE_DPAD_LEFT))
     addAll(times(2, KEYCODE_DPAD_UP))
 }
 
@@ -145,16 +145,16 @@ internal fun filmFromFilms(): List<Step> = buildList {
 // tabs all fit on its page, each page and back to the first card.
 internal fun showsFromShows(): List<Step> = buildList {
     addAll(times(2, KEYCODE_DPAD_DOWN))
-    addAll(times(4, KEYCODE_DPAD_RIGHT))
+    addAll(times(2, KEYCODE_DPAD_RIGHT))
     add(Step.Tap(KEYCODE_DPAD_CENTER))
     addAll(showUnderWayWalk())
-    addAll(times(4, KEYCODE_DPAD_LEFT))
+    addAll(times(2, KEYCODE_DPAD_LEFT))
     addAll(times(2, KEYCODE_DPAD_UP))
     add(Step.Tap(KEYCODE_DPAD_DOWN))
-    addAll(times(5, KEYCODE_DPAD_RIGHT))
+    addAll(times(4, KEYCODE_DPAD_RIGHT))
     add(Step.Tap(KEYCODE_DPAD_CENTER))
     addAll(manySeasonsWalk())
-    addAll(times(5, KEYCODE_DPAD_LEFT))
+    addAll(times(4, KEYCODE_DPAD_LEFT))
     add(Step.Tap(KEYCODE_DPAD_UP))
 }
 

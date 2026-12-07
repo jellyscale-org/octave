@@ -71,7 +71,7 @@ class GridQuickPressTest {
 
     @Test
     fun quickDownBackDownReturnsToTheNewCard() =
-        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Grandad’s 80th")
+        assertBackReturnsToTheNewCard(KEYCODE_DPAD_DOWN, "Hum")
 
     @Test
     @Config(fontScale = 2f)
@@ -140,7 +140,7 @@ class GridQuickPressTest {
     }
 
     private companion object {
-        const val ROW_FIVE_FIRST = "Salt Road Postcards"
+        const val ROW_FIVE_FIRST = "Sunday League"
         const val LARGE_ROW_FIVE_FIRST = "Ironwood"
     }
 }

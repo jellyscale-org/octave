@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -39,6 +42,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
@@ -50,6 +54,7 @@ import dev.octave.tv.moveToItem
 import dev.octave.tv.sample.SampleTitle
 import dev.octave.tv.sharedWords
 import dev.octave.tv.showsWhole
+import dev.octave.tv.ui.theme.OctaveTokens
 import dev.octave.tv.ui.theme.OctaveType
 import dev.octave.tv.ui.theme.OctaveText
 import dev.octave.tv.ui.theme.isLargeText
@@ -113,10 +118,25 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
         }
     }
 
+    // The plate follows focus once it has rested: a held key passes titles without changing it.
+    val focused = grid.shown.getOrNull(grid.place)
+    val tokens = OctaveTokens
+    LaunchedEffect(focused) {
+        val showing = focused ?: return@LaunchedEffect
+        if (showing.id == grid.resting?.id) return@LaunchedEffect
+        delay(tokens.sysMotionDurationDwell.toLong())
+        grid.restOn(showing)
+    }
+    // The plate is shown at the default text size while focus is in the grid; the controls take its place above it.
+    val plated = LocalDensity.current.fontScale <= 1f
+    val plateShown = plated && grid.shown.isNotEmpty() && !grid.atControls
+
     val label = stringResource(grid.collection.heading)
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).padding(end = INDEX_GAP)) {
-            if (!large) {
+            if (plated) {
+                GridHeader(grid, plateShown)
+            } else if (!large) {
                 GridHeading(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP))
                 QuickFilters(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = Tokens.sysSpaceM.tvDp))
                 Spacer(Modifier.padding(top = Tokens.sysSpaceL.tvDp - Tokens.sysSpaceM.tvDp))
@@ -147,15 +167,35 @@ internal fun GridScreen(grid: GridState, onOpen: (id: String, name: String) -> U
                 }
             }
         }
-        LetterIndex(grid, Modifier.indexPlacement(large, LocalDensity.current.fontScale > 1f))
+        LetterIndex(grid, Modifier.indexPlacement(large, LocalDensity.current.fontScale > 1f, plated))
+    }
+}
+
+// The plate above the grid, or the controls while one of them has focus. The controls stay composed, unseen, so that
+// Up from the grid reaches one in the same step; a screen reader reads them once they show.
+@Composable
+private fun GridHeader(grid: GridState, plateShown: Boolean) {
+    Box(Modifier.height(PLATE_HEIGHT)) {
+        if (plateShown) grid.resting?.let { GridPlate(grid, it) }
+        val hidden = if (plateShown) {
+            Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {}
+        } else {
+            Modifier
+        }
+        Column(hidden) {
+            GridHeading(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP))
+            QuickFilters(grid, Modifier.padding(start = Tokens.sysSpaceInsetX.tvDp, top = Tokens.sysSpaceM.tvDp))
+        }
     }
 }
 
 // Below large text the letters start level with the quick filters, or above the default size with the heading, and
-// end at the safe area's foot. At large text they sit beside the grid from its top.
-private fun Modifier.indexPlacement(large: Boolean, aboveDefault: Boolean): Modifier {
+// end at the safe area's foot; beside the plate they start with its words (LP4). At large text they sit beside the
+// grid from its top.
+private fun Modifier.indexPlacement(large: Boolean, aboveDefault: Boolean, plated: Boolean): Modifier {
     if (large) return padding(end = Tokens.sysSpaceInsetX.tvDp, top = HEADING_TOP)
     val bottom = padding(end = INDEX_END, bottom = Tokens.sysSpaceInsetY.tvDp)
+    if (plated) return bottom
     if (aboveDefault) return bottom.padding(top = HEADING_TOP)
     return bottom.padding(top = HEADING_TOP + Tokens.sysSizeControl.tvDp + Tokens.sysSpaceM.tvDp)
 }

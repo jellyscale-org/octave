@@ -54,7 +54,7 @@ class SortTest {
 
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("Sort: Newest added")).assertIsDisplayed()
+        compose.onNode(hasText("39 films. Sort: Newest added")).assertIsDisplayed()
         FILMS_NEWEST.forEach { title ->
             compose.assertFocused(title)
             compose.assertFocusedCaption()
@@ -68,7 +68,7 @@ class SortTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
         compose.assertFocused(LAST_FILM)
-        compose.onNode(hasText("Sort: Title, Z to A")).assertIsDisplayed()
+        compose.onNode(hasText("39 films. Sort: Title, Z to A")).assertIsDisplayed()
 
         repeat(2) { compose.press(KEYCODE_DPAD_UP) }
         compose.press(KEYCODE_DPAD_CENTER)
@@ -102,7 +102,7 @@ class SortTest {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("Sort: Title, A to Z")).assertIsDisplayed()
+        compose.onNode(hasText("27 shows. Sort: Title, A to Z")).assertIsDisplayed()
         compose.assertFocused("Atlas of Small Things")
     }
 

@@ -66,13 +66,13 @@ class GridHeldKeyTest(private val everyMillis: Int, private val textScale: Float
     }
 
     companion object {
-        private const val PRESSES = 6
+        private const val PRESSES = 5
         private const val SETTLE_MILLIS = 1_500L
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "a repeat every {0} ms, text at {1}")
         fun cases(): List<Array<Any>> = listOf(50, 100).flatMap { every ->
-            listOf(arrayOf<Any>(every, 1f, 6), arrayOf<Any>(every, 2f, 2))
+            listOf(arrayOf<Any>(every, 1f, 7), arrayOf<Any>(every, 2f, 2))
         }
     }
 }

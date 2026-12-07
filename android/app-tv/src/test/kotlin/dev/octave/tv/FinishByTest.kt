@@ -136,7 +136,7 @@ class FinishByTest {
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.onNode(hasText("Finish by 22:30")).assertIsDisplayed()
+        compose.onNode(hasText("Finish by 22:30", substring = true)).assertIsDisplayed()
         compose.card("Pip and the Paper Boats")
             .assertContentDescriptionEquals("Pip and the Paper Boats, 2 seasons, 11 min, ends at 21:51")
     }
@@ -155,8 +155,7 @@ class FinishByTest {
         compose.mainClock.advanceTimeBy(2 * MINUTE)
         compose.waitForIdle()
 
-        compose.onNode(hasText("Finish by: any time")).assertIsDisplayed()
-        compose.onNode(hasText("39 films")).assertIsDisplayed()
+        compose.onNode(hasText("39 films. Sort: Title, A to Z")).assertIsDisplayed()
         compose.assertFocused("Grandad’s 80th")
         compose.assertFocusedCaption()
     }

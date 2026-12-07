@@ -44,8 +44,8 @@ class LetterIndexTest {
     // Right from the last column enters the letters at the current one; Right there does nothing.
     @Test
     fun rightFromTheLastColumnEntersTheLettersAtTheCurrentOne() {
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
-        compose.assertFocused("Glasshouse")
+        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
+        compose.assertFocused("Grandad’s 80th")
 
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Jump to G")
@@ -56,8 +56,8 @@ class LetterIndexTest {
     // Even a short last row's end enters the letters, at its title's letter; Left there chooses it.
     @Test
     fun rightFromTheEndOfTheShortLastRowEntersTheLetters() {
-        repeat(6) { compose.press(KEYCODE_DPAD_DOWN) }
-        repeat(2) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(5) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(3) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused(LAST_FILM)
 
         compose.press(KEYCODE_DPAD_RIGHT)
@@ -122,13 +122,13 @@ class LetterIndexTest {
 
     @Test
     fun backReturnsToTheCardLeft() {
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_RIGHT)
         repeat(6) { compose.press(KEYCODE_DPAD_DOWN) }
 
         compose.press(KEYCODE_BACK)
 
-        compose.assertFocused("Glasshouse")
+        compose.assertFocused("Grandad’s 80th")
         compose.assertFocusedCaption()
     }
 
@@ -142,22 +142,27 @@ class LetterIndexTest {
     // A screen reader meets the letters as a group named Letters, each a button, after the controls above the grid
     // and before the grid, which keeps loading.
     @Test
-    fun aScreenReaderReachesTheLettersBeforeTheGrid() = assertLettersReadBeforeTheGrid()
+    fun aScreenReaderReachesTheLettersBeforeTheGrid() = assertLettersReadBeforeTheGrid(plate = true)
 
     // Above the default size the letters start level with the heading, beside Sort.
     @Test
     @Config(fontScale = 1.15f)
-    fun aboveTheDefaultSizeAScreenReaderStillReachesTheLettersAfterTheFilters() = assertLettersReadBeforeTheGrid()
+    fun aboveTheDefaultSizeAScreenReaderStillReachesTheLettersAfterTheFilters() =
+        assertLettersReadBeforeTheGrid(plate = false)
 
-    private fun assertLettersReadBeforeTheGrid() {
+    private fun assertLettersReadBeforeTheGrid(plate: Boolean) {
         compose.onNode(hasContentDescription("Letters")).assert(hasAnyDescendant(hasContentDescription("Jump to M")))
         compose.card("Jump to M").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
         val order = compose.readingOrder()
 
         val letters = order.indexOf("Jump to #")
-        assertTrue("$order", order.indexOf("Sort: Title, A to Z") in 0 until letters)
-        assertTrue("$order", order.indexOf("Finish by: any time") in 0 until letters)
+        if (plate) {
+            assertTrue("$order", order.indexOf("39 films. Sort: Title, A to Z") in 0 until letters)
+        } else {
+            assertTrue("$order", order.indexOf("Sort: Title, A to Z") in 0 until letters)
+            assertTrue("$order", order.indexOf("Finish by: any time") in 0 until letters)
+        }
         assertTrue("$order", letters < order.indexOfFirst { it.startsWith("Bumper Cars") })
     }
 
@@ -166,7 +171,7 @@ class LetterIndexTest {
     @Test
     fun inAnotherOrderChoosingALetterSwitchesToTitleOrder() {
         sortByNewest()
-        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(7) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Jump to #")
         // B, C, E, G, H, I, J, K, L, M, N.
         repeat(11) { compose.press(KEYCODE_DPAD_DOWN) }
@@ -174,7 +179,6 @@ class LetterIndexTest {
         compose.press(KEYCODE_DPAD_CENTER)
 
         compose.assertFocused("Neon Allotment")
-        compose.onNode(hasText("Sort: Title, A to Z")).assertIsDisplayed()
         compose.onNode(hasText("Sorted by title, A to Z, to jump to N.")).assertIsDisplayed()
         // Until the next change.
         compose.press(KEYCODE_DPAD_UP)
@@ -189,22 +193,22 @@ class LetterIndexTest {
     @Test
     fun inAnotherOrderLeftLeavesTheLettersUnchanged() {
         sortByNewest()
-        repeat(5) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.press(KEYCODE_DPAD_RIGHT)
         compose.assertFocused("Jump to #")
         compose.press(KEYCODE_DPAD_DOWN)
 
         compose.press(KEYCODE_DPAD_LEFT)
 
-        compose.assertFocused("Midnight Laundromat")
-        compose.onNode(hasText("Sort: Newest added")).assertIsDisplayed()
+        compose.assertFocused("Low Tide at Marrow Bay")
+        compose.onNode(hasText("39 films. Sort: Newest added")).assertIsDisplayed()
     }
 
     // In another order the grid stays as it is while focus moves through the letters.
     @Test
     fun inAnotherOrderTheGridStaysWhileTheLettersMove() {
         sortByNewest()
-        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(7) { compose.press(KEYCODE_DPAD_RIGHT) }
         val first = compose.card(FILMS_NEWEST.first()).fetchSemanticsNode().boundsInRoot
 
         repeat(10) { compose.press(KEYCODE_DPAD_DOWN) }
@@ -235,7 +239,7 @@ class LetterIndexTest {
 
     // From Bumper Cars, the first card: along the row into the letters at G, then up to B past E and C.
     private fun enterAtB() {
-        repeat(6) { compose.press(KEYCODE_DPAD_RIGHT) }
+        repeat(7) { compose.press(KEYCODE_DPAD_RIGHT) }
         compose.assertFocused("Jump to G")
         repeat(3) { compose.press(KEYCODE_DPAD_UP) }
         compose.assertFocused("Jump to B")
