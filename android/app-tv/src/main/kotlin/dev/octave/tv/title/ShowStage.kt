@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -66,12 +65,8 @@ import dev.octave.design.R as SharedR
 // the cards only the title stays above them: the page is the title, the tabs and the row, whole inside the safe area.
 @Composable
 internal fun ShowStage(state: ShowPageState) {
-    // Above the default text size, with focus on the tabs or the cards, only the title stays above them: the rest of
-    // the words comes back before focus moves to it, so no target takes focus while it isn't drawn.
-    LaunchedEffect(state.spot) {
-        withFrameNanos {}
-        state.finishPendingFocus()
-    }
+    // The layout a move switches to is composed before this runs, so the target takes focus in the same frame.
+    LaunchedEffect(state.spot) { state.finishPendingFocus() }
     val density = LocalDensity.current
     val grown = density.fontScale > 1f
     if (grown && state.pageMovedUp) {
