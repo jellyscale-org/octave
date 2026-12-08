@@ -114,7 +114,7 @@ class AmbientHueTest {
             val row = ambientRow(tokens, colour)
             val tones = mapOf(
                 "Ground" to row.ground, "Wash" to row.wash, "Control" to row.control,
-                "Raised" to row.raised, "Scrim" to row.scrim, "Stage" to row.stage,
+                "Raised" to row.raised, "Scrim" to row.scrim, "Stage" to row.stage, "Band" to row.band,
             )
             tones.forEach { (role, tone) ->
                 val token = "refColorAmbient$rowName$role"

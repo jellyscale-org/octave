@@ -1,6 +1,8 @@
 package dev.octave.tv
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.provider.Settings
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_DPAD_CENTER
 import android.view.KeyEvent.KEYCODE_DPAD_DOWN
@@ -16,6 +18,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -25,8 +28,13 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ApplicationProvider
 import dev.octave.player.SubtitleChoice
+import dev.octave.tv.pictures.KeptColours
 import dev.octave.tv.player.Players
+import dev.octave.tv.title.PageColor
+import dev.octave.tv.title.ShownColor
+import dev.octave.tv.ui.theme.TitleColour
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,11 +47,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
 
 private const val FILM = "Nine Winters North"
+
+// The film's poster, whose color the band takes, and the app's own pictures, told apart from a server's by no server.
+private const val NINE_WINTERS_POSTER = "p-nine-winters.webp"
+private const val APP_PICTURES = ""
+
+private const val HIGH_TEXT_CONTRAST = "high_text_contrast_enabled"
 
 // Where each track row in Subtitles and audio is laid out.
 private fun AndroidComposeTestRule<*, *>.trackRowBounds(): List<Rect> =
@@ -91,8 +106,22 @@ class PlayerTest {
     fun restore() {
         Players.make = madeBefore
         Players.linkContext = linkedBefore
+        setHighTextContrast(false)
         restoreTheClock()
     }
+
+    private fun setHighTextContrast(enabled: Boolean) {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        Settings.Secure.putInt(resolver, HIGH_TEXT_CONTRAST, if (enabled) 1 else 0)
+        ShadowLooper.idleMainLooper()
+    }
+
+    // The color the player shows its band, its sheets and its menus on, and how far in it has come.
+    private fun shownColor(): ShownColor? = compose
+        .onNode(SemanticsMatcher.keyIsDefined(PageColor), useUnmergedTree = true)
+        .fetchSemanticsNode()
+        .config
+        .getOrNull(PageColor)
 
     private fun playTheFilm() {
         compose.openNineWintersNorth()
@@ -559,6 +588,38 @@ class PlayerTest {
         compose.press(KEYCODE_DPAD_CENTER)
 
         assertEquals(0L, player.media?.startPositionMs)
+    }
+
+    // The band takes the playing title's color, from the poster its page has drawn already, once as the player opens.
+    @Test
+    fun theBandTakesThePlayingTitlesColor() {
+        compose.openNineWintersNorth()
+        // The page draws the poster before it plays, so its color is known as the player opens.
+        compose.waitUntil(timeoutMillis = 5_000) { KeptColours.kept(APP_PICTURES, NINE_WINTERS_POSTER) != null }
+        val poster = checkNotNull(KeptColours.kept(APP_PICTURES, NINE_WINTERS_POSTER))
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.waitForIdle()
+        saveCapture(compose.screen(), "band-color.png")
+
+        assertEquals(ShownColor(poster, 1f), shownColor())
+    }
+
+    // With the device's increase-contrast setting, the player keeps the neutral row for its band, sheets and menus.
+    // Before Android 16 the switch is the secure setting this test sets; from Android 16 it is a manager's own.
+    @Test
+    @Config(sdk = [35])
+    fun withMoreContrastTheBandKeepsTheNeutralRow() {
+        setHighTextContrast(true)
+        compose.openNineWintersNorth()
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_DOWN)
+
+        assertEquals(ShownColor(TitleColour.Neutral, 1f), shownColor())
     }
 }
 
