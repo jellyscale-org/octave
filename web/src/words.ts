@@ -530,7 +530,6 @@ export const words = {
   "shortcut.list": () => `This list`,
   "shortcut.escape": () => `Stop the countdown, close a menu, or hide the band; then leave full screen`,
   "tracks.off": () => `Off`,
-  "tracks.originalLanguage": ({ language }: { language: string | number }) => `${language}, original`,
   "tracks.forDeaf": ({ language }: { language: string | number }) => `${language}, for the deaf or hard of hearing`,
   "tracks.forced": ({ language }: { language: string | number }) => `${language}, signs and foreign words only`,
   "tracks.audioDescription": ({ language }: { language: string | number }) => `${language}, audio description`,
