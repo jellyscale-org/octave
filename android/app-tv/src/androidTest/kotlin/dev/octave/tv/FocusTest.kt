@@ -217,11 +217,11 @@ class FocusTest {
         add(Step.Burst(List(5) { KEYCODE_DPAD_DOWN }))
         add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_DOWN)))
         add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK)))
-        // From the top bar.
+        // From the top bar: the lead plays and pauses, Back twice returns to it, then pairs on its buttons.
         add(Step.Burst(listOf(KEYCODE_DPAD_DOWN, KEYCODE_BACK)))
-        add(Step.Tap(KEYCODE_DPAD_DOWN))
-        add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER)))
-        add(Step.Burst(listOf(KEYCODE_DPAD_CENTER, KEYCODE_DPAD_RIGHT)))
+        addAll(taps(KEYCODE_DPAD_DOWN, KEYCODE_DPAD_CENTER, KEYCODE_DPAD_CENTER))
+        addAll(taps(KEYCODE_BACK, KEYCODE_BACK))
+        add(Step.Burst(listOf(KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_LEFT)))
         add(Step.Burst(listOf(KEYCODE_BACK, KEYCODE_DPAD_DOWN)))
         add(Step.Burst(List(4) { KEYCODE_DPAD_UP }))
         // From the top bar: choosing Home and moving on at once.

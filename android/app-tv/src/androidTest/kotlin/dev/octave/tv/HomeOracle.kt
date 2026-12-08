@@ -116,6 +116,9 @@ internal class HomeOracle {
     // A film's or show's page, open over the screen it was opened from.
     private var page: PageOracle? = null
 
+    // The player, open over Home from the lead's Resume or a Continue watching card.
+    private var player: PlayerOracle? = null
+
     // Settings, a panel over the tab's screen and the top bar: while it is open, focus stays in it.
     private var settings: SettingsOracle? = null
 
@@ -130,20 +133,23 @@ internal class HomeOracle {
     // Whether Down from the top bar has somewhere to go.
     val hasContent get() = currentTab == HOME || grid != null
 
-    // Select would choose a time in Finish by, or open a page the gate holds no copy of: it does neither.
+    // Select would choose a time in Finish by, or open a page the gate holds no copy of: it does neither. The
+    // player is opened only by the gate's scripted walks, whose band would hide by itself after five seconds while
+    // playing.
     val maySelect: Boolean
         get() {
+            if (player != null) return false
             page?.let { return it.maySelect }
-            if (onLead) return true
+            if (onLead) return false
             if (!inRows) return true
             return grid?.maySelect ?: maySelectInRows()
         }
 
-    // Whether a page's Select has opened the player.
-    val playing get() = page?.playing == true
+    // Whether Home's Select has opened the player.
+    val playing get() = page?.playing == true || player != null
 
-    // On Continue watching Select resumes, which does nothing yet; elsewhere it opens the title's page.
-    private fun maySelectInRows(): Boolean = row == 0 || ROWS[row].titles[columns[row]] in PAGES
+    // Elsewhere than Continue watching, Select opens the title's page, where the gate holds a copy of it.
+    private fun maySelectInRows(): Boolean = row != 0 && ROWS[row].titles[columns[row]] in PAGES
 
     // Keys that move focus or change the screen, so checked taps mostly do something.
     val movingKeys: List<Int>
@@ -182,6 +188,7 @@ internal class HomeOracle {
 
     val expected: Expected
         get() {
+            player?.let { return it.expected }
             page?.let { return it.expected }
             settings?.let { return it.expected }
             if (onLead) {
@@ -198,6 +205,12 @@ internal class HomeOracle {
         }
 
     fun press(key: Int) {
+        val shownPlayer = player
+        if (shownPlayer != null) {
+            // Back from the player returns Home to the lead's button, or the card, that opened it.
+            if (shownPlayer.press(key)) player = null
+            return
+        }
         val shownPage = page
         if (shownPage != null) {
             // Back from a page returns to the button or card that opened it.
@@ -216,7 +229,7 @@ internal class HomeOracle {
         pressInBar(key)
     }
 
-    // Resume and Details: Right and Left between them, Down to the first row, Up to the bar.
+    // Resume plays the lead, Details opens its page: Down to the first row, Up to the bar.
     private fun pressOnLead(key: Int) {
         when (key) {
             KeyEvent.KEYCODE_DPAD_LEFT -> onDetails = false
@@ -224,9 +237,13 @@ internal class HomeOracle {
             KeyEvent.KEYCODE_DPAD_DOWN -> enterRows()
             KeyEvent.KEYCODE_DPAD_UP -> enterBar()
             KeyEvent.KEYCODE_BACK -> enterBar()
-            // Resume does nothing yet; Details opens the lead's page.
-            KeyEvent.KEYCODE_DPAD_CENTER -> if (onDetails) openPage("Saltmarsh Radio")
+            KeyEvent.KEYCODE_DPAD_CENTER -> if (onDetails) openPage("Saltmarsh Radio") else playLead()
         }
+    }
+
+    // The player over Home, showing the lead's title; Back returns to Resume.
+    private fun playLead() {
+        player = PlayerOracle("Saltmarsh Radio")
     }
 
     private fun enterRows() {
@@ -248,13 +265,16 @@ internal class HomeOracle {
             KeyEvent.KEYCODE_DPAD_DOWN -> row = (row + 1).coerceAtMost(ROWS.lastIndex)
             KeyEvent.KEYCODE_DPAD_UP -> up()
             KeyEvent.KEYCODE_BACK -> enterBar()
-            KeyEvent.KEYCODE_DPAD_CENTER -> open(ROWS[row].titles[columns[row]])
+            KeyEvent.KEYCODE_DPAD_CENTER -> selectCard(ROWS[row].titles[columns[row]])
         }
     }
 
-    // Continue watching's cards resume, which does nothing yet.
-    private fun open(title: String) {
-        if (row == 0) return
+    // Continue watching's cards play their title; any other card opens its page.
+    private fun selectCard(title: String) {
+        if (row == 0) {
+            player = PlayerOracle(title)
+            return
+        }
         openPage(title)
     }
 

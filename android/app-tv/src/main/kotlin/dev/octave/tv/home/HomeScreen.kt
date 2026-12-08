@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import dev.octave.tv.NoChasing
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.title.TitleColored
 import dev.octave.tv.title.TitleSubject
 import dev.octave.tv.ui.theme.OctaveTokens
@@ -87,20 +88,22 @@ private fun ShrinkPicturesToFit(list: LazyListState, row: RowState, isFocusedRow
 internal fun HomeScreen(
     home: HomeState,
     onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
     onRetry: () -> Unit = {},
 ) {
     val lead = home.lead
     if (lead == null) {
-        HomePage(home, onOpen, onRetry)
+        HomePage(home, onOpen, onPlay, onRetry)
         return
     }
-    key(lead.id) { TitleColored(TitleSubject(lead.title, lead.art)) { HomePage(home, onOpen, onRetry) } }
+    key(lead.id) { TitleColored(TitleSubject(lead.title, lead.art)) { HomePage(home, onOpen, onPlay, onRetry) } }
 }
 
 @Composable
 private fun HomePage(
     home: HomeState,
     onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
     onRetry: () -> Unit,
 ) {
     val large = isLargeText()
@@ -127,7 +130,7 @@ private fun HomePage(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Every row but the first sits from the top of the safe area.
-        HomeList(home, large, listHeight = maxHeight - Tokens.sysSpaceInsetY.tvDp, onOpen, onRetry)
+        HomeList(home, large, listHeight = maxHeight - Tokens.sysSpaceInsetY.tvDp, onOpen, onPlay, onRetry)
     }
 }
 
@@ -139,6 +142,7 @@ private fun HomeList(
     large: Boolean,
     listHeight: Dp,
     onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
     onRetry: () -> Unit,
 ) {
     // The first row's heading sits a section's gap under the words above it: the lead's foot is `l` below them.
@@ -148,7 +152,7 @@ private fun HomeList(
             item {
                 // Down from the top bar reaches Resume, drawn or not.
                 KeepComposed()
-                HomeHead(home, onOpen)
+                HomeHead(home, onOpen, onPlay)
             }
             itemsIndexed(home.rows) { rowIndex, rowState ->
                 val first = rowIndex == 0
@@ -182,6 +186,7 @@ private fun HomeList(
                         listHeight = listHeight,
                         onFocus = { home.showRow(rowIndex) },
                         onOpen = onOpen,
+                        onPlay = onPlay,
                         modifier = measured,
                         headingPlace = headingPlace,
                         countsMore = home.lead != null && isContinueWatching(rowState.row),

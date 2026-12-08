@@ -163,10 +163,11 @@ private fun continueCard(entry: ContinueEntry): SampleCard {
     return when (entry) {
         is ContinueEntry.OfFilm -> filmCard(entry.film).copy(progress = progress)
         is ContinueEntry.OfEpisode -> {
-            val number = entry.episode.number ?: return showCard(entry.show).copy(progress = progress)
+            val card = showCard(entry.show).copy(episodeId = entry.episode.id)
+            val number = entry.episode.number ?: return card.copy(progress = progress)
             val season = if (entry.episode.seasonSpecials) 0 else entry.episode.seasonNumber
             val episode = SampleEpisode(season, number, entry.episode.name)
-            showCard(entry.show).copy(kind = SampleKind.Episode(episode), progress = progress)
+            card.copy(kind = SampleKind.Episode(episode), progress = progress)
         }
     }
 }

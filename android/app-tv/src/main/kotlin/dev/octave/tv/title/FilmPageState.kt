@@ -132,7 +132,7 @@ internal class FilmPageState(
 
     // A film the server says can't play yet opens nothing.
     // shortcut: no approved design says how a page shows that a film can't play yet; until one does, the page looks
-    // as it always has and Select does nothing, as it does in a release build, which has no test film.
+    // as it always has and Select does nothing, as it does where the library plays nothing.
     private fun startPlaying(watched: Float?, fromStart: Boolean) {
         if (!page.playable) return
         val kind = if (episode == null) KIND_FILM else KIND_EPISODE

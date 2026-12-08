@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.max
 import dev.octave.design.OctaveTokensTvDark as Tokens
 import dev.octave.design.R as SharedR
 import dev.octave.tv.NoChasing
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sharedWords
 import dev.octave.tv.showsWhole
@@ -74,6 +75,7 @@ internal fun LazyItemScope.HomeRow(
     listHeight: Dp,
     onFocus: () -> Unit,
     onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
     modifier: Modifier = Modifier,
     // Where the heading sits in the row's room.
     headingPlace: Modifier = Modifier,
@@ -159,9 +161,12 @@ internal fun LazyItemScope.HomeRow(
                             }
                             .semantics { contentDescription = name }
                             // Select resumes a card with a place, and opens any other's page.
-                            // shortcut: resuming does nothing until playback exists.
                             .clickable(interactionSource = null, indication = null, onClickLabel = action) {
-                                if (card.progress == null) onOpen(card.id, card.title)
+                                if (card.progress == null) {
+                                    onOpen(card.id, card.title)
+                                    return@clickable
+                                }
+                                onPlay(playAsk(card))
                             },
                     ) {
                         when (layout) {

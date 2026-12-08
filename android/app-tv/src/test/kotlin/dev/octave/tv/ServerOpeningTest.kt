@@ -11,6 +11,7 @@ import dev.octave.tv.library.Loaded
 import dev.octave.tv.pictures.Fetched
 import dev.octave.tv.player.KIND_FILM
 import dev.octave.tv.player.PlayAsk
+import dev.octave.tv.player.PlaySource
 import dev.octave.tv.player.request
 import dev.octave.tv.signin.serverOpening
 import java.io.File
@@ -89,16 +90,23 @@ class ServerOpeningTest {
         assertEquals(listOf(""), jellyscale.postersAskedWith)
     }
 
-    // No build but debug plays from a server yet, so Play, Resume and Start over on a server's title open nothing.
+    // Every build but debug plays the signed-in server's own film: Play, Resume and Start over all ask the server,
+    // which keeps the viewer's place. The release opening is this default.
     @Test
-    fun playOnAServersTitleOpensNoPlayer() = runBlocking {
+    fun aServersTitlePlaysFromTheServerOpening() = runBlocking {
         val opening = serverOpening(ApplicationProvider.getApplicationContext())
         val asks = listOf(
             PlayAsk("The Quiet Coast", "film-id", KIND_FILM),
             PlayAsk("The Quiet Coast", "film-id", KIND_FILM, place = 0.5f),
             PlayAsk("The Quiet Coast", "film-id", KIND_FILM, fromStart = true),
         )
-        asks.forEach { assertNull(it.request(opening.library.plays)) }
+        asks.forEach { ask ->
+            val request = checkNotNull(ask.request(opening.library.plays)) { "$ask opens no player" }
+            assertTrue(request.source is PlaySource.Server)
+        }
+        // Resume leaves the place to the server; Start over says where to start.
+        assertNull(asks[1].request(opening.library.plays)?.positionMs)
+        assertEquals(0L, asks[2].request(opening.library.plays)?.positionMs)
     }
 
     // The address the server listens on: its URL names "localhost", which may reach another program here first.

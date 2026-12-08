@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import dev.octave.tv.player.PlayAsk
 import dev.octave.tv.sample.SampleCard
 import dev.octave.tv.sample.SampleKind
 import dev.octave.tv.title.PlayButton
@@ -135,10 +136,10 @@ private fun leadGaps(): LeadGaps {
 // What sits above the rows: the top bar's band, which the top bar lies on and moves with, then the lead, or with
 // nothing to continue its message.
 @Composable
-internal fun HomeHead(home: HomeState, onOpen: (id: String, name: String) -> Unit) {
+internal fun HomeHead(home: HomeState, onOpen: (id: String, name: String) -> Unit, onPlay: (PlayAsk) -> Unit) {
     val lead = home.lead
     Box(Modifier.fillMaxWidth().onSizeChanged { home.headHeight = it.height }) {
-        if (lead != null) LeadStage(home, lead, onOpen)
+        if (lead != null) LeadStage(home, lead, onOpen, onPlay)
         Column {
             Box(Modifier.fillMaxWidth().height(bandHeight().tvDp).background(OctaveColors.wash))
             if (home.nothingToContinue) NothingToContinue()
@@ -150,7 +151,12 @@ internal fun HomeHead(home: HomeState, onOpen: (id: String, name: String) -> Uni
 // scrim's corner under the words, which end `l` above the stage's foot. At larger text the words grow upward; past
 // the band they start `l` under it and the stage grows to hold them.
 @Composable
-private fun LeadStage(home: HomeState, lead: SampleCard, onOpen: (id: String, name: String) -> Unit) {
+private fun LeadStage(
+    home: HomeState,
+    lead: SampleCard,
+    onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
+) {
     var words by remember { mutableStateOf(STAGE_WORDS_UNPLACED) }
     var wordsHeight by remember { mutableIntStateOf(0) }
     val marks = remember { StageMarks() }
@@ -176,6 +182,7 @@ private fun LeadStage(home: HomeState, lead: SampleCard, onOpen: (id: String, na
                 home,
                 lead,
                 onOpen,
+                onPlay,
                 large = large,
                 largest = largest,
                 modifier = Modifier
@@ -211,6 +218,7 @@ private fun LeadWords(
     home: HomeState,
     lead: SampleCard,
     onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
     large: Boolean,
     largest: Boolean,
     modifier: Modifier,
@@ -227,7 +235,7 @@ private fun LeadWords(
         val episode = lead.kind as? SampleKind.Episode
         episode?.let { OctaveText(leadLine(lead), OctaveType.body, Modifier.capLineBelow(gaps.lines, OctaveType.body)) }
         lead.note?.let { LeadNote(it, large, largest, Modifier.capLineBelow(gaps.lines, OctaveType.body)) }
-        LeadActions(home, lead, onOpen, Modifier.padding(top = gaps.actions))
+        LeadActions(home, lead, onOpen, onPlay, Modifier.padding(top = gaps.actions))
     }
 }
 
@@ -257,10 +265,16 @@ private fun LeadNote(note: String, large: Boolean, largest: Boolean, modifier: M
 }
 
 // Resume, carrying the place, and Details. Down leaves for the first row's place, wherever it is drawn.
-// shortcut: Select on Resume does nothing yet, as on Continue watching's cards, and holding Select or Menu opens
-// nothing, as on a card; wire both when Home's cards play and have their title menu.
+// shortcut: holding Select or Menu on Resume opens nothing, as on a card; wire both when Home's cards have their
+// title menu.
 @Composable
-private fun LeadActions(home: HomeState, lead: SampleCard, onOpen: (id: String, name: String) -> Unit, modifier: Modifier) {
+private fun LeadActions(
+    home: HomeState,
+    lead: SampleCard,
+    onOpen: (id: String, name: String) -> Unit,
+    onPlay: (PlayAsk) -> Unit,
+    modifier: Modifier,
+) {
     val progress = lead.progress
     val minutes = (lead.kind as? SampleKind.Film)?.minutes
     val now = currentMinute()
@@ -297,7 +311,7 @@ private fun LeadActions(home: HomeState, lead: SampleCard, onOpen: (id: String, 
                 home.onDetails = false
                 home.showRow(ON_LEAD)
             },
-            onClick = {},
+            onClick = { onPlay(playAsk(lead)) },
         )
         DetailsButton(home, onOpen = { onOpen(lead.id, lead.title) })
     }

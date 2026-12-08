@@ -57,6 +57,9 @@ internal class PlaybackJellyscale : Dispatcher() {
     // While set, Play waits for it before answering.
     @Volatile var playWaitsFor: CountDownLatch? = null
 
+    // What Continue watching holds. Empty, so Home opens on Recently added where the tests start.
+    @Volatile var continues = """{"entries":[],"next":null}"""
+
     private val examples by lazy { ContractExamples(File("../../shared/contract/contract.json").readText()) }
     private val credentials = AtomicInteger()
     private val playbacks = AtomicInteger()
@@ -106,7 +109,7 @@ internal class PlaybackJellyscale : Dispatcher() {
 
     // With nothing to continue, Home opens on Recently added, where these tests start.
     private fun catalog(path: String, query: Map<String, String>): MockResponse {
-        if (path == "/api/v1/continue-watching") return answer(200, """{"entries":[],"next":null}""")
+        if (path == "/api/v1/continue-watching") return answer(200, continues)
         return when (val example = examples.get(path, query)) {
             is ServerAnswer.Answer -> answer(example.status, example.body)
             ServerAnswer.NoAnswer -> answer(404, """{"action":"check-address","reason":"unknown-address","service":"jellyscale"}""")

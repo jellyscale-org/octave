@@ -39,7 +39,7 @@ internal sealed interface Plays {
     // The debug build's test film, for every sample title; nothing in a build without it.
     data object TestFilm : Plays
 
-    // Nothing: the contract's example answers have no film to send, and no build but debug plays from a server yet.
+    // Nothing: plays nothing, as a library with no film to send and no server to ask.
     data object Nothing : Plays
 
     // The title's own film, from the server the TV is signed in to, so a viewer never sees the test film in place of
