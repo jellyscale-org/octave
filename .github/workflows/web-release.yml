@@ -2,7 +2,7 @@ name: web-release
 
 # A tag such as web-v0.1.0 builds Octave Web from that tag, attaches the archive and its digest to the tag's
 # release, and publishes ghcr.io/jellyscale-org/octave-web:0.1.0 built from that archive.
-# A pull request that changes the release builds both, and publishes nothing.
+# A pull request that changes the release rebuilds a published tag, and publishes nothing.
 on:
   push:
     tags: ["web-v*"]
@@ -22,6 +22,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Exact, so a rebuild of the tag gives the same digest.
@@ -29,6 +31,14 @@ jobs:
           package-manager-cache: false
       - run: corepack enable
       - run: web/release/build.sh "$RELEASE_REF" out
+      - name: Test the tar normalizer
+        if: github.event_name == 'pull_request'
+        run: node --test web/release/*.test.mjs
+      - name: Check a published tag rebuilds to its published digest
+        if: github.event_name == 'pull_request'
+        run: |
+          web/release/build.sh web-v0.4.1 out-v041
+          grep -Fxq "4cc2f273dae2a3d0a16fee759c2920aabcf2e230c47d90665692b9d0e01cb26c  octave-web-web-v0.4.1.tar.gz" out-v041/octave-web-web-v0.4.1.tar.gz.sha256
       - name: Build the image without publishing it
         if: github.event_name == 'pull_request'
         run: |
