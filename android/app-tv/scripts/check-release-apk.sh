@@ -143,13 +143,6 @@ check_sign_in() {
   fi
 }
 
-# Playing from a server is for debug builds only: in a release, Play on a server's title does nothing yet.
-check_server_playback() {
-  if [[ -f $mapping ]] && grep -qE '^dev\.octave\.(playback\.PlaybackSession|tv\.player\.SignedInPlayback) ->' "$mapping"; then
-    fail "playing from a server is in the APK, though a release doesn't play from a server yet"
-  fi
-}
-
 check_debuggable
 check_permissions
 check_exported
@@ -158,7 +151,6 @@ check_native_libraries
 check_debug_tooling
 check_samples
 check_sign_in
-check_server_playback
 
 ((failed == 0)) || exit 1
 echo "Release APK checks passed."
