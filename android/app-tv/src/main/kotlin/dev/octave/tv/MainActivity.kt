@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
@@ -77,6 +78,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.octave.design.OctaveTokensTvDark as Tokens
+import dev.octave.design.R as SharedR
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -175,7 +177,18 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
     val latestChoices by rememberUpdatedState(choices)
     // A film playing, over everything else. The page it was played from keeps its place underneath.
     var playing by rememberSaveable(stateSaver = playRequestSaver(library.plays)) { mutableStateOf<PlayRequest?>(null) }
-    val player = remember(playing) { playing?.let { PlayerControls(it.positionMs ?: 0L) { latestChoices.skipMs } } }
+    // The language the player's track names are shown in, and the word a track with no name shows.
+    val viewer = LocalConfiguration.current.locales[0]
+    val unknownLanguage = stringResource(SharedR.string.info_unknown)
+    val player = remember(playing) {
+        playing?.let {
+            PlayerControls(
+                startedAtMs = it.positionMs ?: 0L,
+                viewer = viewer,
+                unknownLanguage = unknownLanguage,
+            ) { latestChoices.skipMs }
+        }
+    }
     // The server said, during playback, that the TV must sign in again.
     var playbackSignedOut by remember { mutableStateOf(false) }
 
