@@ -113,8 +113,11 @@ class PlayerColorTest {
     }
 
     private fun settledColor(): TitleColour {
-        compose.mainClock.advanceTimeBy(2_000)
-        compose.waitForIdle()
+        // The picture is read off the main thread, so the test waits for it as the screen does.
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.mainClock.advanceTimeBy(100)
+            KeptColours.kept("", WIDE) != null && shownColor()?.share == 1f
+        }
         return checkNotNull(shownColor()).color
     }
 
