@@ -68,6 +68,7 @@ import dev.octave.tv.ui.theme.endsOnBaseline
 import dev.octave.tv.ui.theme.focusRing
 import dev.octave.tv.ui.theme.isLargeText
 import dev.octave.tv.ui.theme.tvDp
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -380,6 +381,8 @@ internal fun StageDescription(note: String?, more: StageMore, modifier: Modifier
     if (note == null) return
     val laidOut = remember { arrayOfNulls<TextLayoutResult>(1) }
     val measure = with(LocalDensity.current) { Tokens.sysSizeNoteMeasure.tvDp.roundToPx() }
+    // The ring is drawn outside the room, so the room starts its reach past the line and leaves the ellipsis whole.
+    val gap = with(LocalDensity.current) { (Tokens.sysFocusRingOffset + Tokens.sysFocusRingWidth).tvDp.roundToPx() }
     Layout(
         contents = listOf(
             {
@@ -403,9 +406,9 @@ internal fun StageDescription(note: String?, more: StageMore, modifier: Modifier
         val placedMore = more.single().measure(Constraints())
         val layout = laidOut[0]
         val cut = layout?.hasVisualOverflow == true
-        // The words start `s` after the last line's end; the room hangs `s` before them.
+        // The room starts a ring's reach past the line, so the ring ends clear of it; the words start `s` on.
         val lastLine = (layout?.lineCount ?: 1) - 1
-        val moreX = (layout?.getLineRight(lastLine) ?: 0f).toInt()
+        val moreX = ceil(layout?.getLineRight(lastLine) ?: 0f).toInt() + gap
         val moreY = placedText[LastBaseline] - placedMore[FirstBaseline]
         val width = if (cut) max(placedText.width, moreX + placedMore.width) else placedText.width
         val height = if (cut) max(placedText.height, moreY + placedMore.height) else placedText.height
