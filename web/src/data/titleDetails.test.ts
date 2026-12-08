@@ -83,6 +83,26 @@ test("tracks named alike take the file's own title, and are numbered only when s
   assert.deepEqual(trackNames([track({ kind: "subtitle", channels: null, forced: true })]), ["English, signs and foreign words only"]);
 });
 
+test("a lone region reads plainly, a differing variant tells tracks apart, and alike tracks fall back", () => {
+  assert.deepEqual(trackNames([track({ language: "por-BR", channels: null })]), ["Portuguese"]);
+  assert.deepEqual(trackNames([
+    track({ language: "por-BR", channels: null }),
+    track({ language: "por-PT", channels: null }),
+  ]), ["Brazilian Portuguese", "European Portuguese"]);
+  assert.deepEqual(trackNames([
+    track({ kind: "subtitle", channels: null, language: "zho-Hant" }),
+    track({ kind: "subtitle", channels: null, language: "zho-Hans" }),
+  ]), ["Traditional Chinese", "Simplified Chinese"]);
+  assert.deepEqual(trackNames([
+    track({ language: "por-BR", channels: null }),
+    track({ language: "por-BR", channels: null, title: " Director’s notes " }),
+  ]), ["Portuguese", "\u2068Director’s notes\u2069"]);
+  assert.deepEqual(trackNames([
+    track({ language: "por-BR", channels: null }),
+    track({ language: "por-BR", channels: null }),
+  ]), ["Portuguese", "Portuguese (2)"]);
+});
+
 test("episodes say their numbers, their own name, or that they have none, and the action names what plays", () => {
   assert.equal(episodeTitle(episode({ number: 4, lastNumber: 5 })), "Episodes 4 and 5");
   assert.equal(episodeTitle(episode({ number: 4, lastNumber: 6 })), "Episodes 4 to 6");
