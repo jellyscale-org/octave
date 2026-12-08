@@ -4,6 +4,12 @@
 # Usage: web/release/build.sh TAG OUT_DIR
 set -euo pipefail
 
+# The published digests were made with GNU gzip; another compressor gives different bytes.
+if ! gzip --version 2>&1 | grep -q "Free Software Foundation"; then
+  echo "web/release/build.sh needs GNU gzip to reproduce the published digest" >&2
+  exit 1
+fi
+
 tag="${1:?usage: build.sh TAG OUT_DIR}"
 out_dir="${2:?usage: build.sh TAG OUT_DIR}"
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -46,6 +52,6 @@ mkdir -p "$out_dir"
 archive="$out_dir/octave-web-$tag.tar.gz"
 tar -C "$work" --sort=name --mtime="@$commit_time" --owner=0 --group=0 --numeric-owner \
   --mode="u+rwX,go+rX,go-w" --format=posix --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
-  -cf - octave-web | gzip -9 -n > "$archive"
+  -cf - octave-web | node "$(dirname "$0")/normalize-tar.mjs" | gzip -9 -n > "$archive"
 (cd "$out_dir" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
 cat "$archive.sha256"
