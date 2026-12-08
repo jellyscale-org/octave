@@ -1,6 +1,7 @@
 import { words } from "../words.ts";
 
 const names = new Intl.DisplayNames("en", { type: "language", fallback: "none" });
+const collator = new Intl.Collator("en", { sensitivity: "accent" });
 
 function named(code: string | undefined | null): string {
   if (!code || code.toLowerCase() === "und") return words["tracks.undetermined"]();
@@ -34,6 +35,11 @@ export function languageNames(codes: readonly (string | undefined | null)[]): st
   });
 }
 
+// Sort by the words a viewer reads; equal names keep the order the server sent.
+export function sortByLabel<T>(items: readonly T[], label: (item: T) => string): T[] {
+  return [...items].sort((first, second) => collator.compare(label(first), label(second)));
+}
+
 export interface TrackMarks {
   readonly language?: string;
   readonly forced?: boolean;
@@ -41,20 +47,46 @@ export interface TrackMarks {
   readonly audioDescription?: boolean;
 }
 
-// One name per track, so the sheet and a browser's own caption menu agree.
-export function trackLabels(marks: readonly TrackMarks[]): string[] {
+export function composeLabels(marks: readonly TrackMarks[]): string[] {
   const languages = languageNames(marks.map((mark) => mark.language));
-  const names = marks.map((mark, index) => {
+  return marks.map((mark, index) => {
     const language = languages[index] ?? words["tracks.undetermined"]();
     if (mark.forced) return words["tracks.forced"]({ language });
     if (mark.forDeaf) return words["tracks.forDeaf"]({ language });
     if (mark.audioDescription) return words["tracks.audioDescription"]({ language });
     return language;
   });
+}
+
+// Number alike names in the order they are shown, never by the order the server sent.
+export function numberLabels(names: readonly string[]): string[] {
   const seen = new Map<string, number>();
   return names.map((name) => {
     const count = (seen.get(name) ?? 0) + 1;
     seen.set(name, count);
     return count === 1 ? name : words["tracks.numbered"]({ name, number: count });
   });
+}
+
+export function trackLabel(marks: TrackMarks): string {
+  return trackLabels([marks])[0] ?? words["tracks.undetermined"]();
+}
+
+// One name per track, so the sheet and a browser's own caption menu agree.
+export function trackLabels(marks: readonly TrackMarks[]): string[] {
+  return numberLabels(composeLabels(marks));
+}
+
+export interface MarkedChoice {
+  readonly id: string;
+  readonly marks: TrackMarks;
+}
+
+// Subtitle choices in label order; the id still names the track the engine must play.
+export function sortedChoices(choices: readonly MarkedChoice[]): { id: string; label: string }[] {
+  const names = composeLabels(choices.map((choice) => choice.marks));
+  const entries = choices.map((choice, index) => ({ id: choice.id, name: names[index] ?? trackLabel(choice.marks) }));
+  const ordered = sortByLabel(entries, (entry) => entry.name);
+  const labels = numberLabels(ordered.map((entry) => entry.name));
+  return ordered.map((entry, index) => ({ id: entry.id, label: labels[index] ?? entry.name }));
 }

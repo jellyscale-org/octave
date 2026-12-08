@@ -1,6 +1,6 @@
 import type { Engine, EngineListener, PlayerSource, SubtitleLink } from "./engine.ts";
 import { forgetFilmStart, noteFilmStart, seekFilm } from "./filmClock.ts";
-import { languageName, trackLabels } from "./labels.ts";
+import { composeLabels, languageName, numberLabels, sortByLabel } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { fetchMediaText } from "./mediaFetch.ts";
 
@@ -85,8 +85,11 @@ export async function startFile(
   }
 
   const found = loaded.filter((subtitle) => subtitle !== undefined);
-  const labels = trackLabels(found.map((subtitle) => ({ language: subtitle.language })));
-  const elements = found.map((subtitle, index) => subtitleTrack(subtitle, labels[index] ?? languageName(subtitle.language)));
+  const names = composeLabels(found.map((subtitle) => ({ language: subtitle.language })));
+  const entries = found.map((subtitle, index) => ({ subtitle, name: names[index] ?? languageName(subtitle.language) }));
+  const ordered = sortByLabel(entries, (entry) => entry.name);
+  const labels = numberLabels(ordered.map((entry) => entry.name));
+  const elements = ordered.map((entry, index) => subtitleTrack(entry.subtitle, labels[index] ?? entry.name));
   elements.forEach((element) => video.append(element));
   const subtitles = elements.map((element, index) => ({ id: String(index), label: element.label }));
 

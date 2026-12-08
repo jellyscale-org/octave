@@ -103,6 +103,41 @@ test("a lone region reads plainly, a differing variant tells tracks apart, and a
   ]), ["Portuguese", "Portuguese (2)"]);
 });
 
+test("subtitles sort by the name shown, while audio keeps the server's order", () => {
+  const versionWithTracks = {
+    ...version(1920),
+    tracks: [
+      track({ kind: "subtitle", channels: null, language: "spa" }),
+      track({ kind: "subtitle", channels: null, language: "eng" }),
+      track({ language: "spa", channels: 2 }),
+      track({ language: "eng", channels: 2 }),
+    ],
+  };
+  assert.deepEqual(namedTracks(versionWithTracks, "subtitle").map((named) => named.name), ["English", "Spanish"]);
+  assert.deepEqual(namedTracks(versionWithTracks, "audio").map((named) => named.name), ["Spanish stereo", "English stereo"]);
+
+  const alike = {
+    ...version(1920),
+    tracks: [
+      track({ kind: "subtitle", channels: null, language: "spa" }),
+      track({ kind: "subtitle", channels: null, language: "eng" }),
+      track({ kind: "subtitle", channels: null, language: "eng" }),
+    ],
+  };
+  assert.deepEqual(namedTracks(alike, "subtitle").map((named) => named.name), ["English", "English (2)", "Spanish"]);
+
+  const variants = {
+    ...version(1920),
+    tracks: [
+      track({ kind: "subtitle", channels: null, language: "por-PT" }),
+      track({ kind: "subtitle", channels: null, language: "por-BR" }),
+    ],
+  };
+  assert.deepEqual(namedTracks(variants, "subtitle").map((named) => named.name), [
+    "Brazilian Portuguese", "European Portuguese",
+  ]);
+});
+
 test("episodes say their numbers, their own name, or that they have none, and the action names what plays", () => {
   assert.equal(episodeTitle(episode({ number: 4, lastNumber: 5 })), "Episodes 4 and 5");
   assert.equal(episodeTitle(episode({ number: 4, lastNumber: 6 })), "Episodes 4 to 6");
