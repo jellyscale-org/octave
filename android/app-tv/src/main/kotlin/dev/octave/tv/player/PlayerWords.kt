@@ -73,12 +73,16 @@ private fun channelLayout(channels: Int?): String? = when (channels) {
     else -> null
 }
 
+// The language in the viewer's own, "French"; else the track's own name; else null.
+internal fun languageNamed(tag: String?, name: String?, viewer: Locale): String? {
+    val language = tag?.let { Locale.forLanguageTag(it) }?.getDisplayName(viewer)?.takeIf { it.isNotBlank() && it != tag }
+    return language?.replaceFirstChar { it.titlecase(viewer) } ?: name
+}
+
 // The language in the viewer's own, "French"; else the track's own name; else Unknown.
 // shortcut: two tracks in one language read alike; tell them apart once jellyscale names tracks.
 @Composable
 private fun languageName(tag: String?, name: String?): String {
     val viewer = LocalConfiguration.current.locales[0]
-    val language = tag?.let { Locale.forLanguageTag(it) }?.getDisplayName(viewer)?.takeIf { it.isNotBlank() && it != tag }
-    val named = language?.replaceFirstChar { it.titlecase(viewer) } ?: name
-    return named ?: sharedWords(SharedR.string.info_unknown)
+    return languageNamed(tag, name, viewer) ?: sharedWords(SharedR.string.info_unknown)
 }

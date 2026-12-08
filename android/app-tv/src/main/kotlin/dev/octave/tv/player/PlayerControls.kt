@@ -14,6 +14,7 @@ import dev.octave.player.SubtitleChoice
 import dev.octave.player.SubtitleTrack
 import dev.octave.player.VideoPlayer
 import dev.octave.tv.library.Loaded
+import java.util.Locale
 
 // What shows over the picture.
 internal enum class Shown {
@@ -66,10 +67,25 @@ internal sealed interface TrackRow {
     }
 }
 
-// Off, then each subtitle track this TV can show.
+// Off, then each subtitle track this TV can show, by the name the viewer reads, ignoring case. Two names alike keep the
+// player's order.
+// shortcut: the sort names languages in the system's own and marks by their English words; revisit for a per-app
+// language or translated marks.
 internal fun subtitleRows(state: PlayerState): List<TrackRow> {
     val tracks = state.subtitleTracks.filter { it.supported }
-    return listOf(TrackRow.SubtitlesOff(tracks.none { it.selected })) + tracks.map { TrackRow.Subtitles(it) }
+    val byName = compareBy(String.CASE_INSENSITIVE_ORDER) { track: SubtitleTrack ->
+        languageNamed(track.language, track.name, Locale.getDefault()).orEmpty()
+    }.thenBy(::markPlace)
+    return listOf(TrackRow.SubtitlesOff(tracks.none { it.selected })) +
+        tracks.sortedWith(byName).map { TrackRow.Subtitles(it) }
+}
+
+// Two tracks in one language: the plain one, then the one for the deaf, then the one for signs, as their names read.
+// shortcut: the marks read in English, so they sort by the words Octave shows today.
+private fun markPlace(track: SubtitleTrack): Int = when {
+    track.forced -> 2
+    track.forDeaf -> 1
+    else -> 0
 }
 
 internal fun audioRows(state: PlayerState): List<TrackRow> =
