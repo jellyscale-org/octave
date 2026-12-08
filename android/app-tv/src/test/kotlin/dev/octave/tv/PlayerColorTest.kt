@@ -34,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 
 // A picture color no screen draws, so finding it means the picture was read.
 private const val WIDE_COLOR = 0xFF2F6FD0.toInt()
@@ -99,7 +100,7 @@ class PlayerColorTest {
     }
 
     private fun showPlayer(art: SampleArt) {
-        val controls = PlayerControls(0L) { 10_000L }
+        val controls = PlayerControls(0L, viewer = Locale.ENGLISH, unknownLanguage = "Unknown") { 10_000L }
         val film = TestFilm("test-films/test-film.mkv", FILM_MS)
         val request = PlayRequest(FILM, KIND_FILM, PlaySource.Bundled(film), startMs = 0L, art = art)
         compose.setContent {
