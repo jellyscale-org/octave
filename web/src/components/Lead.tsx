@@ -76,7 +76,7 @@ export function Lead({ title }: { title: DisplayTitle }) {
         focusKey="lead/resume"
         onClick={() => navigate(watchPath(title))}
       />
-      <Link className="button button--secondary" to={`/title/${title.id}`} data-focus-key="lead/details">{words["action.details"]()}</Link>
+      <Link className="card-choice" to={`/title/${title.id}`} data-focus-key="lead/details">{words["action.details"]()}</Link>
     </>
   );
 

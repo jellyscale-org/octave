@@ -173,19 +173,16 @@ export function TrackRowsWaiting() {
 interface PlayGroupProps {
   // The primary action, or the words that take its place.
   action?: ReactNode;
-  // When it ends, under the choices.
-  time?: ReactNode;
   children?: ReactNode;
 }
 
-// Play, the choices and when it ends, together on the raised tone: a change shows where it is made.
-export function PlayGroup({ action, time, children }: PlayGroupProps) {
-  if (!action && !time && !children) return null;
+// Play and the choices together on the raised tone: a change shows where it is made.
+export function PlayGroup({ action, children }: PlayGroupProps) {
+  if (!action && !children) return null;
   return (
     <div className="play-group">
       {action}
       {children && <ul className="choices">{children}</ul>}
-      {time && <div className="play-group__time">{time}</div>}
     </div>
   );
 }
