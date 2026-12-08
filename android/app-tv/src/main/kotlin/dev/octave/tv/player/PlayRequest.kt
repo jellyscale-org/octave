@@ -47,7 +47,8 @@ internal class PlayRequest(
     var positionMs: Long? = startMs
 }
 
-// The request for what the library plays; none where it plays nothing, as in a release build, which has no test film.
+// The request for what the library plays; none where it plays nothing, as a build with neither a test film nor a
+// server to ask.
 internal fun PlayAsk.request(plays: Plays): PlayRequest? = when (plays) {
     Plays.Nothing -> null
     Plays.TestFilm -> SampleFilms.film(title)?.let { film ->

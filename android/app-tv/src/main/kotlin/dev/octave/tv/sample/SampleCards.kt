@@ -27,6 +27,8 @@ data class SampleCard(
     val art: SampleArt = SampleArt(),
     // The server's id for the title; a sample title's is its name.
     val id: String = title,
+    // The server's id for the episode that plays, where the card is a show's: a show's own id plays nothing.
+    val episodeId: String? = null,
 )
 
 // Why the server couldn't give a row, and what the viewer may do about it.

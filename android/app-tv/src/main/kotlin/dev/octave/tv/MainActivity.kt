@@ -354,7 +354,7 @@ internal fun AppShell(library: Library, signInEnded: (() -> Unit)?, account: Acc
         val shownHome = home?.takeIf { tab == Tab.Home }
         // The wrapper stays whether or not a title colors the screen, so that choosing a tab never rebuilds the bar.
         TitleColored(subject) {
-            shownHome?.let { HomeScreen(it, ::openPage, lists::loadHome) }
+            shownHome?.let { HomeScreen(it, ::openPage, ::play, lists::loadHome) }
             Column(
                 Modifier
                     .fillMaxSize()

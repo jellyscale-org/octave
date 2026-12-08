@@ -360,13 +360,12 @@ class FilmPageTest {
             }
     }
 
-    // On Continue watching Select resumes, which needs the player: it opens no page.
+    // On Continue watching Select resumes the title, which starts its film; it never opens its page.
     @Test
     fun continueWatchingOpensNoPage() {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.assertFocused("Nine Winters North")
         compose.onNode(hasText("Mark watched")).assertDoesNotExist()
     }
 

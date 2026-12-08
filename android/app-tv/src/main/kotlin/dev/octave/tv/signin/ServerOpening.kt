@@ -32,13 +32,13 @@ internal suspend fun openSignIns(kept: suspend () -> SignIns): SignIns = kept().
 
 // Sign-in by approval to the viewer's own server, then that server's titles, every request through Session's one
 // signed-in client, and their posters, through Session's client for that server that holds no credential. `guard`
-// narrows the servers a build may sign in to, and `plays` says what Play plays. Home opens at once on a sign-in
-// already held.
-// shortcut: Play does nothing outside debug; a release plays from the server once that is turned on there.
+// narrows the servers a build may sign in to, and `plays` says what Play plays: by default the title's own film from
+// the server the TV signed in to, which every build but debug opens with. Home opens at once on a sign-in already
+// held.
 internal suspend fun serverOpening(
     context: Context,
     guard: (TvSignIn) -> TvSignIn = { it },
-    plays: (SignIns) -> Plays = { Plays.Nothing },
+    plays: (SignIns) -> Plays = { Plays.FromServer(it) },
 ): Opening {
     val signIns = heldSignIns(context)
     val library = CatalogLibrary(Catalog(SignedInCall(signIns)), plays(signIns), ServerPictures(signIns))
