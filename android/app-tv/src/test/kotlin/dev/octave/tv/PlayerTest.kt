@@ -159,13 +159,26 @@ class PlayerTest {
         assertTrue(player.state.isPlaying)
     }
 
+    // Off stays first, then the tracks read in order by name, whatever order the player gives them.
+    @Test
+    fun subtitleTracksListAlphabeticallyByName() {
+        playTheFilm()
+        compose.press(KEYCODE_DPAD_DOWN)
+        compose.press(KEYCODE_DPAD_CENTER)
+
+        listOf("Off", "English", "English, signs and foreign words only", "French").forEach { name ->
+            assertEquals(name, compose.focusedName())
+            compose.press(KEYCODE_DPAD_DOWN)
+        }
+    }
+
     @Test
     fun rightReachesAudioOnTheTrackInUseAndBackClosesUnchanged() {
         playTheFilm()
 
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
-        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         assertEquals("English, signs and foreign words only", compose.focusedName())
         compose.press(KEYCODE_DPAD_RIGHT)
         assertEquals("English", compose.focusedName())
@@ -185,7 +198,7 @@ class PlayerTest {
         assertTrue(player.subtitleChoices.isEmpty())
     }
 
-    // A long name, here the fourth subtitle's, takes the same room as a short one, so focus moving along and across
+    // A long name, here the third subtitle's, takes the same room as a short one, so focus moving along and across
     // the lists moves nothing.
     @Test
     fun nothingInSubtitlesAndAudioMovesAsFocusMoves() {
@@ -193,7 +206,7 @@ class PlayerTest {
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
 
-        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 3)
+        compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 2)
         assertEquals("English, signs and foreign words only", compose.focusedName())
         compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_RIGHT, times = 1)
         compose.assertNothingMovesAsFocusMoves(KEYCODE_DPAD_DOWN, times = 1)
@@ -210,7 +223,7 @@ class PlayerTest {
         compose.press(KEYCODE_DPAD_CENTER)
         val before = compose.trackRowBounds()
 
-        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
         compose.press(KEYCODE_DPAD_CENTER)
         assertEquals("Subtitles and audio", compose.focusedName())
         compose.press(KEYCODE_DPAD_CENTER)
@@ -227,7 +240,7 @@ class PlayerTest {
         compose.press(KEYCODE_DPAD_CENTER)
         compose.press(KEYCODE_DPAD_DOWN)
         compose.press(KEYCODE_DPAD_CENTER)
-        repeat(3) { compose.press(KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.press(KEYCODE_DPAD_DOWN) }
 
         assertEquals("English, signs and foreign words only", compose.focusedName())
         assertFalse(compose.isCut("English, signs and foreign words only"))

@@ -15,12 +15,13 @@ private const val TIMELINE_HEIGHT = 14
 private const val ROOM_HANG = 8
 private const val ROOM_EDGE = 48 - ROOM_HANG
 
-// The test film's tracks as the player names them, in the file's order. Until the viewer chooses subtitles the player
-// picks them for the sound in use, as Media3's automatic choice does: the forced English ones with the English sound,
-// none with the French, since they only translate the foreign parts of the English sound.
-private val SUBTITLES = listOf("Off", "English", "French", "English, signs and foreign words only")
+// The test film's tracks as the player names them, in the order the lists show them: Off first, then by name. Until the
+// viewer chooses subtitles the player picks them for the sound in use, as Media3's automatic choice does: the forced
+// English ones with the English sound, none with the French, since they only translate the foreign parts of the English
+// sound.
+private val SUBTITLES = listOf("Off", "English", "English, signs and foreign words only", "French")
 private const val SUBTITLES_OFF = 0
-private const val FORCED_ENGLISH = 3
+private const val FORCED_ENGLISH = 2
 private val AUDIO = listOf("English", "French")
 private const val ENGLISH_AUDIO = 0
 
