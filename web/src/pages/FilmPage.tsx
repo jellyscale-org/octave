@@ -11,7 +11,6 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { Icon } from "../components/Icons.tsx";
 import { People } from "../components/People.tsx";
-import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { CastRow } from "../components/CastRow.tsx";
 import { ChoiceRow, chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups, TrackRows, useDisplayShowsHdr } from "../components/PlayGroup.tsx";
@@ -20,7 +19,7 @@ import { StackedStage } from "../components/Stage.tsx";
 import { CardChoice, CardDescription, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
-import { endsAt, useMinuteClock } from "../components/useClock.ts";
+import { useMinuteClock } from "../components/useClock.ts";
 import { TitleName } from "../components/TitleName.tsx";
 
 interface FilmPageProps {
@@ -59,15 +58,9 @@ export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
   const play = place ? words["action.resume"]() : words["action.play"]();
   const staged = wide || compact;
 
-  function time() {
-    if (place && sample) return <PlaceLine title={sample} place={place} endsAt={endsAt(now, place.leftMinutes)} />;
-    if (minutes === undefined) return undefined;
-    return <p className="play-group__ends">{words["format.endsAt"]({ length: durationWord(minutes), time: endsAt(now, minutes) })}</p>;
-  }
-
   // A sample plays its own film. A server's plays the version chosen here, or the one the server chooses for this device.
   const watch = sample ? `/watch/${sample.id}` : `/watch/${details.id}${chosenVersion ? `?${new URLSearchParams({ version: chosenVersion })}` : ""}`;
-  const action = staged ? (
+  const action = (
     <PlayButton
       action={play}
       title={details.name}
@@ -77,11 +70,6 @@ export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
       focusKey="title/primary"
       onClick={() => navigate(watch)}
     />
-  ) : (
-    <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={() => navigate(watch)}>
-      <Icon name="play" />
-      <span><span className="visually-hidden">{details.name}, </span>{play}</span>
-    </button>
   );
 
   const audioNames = audio.map((named) => named.name);
@@ -182,26 +170,26 @@ export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
         {label && <p className="title-page__label">{label}</p>}
         {facts && <p className="title-page__meta">{facts}</p>}
         {sample?.note && <CardDescription text={sample.note} />}
-        {ready.length === 0 ? notReadyNote : <PlayGroup action={action} time={time()}>{choices}</PlayGroup>}
+        {ready.length === 0 ? notReadyNote : <PlayGroup action={action}>{choices}</PlayGroup>}
       </StackedStage>
       {sample && (
         <div className="tiles">
           {place && (
             <button className="tile" type="button" onClick={() => navigate(`/watch/${sample.id}?start=beginning`)}>
-              <Icon name="start-over" />
+              <span className="tile__icon"><Icon name="start-over" /></span>
               <span>{words["action.startOver"]()}</span>
             </button>
           )}
           {canMark && (
             <button className="tile" type="button" data-focus-key="title/mark" onClick={() => viewer.mark(sample.id, !watched)}>
-              <Icon name={watched ? "mark-not-watched" : "check"} />
+              <span className="tile__icon"><Icon name={watched ? "mark-not-watched" : "check"} /></span>
               <span>{watched ? words["action.markNotWatched"]() : words["action.markWatched"]()}</span>
             </button>
           )}
           {menu && (
             <TitleMenu target={menu}>
               <button className="tile" type="button" data-focus-key="title/more" data-menu-open>
-                <Icon name="more" />
+                <span className="tile__icon"><Icon name="more" /></span>
                 <span>{words["action.more"]()}</span>
               </button>
             </TitleMenu>

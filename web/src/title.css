@@ -42,21 +42,6 @@
   line-height: var(--sys-type-lead-line-height);
 }
 
-.play-group__time .place {
-  flex-wrap: wrap;
-  margin-block-start: 0;
-  column-gap: var(--sys-space-m);
-}
-
-.play-group__time .place__bar {
-  flex: 0 1 var(--sys-size-row-poster-width);
-}
-
-.play-group__time .place__time {
-  white-space: normal;
-  font-variant-numeric: tabular-nums;
-}
-
 /* The show's More ends its seasons, outlined like a button. */
 .title-page__more {
   border: var(--ref-border-rule) solid var(--comp-button-secondary-border-rest);
@@ -105,13 +90,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sys-space-xs);
-  margin-block-start: var(--sys-space-l);
+  /* The play button's second line makes the group taller; a closer gap keeps Resume on a short first screen. */
+  margin-block-start: var(--sys-space-m);
   padding: var(--sys-space-s);
-  border-radius: var(--ref-radius-large);
+  /* The play button's 30 px cap plus the 8 px gap, so the two corners stay concentric. */
+  border-radius: calc(30px + var(--ref-space-8));
   background: var(--sys-color-surface-raised);
 }
 
-.play-group > .button--primary {
+.play-group > .play-button {
   inline-size: 100%;
   min-inline-size: 0;
   white-space: normal;
@@ -199,16 +186,6 @@
   background: var(--sys-color-surface-control);
 }
 
-.play-group__time {
-  padding: var(--sys-space-s) var(--sys-space-s) var(--sys-space-xs);
-  color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-meta-font-family);
-  font-size: var(--sys-type-meta-font-size);
-  line-height: var(--sys-type-meta-line-height);
-  font-variant-numeric: tabular-nums;
-}
-
-
 /* ---------- Tiles: the film's other actions, an icon over each label ---------- */
 
 .tiles {
@@ -231,8 +208,8 @@
   padding: var(--sys-space-s);
   border: 0;
   border-radius: var(--ref-radius-small);
-  background: var(--comp-button-secondary-fill-rest);
-  color: var(--comp-button-secondary-text-rest);
+  background: transparent;
+  color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-meta-font-size);
   font-weight: var(--sys-type-label-font-weight);
@@ -242,14 +219,24 @@
   cursor: pointer;
 }
 
+.tile__icon {
+  display: grid;
+  inline-size: 52px;
+  block-size: 52px;
+  flex: none;
+  place-items: center;
+  border: var(--ref-border-hairline) solid var(--sys-color-line-hairline);
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-surface-control);
+}
+
 .tile .icon {
   inline-size: 24px;
   block-size: 24px;
 }
 
-.tile:hover {
-  background: var(--sys-color-surface-highlight);
-  outline: var(--ref-border-hairline) solid var(--comp-button-secondary-border-rest);
+.tile:hover .tile__icon {
+  background: color-mix(in srgb, var(--sys-color-surface-control) 85%, var(--sys-color-text-primary));
 }
 
 .tile:focus-visible {

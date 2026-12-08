@@ -470,9 +470,9 @@
   align-items: center;
   gap: var(--sys-space-xs);
   padding-inline: var(--sys-space-s);
-  border: 0;
+  border: var(--ref-border-hairline) solid var(--sys-color-line-hairline);
   border-radius: var(--ref-radius-full);
-  background: transparent;
+  background: color-mix(in srgb, var(--sys-color-surface-control) 90%, transparent);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-meta-font-family);
   font-size: var(--sys-type-meta-font-size);
@@ -481,7 +481,7 @@
 }
 
 .card-choice:hover {
-  background: color-mix(in srgb, var(--sys-color-surface-control) 86%, transparent);
+  background: color-mix(in srgb, var(--sys-color-surface-control) 85%, var(--sys-color-text-primary));
 }
 
 .card-choice--fixed {
@@ -489,7 +489,7 @@
 }
 
 .card-choice--fixed:hover {
-  background: transparent;
+  background: color-mix(in srgb, var(--sys-color-surface-control) 90%, transparent);
 }
 
 .card-choice__label {
@@ -526,7 +526,7 @@
   padding-inline: calc((var(--circle) - var(--sys-size-icon)) / 2) var(--sys-space-m);
   border: 0;
   border-radius: var(--ref-radius-full);
-  background: color-mix(in srgb, var(--sys-color-surface-control) 86%, transparent);
+  background: var(--sys-color-surface-control);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-meta-font-size);
@@ -534,6 +534,22 @@
   white-space: nowrap;
   cursor: pointer;
   clip-path: var(--rest);
+}
+
+/* The rest edge is drawn inside the clip, so the whole circle keeps its hairline. */
+.round::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--circle);
+  border: var(--ref-border-hairline) solid var(--sys-color-line-hairline);
+  border-radius: var(--ref-radius-full);
+  pointer-events: none;
+}
+
+.round--left::before {
+  inset-inline: auto 0 0 auto;
 }
 
 .round--left {

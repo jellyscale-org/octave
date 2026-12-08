@@ -52,9 +52,9 @@ test("a film's play group says what will play and when it ends, and its tracks c
   await page.getByRole("menuitemradio", { name: "French" }).click();
   await expect(page.getByRole("button", { name: "Subtitles French" })).toBeFocused();
 
-  // A film not started gives its running time and when it would end; one with a single track names it without a menu.
+  // A film not started has no ring and says only when it would end; one with a single track names it without a menu.
   await page.goto(titleAddress("browse-ash-and-amber"));
-  await expect(page.getByText(/^\d+ h \d+ min, ends at /)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Ash and Amber, Play, Ends at \d/ })).toBeVisible();
   await expect(page.getByText("Audio", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);

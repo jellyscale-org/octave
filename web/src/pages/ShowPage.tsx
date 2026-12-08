@@ -26,7 +26,6 @@ import { words } from "../words.ts";
 import { EpisodeCard } from "../components/EpisodeCard.tsx";
 import { EpisodeRow } from "../components/EpisodeRow.tsx";
 import { Icon } from "../components/Icons.tsx";
-import { PlaceLine } from "../components/PlaceLine.tsx";
 import { playDetail, PlayButton } from "../components/PlayButton.tsx";
 import { chosenSubtitle, chosenTrack, PlayGroup, SubtitlesAndAudio, trackGroups, TrackRows, TrackRowsWaiting } from "../components/PlayGroup.tsx";
 import { RoundButton } from "../components/RoundButton.tsx";
@@ -35,7 +34,7 @@ import { StackedStage } from "../components/Stage.tsx";
 import { CardChoice, CardDescription, TitleCard } from "../components/TitleCard.tsx";
 import { TitleMenu } from "../components/TitleMenu.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
-import { endsAt, useMinuteClock } from "../components/useClock.ts";
+import { useMinuteClock } from "../components/useClock.ts";
 import { TitleName } from "../components/TitleName.tsx";
 
 interface ShowPageProps {
@@ -161,27 +160,16 @@ export function ShowPage({ details, sample, seasonId, wide, compact }: ShowPageP
     if (sample && !playAt) return undefined;
     const otherSeason = season === toPlay.season ? undefined : toPlay.season;
     const playWords = episodeAction(toPlay.episode, Boolean(place), otherSeason);
-    if (staged) {
-      return (
-        <PlayButton
-          action={playWords}
-          title={details.name}
-          titleFirst
-          detail={playDetail(now, place, minutesOf(toPlay.episode.id))}
-          place={place}
-          focusKey="title/primary"
-          onClick={playNext}
-        />
-      );
-    }
     return (
-      <button className="button button--primary" type="button" data-focus-key="title/primary" onClick={playNext}>
-        <Icon name="play" />
-        <span>
-          <span className="visually-hidden">{details.name}, </span>
-          {playWords}
-        </span>
-      </button>
+      <PlayButton
+        action={playWords}
+        title={details.name}
+        titleFirst
+        detail={playDetail(now, place, minutesOf(toPlay.episode.id))}
+        place={place}
+        focusKey="title/primary"
+        onClick={playNext}
+      />
     );
   }
 
@@ -296,10 +284,7 @@ export function ShowPage({ details, sample, seasonId, wide, compact }: ShowPageP
         <TitleName name={details.name} headingRef={heading} />
         <p className="title-page__meta">{facts}</p>
         {sample?.note && <CardDescription text={sample.note} />}
-        <PlayGroup
-          action={action()}
-          time={place && sample && <PlaceLine title={sample} place={place} endsAt={endsAt(now, place.leftMinutes)} />}
-        >
+        <PlayGroup action={action()}>
           {settling ? <TrackRowsWaiting /> : audio.length > 0 && (
             <TrackRows
               audio={audio}
