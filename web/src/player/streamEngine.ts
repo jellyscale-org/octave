@@ -1,7 +1,7 @@
 import Hls, { FetchLoader, type MediaPlaylist } from "hls.js";
 import type { Engine, EngineListener } from "./engine.ts";
 import { forgetFilmStart, noteStreamStart } from "./filmClock.ts";
-import { languageName, trackLabels } from "./labels.ts";
+import { languageName, sortedChoices, trackLabels, type TrackMarks } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { mediaRequest } from "./mediaFetch.ts";
 import { SubtitleCues } from "./subtitleCues.ts";
@@ -9,14 +9,24 @@ import { SubtitleCues } from "./subtitleCues.ts";
 const forDeaf = "public.accessibility.describes-music-and-sound";
 const describesVideo = "public.accessibility.describes-video";
 
-function asTracks(playlists: readonly MediaPlaylist[]) {
-  const labels = trackLabels(playlists.map((playlist) => ({
+function marksFor(playlist: MediaPlaylist): TrackMarks {
+  const characteristics = playlist.characteristics ?? "";
+  return {
     language: playlist.lang,
     forced: playlist.forced,
-    forDeaf: (playlist.characteristics ?? "").includes(forDeaf),
-    audioDescription: (playlist.characteristics ?? "").includes(describesVideo),
-  })));
+    forDeaf: characteristics.includes(forDeaf),
+    audioDescription: characteristics.includes(describesVideo),
+  };
+}
+
+function asTracks(playlists: readonly MediaPlaylist[]) {
+  const labels = trackLabels(playlists.map(marksFor));
   return playlists.map((playlist, index) => ({ id: String(index), label: labels[index] ?? languageName(playlist.lang) }));
+}
+
+// Sorting changes only the order shown: the id stays the playlist hls.js must play.
+function asSubtitleTracks(playlists: readonly MediaPlaylist[]) {
+  return sortedChoices(playlists.map((playlist, index) => ({ id: String(index), marks: marksFor(playlist) })));
 }
 
 // The media element's code for a picture or sound it can't decode.
@@ -74,7 +84,7 @@ export function startStream(
     listener.tracks({
       audio: asTracks(hls.audioTracks),
       audioId: hls.audioTrack >= 0 ? String(hls.audioTrack) : undefined,
-      subtitles: asTracks(hls.subtitleTracks),
+      subtitles: asSubtitleTracks(hls.subtitleTracks),
       subtitleId,
     });
   };

@@ -1,5 +1,5 @@
 import type { Episode, Picture, Season, Track, Version } from "../contract/models.ts";
-import { languageName, languageNames } from "../player/labels.ts";
+import { languageName, languageNames, numberLabels, sortByLabel } from "../player/labels.ts";
 import { words } from "../words.ts";
 import { cleanName, isolate, untrusted } from "./untrusted.ts";
 
@@ -98,16 +98,19 @@ export function trackName(track: Track): string {
   return composeTrackName(track, languageName(track.language));
 }
 
-// Tracks named alike take the file's own title where it differs, and are numbered only if still alike.
-export function trackNames(tracks: readonly Track[]): string[] {
+// Tracks named alike take the file's own title where it differs, before numbering in the shown order.
+function baseTrackNames(tracks: readonly Track[]): string[] {
   const languages = languageNames(tracks.map((track) => track.language));
   const names = tracks.map((track, index) => composeTrackName(track, languages[index] ?? languageName(track.language)));
   const alike = (name: string) => names.filter((other) => other === name).length > 1;
-  const titled = names.map((name, index) => {
+  return names.map((name, index) => {
     const title = cleanName(tracks[index]?.title ?? "");
     return alike(name) && title && title !== name ? isolate(title) : name;
   });
-  return numbered(titled, (name, number) => words["tracks.numbered"]({ name, number }));
+}
+
+export function trackNames(tracks: readonly Track[]): string[] {
+  return numberLabels(baseTrackNames(tracks));
 }
 
 export interface NamedTrack {
@@ -117,8 +120,11 @@ export interface NamedTrack {
 
 export function namedTracks(version: Version | undefined, kind: "audio" | "subtitle"): NamedTrack[] {
   const tracks = (version?.tracks ?? []).filter((track) => track.kind === kind);
-  const names = trackNames(tracks);
-  return tracks.map((track, index) => ({ track, name: names[index] ?? trackName(track) }));
+  const names = baseTrackNames(tracks);
+  const entries = tracks.map((track, index) => ({ track, name: names[index] ?? trackName(track) }));
+  const ordered = kind === "subtitle" ? sortByLabel(entries, (entry) => entry.name) : entries;
+  const labels = numberLabels(ordered.map((entry) => entry.name));
+  return ordered.map((entry, index) => ({ track: entry.track, name: labels[index] ?? entry.name }));
 }
 
 // ---------- Episodes and seasons ----------
