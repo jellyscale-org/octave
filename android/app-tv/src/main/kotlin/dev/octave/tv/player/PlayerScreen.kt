@@ -41,6 +41,11 @@ import dev.octave.player.Media
 import dev.octave.player.PlayerPhase
 import dev.octave.player.VideoPlayer
 import dev.octave.tv.rememberOpenGate
+import dev.octave.tv.sample.SampleArt
+import dev.octave.tv.title.TitleSubject
+import dev.octave.tv.title.pageColor
+import dev.octave.tv.title.screenRow
+import dev.octave.tv.ui.theme.TitleRowTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -118,26 +123,33 @@ internal fun PlayerScreen(
         if (controls.state.phase == PlayerPhase.ENDED) leave()
     }
 
+    // The player takes the playing title's color, once: its band, the sheets and menus over it. Nothing is drawn on
+    // the picture, so the color reaches it only there.
+    val screen = screenRow(TitleSubject(request.showName ?: request.title, SampleArt(poster = request.poster)))
+
     // The band and the overlay stay composed under the message, so that a player made afresh can focus them at once.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .onPreviewKeyEvent { event -> !controls.failed && controls.handle(event) },
-    ) {
-        Picture(request.title, controls, surface, subtitles)
-        Band(request.title, controls, waiting = waiting(link, controls))
-        TracksOverlay(controls)
-        controls.why?.let { why ->
-            CantPlay(
-                why,
-                request.kind,
-                onTryAgain = {
-                    controls.tryAgain()
-                    feed.tryAgain()
-                },
-                onBack = { leave() },
-            )
+    TitleRowTheme(screen.row) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .onPreviewKeyEvent { event -> !controls.failed && controls.handle(event) }
+                .semantics { pageColor = screen.shown },
+        ) {
+            Picture(request.title, controls, surface, subtitles)
+            Band(request.title, controls, waiting = waiting(link, controls))
+            TracksOverlay(controls)
+            controls.why?.let { why ->
+                CantPlay(
+                    why,
+                    request.kind,
+                    onTryAgain = {
+                        controls.tryAgain()
+                        feed.tryAgain()
+                    },
+                    onBack = { leave() },
+                )
+            }
         }
     }
 }

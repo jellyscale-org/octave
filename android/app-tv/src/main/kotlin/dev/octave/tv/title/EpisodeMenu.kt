@@ -44,7 +44,16 @@ internal fun playShowEpisode(state: ShowPageState, at: EpisodeAt, fromPlace: Boo
     val facts = state.page.episode(at)
     val watched = state.placeOf(at)?.watched?.takeIf { fromPlace }
     val title = facts.title ?: state.page.show.title
-    state.play(PlayAsk(title, episodeId(state, at), KIND_EPISODE, watched, fromStart = !fromPlace))
+    val ask = PlayAsk(
+        title,
+        episodeId(state, at),
+        KIND_EPISODE,
+        watched,
+        fromStart = !fromPlace,
+        poster = state.page.art.poster,
+        showName = state.page.show.title,
+    )
+    state.play(ask)
 }
 
 // The server's id, or for a sample episode one made from where it is.

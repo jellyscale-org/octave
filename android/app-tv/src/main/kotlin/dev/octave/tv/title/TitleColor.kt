@@ -45,15 +45,18 @@ internal data class TitleSubject(val name: String, val art: SampleArt)
 internal data class ShownColor(val color: TitleColour, val share: Float)
 
 internal val PageColor = SemanticsPropertyKey<ShownColor>("PageColor")
-private var SemanticsPropertyReceiver.pageColor by PageColor
+internal var SemanticsPropertyReceiver.pageColor by PageColor
 
-// A screen whose subject is one title takes its title's color (foundations.md, Ambient): the wash from the screen's top
-// to its ground at the screen's foot, and the row's ground, raised and control tones in place of the neutral ones. The
-// color comes from the poster, else the wide picture, else the name. It is taken where it is known as the screen opens;
-// else it comes in when the picture has loaded, in one crossfade in linear light. A plate's color follows its plate,
-// from the row it showed to the new one. With reduced motion it changes at once; with more contrast the row is neutral.
+// A screen whose subject is one title: the row it shows, and its color with how far in it has come.
+internal data class ScreenRow(val row: AmbientRow, val shown: ShownColor)
+
+// A screen whose subject is one title takes its title's color (foundations.md, Ambient): the row's ground, raised and
+// control tones in place of the neutral ones. The color comes from the poster, else the wide picture, else the name.
+// It is taken where it is known as the screen opens; else it comes in when the picture has loaded, in one crossfade in
+// linear light. A plate's color follows its plate, from the row it showed to the new one. With reduced motion it
+// changes at once; with more contrast the row is neutral.
 @Composable
-internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Unit) {
+internal fun screenRow(subject: TitleSubject?): ScreenRow {
     val color = subjectColor(subject)
     val tokens = OctaveTokens
     val neutral = remember(tokens) { ambientRow(tokens, TitleColour.Neutral) }
@@ -78,13 +81,20 @@ internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Uni
         }
     }
     val reported = if (contrast) ShownColor(TitleColour.Neutral, 1f) else ShownColor(color.value, share.value)
-    TitleRowTheme(shown.value) {
+    return ScreenRow(shown.value, reported)
+}
+
+// The wash from the screen's top to its ground at the screen's foot, on the row its subject gives.
+@Composable
+internal fun TitleColored(subject: TitleSubject?, content: @Composable () -> Unit) {
+    val screen = screenRow(subject)
+    TitleRowTheme(screen.row) {
         val colors = OctaveColors
         Box(
             Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(colors.wash, colors.ground)))
-                .semantics { pageColor = reported },
+                .semantics { pageColor = screen.shown },
         ) { content() }
     }
 }
@@ -138,6 +148,7 @@ private fun rowBetween(from: AmbientRow, to: AmbientRow, share: Float): AmbientR
         raised = mixed { it.raised },
         scrim = mixed { it.scrim },
         stage = mixed { it.stage },
+        band = mixed { it.band },
     )
 }
 
