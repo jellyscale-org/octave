@@ -1,7 +1,7 @@
 import Hls, { FetchLoader, type MediaPlaylist } from "hls.js";
 import type { Engine, EngineListener } from "./engine.ts";
 import { forgetFilmStart, noteStreamStart } from "./filmClock.ts";
-import { trackLabel } from "./labels.ts";
+import { languageName, trackLabels } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { mediaRequest } from "./mediaFetch.ts";
 import { SubtitleCues } from "./subtitleCues.ts";
@@ -9,18 +9,14 @@ import { SubtitleCues } from "./subtitleCues.ts";
 const forDeaf = "public.accessibility.describes-music-and-sound";
 const describesVideo = "public.accessibility.describes-video";
 
-function label(playlist: MediaPlaylist): string {
-  const characteristics = playlist.characteristics ?? "";
-  return trackLabel({
+function asTracks(playlists: readonly MediaPlaylist[]) {
+  const labels = trackLabels(playlists.map((playlist) => ({
     language: playlist.lang,
     forced: playlist.forced,
-    forDeaf: characteristics.includes(forDeaf),
-    audioDescription: characteristics.includes(describesVideo),
-  });
-}
-
-function asTracks(playlists: readonly MediaPlaylist[]) {
-  return playlists.map((playlist, index) => ({ id: String(index), label: label(playlist) }));
+    forDeaf: (playlist.characteristics ?? "").includes(forDeaf),
+    audioDescription: (playlist.characteristics ?? "").includes(describesVideo),
+  })));
+  return playlists.map((playlist, index) => ({ id: String(index), label: labels[index] ?? languageName(playlist.lang) }));
 }
 
 // The media element's code for a picture or sound it can't decode.

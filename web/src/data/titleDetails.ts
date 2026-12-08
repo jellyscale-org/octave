@@ -1,11 +1,10 @@
 import type { Episode, Picture, Season, Track, Version } from "../contract/models.ts";
+import { languageName, languageNames } from "../player/labels.ts";
 import { words } from "../words.ts";
 import { cleanName, isolate, untrusted } from "./untrusted.ts";
 
 // How a title's details are named on its page: versions by their picture, tracks as the player names them, and
 // episodes and seasons as the server lists them.
-
-const languages = new Intl.DisplayNames("en", { type: "language", fallback: "none" });
 
 export function readyVersions(versions: readonly Version[]): Version[] {
   return versions.filter((version) => version.state === "ready");
@@ -75,15 +74,6 @@ export function lengthMinutes(version: Version | undefined): number | undefined 
   return Math.max(1, Math.round(version.lengthMs / 60_000));
 }
 
-export function languageName(code: string | null): string {
-  if (!code || code.toLowerCase() === "und") return words["tracks.undetermined"]();
-  try {
-    return languages.of(code) ?? words["tracks.undetermined"]();
-  } catch {
-    return words["tracks.undetermined"]();
-  }
-}
-
 const channelLayouts: Record<number, string> = { 6: "5.1", 8: "7.1" };
 
 export function channelWords(channels: number): string {
@@ -93,8 +83,7 @@ export function channelWords(channels: number): string {
 }
 
 // The language, the channels of an audio track, then one mark.
-export function trackName(track: Track): string {
-  const language = languageName(track.language);
+function composeTrackName(track: Track, language: string): string {
   const base = track.kind === "audio" && track.channels !== null && track.channels > 0
     ? words["tracks.withChannels"]({ language, channels: channelWords(track.channels) })
     : language;
@@ -105,9 +94,14 @@ export function trackName(track: Track): string {
   return base;
 }
 
+export function trackName(track: Track): string {
+  return composeTrackName(track, languageName(track.language));
+}
+
 // Tracks named alike take the file's own title where it differs, and are numbered only if still alike.
 export function trackNames(tracks: readonly Track[]): string[] {
-  const names = tracks.map(trackName);
+  const languages = languageNames(tracks.map((track) => track.language));
+  const names = tracks.map((track, index) => composeTrackName(track, languages[index] ?? languageName(track.language)));
   const alike = (name: string) => names.filter((other) => other === name).length > 1;
   const titled = names.map((name, index) => {
     const title = cleanName(tracks[index]?.title ?? "");

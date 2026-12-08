@@ -1,6 +1,6 @@
 import type { Engine, EngineListener, PlayerSource, SubtitleLink } from "./engine.ts";
 import { forgetFilmStart, noteFilmStart, seekFilm } from "./filmClock.ts";
-import { trackLabel } from "./labels.ts";
+import { languageName, trackLabels } from "./labels.ts";
 import type { MediaScope } from "./linkGuard.ts";
 import { fetchMediaText } from "./mediaFetch.ts";
 
@@ -45,12 +45,12 @@ async function loadSubtitle(
 }
 
 // Hands loaded subtitle text to <track> as a blob: address, revoked once read.
-function subtitleTrack(subtitle: LoadedSubtitle): HTMLTrackElement {
+function subtitleTrack(subtitle: LoadedSubtitle, label: string): HTMLTrackElement {
   const address = URL.createObjectURL(new Blob([subtitle.text], { type: "text/vtt" }));
   const element = document.createElement("track");
   element.kind = "subtitles";
   element.srclang = subtitle.language;
-  element.label = trackLabel({ language: subtitle.language });
+  element.label = label;
   const revoke = () => URL.revokeObjectURL(address);
   element.addEventListener("load", revoke, { once: true });
   element.addEventListener("error", revoke, { once: true });
@@ -84,7 +84,9 @@ export async function startFile(
     return idle;
   }
 
-  const elements = loaded.filter((subtitle) => subtitle !== undefined).map(subtitleTrack);
+  const found = loaded.filter((subtitle) => subtitle !== undefined);
+  const labels = trackLabels(found.map((subtitle) => ({ language: subtitle.language })));
+  const elements = found.map((subtitle, index) => subtitleTrack(subtitle, labels[index] ?? languageName(subtitle.language)));
   elements.forEach((element) => video.append(element));
   const subtitles = elements.map((element, index) => ({ id: String(index), label: element.label }));
 
