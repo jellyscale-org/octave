@@ -136,7 +136,7 @@ internal class FilmPageState(
     private fun startPlaying(watched: Float?, fromStart: Boolean) {
         if (!page.playable) return
         val kind = if (episode == null) KIND_FILM else KIND_EPISODE
-        play(PlayAsk(name, id, kind, watched, fromStart, poster = page.art.poster, showName = episode?.show))
+        play(PlayAsk(name, id, kind, watched, fromStart, art = page.art, showName = episode?.show))
     }
 
     // Marks it watched, or not, at once, says so, and keeps focus on the button.

@@ -35,6 +35,7 @@ import dev.octave.tv.player.Players
 import dev.octave.tv.title.PageColor
 import dev.octave.tv.title.ShownColor
 import dev.octave.tv.ui.theme.TitleColour
+import dev.octave.tv.ui.theme.nameColour
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,6 +58,9 @@ private const val FILM = "Nine Winters North"
 // The film's poster, whose color the band takes, and the app's own pictures, told apart from a server's by no server.
 private const val NINE_WINTERS_POSTER = "p-nine-winters.webp"
 private const val APP_PICTURES = ""
+
+// A sample film with no picture at all, whose color comes from its name.
+private const val NO_PICTURE_FILM = "Rust Valley Lullaby"
 
 private const val HIGH_TEXT_CONTRAST = "high_text_contrast_enabled"
 
@@ -604,6 +608,19 @@ class PlayerTest {
         saveCapture(compose.screen(), "band-color.png")
 
         assertEquals(ShownColor(poster, 1f), shownColor())
+    }
+
+    // A film with no picture at all takes its name's color on the player, as its page does.
+    @Test
+    fun aFilmWithNoPictureTakesItsNamesColor() {
+        compose.openFilmCalled(NO_PICTURE_FILM)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.press(KEYCODE_DPAD_CENTER)
+        compose.press(KEYCODE_DPAD_DOWN)
+
+        assertEquals(ShownColor(nameColour(NO_PICTURE_FILM), 1f), shownColor())
     }
 
     // With the device's increase-contrast setting, the player keeps the neutral row for its band, sheets and menus.

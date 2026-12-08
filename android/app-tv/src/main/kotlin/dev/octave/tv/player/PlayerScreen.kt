@@ -41,7 +41,6 @@ import dev.octave.player.Media
 import dev.octave.player.PlayerPhase
 import dev.octave.player.VideoPlayer
 import dev.octave.tv.rememberOpenGate
-import dev.octave.tv.sample.SampleArt
 import dev.octave.tv.title.TitleSubject
 import dev.octave.tv.title.pageColor
 import dev.octave.tv.title.screenRow
@@ -125,7 +124,7 @@ internal fun PlayerScreen(
 
     // The player takes the playing title's color, once: its band, the sheets and menus over it. Nothing is drawn on
     // the picture, so the color reaches it only there.
-    val screen = screenRow(TitleSubject(request.showName ?: request.title, SampleArt(poster = request.poster)))
+    val screen = screenRow(TitleSubject(request.showName ?: request.title, request.art))
 
     // The band and the overlay stay composed under the message, so that a player made afresh can focus them at once.
     TitleRowTheme(screen.row) {
