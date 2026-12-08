@@ -14,6 +14,7 @@ import dev.octave.player.SubtitleChoice
 import dev.octave.player.SubtitleTrack
 import dev.octave.player.VideoPlayer
 import dev.octave.tv.library.Loaded
+import java.text.Collator
 import java.util.Locale
 
 // What shows over the picture.
@@ -67,18 +68,22 @@ internal sealed interface TrackRow {
     }
 }
 
-// Off, then each subtitle track this TV can show, by the name the viewer reads, ignoring case. Two names alike keep the
-// player's order.
-// shortcut: the sort names languages in the system's own and marks by their English words; revisit for a per-app
-// language or translated marks.
-internal fun subtitleRows(state: PlayerState): List<TrackRow> {
+// Off, then each subtitle track this TV can show, by the name the viewer reads, in the order their language gives.
+// Two names alike keep the player's order.
+// shortcut: the marks sort by their English words; revisit when the words are translated.
+internal fun subtitleRows(state: PlayerState, viewer: Locale, unknownLanguage: String): List<TrackRow> {
     val tracks = state.subtitleTracks.filter { it.supported }
-    val byName = compareBy(String.CASE_INSENSITIVE_ORDER) { track: SubtitleTrack ->
-        languageNamed(track.language, track.name, Locale.getDefault()).orEmpty()
+    val collator = Collator.getInstance(viewer).apply { strength = Collator.PRIMARY }
+    val byName = Comparator<SubtitleTrack> { one, other ->
+        collator.compare(shownLanguage(one, viewer, unknownLanguage), shownLanguage(other, viewer, unknownLanguage))
     }.thenBy(::markPlace)
     return listOf(TrackRow.SubtitlesOff(tracks.none { it.selected })) +
         tracks.sortedWith(byName).map { TrackRow.Subtitles(it) }
 }
+
+// The language a track's name leads with, or the unknown word it shows in its place.
+private fun shownLanguage(track: SubtitleTrack, viewer: Locale, unknownLanguage: String): String =
+    languageNamed(track.language, track.name, viewer) ?: unknownLanguage
 
 // Two tracks in one language: the plain one, then the one for the deaf, then the one for signs, as their names read.
 // shortcut: the marks read in English, so they sort by the words Octave shows today.
@@ -93,8 +98,14 @@ internal fun audioRows(state: PlayerState): List<TrackRow> =
 
 // What shows over the picture, where focus is, and how the remote moves it (screen 07 and the TV supplement's
 // player). `player` is the one open now, none while Octave is put away. `skipMs` is the skip step chosen in Settings,
-// read at each press.
-internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
+// read at each press. `viewer` is the language the track names are shown in, and `unknownLanguage` the word a track with
+// neither a language nor a name shows.
+internal class PlayerControls(
+    startedAtMs: Long,
+    private val viewer: Locale,
+    private val unknownLanguage: String,
+    val skipMs: () -> Long,
+) {
     var player: VideoPlayer? = null
     var state by mutableStateOf(PlayerState())
 
@@ -164,7 +175,7 @@ internal class PlayerControls(startedAtMs: Long, val skipMs: () -> Long) {
     }
 
     fun rows(of: TrackColumn): List<TrackRow> = when (of) {
-        TrackColumn.Subtitles -> subtitleRows(state)
+        TrackColumn.Subtitles -> subtitleRows(state, viewer, unknownLanguage)
         TrackColumn.Audio -> audioRows(state)
     }
 
