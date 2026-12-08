@@ -2,6 +2,14 @@
 
 ## Historical failures
 
+### Android TV: the focus gate lost a focus read after a Down on Home
+
+`dev.octave.tv.FocusTest`, `thirdRun` (seed 3), tap 120 of 500 failed on `emulator-5556` through `android/app-tv/scripts/focus-gate.sh` with "LOST focus right after KEYCODE_DPAD_DOWN" on Home. The failure screenshot showed the ring already drawn on The Long Quiet. The same seed then passed alone (471.9 s) with no code change, and a cold-booted full gate passed (`OK (3 tests)`, 1,461.6 s).
+
+Cause: the gate's `focusRightAfterKey` (`android/app-tv/src/androidTest/kotlin/dev/octave/tv/Remote.kt`) reads the accessibility tree after the key and once more 10 ms later (`TREE_AGAIN_MILLIS`). After a Down that moves the page to the next row, the tree can take longer than 10 ms to report a focus the app has already drawn. This was a harness race, not focus lost in the app.
+
+Fix: none. The retry stays at 10 ms and the race is recorded here rather than closed by the passing rerun. A wider retry window, or a read each frame until one answers, would cover it; the gate's settled check after every step still catches focus that is really lost.
+
 ### Android TV: a season's first card had no focus when Left and Down arrived together
 
 `android/app-tv/src/test/kotlin/dev/octave/tv/ShowPageTest.kt`, "downStraightAfterMovingAlongTheTabsEntersTheNewSeason", failed on the `android-tv-release-apk` job, twice on a branch and once on `main`, at the assertion that focus reached the season's first card. It passed five reruns on this machine without `main`'s newest changes, and passed pinned to one core.
