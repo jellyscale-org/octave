@@ -50,7 +50,7 @@ internal fun playShowEpisode(state: ShowPageState, at: EpisodeAt, fromPlace: Boo
         KIND_EPISODE,
         watched,
         fromStart = !fromPlace,
-        poster = state.page.art.poster,
+        art = state.page.art,
         showName = state.page.show.title,
     )
     state.play(ask)
