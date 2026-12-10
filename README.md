@@ -78,6 +78,14 @@ docker run -p 8080:8080 --read-only --tmpfs /tmp -e JELLYSCALE_ADDRESS=http://je
 - A release build plays a server's film or episode as it is (`src/player/playbackSession.ts`): Play with a statement of only what this browser says it decodes (`src/player/deviceStatement.ts`), `choosesAudio` false; reports every 10 s playing (sooner if the server asks) and every 30 s paused; Play again from the last position after any end; the end when the viewer leaves. A version the browser fails on while its link still answers is named in `cannotPlay`, kept for the open app only. The fake server in `e2e/fake/server.ts` serves the same operations and an MP4 test film.
 - Test films come from `pnpm films` (ffmpeg, VP9 and Opus) into `e2e/films/out/`, which is not committed; a sample build copies them to `dist/films/`.
 
+## Read next
+
+- [PRODUCT.md](PRODUCT.md): what Octave is
+- [DESIGN.md](DESIGN.md): the design philosophy every Octave app shares
+- [ARCHITECTURE.md](ARCHITECTURE.md): how this app is built
+- [AGENTS.md](AGENTS.md): how the work is done
+- [SECURITY.md](SECURITY.md): reporting a vulnerability
+
 ## License
 
 Octave is free software under the [GNU General Public License, version 3](LICENSE).
