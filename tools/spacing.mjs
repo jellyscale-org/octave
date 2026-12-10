@@ -116,7 +116,7 @@ function main() {
   const failures = [...findFailures(files, steps, exceptions), ...findStaleExceptions(files, exceptions)];
   if (failures.length === 0) return;
   for (const failure of failures) console.error(failure);
-  console.error("Use a sys.space step (foundations §4), or add an exception with its reason to tools/spacing.json.");
+  console.error("Use a sys.space step, or add an exception with its reason to tools/spacing.json.");
   process.exit(1);
 }
 

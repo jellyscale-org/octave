@@ -195,7 +195,7 @@
   translate: -50% calc(-50% + var(--icon-lift, 0px));
 }
 
-/* The ring is a circle round the icon's target, its gap drawn solid in the title's ground tone (components.md, Focus). */
+/* The ring is a circle round the icon's target, its gap drawn solid in the title's ground tone. */
 .player-icon:focus-visible {
   outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
   outline-offset: var(--sys-focus-ring-offset);

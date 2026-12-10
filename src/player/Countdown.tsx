@@ -17,7 +17,7 @@ function NumberInRose({ count }: { count: number }) {
   );
 }
 
-// The next episode, offered before this one ends (screen 07, B13). Play now takes it; Watch the credits lets this one
+// The next episode, offered before this one ends. Play now takes it; Watch the credits lets this one
 // play on. It is read out once, never once a second.
 export function Countdown({ next, left, onPlayNow, onWatchCredits }: {
   next: NextUp;

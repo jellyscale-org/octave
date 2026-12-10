@@ -130,7 +130,7 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
     pause.current?.focus();
   }
 
-  // The episode's own end: with the offer on, the next one plays as its zero says (B13); else back to the title (B15).
+  // The episode's own end: with the offer on, the next one plays as its zero says; else back to the title.
   function atTheEnd() {
     if (counting) return startNext();
     navigate(back.to, { replace: true });
