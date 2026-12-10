@@ -25,7 +25,6 @@ jobs:
         with:
           fail-on-severity: moderate
 
-  # Basic repository checks until the apps bring their own.
   checks:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
@@ -67,7 +66,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - run: node shared/tools/generate.mjs --check
-      - run: node shared/tools/spelling.mjs
-      - run: node shared/tools/spacing.mjs
-      - run: node --test shared/tools/*.test.mjs
+      - run: node tools/generate.mjs --check
+      - run: node tools/spelling.mjs
+      - run: node tools/spacing.mjs
+      - run: node --test tools/*.test.mjs

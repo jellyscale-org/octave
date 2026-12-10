@@ -7,7 +7,7 @@ on:
   push:
     tags: ["web-v*"]
   pull_request:
-    paths: ["web/release/**", ".github/workflows/web-release.yml"]
+    paths: ["release/**", ".github/workflows/web-release.yml"]
 
 permissions:
   contents: read
@@ -30,20 +30,20 @@ jobs:
           node-version: "24.22.3"
           package-manager-cache: false
       - run: corepack enable
-      - run: web/release/build.sh "$RELEASE_REF" out
+      - run: release/build.sh "$RELEASE_REF" out
       - name: Test the tar normalizer
         if: github.event_name == 'pull_request'
-        run: node --test web/release/*.test.mjs
+        run: node --test release/*.test.mjs
       - name: Check a published tag rebuilds to its published digest
         if: github.event_name == 'pull_request'
         run: |
-          web/release/build.sh web-v0.4.1 out-v041
+          release/build.sh web-v0.4.1 out-v041
           grep -Fxq "4cc2f273dae2a3d0a16fee759c2920aabcf2e230c47d90665692b9d0e01cb26c  octave-web-web-v0.4.1.tar.gz" out-v041/octave-web-web-v0.4.1.tar.gz.sha256
       - name: Build the image without publishing it
         if: github.event_name == 'pull_request'
         run: |
-          cp "out/octave-web-$RELEASE_REF.tar.gz" web/release/
-          docker build --build-arg "ARCHIVE=octave-web-$RELEASE_REF.tar.gz" -t octave-web-check web/release
+          cp "out/octave-web-$RELEASE_REF.tar.gz" release/
+          docker build --build-arg "ARCHIVE=octave-web-$RELEASE_REF.tar.gz" -t octave-web-check release
       - name: Check the image serves Octave Web read-only, as a non-root user, with no setting
         if: github.event_name == 'pull_request'
         run: |
@@ -75,9 +75,9 @@ jobs:
       - name: Attach to the tag's release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Octave Web $GITHUB_REF_NAME" --notes "Built from $GITHUB_REF_NAME by web/release/build.sh. Serve it as web/README.md describes."
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Octave Web $GITHUB_REF_NAME" --notes "Built from $GITHUB_REF_NAME by release/build.sh. Serve it as README.md describes."
 
-  # Only this job can write packages; from the repository it uses only web/release and the tag's commit time.
+  # Only this job can write packages; from the repository it uses only release and the tag's commit time.
   web-release-image:
     if: github.event_name == 'push'
     needs: web-release-build
@@ -100,11 +100,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: web/release
+          sparse-checkout: release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: octave-web
-          path: web/release
+          path: release
       # Every timestamp in the image comes from the tag's commit, so a rebuild of the tag gives the same digest.
       - name: Take the time from the tag's commit
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
@@ -119,7 +119,7 @@ jobs:
           password: ${{ github.token }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: web/release
+          context: release
           platforms: linux/amd64,linux/arm64
           build-args: ARCHIVE=octave-web-${{ github.ref_name }}.tar.gz
           # Only the version: no moving tag such as latest, so a deployment names exactly what it runs.
