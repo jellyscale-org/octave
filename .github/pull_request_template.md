@@ -1,7 +1,3 @@
-## Platform
-
-<!-- Android TV, Android phone, web, iPhone and iPad, Apple TV, or shared. -->
-
 ## Summary
 
 <!-- What changed and why, two to four bullets. If this changes a security rule, start with one plain sentence: what got looser, or "Nothing got looser." -->
