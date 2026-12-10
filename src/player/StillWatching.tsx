@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { words } from "../words.ts";
 import type { NextUp } from "./nextEpisode.ts";
 
-// Three pages have played on with nothing pressed, so the next one waits for an answer (screen 07, B14). Leaving it
+// Three pages have played on with nothing pressed, so the next one waits for an answer. Leaving it
 // with Back, Escape or Back to the show keeps the place the server already has.
 export function StillWatching({ next, onPlay, onBack }: { next: NextUp; onPlay: () => void; onBack: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

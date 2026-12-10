@@ -1,5 +1,5 @@
 {
-  "$description": "What Octave says when the server refuses and when something fails on the device, in ICU MessageFormat. Contract reasons and actions use their names in spec/contract/contract.json. A server entry marked 'workingName' serves an approved design state whose contract name is not known. An entry with 'use' reuses another entry's approved words; 'octave.unknown-reason' is the design's general message. An entry marked 'designReview' covers a contract reason or action the design has not drawn, so it reuses approved words until design approves its own. octave-docs: docs/design/voice.md says how the server is named.",
+  "$description": "What Octave says when the server refuses and when something fails on the device, in ICU MessageFormat. Contract reasons and actions use their names in spec/contract/contract.json. A server entry marked 'workingName' serves an approved design state whose contract name is not known. An entry with 'use' reuses another entry's approved words; 'octave.unknown-reason' is the design's general message. An entry marked 'designReview' covers a contract reason or action the design has not drawn, so it reuses approved words until design approves its own.",
   "status": "pinned-contract-covered",
   "locale": "en",
   "arguments": {

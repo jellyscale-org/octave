@@ -55,7 +55,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   target.focus();
 }
 
-// Subtitles and audio (screen 07, B6): opens on the subtitle in use; a choice applies, closes the menu and
+// Subtitles and audio: opens on the subtitle in use; a choice applies, closes the menu and
 // returns focus to its button, and never pauses or restarts the picture.
 export function TracksMenu({ tracks, onSubtitles, onAudio, onClose }: {
   tracks: Tracks;

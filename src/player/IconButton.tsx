@@ -18,7 +18,7 @@ function useTip() {
   return { tip, handlers: { onPointerEnter: place, onFocus: place } };
 }
 
-// An icon alone, named, with its name in a tooltip for the pointer and the keyboard (foundations §7).
+// An icon alone, named, with its name in a tooltip for the pointer and the keyboard.
 // size sets the glyph: an ordinary icon, the transport's skips, or the larger Pause. menu marks a button that opens a
 // sheet, whose open state draws the ring round its icon.
 export function IconButton({ icon, label, onPress, pressed, expanded, menu = false, size = "icon", ref }: {

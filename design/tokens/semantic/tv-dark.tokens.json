@@ -2,7 +2,7 @@
   "sys": {
     "color": {
       "$type": "color",
-      "$description": "Color roles on the TV. They match the other devices' for now; the TV supplement may tune them for the sofa.",
+      "$description": "Color roles on the TV. They match the other devices'.",
       "ground": {
         "$value": "{ref.color.neutral.900}"
       },

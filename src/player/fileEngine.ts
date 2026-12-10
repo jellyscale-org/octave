@@ -60,7 +60,7 @@ function subtitleTrack(subtitle: LoadedSubtitle, label: string): HTMLTrackElemen
 
 // An original file in <video>. Chrome and Firefox expose one audio track.
 // The element itself follows a same-origin redirect and holds the link in its src: no page can stop either,
-// so the server must answer media without a redirect (jellyscale#326).
+// so the server must answer media without a redirect.
 export async function startFile(
   video: HTMLVideoElement,
   source: PlayerSource,
