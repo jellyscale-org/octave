@@ -3,9 +3,8 @@ name: web
 on:
   push:
     branches: [main]
-    paths: ["web/**", "shared/**", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["web/**", "shared/**", ".github/workflows/web.yml"]
+  merge_group:
 
 concurrency:
   group: web-${{ github.event.pull_request.number || github.ref }}
@@ -18,9 +17,6 @@ jobs:
   web-check:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
@@ -39,9 +35,6 @@ jobs:
     runs-on: ubuntu-22.04
     # The browser suite has outgrown 25 minutes on a loaded runner; it no longer holds the short checks.
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: web
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
@@ -61,9 +54,6 @@ jobs:
   web-size:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
@@ -84,9 +74,6 @@ jobs:
     timeout-minutes: 15
     # Lab figures inform the work; they never stop a merge.
     continue-on-error: true
-    defaults:
-      run:
-        working-directory: web
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
