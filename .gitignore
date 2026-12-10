@@ -20,3 +20,5 @@ blob-report/
 *.pem
 *.p12
 *.pfx
+*.p8
+*.cer
