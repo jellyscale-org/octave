@@ -121,7 +121,7 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 - Follow `DESIGN.md`: its shared sections hold the design philosophy every Octave app shares, and its own section adapts it to this app.
 - Defer to the Product Designer on design: the Product Designer writes `DESIGN.md` and the design documents in `octave-docs: docs/design/`, and the owner approves them.
 - Build each screen from its approved design; take design feedback to the Product Designer, and never change an approved design yourself.
-- Fix a bug, a broken binding gate or a mismatch with the approved design without waiting for design.
+- Fix a bug, a broken binding gate or a mismatch with the approved design in code directly, then take any design change it needs to the Product Designer.
 
 ## Binding gates
 
@@ -139,7 +139,8 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 
 ## Best-effort goals
 
-- Aim to lose nothing at larger text sizes and at 200% web zoom; for the MVP this blocks nothing.
+- Aim to lose nothing at larger text sizes and at 200% web zoom; for the MVP, new work need not add larger-text tests.
+- Keep the existing 200% zoom tests passing; retire one only in its own change with the owner's approval, never by weakening it to pass a check.
 
 ## Performance targets
 
@@ -164,7 +165,7 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 - Keep each pull request to one small slice; don't stack one on another that hasn't merged.
 - Scope each piece of work to one purpose.
 - Keep each pull request small enough for a person to review without undue effort; split any change that would demand more.
-- Never review your own change; have each change reviewed in a fresh context before it ships.
+- Never review your own change; have each change reviewed in a fresh context before it ships, except a change to `DESIGN.md` or a design document, which the owner approves instead.
 - Fix critical, high and medium review findings in the same pull request.
 - Merge only with green CI.
 - Fill in every section of the pull-request template; name the plan, or the reported problem the change fixes.
