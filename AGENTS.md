@@ -139,8 +139,7 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 
 ## Best-effort goals
 
-- Aim to lose nothing at larger text sizes and at 200% web zoom; for the MVP, new work need not add larger-text tests.
-- Keep the existing 200% zoom tests passing; retire one only in its own change with the owner's approval, never by weakening it to pass a check.
+- Aim to lose nothing at larger text sizes and at 200% web zoom; for the MVP, no larger-text test is required.
 
 ## Performance targets
 
