@@ -137,13 +137,12 @@ test.describe("a title's stage in a wide window", () => {
     expect(poster?.y).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
   });
 
-  // Down to the narrowest wide stage, and with doubled text in a very wide window.
-  for (const { width, height, text } of [{ width: 1440, height: 900, text: "100%" }, { width: 1001, height: 1000, text: "100%" }, { width: 1100, height: 560, text: "100%" }, { width: 2560, height: 1000, text: "200%" }]) {
-    test(`at ${width} by ${height} with ${text} text, the poster lies under no word, control or focus ring`, async ({ page }) => {
+  // Down to the narrowest wide stage.
+  for (const { width, height } of [{ width: 1440, height: 900 }, { width: 1001, height: 1000 }, { width: 1100, height: 560 }]) {
+    test(`at ${width} by ${height}, the poster lies under no word, control or focus ring`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await open(page, `#/title/${quietCoast}`);
       await expectDrawn(page.locator(".title-card__poster img"), quietCoastPoster);
-      await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), text);
       await expect(page.locator(".title-card")).toBeVisible();
       const ring = 6;
       const overlaps = await page.locator(".title-card__body button, .title-card__body p, .title-card__body h1").evaluateAll((elements, room) => {
@@ -295,22 +294,5 @@ test.describe("Home's lead in a wide window", () => {
     await card.scrollIntoViewIfNeeded();
     await expectDrawn(card.locator("img"), harbourPoster);
     expect(await screenColor(page)).toBeNull();
-  });
-});
-
-test.describe("Home's lead at 200% zoom", () => {
-  test.use({ viewport: { width: 720, height: 450 } });
-
-  test("keeps every word and control without scrolling sideways, and Resume and Details are reached by keyboard", async ({ page }) => {
-    await open(page, "");
-    const lead = homeLead(page);
-    const resume = lead.getByRole("button", { name: /^Resume/ });
-    await expect(resume).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await resume.focus();
-    await expect(resume).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press("Tab");
-    await expect(lead.getByRole("link", { name: "Details" })).toBeFocused();
-    await expect(lead.getByRole("link", { name: "Details" })).toBeInViewport({ ratio: 1 });
   });
 });

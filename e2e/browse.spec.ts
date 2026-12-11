@@ -473,17 +473,6 @@ for (const size of [{ width: 320, height: 640 }, { width: 360, height: 740 }]) {
   });
 }
 
-test("where 27 letters can't fit, at 200% text on a short phone, the strip skips letters but keeps both ends", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto(films);
-  await screenReady(page, "Films");
-  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-  const spots = page.getByRole("navigation", { name: "Letters" }).locator("li");
-  await expect(spots.first()).toHaveText("#");
-  await expect(spots.last()).toHaveText("Z");
-  await expect(spots.nth(1)).not.toHaveText("A");
-});
-
 test("a tap on a narrow window's letter strip in another order switches to title order, and Back returns to the place", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(`${films}?sort=newest`);

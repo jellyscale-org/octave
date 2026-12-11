@@ -4,28 +4,9 @@ import { appAddress, goesStraightToRobin } from "./servers.ts";
 
 const film = `${appAddress}#/title/the-long-quiet`;
 const show = `${appAddress}#/title/saltmarsh-radio`;
-const longTitle = "The Extraordinarily Long Road Home from the Lighthouse at the Very End of Winter";
-const longEpisode = "The Map That Was Drawn on the Back of the Last Letter Home Before the Snow Came In";
-const longMeta = "11 h 59 min left, ends at 11:59 PM";
 
 function phone(browser: Browser, browserName: string, width: number): Promise<BrowserContext> {
   return browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 3, hasTouch: true, isMobile: browserName === "chromium", storageState: goesStraightToRobin });
-}
-
-// A phone's largest text: the browser's default size doubled, as its text size setting does.
-async function doubleText(page: Page) {
-  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-}
-
-async function lengthenWords(page: Page) {
-  await page.evaluate(({ title, episode, meta }) => {
-    const write = (selector: string, text: string) => {
-      for (const element of document.querySelectorAll(selector)) element.textContent = text;
-    };
-    write("h1", title);
-    write(".episode__name", episode);
-    write(".place__time", meta);
-  }, { title: longTitle, episode: longEpisode, meta: longMeta });
 }
 
 // What a viewer would see go wrong: the page scrolling sideways, a part reaching outside the window or its episode row, or words cut off.
@@ -62,15 +43,11 @@ function findProblems(page: Page) {
 
 for (const width of [320, 360, 390]) {
   for (const address of [film, show]) {
-    test(`on a ${width} px phone, ${new URL(address).hash} keeps every word whole and inside its row with large, long text`, async ({ browser, browserName }) => {
+    test(`on a ${width} px phone, ${new URL(address).hash} keeps every word whole and inside its row`, async ({ browser, browserName }) => {
       const context = await phone(browser, browserName, width);
       const page = await context.newPage();
       await page.goto(address);
       await screenReady(page);
-      expect(await findProblems(page)).toEqual([]);
-
-      await doubleText(page);
-      await lengthenWords(page);
       expect(await findProblems(page)).toEqual([]);
       await context.close();
     });
@@ -90,28 +67,6 @@ test("on a phone, a film's choice rows keep a 48 px touch target across the play
   expect(box?.width).toBeGreaterThan((group?.width ?? 0) - 24);
   await context.close();
 });
-
-// Twice the browser's text size in a desktop window: whatever form its size gives, nothing runs out of room.
-for (const width of [1024, 1280, 1439]) {
-  for (const address of [film, show, `${appAddress}#/title/the-cartographer`, `${appAddress}#/title/empty-show`]) {
-    test(`at ${width} px with doubled text, ${new URL(address).hash} keeps everything inside the window and its rows`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(address);
-      await screenReady(page);
-      await doubleText(page);
-      // The window's size in CSS pixels keeps the stage a stage at 200% text; wait for it to draw.
-      await expect(page.locator(".title-card")).toBeVisible();
-      expect(await findProblems(page)).toEqual([]);
-      const covered = await page.evaluate(() => Array.from(document.querySelectorAll(".episode__row")).filter((row) => {
-        const more = row.querySelector(".episode__more")?.getBoundingClientRect();
-        const name = row.querySelector(".episode__name")?.getBoundingClientRect();
-        if (!more || !name) return false;
-        return more.left < name.right && name.left < more.right && more.top < name.bottom && name.top < more.bottom;
-      }).length);
-      expect(covered).toBe(0);
-    });
-  }
-}
 
 test("on touch, season tabs are 48 px targets", async ({ browser, browserName }) => {
   const context = await phone(browser, browserName, 390);

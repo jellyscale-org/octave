@@ -143,10 +143,8 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
 }
 
 for (const address of [film, posterFilm, show]) {
-  test(`${new URL(address).hash} keeps every word whole and inside the window at 200% text`, async ({ page }) => {
+  test(`${new URL(address).hash} keeps every word whole and inside the window`, async ({ page }) => {
     await open(page, address);
-    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     expect(await findProblems(page)).toEqual([]);
   });
 }

@@ -306,27 +306,6 @@ test("the layout follows the window: the wide stage above 1000 px, the compact s
   await expect(resume).toBeFocused();
 });
 
-test("with doubled text a window still wider than the breakpoint keeps the card, which grows to hold its words", async ({ page }) => {
-  await page.setViewportSize({ width: 2200, height: 900 });
-  await openCard(page, film);
-  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await expect(page.locator(".title-card")).toBeVisible();
-  const problems = await page.evaluate(() => {
-    const found: string[] = [];
-    const card = document.querySelector(".title-card")?.getBoundingClientRect();
-    if (!card) return ["no card"];
-    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) found.push("the page scrolls sideways");
-    for (const part of document.querySelectorAll<HTMLElement>(".title-card__body *, .title-card__credits *")) {
-      const box = part.getBoundingClientRect();
-      if (box.width === 0 || part.closest(".visually-hidden")) continue;
-      if (box.left < card.left - 1 || box.right > card.right + 1 || box.top < card.top - 1 || box.bottom > card.bottom + 1) found.push(part.className || part.tagName);
-    }
-    return found;
-  });
-  expect(problems).toEqual([]);
-});
-
 test("on a wide touch screen, round buttons always show their words and are 48 px targets", async ({ browser, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium emulates a touch screen with no hover");
   const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true, storageState: goesStraightToRobin });

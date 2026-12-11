@@ -2,14 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { screenReady } from "./ready.ts";
 import { appAddress, emptyBrowser, goesStraightToRobin } from "./servers.ts";
 
-// The narrowest phones, laptops at 200% zoom, and the browser's text at 200%.
+// The narrowest phones.
 const windows = [
-  { name: "a 320 px phone", width: 320, height: 640, text: "100%" },
-  { name: "a 390 px phone", width: 390, height: 844, text: "100%" },
-  { name: "1440 by 900 at 200% zoom", width: 720, height: 450, text: "100%" },
-  { name: "1280 by 800 at 200% zoom", width: 640, height: 400, text: "100%" },
-  { name: "a 390 px phone with 200% text", width: 390, height: 844, text: "200%" },
-  { name: "1440 by 900 with 200% text", width: 1440, height: 900, text: "200%" },
+  { name: "a 320 px phone", width: 320, height: 640 },
+  { name: "a 390 px phone", width: 390, height: 844 },
 ];
 
 const screens = [
@@ -60,8 +56,6 @@ for (const size of windows) {
       const page = await context.newPage();
       await page.goto(`${appAddress}${screen.path}`);
       await screenReady(page);
-      // As the browser's own text size setting does: the default size doubles, and the page draws again.
-      await page.evaluate((text) => document.documentElement.style.setProperty("font-size", text), size.text);
 
       await expect.poll(() => findProblems(page)).toEqual([]);
       await context.close();

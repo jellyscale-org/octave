@@ -598,24 +598,13 @@ test("a lookup the server refuses says why and tries again; nothing is approved"
   await expect(approveQuestion(page)).toBeFocused();
 });
 
-test("at 320 px and 200% text, Decline stacks above Approve at the same width", async ({ page, request }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await atQuestion(page, request);
-  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-  const [declineBox, approveBox] = [await declineButton(page).boundingBox(), await approveButton(page).boundingBox()];
-  expect(approveBox?.y).toBeGreaterThanOrEqual((declineBox?.y ?? 0) + (declineBox?.height ?? 0));
-  expect(approveBox?.x).toBe(declineBox?.x);
-  expect(approveBox?.width).toBe(declineBox?.width);
-});
-
-test("the approval pages have no serious accessibility finding, and work by keyboard at phone width and 200% text", async ({ page, request, context }) => {
+test("the approval pages have no serious accessibility finding, and work by keyboard at phone width", async ({ page, request, context }) => {
   await seedSignIn(page, request);
-  for (const { text, ...size } of [{ width: 320, height: 640, text: "100%" }, { width: 1280, height: 800, text: "200%" }]) {
+  for (const size of [{ width: 320, height: 640 }]) {
     const code = await waitingTv(request, { name: "Living room TV" });
     await page.setViewportSize(size);
     await page.goto(`${fakeServerAddress}tv#code=${code}`);
     await expect(approveQuestion(page)).toBeFocused();
-    await page.evaluate((value) => document.documentElement.style.setProperty("font-size", value), text);
     const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
     expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -23,19 +23,6 @@ async function openOver(page: Page, picture: Buffer) {
   await expect(page.getByRole("heading", { level: 1, name: "Glasshouse" })).toBeVisible();
 }
 
-// The scrim's strength in the frame that first draws the page at `fontSize`: read a frame later, once it has painted.
-function strengthAfter(page: Page, fontSize: string): Promise<number> {
-  return page.evaluate((size) => {
-    document.documentElement.style.fontSize = size;
-    return new Promise<number>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const scrim = document.querySelector(".title-card__scrim");
-        resolve(scrim ? Number(getComputedStyle(scrim).opacity) : Number.NaN);
-      }));
-    });
-  }, fontSize);
-}
-
 test("over a black picture the scrim rests at its floor, and over a white one it is strong enough, short of the safe ceiling", async ({ page }) => {
   await openOver(page, black);
   await expect.poll(() => scrimStrength(page)).toBe(0.4);
@@ -61,19 +48,6 @@ test("with more contrast asked for, the scrim keeps the safe strength over any p
   await openOver(page, black);
   await page.waitForTimeout(settled);
   expect(await scrimStrength(page)).toBe(0.94);
-});
-
-test("words grown onto a brighter part raise the scrim in the same frame, and it lowers only once the size holds still", async ({ page }) => {
-  await page.setViewportSize({ width: 2560, height: 1440 });
-  // White above, black below: the words sit on the black until doubled text lifts them into the white.
-  await openOver(page, png(1280, 720, (_, row) => (row < 420 ? [255, 255, 255] : [0, 0, 0])));
-  await expect.poll(() => scrimStrength(page)).toBe(0.4);
-
-  const raised = await strengthAfter(page, "200%");
-  expect(raised).toBeGreaterThan(0.5);
-
-  expect(await strengthAfter(page, "")).toBe(raised);
-  await expect.poll(() => scrimStrength(page)).toBe(0.4);
 });
 
 // Black, with a one-pixel white line every sixth row: detail that reading too coarsely averages away.

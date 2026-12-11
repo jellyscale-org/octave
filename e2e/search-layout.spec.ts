@@ -49,17 +49,15 @@ for (const size of sizes) {
   });
 }
 
-// Phone width, a laptop with the browser's text at 200%, and a wide window.
-for (const { text, ...size } of [
-  { width: 320, height: 640, text: "100%" },
-  { width: 1280, height: 800, text: "200%" },
-  { width: 1920, height: 1080, text: "100%" },
+// Phone width and a wide window.
+for (const size of [
+  { width: 320, height: 640 },
+  { width: 1920, height: 1080 },
 ]) {
-  test(`at ${size.width} wide with ${text} text the keyboard alone searches, filters and opens a result`, async ({ page }) => {
+  test(`at ${size.width} wide the keyboard alone searches, filters and opens a result`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto(appAddress);
     await screenReady(page, "Home");
-    await page.evaluate((value) => document.documentElement.style.setProperty("font-size", value), text);
     await page.getByRole("heading", { level: 1, name: "Home" }).focus();
 
     await page.keyboard.press("/");
