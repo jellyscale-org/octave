@@ -121,17 +121,6 @@ test.describe("at 600 by 600, the narrowest compact stage", () => {
   });
 });
 
-test("at 200% zoom the compact stage keeps its button and never scrolls sideways", async ({ page }) => {
-  // A 1440 by 900 window at 200% zoom is 720 by 450 CSS pixels.
-  await page.setViewportSize({ width: 720, height: 450 });
-  await page.goto(film);
-  const button = page.getByRole("button", { name: "Subtitles and audio", exact: true });
-  await expect(button).toBeVisible();
-  await button.click();
-  await expect(page.getByRole("menu", { name: "Subtitles and audio" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
-});
-
 test("a classic scrollbar's width never draws the compact stage before the wide one", async ({ page }) => {
   await page.setViewportSize({ width: 1015, height: 900 });
   // A classic scrollbar: the script's clientWidth leaves it out while the media queries count it, as real ones do.

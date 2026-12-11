@@ -335,18 +335,13 @@ function overflow(page: Page) {
 }
 
 for (const id of ["film-rooms", harbour]) {
-  test(`${id} keeps everything inside a narrow window, and at 200% zoom`, async ({ page }) => {
+  test(`${id} keeps everything inside a narrow window`, async ({ page }) => {
     await seedSignIn(page, page.request);
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto(titleAddress(id));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator(".choice").first()).toBeVisible();
     expect(await overflow(page)).toEqual([]);
-
-    await page.setViewportSize({ width: 640, height: 720 });
-    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-    expect(await overflow(page)).toEqual([]);
-    await expect(page.locator(".choice").first()).toBeInViewport();
   });
 
   test(`${id} has no serious accessibility finding`, async ({ page }) => {

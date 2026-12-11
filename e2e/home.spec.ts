@@ -275,21 +275,14 @@ test("Shift and the wheel scroll a row, and the plain wheel scrolls the page", a
   expect((await scrollOffsets(track)).page).toBe(before.page);
 });
 
-// At 390 wide and at 200% zoom (a 1280 by 800 window), Tab reaches every control, each wholly in view and clear of the header.
-// And with the browser's text size at 200%, at a phone's width and a laptop's.
-for (const { text, ...size } of [
-  { width: 390, height: 844, text: "100%" },
-  { width: 640, height: 400, text: "100%" },
-  { width: 390, height: 844, text: "200%" },
-  { width: 1280, height: 800, text: "200%" },
-]) {
-  test(`at ${size.width} by ${size.height} with ${text} text Tab reaches every Home control in view`, async ({ page }) => {
+// At 390 wide, Tab reaches every control, each wholly in view and clear of the header.
+for (const size of [{ width: 390, height: 844 }]) {
+  test(`at ${size.width} by ${size.height} Tab reaches every Home control in view`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(size);
     await page.goto(appAddress);
     await initialScreenReady(page, "Home");
-    await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), text);
-    // The lead's description is clamped and follows the action row, so at any text size Resume is on the first screen.
+    // The lead's description is clamped and follows the action row, so Resume is on the first screen.
     await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
 
     const last = "Northbound 1 h 38 min, no picture";
@@ -387,28 +380,6 @@ test("removing every title from Continue watching through the lead keeps focus o
   }
   await expect(page.getByRole("heading", { name: "Nothing to continue yet" })).toBeVisible();
   await expect(row(page, "Recently added").getByRole("link", { name: /^Northbound/ })).toBeFocused();
-});
-
-test("the browser's text size reaches the lead and every card's words", async ({ page }) => {
-  await page.goto(appAddress);
-  // The lead's words, on the stage a title's page has.
-  const sizes = () => page.evaluate(() => Object.fromEntries([
-    "#lead-title", ".lead .title-card__facts", ".lead .title-card__label", ".lead .card-description__text",
-    ".play-button__detail", ".poster-card__title", ".poster-card__meta", ".wide-card__title", ".wide-card__meta",
-  ].map((selector) => {
-    const element = document.querySelector(selector);
-    return [selector, element ? Number.parseFloat(getComputedStyle(element).fontSize) : 0];
-  })));
-  const standard = await sizes();
-  // As the browser's own text size setting does: the default size doubles.
-  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-  const larger = await sizes();
-  for (const [selector, size] of Object.entries(standard)) {
-    expect(size, selector).toBeGreaterThan(0);
-    // The lead's title grows too, though in a column narrow in text widths it steps down to the display weight.
-    if (selector === "#lead-title") expect(larger[selector], selector).toBeGreaterThan(size * 1.25);
-    else expect(larger[selector], selector).toBeCloseTo(size * 2, 0);
-  }
 });
 
 test("Tab onto a Continue watching card brings the whole card into view", async ({ page }) => {

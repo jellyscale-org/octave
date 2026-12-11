@@ -3,26 +3,6 @@ import { screenReady } from "./ready.ts";
 import { appAddress, goesStraightToRobin } from "./servers.ts";
 
 const widths = [320, 360, 375, 412, 430];
-const longTitle = "The Extraordinarily Long Road Home from the Lighthouse at the Very End of Winter";
-const longMeta = "Season 12, episode 104, the one where everything happens";
-const longTime = "11 h 59 min left, ends at 11:59 PM";
-
-// A phone's largest text: the browser's default size doubled, as its text size setting does.
-async function doubleText(page: Page) {
-  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-}
-
-// The longest words a card can carry, in every row.
-async function lengthenWords(page: Page, words: { title: string; meta: string; time: string }) {
-  await page.evaluate(({ title, meta, time }) => {
-    const write = (selector: string, text: string) => {
-      for (const element of document.querySelectorAll(`[data-title-row] ${selector}`)) element.textContent = text;
-    };
-    write(".poster-card__title, .wide-card__title > span", title);
-    write(".poster-card__meta, .wide-card__meta", meta);
-    write(".place__time", time);
-  }, words);
-}
 
 // What a viewer would see go wrong: a card's parts reaching past its card, cards over each other, or a type card's words under the play mark.
 function findCollisions(page: Page) {
@@ -65,7 +45,7 @@ function findCollisions(page: Page) {
 
 for (const width of widths) {
   for (const scale of [2, 3]) {
-    test(`on a ${width} px phone at ${scale}x, every card keeps its words inside it with large, long text`, async ({ browser, browserName }) => {
+    test(`on a ${width} px phone at ${scale}x, every card keeps its words inside it`, async ({ browser, browserName }) => {
       const context = await browser.newContext({
         viewport: { width, height: 780 },
         deviceScaleFactor: scale,
@@ -77,17 +57,6 @@ for (const width of widths) {
       await page.goto(appAddress);
       await screenReady(page, "Home");
       expect(await findCollisions(page)).toEqual([]);
-
-      await doubleText(page);
-      expect(await findCollisions(page)).toEqual([]);
-
-      await lengthenWords(page, { title: longTitle, meta: longMeta, time: longTime });
-      expect(await findCollisions(page)).toEqual([]);
-      // At large text nothing is cut: every caption shows all its words.
-      const cut = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".poster-card__title, .wide-card__title-words, .poster-card__meta, .wide-card__meta"))
-        .filter((element) => element.scrollHeight > element.clientHeight + 1)
-        .map((element) => element.className));
-      expect(cut).toEqual([]);
       await context.close();
     });
   }

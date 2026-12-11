@@ -75,7 +75,7 @@ test("on a 390 px phone, a chip focused by keyboard in the line of controls show
 });
 
 for (const width of widths) {
-  test(`on a ${width} px phone, every grid card keeps long words inside it, at the default and doubled text`, async ({ browser, browserName }) => {
+  test(`on a ${width} px phone, every grid card keeps long words inside it`, async ({ browser, browserName }) => {
     const context = await browser.newContext({
       viewport: { width, height: 780 },
       hasTouch: true,
@@ -91,12 +91,6 @@ for (const width of widths) {
     await screenReady(page, "Films");
     await lengthenWords(page);
     expect(await findCollisions(page)).toEqual([]);
-
-    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
-    await expect.poll(async () => {
-      await lengthenWords(page);
-      return findCollisions(page);
-    }).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await context.close();

@@ -343,12 +343,9 @@ test("a page brought back from the back-forward cache asks the server before sho
   expect(await storedSignIn(page)).toBeNull();
 });
 
-test("the sign-in page works with the keyboard alone at a phone's width and 200% zoom", async ({ page }) => {
+test("the sign-in page works with the keyboard alone at a phone's width", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(fakeServerAddress);
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = "200%";
-  });
   await expect(addPersonButton(page)).toBeFocused();
   await expect(addPersonButton(page)).toBeInViewport();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

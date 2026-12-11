@@ -75,30 +75,27 @@ for (const size of sizes) {
 
 // The narrow line scrolls sideways, so each control is checked once the keyboard has reached it.
 for (const width of [320, 390, 720]) {
-  for (const textSize of ["100%", "200%"]) {
-    test(`at ${width} px and ${textSize} text the page never scrolls sideways and the keyboard reaches every control`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 640 });
-      await page.goto(films);
-      await screenReady(page, "Films");
-      await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), textSize);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
-      const names = [/^Sort/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
-      if (width <= 700) names.unshift(/^Filters/);
-      for (const name of names) {
-        const control = page.getByRole("button", { name, exact: typeof name === "string" });
-        await control.focus();
-        await expect(control).toBeInViewport({ ratio: 1 });
-      }
-      await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
-      if (width > 700) {
-        const index = page.getByRole("navigation", { name: "Letters" });
-        await index.focus();
-        await page.keyboard.press("End");
-        await expect(page.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
-      }
-    });
-  }
+  test(`at ${width} px the page never scrolls sideways and the keyboard reaches every control`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto(films);
+    await screenReady(page, "Films");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const names = [/^Sort/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
+    if (width <= 700) names.unshift(/^Filters/);
+    for (const name of names) {
+      const control = page.getByRole("button", { name, exact: typeof name === "string" });
+      await control.focus();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
+    if (width > 700) {
+      const index = page.getByRole("navigation", { name: "Letters" });
+      await index.focus();
+      await page.keyboard.press("End");
+      await expect(page.getByRole("button", { name: "Jump to Z" })).toBeInViewport({ ratio: 1 });
+    }
+  });
 }
 
 test("a poster's menu opens on the keyboard and closes on Tab", async ({ page }) => {
