@@ -1,8 +1,9 @@
 # Design
 
-Octave is one family of apps for jellyscale: Android TV, the web, phones and tablets, and later Apple TV. Each app is built natively for its device, and they share no code. What they share is this design language, **Immersive**. Every Octave repository keeps the same copy of this file; change it in all of them together.
+Octave's design language is **Immersive**. Its root is `octave-docs: docs/design/`, which holds the foundations, the components, each platform's rules, the reference screens (viewable offline) and the decision log. This file adapts that root to the apps in this repository.
 
-The full design language lives in `octave-docs: docs/design/`, together with reference screens you can open offline. That covers foundations, components, each platform's rules, the screens and the decision log. When this file and those docs disagree, fix whichever is wrong in the same change.
+- **The sections "Immersive", "One family" and "Voice"** are shared. They are identical in every Octave repository and change only together with the root.
+- **"This repository"** is this app's own adaptation. It may change on its own, as long as it stays within the shared rules. Record each such change in the root's decision log.
 
 ## Immersive: the picture is the room
 
@@ -39,3 +40,14 @@ Like a friend who runs the film club: knows the films, speaks plainly, never fus
 - No machinery in the main sentence: no error codes, HTTP, tokens or codecs.
 - Words that come from the server (titles, names, notes) are shown as plain text and never interpreted.
 - American English.
+
+## This repository: Octave for the web
+
+- **Covers:** Octave Web in desktop and phone browsers, plus the server's administration pages.
+- **Navigation:** a light top bar over the picture, with a small wordmark, Home, Films and Shows, a search button, and the account.
+  - Under 600 px wide, the bar keeps its place, and list pages put Filter and sort in thumb reach.
+- **Input:** mouse, keyboard and touch. Everything works by keyboard alone, nothing exists only on hover, and focus shows the rose ring.
+  - On the web, focus doesn't lift.
+- **Sizes:** targets are at least 24 px with a pointer and 44 px for touch. Body text is 16–17 px, with a 13 px floor.
+- **Tokens:** this app keeps its own copy of the design values in `design/tokens/`, which follows the root's foundations.
+- **Reference screens:** web Home, the title page, Films, Search and the player, at 1440 and 390 px wide. They're in the root's `reference/`.
