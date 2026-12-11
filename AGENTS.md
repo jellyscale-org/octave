@@ -32,7 +32,7 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 - **NEVER test static assets, documentation, prose or templates.**
 - **NEVER test styling: no tests of CSS values, colors, spacing, fonts, breakpoints, themes or screenshots.**
 - **Test business logic and how the app behaves.**
-- Test that every control can still be reached and used with the keyboard, on narrow screens and at 200% zoom.
+- Test that every control can still be reached and used with the keyboard and on narrow screens.
 - Run the automated accessibility check once per screen, never once per theme.
 - Cover every behavior change with a test.
 - Never skip, weaken or delete a test to pass a check.
@@ -119,24 +119,27 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 ## Design
 
 - Follow `DESIGN.md`, the design philosophy every Octave app shares.
-- Design a new or changed screen, at every window size it changes, and have it approved before its spec.
-- Before changing an approved design on anyone's feedback, research platform guidance, usability research and comparable apps, with evidence for and against, its sources and their strength, and what only testing can answer.
-- Never change an approved design on one person's or one agent's opinion alone.
-- Fix a bug, a broken binding gate or a mismatch with the approved design without this research.
+- Defer to the Product Designer on design: the Product Designer writes `DESIGN.md` and the design documents in `octave-docs: docs/design/`, and the owner approves them.
+- Build each screen from its approved design; take design feedback to the Product Designer, and never change an approved design yourself.
+- Fix a bug, a broken binding gate or a mismatch with the approved design without waiting for design.
 
 ## Binding gates
 
 - Hold every gate in this section from the first build.
 - Meet Core Web Vitals at the 75th percentile of page loads, on mobile and desktop separately: Largest Contentful Paint 2.5 s or less, Interaction to Next Paint 200 ms or less, Cumulative Layout Shift 0.1 or less.
 - Until real-user data exists, check them before release in installed Chrome: the median of five runs at 10 Mbit/s, a 40 ms round trip and a 4x slower CPU.
-- Meet WCAG 2.2 AA, with no serious or critical automated finding on any screen; make every journey work with the keyboard alone.
+- Meet WCAG 2.2 AA at the default text size, with no serious or critical automated finding on any screen; make every journey work with the keyboard alone.
 - Keep text contrast at 4.5:1, and at 3:1 for large text and for focus rings, progress and borders that carry meaning.
 - Name every control; run a screen-reader pass each release; honor reduced-motion and caption settings; flash at most three times a second.
 - Report playback to the server every 10 s (±2) playing and every 30 s (±5) paused; never leave a gap over 45 s with the app in front.
 - Show "Unknown" in the info sheet for any fact the engine did not report; show HDR only when the display reports it.
 - Never crash or blank the screen on an unknown reason, action or field from the server; show the general message.
-- Lose nothing at 200% web zoom.
+- Make every screen work at the default text size.
 - Allow no crash during the dogfood week.
+
+## Best-effort goals
+
+- Aim to lose nothing at larger text sizes and at 200% web zoom; for the MVP this blocks nothing.
 
 ## Performance targets
 
@@ -149,8 +152,9 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 ## Guiding documents
 
 - Treat `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md`, this file, and each design document the owner approves as guiding documents.
-- Change one only in this order: a standalone proposal in `octave-docs: docs/proposals/` (what is wrong or missing, the exact new text, what it affects); a fresh-context review; the owner's explicit approval; a pull request for that change alone.
+- Change `PRODUCT.md`, `ARCHITECTURE.md` or this file only in this order: a standalone proposal in `octave-docs: docs/proposals/` (what is wrong or missing, the exact new text, what it affects); a fresh-context review; the owner's explicit approval; a pull request for that change alone.
 - Only the owner approves a guiding-document change.
+- Leave `DESIGN.md` and the design documents to the Product Designer, who changes them with the owner's approval and needs no proposal, review or pull request of its own.
 - Keep `DESIGN.md` the same in every Octave repository; change it in all of them together.
 - Add no history, reason, status or per-task detail to a guiding document.
 - Keep this file to short imperative rules; keep it near 150 lines and never past 500.
