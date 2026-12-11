@@ -118,7 +118,7 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 
 ## Design
 
-- Follow `DESIGN.md`, the design philosophy every Octave app shares.
+- Follow `DESIGN.md`: its shared sections hold the design philosophy every Octave app shares, and its own section adapts it to this app.
 - Defer to the Product Designer on design: the Product Designer writes `DESIGN.md` and the design documents in `octave-docs: docs/design/`, and the owner approves them.
 - Build each screen from its approved design; take design feedback to the Product Designer, and never change an approved design yourself.
 - Fix a bug, a broken binding gate or a mismatch with the approved design without waiting for design.
@@ -154,8 +154,8 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 - Treat `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md`, this file, and each design document the owner approves as guiding documents.
 - Change `PRODUCT.md`, `ARCHITECTURE.md` or this file only in this order: a standalone proposal in `octave-docs: docs/proposals/` (what is wrong or missing, the exact new text, what it affects); a fresh-context review; the owner's explicit approval; a pull request for that change alone.
 - Only the owner approves a guiding-document change.
-- Leave `DESIGN.md` and the design documents to the Product Designer, who changes them with the owner's approval and needs no proposal, review or pull request of its own.
-- Keep `DESIGN.md` the same in every Octave repository; change it in all of them together.
+- Leave `DESIGN.md` and the design documents to the Product Designer, who changes them with the owner's approval; such a change needs no standalone proposal, no fresh-context review and no pull request of its own.
+- Keep the shared sections of `DESIGN.md` the same in every Octave repository, and change them in all of them together; each repository's own section may differ.
 - Add no history, reason, status or per-task detail to a guiding document.
 - Keep this file to short imperative rules; keep it near 150 lines and never past 500.
 
