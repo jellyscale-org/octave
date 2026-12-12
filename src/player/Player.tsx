@@ -16,6 +16,7 @@ import { useBand } from "./useBand.ts";
 import { useControls, type Controls } from "./useControls.ts";
 import { countdownLeft, opensBeforeEndSeconds } from "./useCountdown.ts";
 import { useEngine, type EngineHandle, type ErrorTaker } from "./useEngine.ts";
+import { watchFirstFrame } from "./playMarks.ts";
 import { useVideoState } from "./useVideoState.ts";
 import { useWatchdog } from "./useWatchdog.ts";
 
@@ -92,6 +93,10 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
   const pointer = useRef("mouse");
   const navigate = useNavigate();
   const { singleKeys, skipStep, autoplay } = useViewer().preferences;
+  useEffect(() => {
+    if (!video) return;
+    return watchFirstFrame(video);
+  }, [video]);
 
   const shown = useVideoState(video);
   const state = { ...shown, duration: filmLength(shown.duration, source) };

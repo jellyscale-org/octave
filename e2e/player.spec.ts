@@ -21,6 +21,21 @@ const shownCue = (page: Page) =>
     return cue instanceof VTTCue ? cue.text : "";
   });
 
+interface TimingMark {
+  startTime: number;
+  detail: number;
+}
+
+function timingMarks(page: Page): Promise<{ pressed: TimingMark[]; frames: TimingMark[] }> {
+  return page.evaluate(() => {
+    const read = (name: string): TimingMark[] => performance.getEntriesByName(name).map((entry) => ({
+      startTime: entry.startTime,
+      detail: (entry as PerformanceMark).detail as number,
+    }));
+    return { pressed: read("octave:play-pressed"), frames: read("octave:first-frame") };
+  });
+}
+
 // Where the browser will not start a film with sound, the player waits on Play.
 async function startPlaying(page: Page) {
   const play = page.getByRole("button", { name: words["action.play"](), exact: true });
@@ -36,6 +51,34 @@ function requestedPaths(page: Page): string[] {
   page.on("request", (request) => paths.push(request.url()));
   return paths;
 }
+
+test("Play presses and first frames leave paired marks, with a new number for the next playback", async ({ page }) => {
+  await page.goto(`${appAddress}#/title/glasshouse`);
+  const playOnTitle = page.locator("[data-focus-key='title/primary']");
+  await playOnTitle.click();
+  await startPlaying(page);
+  await expect.poll(async () => (await timingMarks(page)).frames.length).toBe(1);
+
+  const first = await timingMarks(page);
+  expect(first.pressed).toHaveLength(1);
+  expect(first.frames).toHaveLength(1);
+  expect(first.pressed[0]?.detail).toBeDefined();
+  expect(first.frames[0]?.startTime).toBeGreaterThan(first.pressed[0]?.startTime ?? Infinity);
+  expect(first.frames[0]?.detail).toBe(first.pressed[0]?.detail);
+
+  await page.getByRole("link", { name: backName }).click();
+  await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
+  await playOnTitle.click();
+  await startPlaying(page);
+  await expect.poll(async () => (await timingMarks(page)).frames.length).toBe(2);
+
+  const second = await timingMarks(page);
+  expect(second.pressed).toHaveLength(2);
+  expect(second.frames).toHaveLength(2);
+  expect(second.pressed[1]?.detail).toBe((second.pressed[0]?.detail ?? 0) + 1);
+  expect(second.frames[1]?.detail).toBe(second.pressed[1]?.detail);
+  expect(second.frames[1]?.startTime).toBeGreaterThan(second.pressed[1]?.startTime ?? Infinity);
+});
 
 test("a converted stream plays, seeks and switches audio and subtitles without pausing", async ({ page }) => {
   const violations = await watchPolicy(page);
