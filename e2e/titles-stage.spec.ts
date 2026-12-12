@@ -29,7 +29,9 @@ test("over a black picture the scrim rests at its floor, and over a white one it
 
   await openOver(page, white);
   await expect.poll(() => scrimStrength(page)).toBeLessThan(0.94);
-  expect(await scrimStrength(page)).toBeGreaterThan(0.8);
+  // Well above its floor over white: the title page's secondary text is the foundations' light gray, so it needs
+  // about 0.7 here, not the safe ceiling.
+  expect(await scrimStrength(page)).toBeGreaterThan(0.6);
 });
 
 test("a picture whose pixels can't be read keeps the safe scrim", async ({ page }) => {
