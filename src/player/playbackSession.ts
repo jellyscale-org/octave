@@ -43,11 +43,9 @@ export interface Session {
   videoFailed(code: number | undefined): Promise<void>;
 }
 
-// The binding gate: every 10 s playing and every 30 s paused. Playing follows the server when it asks for more often;
-// paused stays well inside the server's silence.
-const playingEveryMs = 10_000;
-const pausedEveryMs = 30_000;
+// The Play answer sets the cadence in every state, kept inside the server's silence and the 45 s gate.
 const shortestEveryMs = 1_000;
+const longestEveryMs = 45_000;
 const tickMs = 1_000;
 // Play again silently at most this many times before a playback is steady, then say why it ended.
 const quickRestartLimit = 2;
@@ -59,10 +57,8 @@ const haveMetadata = 1;
 const decodeError = 3;
 const sourceNotSupported = 4;
 
-export function reportEvery(paused: boolean, playback: Pick<Playback, "reportEveryMs" | "endsAfterSilenceMs">): number {
-  const wanted = paused
-    ? Math.min(pausedEveryMs, Math.floor(playback.endsAfterSilenceMs / 3))
-    : Math.min(playingEveryMs, playback.reportEveryMs);
+export function reportEvery(playback: Pick<Playback, "reportEveryMs" | "endsAfterSilenceMs">): number {
+  const wanted = Math.min(playback.reportEveryMs, longestEveryMs, Math.floor(playback.endsAfterSilenceMs / 3));
   return Math.max(shortestEveryMs, wanted);
 }
 
@@ -219,7 +215,7 @@ export function createSession(
   // Checked every second against the state the player is in now, so no missed event stretches a gap.
   function tick() {
     if (!current || inFlight) return;
-    if (Date.now() - lastReportAt < reportEvery(video?.paused ?? true, current)) return;
+    if (Date.now() - lastReportAt < reportEvery(current)) return;
     void reportNow();
   }
 
