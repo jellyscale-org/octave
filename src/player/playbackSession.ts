@@ -43,9 +43,9 @@ export interface Session {
   videoFailed(code: number | undefined): Promise<void>;
 }
 
-// The Play answer sets the cadence in every state, kept inside the server's silence and the 45 s gate.
+// The Play answer sets the cadence in every state, kept inside the server's silence and short of the 45 s gate.
 const shortestEveryMs = 1_000;
-const longestEveryMs = 45_000;
+const longestEveryMs = 40_000;
 const tickMs = 1_000;
 // Play again silently at most this many times before a playback is steady, then say why it ended.
 const quickRestartLimit = 2;
