@@ -19,8 +19,10 @@ const mostColumns = 3;
 // that it scrolls inside itself.
 function rowsThatFit(index: HTMLElement): number {
   const letter = index.querySelector<HTMLElement>("button");
-  const room = parseFloat(getComputedStyle(index).maxBlockSize);
-  if (!letter || letter.offsetHeight <= 0 || !Number.isFinite(room) || room <= 0) return letters.length;
+  const stuckRoom = parseFloat(getComputedStyle(index).maxBlockSize);
+  // Before the index sticks, its natural place below the page's head is where its letters first show: fit those too.
+  const room = Math.min(stuckRoom, window.innerHeight - index.getBoundingClientRect().top);
+  if (!letter || letter.offsetHeight <= 0 || !Number.isFinite(stuckRoom) || stuckRoom <= 0) return letters.length;
   const rowsFit = Math.max(1, Math.floor(room / letter.offsetHeight));
   const columns = Math.min(mostColumns, Math.ceil(letters.length / rowsFit));
   return Math.ceil(letters.length / columns);
