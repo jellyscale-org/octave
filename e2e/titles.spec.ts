@@ -211,6 +211,9 @@ test("an episode card plays that episode, with its running time and description 
   await page.goto(titleAddress("saltmarsh-radio", 2));
   await expect(page.getByRole("link", { name: "Episode 4, \u2068Storm Signal\u2069, 52 min" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Episode 2, \u2068Night Frequency\u2069, 49 min" })).toBeVisible();
+  // The sample marks this episode new in its own data.
+  await expect(page.getByRole("link", { name: "Episode 5, \u2068The Listener\u2069, 54 min, New" })).toBeVisible();
+  await expect(page.getByText("54 min \u00b7 New", { exact: true })).toBeVisible();
   await expect(page.getByText("The storm cuts the coast road.")).toBeVisible();
   await page.getByRole("link", { name: /^Episode 5, \u2068The Listener\u2069/ }).click();
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=5$/);
@@ -264,8 +267,8 @@ test("a show's page works from the keyboard alone: Play, choices, seasons, then 
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Season 3" })).toBeFocused();
   await expect(page).toHaveURL(/#\/title\/saltmarsh-radio\/season\/3$/);
-  // Another season open, Play names the season it plays from.
-  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Play season 1, episode 1/ })).toBeVisible();
+  // Another season open, Play still plays season 1's first episode, named once, on its second line.
+  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Play episode 1, Season 1, episode 1 · 51 min$/ })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: /^Episode 1, \u2068After the Storm\u2069/ })).toBeFocused();
   await page.keyboard.press("Enter");

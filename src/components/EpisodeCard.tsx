@@ -2,7 +2,7 @@ import type { KeyboardEvent } from "react";
 import { Link, type To } from "react-router";
 import type { Episode as ServerEpisode } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
-import { durationWord } from "../data/display.ts";
+import { dotted, durationWord } from "../data/display.ts";
 import { episodeNumbers, episodeTitle, episodeWatchAddress, spansNumbers } from "../data/titleDetails.ts";
 import { untrusted } from "../data/untrusted.ts";
 import { words } from "../words.ts";
@@ -50,10 +50,13 @@ interface EpisodeCardProps {
 export function EpisodeCard({ episode, minutes, timePending, sample, focusKey, active, onKeyDown }: EpisodeCardProps) {
   const plays = episode.ready || Boolean(sample);
   const { shown, heard: called } = captions(episode);
-  const meta = cardMeta(plays, minutes);
+  // A sample episode can be marked new in its own data; a server's says nothing of it yet.
+  const fresh = sample?.at.episode.isNew ? words["state.new"]() : undefined;
+  const length = cardMeta(plays, minutes);
+  const meta = dotted([length, fresh]);
   const still = sample?.at.episode.still;
   const note = sample?.at.episode.note;
-  const heard = [called, meta].filter(Boolean).join(", ");
+  const heard = [called, length, fresh].filter(Boolean).join(", ");
   return (
     <li className="episode-card">
       <div className="episode-card__picture">
