@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { useStagePresent } from "./Stage.tsx";
 import { words } from "../words.ts";
 import { fitCards } from "./rowFit.ts";
 import { usePatience } from "./usePatience.ts";
@@ -17,6 +18,7 @@ export interface RowHead {
 // stacked. Nothing is drawn below it until Continue watching answers, so whatever the lead turns out to be, nothing
 // already seen moves.
 export function LeadPlaceholder() {
+  useStagePresent();
   const shown = usePatience();
   const { wide, compact, probe, compactProbe } = useWideTitle();
   const picture = <span className="picture picture--wide" />;

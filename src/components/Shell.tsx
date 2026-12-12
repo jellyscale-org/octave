@@ -1,4 +1,5 @@
 import {
+  createContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -6,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, NavLink, useMatch } from "react-router";
 import { stateSearch, type BrowseKind } from "../data/browse.ts";
 import { searchOffered } from "../data/search.ts";
 import type { Preferences } from "../data/preferences.ts";
@@ -25,6 +26,9 @@ interface ShellProps {
   children: ReactNode;
   mainRef: RefObject<HTMLElement | null>;
 }
+
+// A stage reports itself while mounted, so the bar rides over a stage wherever one is drawn and stays in flow on a page with none.
+export const StagePresenceContext = createContext<((present: boolean) => void) | null>(null);
 
 // The page keeps what has focus clear of the header, whose height changes as it wraps. It is measured as the header
 // is attached, which comes before the page's own layout effects, so a page that sizes itself by it, such as the
@@ -49,18 +53,22 @@ function browseAddress(kind: BrowseKind, preferences: Readonly<Preferences>) {
 export function Shell({ children, mainRef }: ShellProps) {
   const viewer = useViewer();
   const account = useAccountMenu(useWho().chosen);
-  const { pathname } = useLocation();
+  // Routes are matched the way the router matches them, case included, never by string prefixes.
+  const onFilms = useMatch("/films") !== null;
+  const onShows = useMatch("/shows") !== null;
+  const onSearch = useMatch("/search") !== null;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutOpener = useRef<HTMLElement | null>(null);
   const shortcutDone = useRef<HTMLButtonElement>(null);
   let skipWord: "nav.skipToFilms" | "nav.skipToShows" | null = null;
-  if (pathname.startsWith("/films")) skipWord = "nav.skipToFilms";
-  if (pathname.startsWith("/shows")) skipWord = "nav.skipToShows";
+  if (onFilms) skipWord = "nav.skipToFilms";
+  if (onShows) skipWord = "nav.skipToShows";
 
   // The player fills the window and answers its own single keys.
-  const onPlayer = pathname.startsWith("/watch/");
-  // Home's lead and a title page open on a stage: the bar rides over it there, in flow everywhere else.
-  const overStage = pathname === "/" || pathname.startsWith("/title/");
+  const onPlayer = useMatch("/watch/:titleId") !== null;
+  // The bar rides over a stage while one is mounted, in flow everywhere else.
+  const [stagePresent, setStagePresent] = useState(false);
+  const overStage = stagePresent;
 
   useLayoutEffect(() => {
     if (!viewer.preferences.singleKeys || onPlayer) return;
@@ -96,11 +104,15 @@ export function Shell({ children, mainRef }: ShellProps) {
 
   // The player fills the window with its own Back; a header behind it would only take focus out of sight.
   if (onPlayer) {
-    return <main className="main" id="content" tabIndex={-1} ref={mainRef}>{children}</main>;
+    return (
+      <StagePresenceContext.Provider value={setStagePresent}>
+        <main className="main" id="content" tabIndex={-1} ref={mainRef}>{children}</main>
+      </StagePresenceContext.Provider>
+    );
   }
 
   return (
-    <>
+    <StagePresenceContext.Provider value={setStagePresent}>
       <a
         className="skip-link"
         href="#content"
@@ -137,7 +149,10 @@ export function Shell({ children, mainRef }: ShellProps) {
         </a>
       )}
       <header className={overStage ? "header header--over-stage" : "header"} ref={measureHeader}>
-        <Link className="header__brand" to="/" aria-label="Octave" />
+        {/* The wordmark's mask would clip the link's own ring; the wrapper carries it whole. */}
+        <span className="header__brandwrap">
+          <Link className="header__brand" to="/" aria-label="Octave" />
+        </span>
         <nav className="header__nav" aria-label={words["nav.main"]()}>
           <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>
             {words["nav.home"]()}
@@ -150,7 +165,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           </NavLink>
         </nav>
         <div className="header__end">
-          {(searchOffered || pathname.startsWith("/search")) && <SearchBox />}
+          {(searchOffered || onSearch) && <SearchBox />}
           {account && <AccountButton account={account} />}
           {!account && (
             <Link className="icon-button header__account" to="/settings/keyboard" aria-label={words["nav.account"]()} title={words["nav.account"]()}>
@@ -188,6 +203,6 @@ export function Shell({ children, mainRef }: ShellProps) {
           </div>
         </div>
       )}
-    </>
+    </StagePresenceContext.Provider>
   );
 }

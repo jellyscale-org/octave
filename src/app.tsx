@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef } from "react";
-import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import { HashRouter, Navigate, Route, Routes, useMatch } from "react-router";
 import { ViewerProvider } from "./data/viewer.tsx";
 import { Shell } from "./components/Shell.tsx";
 import { SignInGate } from "./components/SignIn.tsx";
@@ -37,7 +37,7 @@ function Screens() {
 
 // Approving a TV shows nothing of anyone's library, so it needs no choice of who's watching.
 function Gates() {
-  const approving = useLocation().pathname === approvalRoute;
+  const approving = useMatch(approvalRoute) !== null;
   return (
     <SignInGate>
       {approving ? <ApproveTv /> : (
