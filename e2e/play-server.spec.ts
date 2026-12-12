@@ -40,6 +40,15 @@ function isReport(request: Request, paused: boolean): boolean {
   return (request.postDataJSON() as { paused?: boolean }).paused === paused;
 }
 
+async function expectReportsEvery(page: Page, paused: boolean, expectedMs: number) {
+  await page.waitForRequest((request) => isReport(request, paused));
+  const askedAt = Date.now();
+  await page.waitForRequest((request) => isReport(request, paused));
+  const gap = Date.now() - askedAt;
+  expect(gap).toBeGreaterThan(expectedMs - 1_000);
+  expect(gap).toBeLessThan(expectedMs + 3_000);
+}
+
 function playBodies(page: Page): PlayBody[] {
   const bodies: PlayBody[] = [];
   page.on("request", (request) => {
@@ -74,9 +83,9 @@ test("a server film plays as it is from its page, reports while playing and paus
   page.on("request", (request) => {
     if (path(request).startsWith("/api/stream/")) media.push(request);
   });
-  // Short times, so reports come every 2 s playing and paused.
-  await cookie(page, "fake-report-every", "2000");
-  await cookie(page, "fake-silence", "6000");
+  // Play asks for 4 s reports in both states; the silence limit is much longer.
+  await cookie(page, "fake-report-every", "4000");
+  await cookie(page, "fake-silence", "60000");
   await openSignedIn(page, `${fakeServerAddress}#/title/${quietCoast}`);
 
   const asked = page.waitForRequest(isPlay);
@@ -94,14 +103,13 @@ test("a server film plays as it is from its page, reports while playing and paus
 
   await startPlaying(page);
   await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
-  await page.waitForRequest((request) => isReport(request, false));
+  await expectReportsEvery(page, false, 4_000);
 
   const pausedReport = page.waitForRequest((request) => isReport(request, true));
   await video(page).hover();
   await page.getByRole("button", { name: words["action.pause"](), exact: true }).click();
   await pausedReport;
-  // Still paused, it reports again before the server's silence ends it.
-  await page.waitForRequest((request) => isReport(request, true), { timeout: 5_000 });
+  await expectReportsEvery(page, true, 4_000);
 
   // The link never reaches the address bar, and carries nothing of the account.
   expect(page.url()).not.toContain("/api/stream/");

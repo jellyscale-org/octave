@@ -95,26 +95,29 @@ async function passSeconds(count: number) {
   }
 }
 
-test("a playback is reported every 10 s while playing and every 30 s while paused", async () => {
-  mock.timers.enable({ apis: ["setInterval", "Date"] });
-  try {
-    const { server, reports } = fakeServer();
-    const video = new FakeVideo();
-    const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
-    session.attach(video);
-    session.open();
-    await settle();
+test("a playback reports as often as Play asks while playing and paused", async () => {
+  for (const everyMs of [4_000, 20_000]) {
+    mock.timers.enable({ apis: ["setInterval", "Date"] });
+    try {
+      const { server, reports } = fakeServer({ answer: (answer) => ({ ...answer, reportEveryMs: everyMs }) });
+      const video = new FakeVideo();
+      const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+      session.attach(video);
+      session.open();
+      await settle();
 
-    await passSeconds(30);
-    assert.deepEqual(reports.map((sent) => sent.at), [10_000, 20_000, 30_000]);
+      const seconds = everyMs / 1_000;
+      await passSeconds(seconds * 3);
+      assert.deepEqual(reports.map((sent) => sent.at), [everyMs, everyMs * 2, everyMs * 3]);
 
-    video.paused = true;
-    await passSeconds(90);
-    assert.deepEqual(reports.slice(3).map((sent) => sent.at), [60_000, 90_000, 120_000]);
-    assert.ok(reports.slice(3).every((sent) => sent.report.paused === true));
-    session.close();
-  } finally {
-    mock.timers.reset();
+      video.paused = true;
+      await passSeconds(seconds * 3);
+      assert.deepEqual(reports.slice(3).map((sent) => sent.at), [everyMs * 4, everyMs * 5, everyMs * 6]);
+      assert.ok(reports.slice(3).every((sent) => sent.report.paused === true));
+      session.close();
+    } finally {
+      mock.timers.reset();
+    }
   }
 });
 
@@ -492,7 +495,12 @@ test("a converted stream plays from Play's place on its own clock, and is report
   await passSeconds(10);
   video.paused = true;
   await passSeconds(30);
-  assert.deepEqual(reports.map((sent) => sent.report), [{ positionMs: 12_000, paused: false }, { positionMs: 12_000, paused: true }]);
+  assert.deepEqual(reports.map((sent) => sent.report), [
+    { positionMs: 12_000, paused: false },
+    { positionMs: 12_000, paused: true },
+    { positionMs: 12_000, paused: true },
+    { positionMs: 12_000, paused: true },
+  ]);
   session.close();
 }));
 

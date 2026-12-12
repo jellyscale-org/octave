@@ -36,6 +36,15 @@ function isReport(request: Request, paused: boolean): boolean {
   return (request.postDataJSON() as { paused?: boolean }).paused === paused;
 }
 
+async function expectReportsEvery(page: Page, paused: boolean, expectedMs: number) {
+  await page.waitForRequest((request) => isReport(request, paused));
+  const askedAt = Date.now();
+  await page.waitForRequest((request) => isReport(request, paused));
+  const gap = Date.now() - askedAt;
+  expect(gap).toBeGreaterThan(expectedMs - 1_000);
+  expect(gap).toBeLessThan(expectedMs + 3_000);
+}
+
 function isEnd(request: Request): boolean {
   return request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/");
 }
@@ -81,15 +90,15 @@ test("a film whose sound the browser can't play as a file plays converted, repor
     if (path(request).startsWith("/api/stream/")) media.push(request);
   });
   await cookie(page, "fake-film", "converted");
-  // Short times, so reports come every 2 s playing and paused.
-  await cookie(page, "fake-report-every", "2000");
-  await cookie(page, "fake-silence", "6000");
+  // Play asks for 4 s reports in both states; the silence limit is much longer.
+  await cookie(page, "fake-report-every", "4000");
+  await cookie(page, "fake-silence", "60000");
   const asked = page.waitForRequest(isPlay);
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
   expect(((await asked).postDataJSON() as PlayBody).device.delivery).toEqual(["file", "hls"]);
 
   await startPlaying(page);
-  await page.waitForRequest((request) => isReport(request, false));
+  await expectReportsEvery(page, false, 4_000);
 
   // Paused, the place stays put: the report is the stream's time plus where the stream starts in the film.
   const pausedReport = page.waitForRequest((request) => isReport(request, true));
@@ -97,8 +106,7 @@ test("a film whose sound the browser can't play as a file plays converted, repor
   await page.getByRole("button", { name: words["action.pause"](), exact: true }).click();
   const pausedAt = reportedAt(await pausedReport);
   expect(Math.abs(pausedAt - ((await currentTime(page)) * 1000 + streamStartMs))).toBeLessThan(300);
-  // Still paused, it reports again before the server's silence ends it.
-  await page.waitForRequest((request) => isReport(request, true), { timeout: 5_000 });
+  await expectReportsEvery(page, true, 4_000);
 
   await page.getByRole("button", { name: words["action.howItPlays"]() }).click();
   const facts = page.getByRole("dialog", { name: words["heading.howItPlays"]() });
