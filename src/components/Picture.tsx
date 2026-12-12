@@ -10,8 +10,8 @@ interface PictureProps {
   shape: "wide" | "poster";
   // The lead's picture is the first screen's largest: fetch it at once and first.
   priority?: boolean;
-  // On a title's own page the heading already names it, so a type card shows only the initial.
-  initialOnly?: boolean;
+  // On a title's own page its heading already names it over the picture, so a type card there is the hue alone.
+  wordless?: boolean;
 }
 
 // The sizes pictures are drawn at; a picture of another size is shown whole inside them, so nothing shifts as it loads.
@@ -31,20 +31,22 @@ export function pictureName(title: DisplayTitle, shape: "wide" | "poster", name:
   return words["a11y.typeCard"]({ title: name });
 }
 
-function TypeCard({ title, shape, initialOnly }: { title: DisplayTitle; shape: "wide" | "poster"; initialOnly: boolean }) {
+function TypeCard({ title, shape, wordless }: { title: DisplayTitle; shape: "wide" | "poster"; wordless: boolean }) {
   // The center of the title's color bin, so its type card and its page agree.
   const hue = { "--type-card-hue": nameBin(title.name) * 15 + 7.5 } as CSSProperties;
-  // The words are drawn, not text: the card's caption and its name already say them.
+  // The words are drawn, not text: the card's caption and its name already say them. The card shows its title, or,
+  // too small for it, its initial alone (picture.css).
+  if (wordless) return <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true" />;
   return (
     <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true">
+      <span className="type-card__title" data-words={title.name} />
       <span className="type-card__initial" data-words={cardLetter(title.name)} />
-      {!initialOnly && <span className="type-card__title" data-words={title.name} />}
     </span>
   );
 }
 
 // Artwork in its slot: the picture whole, a poster whole in a 16:9 slot, or a type card.
-export function Picture({ title, shape, priority = false, initialOnly = false }: PictureProps) {
+export function Picture({ title, shape, priority = false, wordless = false }: PictureProps) {
   const art = title.art ?? {};
   const wideSource = shape === "wide" ? art.wide : undefined;
   const given = wideSource ?? art.poster;
@@ -52,7 +54,7 @@ export function Picture({ title, shape, priority = false, initialOnly = false }:
   const drawn = wideSource === undefined ? "poster" : shape;
   const { source, onError } = usePictureSource(title.id, given);
 
-  if (source.status === "none") return <TypeCard title={title} shape={shape} initialOnly={initialOnly} />;
+  if (source.status === "none") return <TypeCard title={title} shape={shape} wordless={wordless} />;
   const slot = `picture picture--${shape}${shape === "wide" && drawn === "poster" ? " picture--poster-in-wide" : ""}`;
   if (source.status === "waiting") return <span className={slot} />;
   return (

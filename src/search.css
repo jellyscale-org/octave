@@ -54,18 +54,6 @@
   padding: var(--sys-space-xs) var(--sys-space-s);
 }
 
-/* Too small a slot for words: the initial alone, centered, the title being beside it. */
-.search-suggestion .type-card {
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-
-.search-suggestion .type-card__initial {
-  position: static;
-  font-size: 70cqi;
-}
-
 .search-suggestion__words {
   display: grid;
   min-inline-size: 0;

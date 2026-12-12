@@ -276,13 +276,9 @@
   --card-min: 7rem;
 }
 
-/* A type card's title is a title set large: never under 28 px on the web, or 24 in the phone's layout. */
+/* A grid's type card sets its title a little larger, as drawn: about 32 px on a 240 px poster. */
 .browse__grid .type-card__title {
-  font-size: max(13cqi, 1.75rem);
-}
-
-.browse--narrow .browse__grid .type-card__title {
-  font-size: max(13cqi, 1.5rem);
+  font-size: max(13cqi, var(--type-card-least));
 }
 
 /* As many posters as fit, fitted to the width: five across at the widest, never fewer than two while each stays 8 rem

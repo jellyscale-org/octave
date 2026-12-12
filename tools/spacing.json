@@ -46,18 +46,6 @@
       "reason": "Drawn shape: the type card's composition, scaled with the card."
     },
     {
-      "path": "src/picture.css",
-      "property": "inset-block-start",
-      "value": "-0.12em",
-      "reason": "Drawn shape: the type card's initial, placed in ems of its own size."
-    },
-    {
-      "path": "src/picture.css",
-      "property": "inset-inline-end",
-      "value": "-0.04em",
-      "reason": "Drawn shape: the type card's initial, placed in ems of its own size."
-    },
-    {
       "path": "src/letters.css",
       "property": "inset-block-start",
       "value": "40%",

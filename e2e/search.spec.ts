@@ -62,6 +62,17 @@ test("results rank title starts first and keep kind and watched filters in the a
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
 });
 
+test("a suggestion's picture, too small for a title, shows the letter it is filed under alone", async ({ page }) => {
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
+  await page.getByRole("combobox", { name: fieldName }).fill("paper orchard");
+  const suggestion = page.getByRole("listbox", { name: "Suggestions" }).getByRole("option").first();
+  await expect(suggestion.locator(".search-suggestion__title")).toHaveText("The Paper Orchard");
+  await expect(suggestion.locator(".type-card__initial")).toHaveAttribute("data-words", "P");
+  await expect(suggestion.locator(".type-card__initial")).toBeVisible();
+  await expect(suggestion.locator(".type-card__title")).toBeHidden();
+});
+
 test("Escape closes suggestions before it empties the box, and leaving closes them", async ({ page }) => {
   await page.goto(`${appAddress}#/search`);
   await screenReady(page, "Search");
