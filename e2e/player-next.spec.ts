@@ -301,7 +301,7 @@ for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
     await expect(page.getByRole("button", { name: words["action.pause"]() })).toBeFocused();
 
     const names = [
-      words["action.backToShow"](),
+      words["action.backToTitle"]({ title: "Saltmarsh Radio" }),
       words["player.timeline"](),
       words["action.skipBack"]({ count: 10 }),
       words["action.pause"](),
