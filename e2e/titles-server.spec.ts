@@ -68,7 +68,7 @@ test("a film's versions are named by their picture, and choosing one changes its
   await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at \d/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
 
-  const about = page.getByRole("region", { name: "About this film" });
+  const about = page.getByRole("region", { name: "About" });
   await expect(about.getByText("4K", { exact: true })).toBeVisible();
   await expect(about.getByText("Another version: Not ready yet")).toBeVisible();
   await expect(about.getByText("Another version: A disc image or folder, which can’t play here")).toBeVisible();
@@ -155,7 +155,7 @@ test("names from the server are shown cleaned of direction controls, each in its
 
   await page.goto(titleAddress("film-mirror"));
   await expect(page.locator(".title-page__label")).toHaveText("\u2068тuc s’rotcerid\u2069");
-  await expect(page.getByRole("region", { name: "About this film" })).toContainText("\u2068ראשי\u2069; \u2068\u05E4\u05E8\u05E9\u05E0\u05D5\u05EA\u2069");
+  await expect(page.getByRole("region", { name: "About" })).toContainText("\u2068ראשי\u2069; \u2068\u05E4\u05E8\u05E9\u05E0\u05D5\u05EA\u2069");
   await expect(page.locator("main")).not.toContainText(/[\u202A-\u202E\u2066\u2067]/);
 });
 
@@ -412,7 +412,7 @@ test.describe("in a wide window", () => {
     await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
     await expect(page.getByText(/^Starring|^Director /)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "About this film" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "About" })).toHaveCount(0);
     // The server remembers no place yet: Play, saying when the film would end, and no note, ring, mark or menu.
     await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at \d/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Mark as|^More$/ })).toHaveCount(0);

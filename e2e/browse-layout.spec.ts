@@ -60,12 +60,12 @@ for (const size of sizes) {
       // The letter strip stays whole inside the window; deep in the list the line of controls has gone, and a viewer
       // scrolls up to bring it back, then presses.
       await insideWindow(page, page.getByRole("navigation", { name: "Letters" }));
-      const filters = page.getByRole("button", { name: /^Filters/ });
+      const filters = page.getByRole("button", { name: /^Filter and sort/ });
       await page.mouse.move(size.width / 2, size.height / 2);
       await page.mouse.wheel(0, -200);
       await expectBackInView(filters);
       await filters.click();
-      await insideWindow(page, page.getByRole("dialog", { name: "Filters" }));
+      await insideWindow(page, page.getByRole("dialog", { name: "Filter and sort" }));
       await expect(page.getByRole("button", { name: "Show 40 titles" })).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Escape");
     }
@@ -81,8 +81,8 @@ for (const width of [320, 390, 720]) {
     await screenReady(page, "Films");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    const names = [/^Sort/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
-    if (width <= 700) names.unshift(/^Filters/);
+    const names = [/^(Title|Newest|Oldest)/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
+    if (width <= 700) names.unshift(/^Filter and sort/);
     for (const name of names) {
       const control = page.getByRole("button", { name, exact: typeof name === "string" });
       await control.focus();
