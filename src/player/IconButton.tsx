@@ -25,14 +25,14 @@ function useTip() {
     window.clearTimeout(timer.current);
     timer.current = undefined;
   };
+  // The release hides the name but leaves the flag set: the click that follows the release is the long press's
+  // own, and only it may consume the flag. The next press clears a flag no click ever consumed.
   const release = () => {
     cancel();
-    if (named.current) {
-      named.current = false;
-      setLongPressed(false);
-    }
+    if (named.current) setLongPressed(false);
   };
   const press = (event: PointerEvent<HTMLElement>) => {
+    named.current = false;
     if (event.pointerType !== "touch") return;
     cancel();
     timer.current = window.setTimeout(() => {
