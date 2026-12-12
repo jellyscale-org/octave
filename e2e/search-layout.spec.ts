@@ -56,8 +56,11 @@ for (const size of [
 ]) {
   test(`at ${size.width} wide the keyboard alone searches, filters and opens a result`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto(`${appAddress}#/search?q=winter`);
+    await page.goto(`${appAddress}#/search`);
     await screenReady(page, "Search");
+    await page.getByRole("combobox", { name: "Search films and shows" }).focus();
+    await page.keyboard.type("winter");
+    await page.keyboard.press("Enter");
     const heading = page.getByRole("heading", { level: 1, name: "Search" });
     await heading.focus();
     await expect(heading).toBeFocused();

@@ -131,17 +131,18 @@ a {
   }
 }
 
-/* Over a stage the bar is translucent and the stage runs under it from the window's top: the ground at 60% at the
-   edges, 94% under the words, which keeps every word at 4.5:1 over any picture. The negative margin pulls the page
-   up by the measured bar, so in a tall window it still sticks and the page scrolls beneath it. */
+/* Over a stage the bar is translucent and the stage runs under it from the window's top: the ground at 66% at the
+   top edge and 72% at the bottom, 94% between, which keeps every word at 4.5:1 and every header focus ring at 3:1
+   over any picture, controls near the edges included. The negative margin pulls the page up by the measured bar,
+   so in a tall window it still sticks and the page scrolls beneath it. */
 .header--over-stage {
   margin-block-end: calc(-1 * var(--header-block-size));
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--sys-color-ground) 60%, transparent),
-    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 20%,
-    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 80%,
-    color-mix(in srgb, var(--sys-color-ground) 60%, transparent)
+    color-mix(in srgb, var(--sys-color-ground) 66%, transparent),
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 12%,
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 88%,
+    color-mix(in srgb, var(--sys-color-ground) 72%, transparent)
   );
 }
 
@@ -151,6 +152,28 @@ a {
 .header--over-stage ~ .main .straight-line,
 .header--over-stage ~ .main .page-title {
   margin-block-start: var(--header-block-size);
+}
+
+/* The stacked stage's words begin up into its picture's foot; keep them clear of the bar over the picture's top,
+   above all in a short window, while the artwork itself still reaches the top. */
+.header--over-stage ~ .main .stacked__words {
+  padding-block-start: max(0px, calc(var(--header-block-size) - var(--stacked-overlap)));
+}
+
+/* The wordmark's mask clips any outline on the link itself, so its wrapper carries the whole rose ring. */
+.header__brandwrap {
+  display: inline-flex;
+  flex: none;
+  border-radius: var(--ref-radius-small);
+}
+
+.header__brandwrap:focus-within {
+  outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
+  outline-offset: var(--sys-focus-ring-offset);
+}
+
+.header__brand:focus-visible {
+  outline: none;
 }
 
 .header__brand {

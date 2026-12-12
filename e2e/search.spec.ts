@@ -115,9 +115,15 @@ test("IME composition never submits early", async ({ page }) => {
   });
   expect(nativeCompositionEnter).toBe(true);
   await expect(field).toBeFocused();
+  // Nothing was submitted during composition: the query was never remembered as a recent search.
+  await field.fill("");
+  await expect(page.getByRole("option", { name: "glass" })).toHaveCount(0);
+  await field.fill("glass");
   await field.press("Enter");
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
   await expect(field).toBeFocused();
+  await field.fill("");
+  await expect(page.getByRole("option", { name: "glass" })).toBeVisible();
 });
 
 test("no results and empty libraries explain what happens next", async ({ page, request }) => {
