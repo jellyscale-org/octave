@@ -130,6 +130,34 @@ test("a playback reports as often as Play asks while playing and paused", async 
   }
 });
 
+test("a seek just after a report keeps the next gap inside the cadence and one tick", async () => {
+  mock.timers.enable({ apis: ["setInterval", "Date"] });
+  try {
+    const { server, reports } = fakeServer({
+      answer: (answer) => ({ ...answer, reportEveryMs: 300_000, endsAfterSilenceMs: 300_000 }),
+    });
+    const video = new FakeVideo();
+    const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
+    session.attach(video);
+    session.open();
+    await settle();
+
+    mock.timers.tick(500);
+    video.dispatchEvent(new Event("seeked"));
+    await settle();
+    assert.deepEqual(reports.map((sent) => sent.at), [500]);
+
+    await passSeconds(41);
+    const firstAt = reports[0]?.at ?? 0;
+    const secondAt = reports[1]?.at ?? 0;
+    assert.equal(secondAt, 40_500);
+    assert.ok(secondAt - firstAt <= 40_000 + 1_000);
+    session.close();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 test("after the server ends a playback it plays again from where the viewer was, with the same version", async () => {
   mock.timers.enable({ apis: ["setInterval", "Date"] });
   try {

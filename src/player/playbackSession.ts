@@ -183,6 +183,7 @@ export function createSession(
   }
 
   async function send(playback: Playback, paused: boolean): Promise<ReportResult> {
+    // The next report is due from the one that actually went out, including one sent early by a seek.
     lastReportAt = Date.now();
     const sending = server.report(playback.id, reportBody(paused));
     inFlight = sending;
@@ -301,6 +302,7 @@ export function createSession(
     set({ status: "failed" });
   }
 
+  // A pause, play or seek reports at once: the contract asks for reports at least this often, so an extra one is allowed.
   function onChange() {
     void reportNow();
   }
