@@ -114,6 +114,8 @@ a {
   gap: var(--sys-space-s) var(--sys-space-l);
   min-block-size: var(--sys-size-nav-height);
   padding: var(--sys-space-s) var(--header-inset);
+  /* The word groups' feathered scrims reach past their boxes sideways; the bar clips them at its own edges. */
+  overflow-x: clip;
   background: var(--sys-color-ground);
 }
 
