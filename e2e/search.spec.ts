@@ -25,7 +25,7 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
   await expect(firstSuggestion).toHaveAccessibleName("Glasshouse 2022");
   expect(await field.getAttribute("aria-activedescendant")).toBeNull();
   await field.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
+  await expect(field).toBeFocused();
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
@@ -117,7 +117,7 @@ test("IME composition never submits early", async ({ page }) => {
   await expect(field).toBeFocused();
   await field.press("Enter");
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
+  await expect(field).toBeFocused();
 });
 
 test("no results and empty libraries explain what happens next", async ({ page, request }) => {

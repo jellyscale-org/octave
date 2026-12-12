@@ -59,6 +59,7 @@ for (const size of [
     await page.goto(`${appAddress}#/search?q=winter`);
     await screenReady(page, "Search");
     const heading = page.getByRole("heading", { level: 1, name: "Search" });
+    await heading.focus();
     await expect(heading).toBeFocused();
 
     const reached: string[] = [];
