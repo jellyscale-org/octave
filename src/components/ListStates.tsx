@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { reasons } from "../contract/models.ts";
 import type { BrowseKind } from "../data/browse.ts";
 import type { ServerList } from "../data/serverLists.ts";
 import { words } from "../words.ts";
@@ -19,12 +20,19 @@ function actionSentence(action: string): string {
   if (action === "ask-operator") return words["reason.action.ask-operator.sentence"](unnamed);
   if (action === "check-address") return words["reason.action.check-address.sentence"](unnamed);
   if (action === "update-app") return words["reason.action.update-app.sentence"]();
+  // Back is the only button a choose-another refusal offers, so its body says to choose something else.
+  if (action === "choose-another") return words["reason.server.nothing-to-play.body"]({ kind: "other" });
   return words["reason.server.failed.body"]({ ...unnamed, repeated: "no" });
 }
 
-// Whether the contract names this reason; its words exist exactly for the reasons it names.
+// Whether the pinned contract names this reason; one it does not name gets the general message instead.
 export function knownReason(reason: string): boolean {
-  return Object.hasOwn(words, `reason.server.${reason}.title`);
+  return (reasons as readonly string[]).includes(reason);
+}
+
+// The general words for a reason this release does not know, with the sentence its action adds.
+export function unknownReasonWords(action: string): ProblemWords {
+  return { title: words["reason.octave.unknown-reason.title"](unnamed), body: actionSentence(action) };
 }
 
 // The reason's own words where it has them; any other reason gets the general message and its action.
@@ -39,7 +47,7 @@ export function refusalWords(reason: string, action: string): ProblemWords {
     case "wrong-origin":
       return { title: words["reason.server.wrong-origin.title"](unnamed), body: words["reason.server.wrong-origin.body"](unnamed) };
     default:
-      return { title: words["reason.octave.unknown-reason.title"](unnamed), body: actionSentence(action) };
+      return unknownReasonWords(action);
   }
 }
 

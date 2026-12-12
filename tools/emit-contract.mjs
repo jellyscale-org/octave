@@ -124,7 +124,9 @@ function renderTypeScript(document) {
   }
   for (const [key, value] of constants(document)) lines.push(`export const ${key} = ${quote(value)};`);
   const actions = Object.keys(document["x-actions"]).map(quote).join(", ");
-  lines.push(`export const actions = [${actions}] as const;`, "export type Action = (typeof actions)[number];", "");
+  lines.push(`export const actions = [${actions}] as const;`, "export type Action = (typeof actions)[number];");
+  const reasons = Object.keys(document["x-reasons"] ?? {}).map(quote).join(", ");
+  lines.push(`export const reasons = [${reasons}] as const;`, "");
   return lines.join("\n");
 }
 
