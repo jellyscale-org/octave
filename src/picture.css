@@ -24,15 +24,16 @@
   object-fit: contain;
 }
 
-/* No picture at all: a field of the title's own hue with its title in Geist Serif at the bottom left. A card too small
-   for the serif's minimum (28 px on the web, 24 in the phone's layout) shows the title's initial alone, in the same
-   place, never behind the name. Both are part of the picture: sized by the slot, not by the text size setting, which
-   the caption follows. */
+/* No picture at all: a field of the title's own hue with its title in Geist Serif at the bottom left. Where the title
+   can't fit at the serif's minimum (28 px on the web, 24 in the phone's layout), the card shows its initial alone in
+   the same place, never behind the name; Picture.tsx measures that and marks the card. Both are part of the picture:
+   sized by the slot, not by the text size setting, which the caption follows. */
 .type-card {
   --type-card-least: 28px;
   position: relative;
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: end;
   padding: 10%;
   container-type: inline-size;
   background: oklch(from var(--sys-color-type-card-tint) l c var(--type-card-hue));
@@ -50,8 +51,15 @@
   content: attr(data-words);
 }
 
+/* The title and the initial share one place; the title keeps its room while hidden, so it can be measured again. */
+.type-card__initial,
+.type-card__title {
+  grid-area: 1 / 1;
+}
+
 .type-card__initial {
   display: none;
+  justify-self: start;
   font-family: var(--sys-type-display-font-family);
   font-size: 50cqi;
   font-weight: var(--sys-type-display-font-weight);
@@ -66,9 +74,6 @@
   font-weight: var(--sys-type-display-font-weight);
   line-height: var(--sys-type-heading-line-height);
   letter-spacing: var(--sys-type-heading-letter-spacing);
-  overflow-wrap: break-word;
-  /* A word too long for a small card at the serif's minimum breaks at a syllable, with a hyphen. */
-  hyphens: auto;
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -79,13 +84,10 @@
   font-size: max(6.5cqi, var(--type-card-least));
 }
 
-/* Under 150 px a card can't hold a title's words at the serif's minimum without splitting them. */
-@container (max-width: 149px) {
-  .type-card__title {
-    display: none;
-  }
+.type-card[data-cut] .type-card__title {
+  visibility: hidden;
+}
 
-  .type-card__initial {
-    display: block;
-  }
+.type-card[data-cut] .type-card__initial {
+  display: block;
 }

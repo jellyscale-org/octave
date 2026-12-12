@@ -21,6 +21,8 @@ import { TitleColor } from "./useTitleColor.ts";
 export interface PosterGridHandle {
   // Whether that letter's first title is in the list yet.
   jump: (letter: string, focusCard: boolean) => boolean;
+  // Moves the grid to a letter while a finger is on the letter strip; nothing puts back the tab stop it had before.
+  preview: (letter: string | undefined) => void;
 }
 
 type PosterKind = BrowseKind | "search";
@@ -46,6 +48,8 @@ interface PosterGridProps {
   watchControls?: boolean;
   // The page takes the color of the title focus rests on, or with none the first.
   takesColor?: boolean;
+  // The order the list is in: a new one starts the color again from the first title, even the same one.
+  order?: string;
 }
 
 function isStarted(title: DisplayTitle, viewer: ViewerValue): boolean {
@@ -72,7 +76,7 @@ function gridClass(kind: PosterKind, endsFrom: number | undefined): string {
 }
 
 export function PosterGrid(props: PosterGridProps) {
-  const { ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange, watchControls = true, takesColor = false } = props;
+  const { ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange, watchControls = true, takesColor = false, order } = props;
   const grid = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
   const viewer = useViewer();
@@ -81,7 +85,9 @@ export function PosterGrid(props: PosterGridProps) {
     () => titles.map((title) => ({ name: title.name, place: watchControls && showsPlace(title, viewer) })),
     [titles, titles.length, viewer, watchControls],
   );
-  const ground = useGround(titles);
+  const ground = useGround(titles, order);
+  // The tab stop before a letter strip preview, put back if the finger leaves without choosing.
+  const previewFrom = useRef<number | undefined>(undefined);
   const [chosen, setActive] = useState(() => {
     const key = savedFocusKey();
     return Math.max(0, titles.findIndex((title) => `${kind}/${title.id}` === key));
@@ -149,14 +155,28 @@ export function PosterGrid(props: PosterGridProps) {
     card?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
+  function jumpTo(letter: string, focusCard: boolean): boolean {
+    const index = titles.findIndex((title) => letterOf(title) === letter);
+    if (index < 0) return false;
+    const card = mount(index);
+    card?.scrollIntoView({ block: focusCard ? "center" : "start", inline: "nearest" });
+    if (focusCard) card?.focus({ preventScroll: true });
+    return true;
+  }
+
   useImperativeHandle(ref, () => ({
     jump(letter, focusCard) {
-      const index = titles.findIndex((title) => letterOf(title) === letter);
-      if (index < 0) return false;
-      const card = mount(index);
-      card?.scrollIntoView({ block: focusCard ? "center" : "start", inline: "nearest" });
-      if (focusCard) card?.focus({ preventScroll: true });
-      return true;
+      previewFrom.current = undefined;
+      return jumpTo(letter, focusCard);
+    },
+    preview(letter) {
+      if (letter !== undefined) {
+        previewFrom.current ??= active;
+        jumpTo(letter, false);
+        return;
+      }
+      if (previewFrom.current !== undefined) setActive(previewFrom.current);
+      previewFrom.current = undefined;
     },
   }));
 
@@ -203,6 +223,10 @@ export function PosterGrid(props: PosterGridProps) {
       aria-label={words[gridWords[kind]]()}
       aria-rowcount={rowCount}
       aria-colcount={columns}
+      onBlur={(event) => {
+        // Leaving the grid leaves the color where it was, not on the card only passed on the way out.
+        if (!event.currentTarget.contains(event.relatedTarget)) ground.cancel();
+      }}
     >
       {takesColor && ground.title && <TitleColor key={ground.title.id} title={ground.title} />}
       <RowRuler ref={ruler} />
@@ -237,8 +261,8 @@ export function PosterGrid(props: PosterGridProps) {
 
 // The title whose color the page takes: the first, until focus rests on a card for the dwell. Each move of focus
 // cancels the change waiting for it; a card mounted without focus, as a letter strip's preview does, never takes it.
-// A list redrawn from another first title, as a new sort does, starts again from its first.
-function useGround(titles: readonly DisplayTitle[]) {
+// A list redrawn in another order or from another first title starts again from its first.
+function useGround(titles: readonly DisplayTitle[], order: string | undefined) {
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);
   const waiting = useRef<number | undefined>(undefined);
   const firstId = titles[0]?.id;
@@ -246,7 +270,7 @@ function useGround(titles: readonly DisplayTitle[]) {
   useEffect(() => {
     window.clearTimeout(waiting.current);
     setChosenId(undefined);
-  }, [firstId]);
+  }, [firstId, order]);
 
   useEffect(() => () => window.clearTimeout(waiting.current), []);
 
@@ -255,8 +279,10 @@ function useGround(titles: readonly DisplayTitle[]) {
     waiting.current = window.setTimeout(() => setChosenId(id), dwellMilliseconds());
   }
 
+  const cancel = () => window.clearTimeout(waiting.current);
+
   const chosen = chosenId === undefined ? undefined : titles.find((title) => title.id === chosenId);
-  return { title: chosen ?? titles[0], follow };
+  return { title: chosen ?? titles[0], follow, cancel };
 }
 
 // One row of each shape, each with one empty card, laid out by the grid's own styles and never seen: their heights
