@@ -482,8 +482,10 @@ test("the skip step chosen in Settings moves the keys and buttons and names them
   await expect(page.getByRole("dialog", { name: words["heading.shortcuts"]() })).toContainText(words["shortcut.skip"]({ count: 5 }));
 });
 
+// The same server under another name: a different origin, without leaving this machine.
+const otherOrigin = appAddress.replace("127.0.0.1", "localhost");
 const hostile = [
-  { name: "another origin", child: "http://localhost:4173/films/hls/video/index.m3u8" },
+  { name: "another origin", child: `${otherOrigin}films/hls/video/index.m3u8` },
   { name: "a path outside the link", child: "../file/film.m3u8" },
   { name: "an escaped way out of the link", child: "video/..%2F..%2Ffile/index.m3u8" },
 ];

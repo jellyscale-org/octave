@@ -2,12 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 import { appAddress, fakeServerAddress, goesStraightToRobin, prefixedAddress, probeAddress, releaseAddress } from "./e2e/servers.ts";
 
 // The scripts build first; these only serve what was built, under the policy.
+const port = (address: string) => new URL(address).port;
 const servers = [
-  { command: "pnpm preview --bypass-lock --port 4173", url: appAddress },
-  { command: "pnpm preview --bypass-lock --port 4174 --base /some/prefix/", url: prefixedAddress },
-  { command: "pnpm preview --bypass-lock --port 4176 --outDir dist-release", url: releaseAddress },
-  { command: "pnpm preview --bypass-lock --config e2e/probe/vite.config.ts --port 4175", url: probeAddress },
-  { command: "node e2e/fake/server.ts 4177", url: fakeServerAddress },
+  { command: `pnpm preview --bypass-lock --port ${port(appAddress)}`, url: appAddress },
+  { command: `pnpm preview --bypass-lock --port ${port(prefixedAddress)} --base /some/prefix/`, url: prefixedAddress },
+  { command: `pnpm preview --bypass-lock --port ${port(releaseAddress)} --outDir dist-release`, url: releaseAddress },
+  { command: `pnpm preview --bypass-lock --config e2e/probe/vite.config.ts --port ${port(probeAddress)}`, url: probeAddress },
+  { command: `node e2e/fake/server.ts ${port(fakeServerAddress)}`, url: fakeServerAddress },
 ];
 
 export default defineConfig({

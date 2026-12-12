@@ -18,7 +18,7 @@ You need Node 24, the pnpm version `package.json` pins (`corepack enable` provid
 | `pnpm budgets` | first-load size; lab Core Web Vitals in Chrome |
 | `pnpm build && pnpm preview` | the release build under the policy |
 
-`pnpm e2e` and `pnpm budgets` serve on ports 4173–4177 of this machine; 4177 is `e2e/fake/server.ts`, a local fake of the contract's web sign-in that serves the release build. Most specs run as a browser that goes straight to its one sample person; the Who's watching? specs start from an empty, shared browser.
+`pnpm e2e` and `pnpm budgets` serve on ports 4173–4177 of this machine; 4177 is `e2e/fake/server.ts`, a local fake of the contract's web sign-in that serves the release build. Set `OCTAVE_E2E_PORT_BASE` (default 4173) to shift all five ports together, so two checkouts can run at once. Most specs run as a browser that goes straight to its one sample person; the Who's watching? specs start from an empty, shared browser.
 
 ## Layout
 
