@@ -97,7 +97,11 @@ export function LetterStrip({ available, current, onPreview, onChoose, onBesideL
     const element = strip.current;
     const grid = element?.parentElement?.parentElement;
     if (!element || !grid) return;
+    let measuredWidth: number | undefined;
     const measure = () => {
+      // Measured once per width: what arrives above the grid after the list loads must not move the strip.
+      if (measuredWidth === window.innerWidth) return;
+      measuredWidth = window.innerWidth;
       const start = grid.getBoundingClientRect().top + window.scrollY;
       element.style.setProperty("--strip-start", `${start}px`);
       onBesideLine(element.getBoundingClientRect().top < start - 1);
