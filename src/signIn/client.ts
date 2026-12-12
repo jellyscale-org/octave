@@ -175,6 +175,25 @@ export async function askPoster(address: string): Promise<Answer> {
   }
 }
 
+// A poster's bytes, for working out its color where no drawn copy already has: asked for with nothing of the
+// account, never redirected, and undefined where the picture could not be had.
+export async function fetchPosterBlob(address: string): Promise<Blob | undefined> {
+  const own = posterAddress(address);
+  if (own === undefined) return undefined;
+  try {
+    const response = await fetch(own, {
+      mode: "same-origin",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(answerWait),
+    });
+    return response.ok ? await response.blob() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function notSignedIn(answer: Answer): boolean {
   return answer.kind === "refused" && answer.refusal.reason === "not-signed-in";
 }
