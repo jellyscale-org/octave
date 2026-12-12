@@ -7,7 +7,7 @@ let canvas: HTMLCanvasElement | null = null;
 // Screens waiting for a picture's color, by its link.
 const waiting = new Map<string, Set<(bin: HueBin) => void>>();
 
-function smallDecode(image: HTMLImageElement): HueBin | undefined {
+function smallDecode(image: CanvasImageSource): HueBin | undefined {
   canvas ??= Object.assign(document.createElement("canvas"), { width: decodeWidth, height: decodeHeight });
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return undefined;
@@ -22,7 +22,7 @@ function smallDecode(image: HTMLImageElement): HueBin | undefined {
 }
 
 // Once a poster has loaded anywhere, its color is worked out and kept, so a title's page usually knows it on opening.
-export function notePosterColor(link: string, image: HTMLImageElement): void {
+export function notePosterColor(link: string, image: CanvasImageSource): void {
   const server = window.location.origin;
   if (keptColor(server, link) !== undefined) return;
   const bin = smallDecode(image);
@@ -43,10 +43,18 @@ export function awaitColor(link: string, arrive: (bin: HueBin) => void, load: bo
   listeners.add(arrive);
   waiting.set(link, listeners);
   if (load) {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => notePosterColor(link, image);
-    image.src = link;
+    // A picture is asked for with nothing of the account, as posters are everywhere in the app: no cookie, no
+    // redirect followed, and the bytes decoded from the fetched blob itself, never through an image element
+    // the policy would refuse or the account would ride along on.
+    fetch(link, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" })
+      .then((response) => (response.ok ? response.blob() : undefined))
+      .then(async (blob) => {
+        if (!blob) return;
+        const image = await createImageBitmap(blob);
+        notePosterColor(link, image);
+        image.close();
+      })
+      .catch(() => undefined);
   }
   return () => {
     listeners.delete(arrive);
