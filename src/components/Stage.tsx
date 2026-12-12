@@ -67,7 +67,7 @@ export function Stage({ title, settling = false, compact = false, children }: St
               onLoad={(event) => notePosterColor(showing.address, event.currentTarget)}
             />
           )}
-          {form === "plain" && <Picture title={title} shape="wide" initialOnly />}
+          {form === "plain" && <Picture title={title} shape="wide" wordless />}
         </div>
       )}
       <div className="title-card__scrim" ref={scrim} aria-hidden="true" />
@@ -88,7 +88,7 @@ export function StackedStage({ title, children }: { title: DisplayTitle; childre
       <div className="stacked__place" aria-hidden="true">
         {form === "poster"
           ? <Picture title={title} shape="poster" priority />
-          : <Picture title={title} shape="wide" priority initialOnly />}
+          : <Picture title={title} shape="wide" priority wordless />}
         <div className="stacked__fade" />
       </div>
       <div className="stacked__words">{children}</div>

@@ -38,7 +38,7 @@ test("a film's card in Films opens its page from the server, with only what the 
   await expect(page.getByText("\u2068Director’s cut\u2069", { exact: true })).toBeVisible();
   await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
   // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people,
-  // so the picture's place holds the title's initial.
+  // so the picture's place holds the title's hue alone under its heading.
   await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at / })).toBeVisible();
   await expect(page.locator(".stacked__place .type-card")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);

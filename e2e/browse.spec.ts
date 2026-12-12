@@ -56,10 +56,12 @@ test("Films opens on a count, a poster grid and no buttons on the posters", asyn
   await expect(page.getByRole("link", { name: /^7 Days South/ })).toBeVisible();
 });
 
-test("a card with no picture shows the letter its title is filed under, after a leading article", async ({ page }) => {
+test("a card with no picture shows its title on its own color, with no letter behind it", async ({ page }) => {
   await page.goto(films);
   const card = page.getByRole("link", { name: "The Paper Orchard, 2021, no picture", exact: true });
-  await expect(card.locator(".type-card__initial")).toHaveAttribute("data-words", "P");
+  await expect(card.locator(".type-card__title")).toHaveAttribute("data-words", "The Paper Orchard");
+  await expect(card.locator(".type-card__title")).toBeVisible();
+  await expect(card.locator(".type-card__initial")).toBeHidden();
   await page.getByRole("button", { name: "Jump to P" }).click();
   await expect(card).toBeInViewport();
 });

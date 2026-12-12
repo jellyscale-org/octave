@@ -216,7 +216,7 @@ export function SearchBox() {
                     onPointerDown={(event) => event.preventDefault()}
                     onClick={() => openTitle(title)}
                   >
-                    <Picture title={title} shape="poster" initialOnly />
+                    <Picture title={title} shape="poster" />
                     <span className="search-suggestion__words">
                       <span className="search-suggestion__title">{title.name}</span>
                       <span className="search-suggestion__meta">

@@ -394,6 +394,10 @@
   .wide-card__picture .type-card__title {
     display: none;
   }
+
+  .wide-card__picture .type-card__initial {
+    display: block;
+  }
 }
 
 /* Without hover the words stay close to the details, and the link's target reaches 48 px around them. */
