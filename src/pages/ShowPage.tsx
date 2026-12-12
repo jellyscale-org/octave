@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import type { Episode, Season, ShowDetails } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
@@ -108,8 +108,8 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
   const playVersion = toPlay ? readyVersions(known.get(toPlay.episode.id)?.versions ?? [])[0] : undefined;
   const audio = namedTracks(playVersion, "audio");
   const subtitles = namedTracks(playVersion, "subtitle");
-  // Audio and subtitles come with the episode's own answer, after the show's.
-  const settling = Boolean(toPlay?.episode.ready) && !answered.has(toPlay?.episode.id ?? "");
+  // Audio and subtitles come with the episode's own answer, after the show's; until then their room is kept.
+  const tracksPending = Boolean(toPlay?.episode.ready) && !answered.has(toPlay?.episode.id ?? "");
   // An episode's running time, too: until then its card keeps room for it.
   const timePending = (episode: Episode) => episode.ready && !answered.has(episode.id);
   const playAt = toPlay ? own.get(toPlay.episode.id) : undefined;
@@ -136,8 +136,14 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     event.preventDefault();
     const chosen = cardAfter(event.key, index, reachable, columnsOf(grid.current));
     if (chosen === undefined) return;
-    setActiveEpisode(chosen);
     document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(`${details.id}/episode/${chosen}`)}"]`)?.focus();
+  }
+
+  // The episode focused, however it got there (the arrows, a click, or focus put back after Back), holds the one Tab
+  // stop. By keyboard its whole card comes into view, still and ring too, not only its name.
+  function onEpisodeFocus(event: FocusEvent<HTMLElement>, index: number) {
+    setActiveEpisode(index);
+    if (event.currentTarget.matches(":focus-visible")) event.currentTarget.closest("li")?.scrollIntoView({ block: "nearest" });
   }
 
   // A sample plays its own episode; a server plays the episode itself, by its id.
@@ -184,7 +190,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
       />
     </div>
   );
-  const choices = settling ? <TrackChoicesWaiting /> : tracks || undefined;
+  const choices = tracksPending ? <TrackChoicesWaiting /> : tracks || undefined;
 
   return (
     <article className="title-page title-page--card">
@@ -195,7 +201,6 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
         facts={facts}
         description={sample?.note}
         people={sample?.people}
-        settling={settling}
         actions={primary}
         choices={choices}
       />
@@ -225,6 +230,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
                     focusKey={`${details.id}/episode/${index}`}
                     active={selected === index}
                     onKeyDown={(event) => onEpisodeKeyDown(event, index)}
+                    onFocus={(event) => onEpisodeFocus(event, index)}
                   />
                 );
               })}

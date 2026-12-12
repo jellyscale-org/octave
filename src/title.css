@@ -18,6 +18,19 @@
   margin-block: var(--sys-space-l);
 }
 
+/* ---------- The page ---------- */
+
+/*
+ * The design's page edge, 16 to 56 px with the window (4% of it), and secondary text in the foundations' gray for a
+ * title's ground, cooler and lighter than on the neutral ground.
+ */
+.main > .title-page.title-page--card {
+  --title-edge: clamp(var(--sys-space-m), 4vw, 56px);
+  --stage-inset: var(--title-edge);
+  --sys-color-text-secondary: var(--ref-color-cool-200);
+  --comp-tab-text-rest: var(--ref-color-cool-200);
+}
+
 /* ---------- The words on the stage ---------- */
 
 /* Words taller than the stage push it down, never up under the bar that rides over its top. */
@@ -82,7 +95,6 @@
 /* Play: at least 64 tall, its name 17 SemiBold over a 14 px second line. */
 .title-page .play-button {
   min-block-size: 64px;
-  border: 0;
   padding-inline-end: var(--sys-space-l);
 }
 
@@ -119,11 +131,26 @@
   gap: var(--sys-space-s);
 }
 
+/* A long value wraps inside the pill rather than widening the page. */
 .title-page .card-choice {
+  max-inline-size: 100%;
+  padding-block: var(--sys-space-xs);
   padding-inline: var(--sys-space-m) calc(var(--sys-space-s) + var(--sys-space-xs));
   border: 0;
   background: var(--sys-color-surface-control);
   font-size: 0.9375rem;
+  text-align: start;
+  white-space: normal;
+}
+
+.title-page .card-choice > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Holding Audio and Subtitles' room while the episode's tracks are on their way, unseen. */
+.card-choices--waiting {
+  visibility: hidden;
 }
 
 .title-page .card-choice:hover {
@@ -141,7 +168,7 @@
 
 /*
  * A narrow window: Play takes the whole line. A poster has no room beside the words, so it fills the stage behind
- * them, kept to its upper third, under the scrim a wide picture has.
+ * them, kept to its upper third, under the scrim a wide picture has, fading into the ground at its foot.
  */
 @container page (max-width: @breakpoint-rem(ref.breakpoint.width.lead-stacked-max)) {
   .title-page .play-button {
@@ -153,6 +180,7 @@
     inset-inline-start: 0;
     block-size: var(--stage-height);
     aspect-ratio: auto;
+    mask-image: linear-gradient(to top, transparent, rgb(0 0 0 / 40%) 14%, #000 34%);
   }
 
   .title-page .title-card__poster .picture {
@@ -273,6 +301,8 @@
   gap: calc(var(--sys-space-s) + var(--sys-space-xs) / 2);
   min-inline-size: 0;
   border-radius: var(--ref-radius-row);
+  /* Brought into view by keyboard, the card keeps room for the ring round its still. */
+  scroll-margin-block: var(--sys-space-s);
 }
 
 .episode-card__picture {
@@ -359,6 +389,13 @@
   list-style: none;
 }
 
+/* Rows repeat every 56 px, the hairline between them inside that height. */
+.episode-row {
+  display: grid;
+  min-block-size: 56px;
+  scroll-margin-block: var(--sys-space-s);
+}
+
 .episode-row + .episode-row {
   border-block-start: var(--ref-border-hairline) solid var(--sys-color-line-hairline);
 }
@@ -366,10 +403,9 @@
 /* The whole row plays its episode: the disc, the title, then the running time at the trailing end. */
 .episode-row__play {
   display: flex;
-  min-block-size: 56px;
   align-items: center;
   gap: var(--sys-space-m);
-  padding: var(--sys-space-s);
+  padding: var(--sys-space-xs) var(--sys-space-s);
   border-radius: var(--ref-radius-row);
   color: var(--sys-color-text-primary);
   text-decoration: none;

@@ -79,10 +79,10 @@ export function TrackRows({ audio, subtitles, chosenAudio, chosenSubtitles, onAu
 }
 
 // The room Audio and Subtitles take while the episode's own answer is on its way, so nothing below moves when it
-// comes. The stage's words are unseen until then, so these are never seen either.
+// comes. They hold the room only and are never seen, while Play beside them can already be used.
 export function TrackChoicesWaiting() {
   return (
-    <div className="card-choices" aria-hidden="true">
+    <div className="card-choices card-choices--waiting" aria-hidden="true">
       <span className="card-choice card-choice--fixed">{words["heading.audio"]()}</span>
       <span className="card-choice card-choice--fixed">{words["heading.subtitles"]()}</span>
     </div>

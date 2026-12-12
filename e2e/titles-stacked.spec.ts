@@ -55,3 +55,26 @@ test("in a taller-than-wide window Home's lead is stacked, with no scrim over a 
   await expect(lead.locator(".title-card__scrim")).toHaveCount(0);
   await expect(lead.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeVisible();
 });
+
+test("on Home's lead, at larger text, a description longer than two lines opens with More and closes with Less, keeping focus", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(appAddress);
+  // The next lead, The Long Quiet, has the longer note; at larger text it is cut at two lines in this window.
+  await page.getByRole("button", { name: "Resume Saltmarsh Radio" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Remove from Continue watching" }).click();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "150%";
+  });
+  const lead = page.getByRole("region", { name: "The Long Quiet" });
+  const more = lead.getByRole("button", { name: "More", exact: true });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const less = lead.getByRole("button", { name: "Less", exact: true });
+  await expect(less).toBeFocused();
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  await expect(lead.getByText("Two surveyors map a valley that is about to disappear under a new reservoir.")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(lead.getByRole("button", { name: "More", exact: true })).toBeFocused();
+  await expect(lead.getByRole("button", { name: "More", exact: true })).toHaveAttribute("aria-expanded", "false");
+});

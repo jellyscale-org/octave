@@ -141,6 +141,20 @@
         },
         "$description": "Warm grays for text and lines, from the palest down."
       },
+      "cool": {
+        "200": {
+          "$description": "Secondary text on a title's ground: the foundations' value, cooler and lighter than secondary text on the neutral ground.",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.86,
+              0.018,
+              253
+            ],
+            "hex": "#c9d2dd"
+          }
+        }
+      },
       "rose": {
         "300": {
           "$value": {

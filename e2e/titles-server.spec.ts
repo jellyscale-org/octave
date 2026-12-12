@@ -454,7 +454,7 @@ test.describe("in a wide window", () => {
 
   test("the episode rows are one Tab stop: the arrows move between the rows that play, and Enter plays", async ({ page }) => {
     await openSignedIn(page, titleAddress(harbour));
-    await page.getByRole("tab", { name: "Specials" }).focus();
+    await page.getByRole("tab", { name: "Season 1" }).focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Episode 1, 41 min", exact: true })).toBeFocused();
     await page.keyboard.press("ArrowDown");
@@ -466,7 +466,7 @@ test.describe("in a wide window", () => {
     for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("link", { name: "⁨Pilot⁩, 49 min", exact: true })).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(page.getByRole("tab", { name: "Specials" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "Season 1" })).toBeFocused();
     // Tab returns to the row last focused.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "⁨Pilot⁩, 49 min", exact: true })).toBeFocused();
@@ -507,7 +507,7 @@ test("while a show's episodes answer late, Audio, Subtitles and each running tim
   expect(await places()).toEqual(before);
 });
 
-test("a server's show draws its words unseen while the episode's tracks answer, then shows Audio and Subtitles", async ({ page }) => {
+test("while a server's episode tracks answer, Play is seen and can be used, and Audio and Subtitles follow", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -517,13 +517,17 @@ test("a server's show draws its words unseen while the episode's tracks answer, 
     await held;
     await route.continue();
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await openSignedIn(page, titleAddress(harbour));
-  await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeAttached();
-  await expect(page.locator(".title-card__body")).toHaveAttribute("data-settling");
-  await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
+  await page.getByRole("heading", { level: 1, name: "The Harbour" }).focus();
+  await page.keyboard.press("Tab");
+  const play = page.getByRole("button", { name: /^The Harbour, Play episode 1/ });
+  await expect(play).toBeFocused();
+  await expect(play).toBeVisible();
+  expect(await play.evaluate((button) => getComputedStyle(button.closest(".title-card__body") ?? button).opacity)).toBe("1");
+  await expect(page.locator(".card-choices")).not.toContainText("English 5.1");
 
   release();
-  await expect(page.locator(".title-card__body")).not.toHaveAttribute("data-settling");
   // This episode has one audio track and no subtitles, so both are words, not menus.
   await expect(page.locator(".card-choices")).toContainText("English 5.1");
   await expect(page.locator(".card-choices")).toContainText("Subtitles");
@@ -531,6 +535,19 @@ test("a server's show draws its words unseen while the episode's tracks answer, 
 
 test.describe("in a narrow window", () => {
   test.use({ viewport: { width: 390, height: 700 } });
+
+  test("at 320 px a long subtitle name fits, with its focus ring, and the page never scrolls sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openSignedIn(page, titleAddress("film-rooms"));
+    await page.getByRole("button", { name: "Subtitles Off" }).click();
+    await page.getByRole("menuitemradio", { name: "English, for the deaf or hard of hearing" }).click();
+    const chosen = page.getByRole("button", { name: "Subtitles English, for the deaf or hard of hearing" });
+    await expect(chosen).toBeFocused();
+    expect(await overflow(page)).toEqual([]);
+    // The ring, 3 px wide and 2 px out, stays inside the window too.
+    const box = await chosen.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0) + 5).toBeLessThanOrEqual(320);
+  });
 
   test("a poster-only film keeps Play and its choices reachable, with no serious accessibility finding", async ({ page }) => {
     await openSignedIn(page, titleAddress(quietCoast));

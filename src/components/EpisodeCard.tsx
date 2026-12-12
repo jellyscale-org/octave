@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { FocusEvent, KeyboardEvent } from "react";
 import { Link, type To } from "react-router";
 import type { Episode as ServerEpisode } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
@@ -45,6 +45,7 @@ interface EpisodeProps {
   // The list's one Tab stop.
   active: boolean;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  onFocus: (event: FocusEvent<HTMLElement>) => void;
 }
 
 // What an episode shows and says: whether it plays, its caption, its running time (and New), and the whole sentence a
@@ -65,7 +66,7 @@ export function allHaveStills(episodes: readonly ServerEpisode[], own: ReadonlyM
 
 // One of a season's episodes with a still: the still, its number and name, its running time and its description.
 export function EpisodeCard(props: EpisodeProps) {
-  const { episode, timePending, sample, focusKey, active, onKeyDown } = props;
+  const { episode, timePending, sample, focusKey, active, onKeyDown, onFocus } = props;
   const { plays, shown, meta, heard } = episodeWords(props);
   const note = sample?.at.episode.note;
   return (
@@ -77,7 +78,7 @@ export function EpisodeCard(props: EpisodeProps) {
       </div>
       <h3 className="episode-card__name">
         {plays ? (
-          <Link className="episode-card__play" to={playAddress(episode, sample)} data-focus-key={focusKey} tabIndex={active ? 0 : -1} onKeyDown={onKeyDown}>
+          <Link className="episode-card__play" to={playAddress(episode, sample)} data-focus-key={focusKey} tabIndex={active ? 0 : -1} onKeyDown={onKeyDown} onFocus={onFocus}>
             <span className="visually-hidden">{heard}</span>
             <span aria-hidden="true">{shown}</span>
           </Link>
@@ -97,7 +98,7 @@ export function EpisodeCard(props: EpisodeProps) {
 // One of a season's episodes without a still: a row of words that plays it, a play disc, its title and running time.
 // One not ready keeps the disc's place empty and is no link.
 export function EpisodeRow(props: EpisodeProps) {
-  const { episode, sample, focusKey, active, onKeyDown } = props;
+  const { episode, sample, focusKey, active, onKeyDown, onFocus } = props;
   const { plays, shown, meta, heard } = episodeWords(props);
   const inside = (
     <>
@@ -110,7 +111,7 @@ export function EpisodeRow(props: EpisodeProps) {
   return (
     <li className="episode-row">
       {plays ? (
-        <Link className="episode-row__play" to={playAddress(episode, sample)} data-focus-key={focusKey} tabIndex={active ? 0 : -1} onKeyDown={onKeyDown}>
+        <Link className="episode-row__play" to={playAddress(episode, sample)} data-focus-key={focusKey} tabIndex={active ? 0 : -1} onKeyDown={onKeyDown} onFocus={onFocus}>
           {inside}
         </Link>
       ) : (
