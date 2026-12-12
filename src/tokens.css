@@ -306,6 +306,7 @@
   --ref-color-ambient-neutral-stage: rgba(16, 16, 16, 0.94);
   --ref-color-ambient-neutral-wash: #101010;
   --ref-color-black: #000000;
+  --ref-color-cool-200: #c9d2dd;
   --ref-color-green-300: #84dfa5;
   --ref-color-neutral-800: #242424;
   --ref-color-neutral-850: #1a1a1a;
@@ -876,6 +877,7 @@
   --ref-color-ambient-neutral-stage: rgba(16, 16, 16, 0.94);
   --ref-color-ambient-neutral-wash: #101010;
   --ref-color-black: #000000;
+  --ref-color-cool-200: #c9d2dd;
   --ref-color-green-300: #84dfa5;
   --ref-color-neutral-800: #242424;
   --ref-color-neutral-850: #1a1a1a;

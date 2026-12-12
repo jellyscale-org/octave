@@ -28,8 +28,6 @@ function stageForm(title: DisplayTitle): StageForm {
 
 interface StageProps {
   title: DisplayTitle;
-  // Something still to come could change the words' height: they are drawn, and focusable, but not yet shown.
-  settling?: boolean;
   // The compact stage fills the window under the top bar, its words at most 36 rem wide.
   compact?: boolean;
   children: ReactNode;
@@ -37,7 +35,7 @@ interface StageProps {
 
 // The stage a title's page and Home's lead share, edge to edge under the top bar: the title's wide picture behind the
 // words, else its poster whole against the trailing edge, else its type card; the words at the foot on the leading side.
-export function Stage({ title, settling = false, compact = false, children }: StageProps) {
+export function Stage({ title, compact = false, children }: StageProps) {
   useStagePresent(title.kind);
   const form = stageForm(title);
   const { stage, body, scrim, picture } = useStage(form);
@@ -71,7 +69,7 @@ export function Stage({ title, settling = false, compact = false, children }: St
         </div>
       )}
       <div className="title-card__scrim" ref={scrim} aria-hidden="true" />
-      <div className="title-card__body" ref={body} data-settling={settling || undefined}>
+      <div className="title-card__body" ref={body}>
         {children}
       </div>
     </div>

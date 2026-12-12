@@ -87,6 +87,8 @@ export function Seasons({ seasons, selected, panelId, onChoose }: SeasonsProps) 
             data-season-key={seasonSlug(season)}
             aria-selected={isSelected}
             aria-controls={isSelected ? panelId : undefined}
+            // One Tab stop, on the open season: the arrows move between seasons, and Tab goes on to its episodes.
+            tabIndex={isSelected ? 0 : -1}
             onClick={() => onChoose(season)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >

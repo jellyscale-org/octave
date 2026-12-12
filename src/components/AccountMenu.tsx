@@ -197,7 +197,8 @@ export function useAccountMenu(person: Profile | null): AccountMenu | null {
   return { person, hidden, open: menu !== null, button, openFrom, layer };
 }
 
-// The person's initial; while their history is hidden, with a mark, and named so, so the mode shows in two places.
+// The account icon, never an initial: no account names are shown. While history is hidden, with a mark, and named so,
+// so the mode shows in two places.
 export function AccountButton({ account }: { account: AccountMenu }) {
   const { person, hidden } = account;
   const said = personWords(person);
@@ -213,9 +214,7 @@ export function AccountButton({ account }: { account: AccountMenu }) {
       aria-expanded={account.open}
       onClick={(event) => account.openFrom(event.currentTarget)}
     >
-      {said.initial === null
-        ? <Icon name="account" />
-        : <span className="account__initial" aria-hidden="true">{said.initial}</span>}
+      <Icon name="account" />
       {hidden && <span className="account__mark" aria-hidden="true"><Icon name="hidden" /></span>}
     </button>
   );

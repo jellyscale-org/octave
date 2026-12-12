@@ -80,14 +80,12 @@ interface TitleCardProps {
   actions: ReactNode;
   // Audio, Subtitles and Version, on their own line beneath.
   choices?: ReactNode;
-  // Something still to come could change the words' height: they are drawn, and focusable, but not yet shown.
-  settling?: boolean;
 }
 
 // A film's or show's page on its stage: the facts, the title, its description and cast, then Play and the choices.
-export function TitleCard({ name, headingRef, title, label, facts, description, people, actions, choices, settling = false }: TitleCardProps) {
+export function TitleCard({ name, headingRef, title, label, facts, description, people, actions, choices }: TitleCardProps) {
   return (
-    <Stage title={title} settling={settling}>
+    <Stage title={title}>
       <div className="title-card__intro">
         {facts && <p className="title-card__facts">{facts}</p>}
         <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>

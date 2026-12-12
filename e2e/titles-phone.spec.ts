@@ -53,17 +53,20 @@ for (const width of [320, 360, 390]) {
   }
 }
 
-test("on a phone, Play takes the whole line and every choice is at least a 44 px touch target", async ({ browser, browserName }) => {
+test("on a phone, Play and every choice are 44 px touch targets, reached in order from the title", async ({ browser, browserName }) => {
   const context = await phone(browser, browserName, 390);
   const page = await context.newPage();
   await page.goto(film);
   await screenReady(page);
-  const play = await page.getByRole("button", { name: /^The Long Quiet, Play/ }).boundingBox();
-  const words = await page.locator(".title-card__body").boundingBox();
-  expect(play?.height).toBeGreaterThanOrEqual(44);
-  expect(play?.width).toBeCloseTo(words?.width ?? 0, 0);
-  for (const name of ["Audio Spanish 5.1", "Subtitles English"]) {
-    expect((await page.getByRole("button", { name }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole("heading", { level: 1, name: "The Long Quiet" }).focus();
+  for (const name of [/^The Long Quiet, Play/, "Audio Spanish 5.1", "Subtitles English"]) {
+    await page.keyboard.press("Tab");
+    const control = page.getByRole("button", { name, exact: typeof name === "string" });
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const box = await control.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
   }
   await context.close();
 });

@@ -226,7 +226,7 @@ test.describe("in a wide window", () => {
     await page.goto(titleAddress("saltmarsh-radio", 2));
     const episode = (number: number) => page.getByRole("link", { name: new RegExp(`^Episode ${number}, `) });
     await expect(page.getByRole("tab", { name: "Season 2" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Season 3" }).focus();
+    await page.getByRole("tab", { name: "Season 2" }).focus();
     await page.keyboard.press("Tab");
     await expect(episode(1)).toBeFocused();
     await page.keyboard.press("ArrowRight");
@@ -243,11 +243,53 @@ test.describe("in a wide window", () => {
     await page.keyboard.press("Home");
     await expect(episode(1)).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(page.getByRole("tab", { name: "Season 3" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "Season 2" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(episode(1)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=1$/);
+  });
+});
+
+// Season 2's episodes have stills and are cards; season 1's have none and are rows.
+for (const { season, downs, name, after } of [
+  { season: 2, downs: 2, name: /^Episode 3, \u2068Dead Air\u2069/, after: "Season 2" },
+  { season: 1, downs: 1, name: /^Episode 2, \u2068A Long Wave\u2069/, after: "Season 1" },
+]) {
+  test(`after Back from season ${season}'s episode, the episode focused again keeps the one Tab stop`, async ({ page }) => {
+    await page.goto(titleAddress("saltmarsh-radio", season));
+    await page.getByRole("tab", { name: after }).focus();
+    await page.keyboard.press("Tab");
+    for (let step = 0; step < downs; step += 1) await page.keyboard.press("ArrowDown");
+    const episode = page.getByRole("link", { name });
+    await expect(episode).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#\/watch\//);
+    await page.goBack();
+    await expect(episode).toBeFocused();
+    await expect(episode).toHaveAttribute("tabindex", "0");
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByRole("tab", { name: after })).toBeFocused();
+  });
+}
+
+test.describe("in a short narrow window", () => {
+  test.use({ viewport: { width: 320, height: 390 } });
+
+  test("moving up the episodes brings each card's still and ring into view, not only its name", async ({ page }) => {
+    await page.goto(titleAddress("saltmarsh-radio", 2));
+    await page.getByRole("tab", { name: "Season 2" }).focus();
+    await page.keyboard.press("Tab");
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("link", { name: /^Episode 5, / })).toBeFocused();
+    for (const number of [4, 3, 2, 1]) {
+      await page.keyboard.press("ArrowUp");
+      await expect(page.getByRole("link", { name: new RegExp(`^Episode ${number}, `) })).toBeFocused();
+      const still = page.locator(".episode-card:focus-within .episode-card__picture");
+      await expect(still).toBeInViewport({ ratio: 1 });
+      // The ring, 3 px wide and 2 px out, is in view above the still too.
+      expect((await still.boundingBox())?.y).toBeGreaterThanOrEqual(5);
+    }
   });
 });
 
@@ -261,6 +303,11 @@ test("a show's page works from the keyboard alone: Play, choices, seasons, then 
     await expect(page.getByRole("button", { name })).toBeFocused();
   }
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("tab", { name: "Season 1" })).toBeFocused();
+  // The seasons are one Tab stop: Tab goes on to the open season's episodes, Shift+Tab comes back to its tab.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: /^Episode 1, \u2068Low Water\u2069/ })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await expect(page.getByRole("tab", { name: "Season 1" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Season 2" })).toBeFocused();
