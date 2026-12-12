@@ -188,6 +188,12 @@
         }
       },
       "height": {
+        "browse-tight-max": {
+          "$value": {
+            "value": 399,
+            "unit": "px"
+          }
+        },
         "browse-compact-max": {
           "$value": {
             "value": 699,

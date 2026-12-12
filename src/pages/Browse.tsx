@@ -36,9 +36,10 @@ import { words } from "../words.ts";
 
 const minute = 60_000;
 
-// The first release offers sort alone: the watch filter, Finish by and the whole Filter and sort sheet return with
-// watched controls. Off, no filter kept on this device or named in the address applies either.
-const filtersOffered = false;
+// The first release offers sort alone and no watched controls. The watch filter, Finish by, the whole Filter and sort
+// sheet and each poster's title menu and place line return together. Off, no filter kept on this device or named in
+// the address applies either.
+const watchControlsOffered = false;
 
 interface PendingJump {
   letter: string;
@@ -90,8 +91,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   }, [kind, viewer.historyOf, server]);
   // Sample builds have their whole library at once; the server's arrives page by page.
   const complete = !listsFromServer || (server.status === "ready" && server.complete);
-  const options = useMemo(() => (filtersOffered ? filterOptions(allTitles, viewer) : []), [allTitles, viewer]);
-  const offersFinish = useMemo(() => filtersOffered && carriesRunningTimes(allTitles), [allTitles]);
+  const options = useMemo(() => (watchControlsOffered ? filterOptions(allTitles, viewer) : []), [allTitles, viewer]);
+  const offersFinish = useMemo(() => watchControlsOffered && carriesRunningTimes(allTitles), [allTitles]);
   const canFilter = options.length > 0 || offersFinish;
   const state = useMemo(() => {
     const filters = parsed.filters.filter((id) => options.some((option) => option.id === id));
@@ -306,6 +307,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
               onActiveLetter={setCurrentLetter}
               endsFrom={finishBy === undefined ? undefined : now}
               onRange={onRange}
+              watchControls={watchControlsOffered}
               takesColor
             />
           )}

@@ -9,12 +9,12 @@ import { Sheet } from "./Sheet.tsx";
 // with filters it is Filter and sort, with how many are on.
 export function SortPill({ sort, onPick }: { sort: SortId; onPick: (sort: SortId) => void }) {
   const [open, setOpen] = useState(false);
+  // The sheet is inside the control too, so a window widened while it is open hands focus to the wide Sort.
   return (
-    <>
+    <div data-control="sort">
       <button
         className="browse-pill"
         type="button"
-        data-control="sort"
         aria-haspopup="dialog"
         aria-label={words["sort.pill"]({ order: sortWord(sort) })}
         onClick={() => setOpen(true)}
@@ -23,7 +23,7 @@ export function SortPill({ sort, onPick }: { sort: SortId; onPick: (sort: SortId
         <span>{sortWord(sort)}</span>
       </button>
       {open && <SortSheet sort={sort} onPick={onPick} onClose={() => setOpen(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -63,7 +63,7 @@ function SortSheet({ sort, onPick, onClose }: { sort: SortId; onPick: (sort: Sor
                 }}
               >
                 <span>{sortWord(id)}</span>
-                {id === sort && <Icon name="check" />}
+                {id === sort && <Icon name="chosen" />}
               </button>
             </li>
           ))}

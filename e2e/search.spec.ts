@@ -175,13 +175,14 @@ test("Back and reload restore a result, its query and its filters", async ({ pag
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a result offers no title menu, so no Resume or watched controls, and opens its page", async ({ page }) => {
+test("a result reuses the title menu and keeps focus when it closes", async ({ page }) => {
   await page.goto(`${appAddress}#/search?q=winter`);
   const card = page.getByRole("link", { name: /^Winter Crossing/ });
   await card.click({ button: "right" });
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await card.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Winter Crossing" })).toBeVisible();
+  await expect(page.getByRole("menu", { name: /Winter Crossing/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeFocused();
 });
 
 test("the crowded collection finds the last title and mounts only the visible grid", async ({ page }) => {

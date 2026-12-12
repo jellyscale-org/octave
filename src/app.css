@@ -541,6 +541,10 @@ a {
   --icon-source: url("../public/icons/close.svg");
 }
 
+.icon--chosen {
+  --icon-source: url("../public/icons/chosen.svg");
+}
+
 /* Without hover, targets are at least twice the smallest. */
 @media (hover: none) {
   .button,
