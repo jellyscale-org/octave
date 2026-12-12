@@ -22,6 +22,11 @@ function actionSentence(action: string): string {
   return words["reason.server.failed.body"]({ ...unnamed, repeated: "no" });
 }
 
+// Whether the contract names this reason; its words exist exactly for the reasons it names.
+export function knownReason(reason: string): boolean {
+  return Object.hasOwn(words, `reason.server.${reason}.title`);
+}
+
 // The reason's own words where it has them; any other reason gets the general message and its action.
 export function refusalWords(reason: string, action: string): ProblemWords {
   switch (reason) {

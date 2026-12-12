@@ -190,15 +190,18 @@ test("a converted film Play gives no length runs to the film's end: the stream's
   await expect(page.getByRole("slider", { name: words["player.timeline"]() })).toHaveAttribute("max", String(streamLength + streamStartMs / 1000));
 });
 
-test("a delivery from a newer server that this app never stated says it can't play here, with Back, and ends the playback", async ({ page }) => {
+test("a delivery from a newer server that this app never stated shows the general message, and ends the playback", async ({ page }) => {
   await cookie(page, "fake-delivery", "teleport");
   const ended = page.waitForRequest(isEnd);
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
 
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
-  await expect(page.getByRole("link", { name: filmBack })).toBeFocused();
+  await expect(alert).toContainText(words["reason.octave.unknown-reason.title"]({ serverNamed: "other", serverName: "" }));
+  await expect(alert).toContainText(words["reason.server.nothing-to-play.body"]({ kind: "other" }));
+  // No claim about this device, and Back is the only way on.
+  await expect(alert).not.toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
   await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: filmBack })).toBeFocused();
   await expect(video(page)).toHaveCount(0);
   await ended;
 });

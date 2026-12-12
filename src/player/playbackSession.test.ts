@@ -533,13 +533,13 @@ test("a version that fails again after being named is not asked for again: the p
   assert.deepEqual(ended.map((end) => end.id), ["p1", "p2"]);
 }));
 
-test("a delivery this app never stated is refused as one this browser can't play, and its playback ends", withTimers(async () => {
+test("a delivery this app never stated fails in general, and its playback ends", withTimers(async () => {
   const { server, ended } = fakeServer({ answer: (answer) => ({ ...answer, delivery: "teleport" }) });
   const states: SessionState[] = [];
   const session = createSession({ titleId: "film" }, server, (state) => states.push(state), [], origin);
   session.open();
   await settle();
 
-  assert.deepEqual(states, [{ status: "refused", reason: "device-cannot-play", action: "choose-another" }]);
+  assert.deepEqual(states, [{ status: "failed" }]);
   assert.deepEqual(ended.map((end) => end.id), ["p1"]);
 }));
