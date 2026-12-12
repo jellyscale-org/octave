@@ -94,7 +94,7 @@ test.describe("a title's page", () => {
   test("in a narrow window shows a film's poster in the picture's place, asked for at once", async ({ page }) => {
     await open(page, `#/title/${quietCoast}`);
     await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
-    const slot = page.locator(".stacked__place .picture--poster");
+    const slot = page.locator(".title-card__poster .picture--poster");
     await expect(slot).toBeVisible();
     await expectDrawn(slot.locator("img"), quietCoastPoster);
     await expect(slot.locator("img")).toHaveAttribute("loading", "eager");
@@ -103,12 +103,12 @@ test.describe("a title's page", () => {
   test("in a narrow window shows a show's poster, and a title with none its hue alone, under its heading", async ({ page }) => {
     await open(page, `#/title/${harbour}`);
     await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
-    await expectDrawn(page.locator(".stacked__place img"), harbourPoster);
+    await expectDrawn(page.locator(".title-card__poster img"), harbourPoster);
 
     await page.goto(`${fakeServerAddress}#/title/film-rooms`);
     await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
-    await expect(page.locator(".stacked__place .type-card")).toBeVisible();
-    await expect(page.locator(".stacked__place .type-card [data-words]")).toHaveCount(0);
+    await expect(page.locator(".title-card .type-card")).toBeVisible();
+    await expect(page.locator(".title-card .type-card [data-words]")).toHaveCount(0);
   });
 });
 
