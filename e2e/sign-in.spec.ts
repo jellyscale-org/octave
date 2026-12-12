@@ -28,6 +28,8 @@ async function seriousFindings(page: Page) {
 }
 
 const colorsKey = "octave.web.colours";
+// A redirect to another name for this server: another origin, whatever port the suite uses.
+const otherServerMe = `${fakeServerAddress.replace("127.0.0.1", "localhost")}api/v1/me`;
 
 // A poster's color kept from earlier browsing on this device.
 async function keepEarlierColor(page: Page, server: string) {
@@ -50,7 +52,7 @@ test("a release build without a server shows only sign-in, at any address, and s
   await page.goto(`${releaseAddress}#/films`);
   await expect(addPersonButton(page)).toBeVisible();
   await expect(addPersonButton(page)).toBeFocused();
-  await expect(page.getByText("127.0.0.1:4176", { exact: true })).toBeVisible();
+  await expect(page.getByText(new URL(releaseAddress).host, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Films" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Account/ })).toHaveCount(0);
 
@@ -260,7 +262,7 @@ test("a redirect, a 3xx or no answer is never followed and signs nobody out", as
   const seed = await seedSignIn(page, request);
   const sent = recordRequests(page);
   const answers = [
-    (route: Parameters<Parameters<Page["route"]>[1]>[0]) => route.fulfill({ status: 302, headers: { location: "http://localhost:4177/api/v1/me" } }),
+    (route: Parameters<Parameters<Page["route"]>[1]>[0]) => route.fulfill({ status: 302, headers: { location: otherServerMe } }),
     (route: Parameters<Parameters<Page["route"]>[1]>[0]) => route.fulfill({ status: 300, body: "{}" }),
     (route: Parameters<Parameters<Page["route"]>[1]>[0]) => route.abort("failed"),
   ];
