@@ -414,7 +414,7 @@ test.describe("choosing an episode in a narrow window", () => {
 
   test("an episode not ready is no link, and the keyboard passes over it to play the next", async ({ page }) => {
     await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
-    await expect(page.locator(".episode-card").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
+    await expect(page.locator(".episode-row").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
     await page.getByRole("link", { name: /^Episode 1, / }).focus();
     for (const name of [/Low Tide/, /The Long Night/, /Episodes 6 and 7/, /Pilot/]) {
       await page.keyboard.press("ArrowDown");
@@ -441,7 +441,7 @@ test.describe("choosing an episode in a narrow window", () => {
 test.describe("choosing an episode in a wide window", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("a card plays its own episode, and a middle click opens it as a link", async ({ page, context }) => {
+  test("an episode row plays its own episode, and a middle click opens it as a link", async ({ page, context }) => {
     await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
     const longNight = page.getByRole("link", { name: /The Long Night/ });
     await expect(longNight).toHaveAttribute("href", /#\/watch\/harbour-1-4$/);

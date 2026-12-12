@@ -22,7 +22,7 @@ function findProblems(page: Page) {
       if (box.width === 0 || part.closest(".visually-hidden") || part.closest("[aria-hidden='true']")) continue;
       if (box.left < -tolerance || box.right > width + tolerance) found.push(`${part.className || part.tagName} reaches outside the window`);
     }
-    for (const row of document.querySelectorAll<HTMLElement>(".episode-card")) {
+    for (const row of document.querySelectorAll<HTMLElement>(".episode-card, .episode-row")) {
       const outer = row.getBoundingClientRect();
       for (const part of row.querySelectorAll<HTMLElement>("*")) {
         const box = part.getBoundingClientRect();
