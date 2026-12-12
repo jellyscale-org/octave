@@ -4,17 +4,15 @@ import { Link } from "react-router";
 import type { BrowseKind } from "../data/browse.ts";
 import { letterOf, minutesToGo } from "../data/browse.ts";
 import type { DisplayTitle } from "../data/display.ts";
-import { durationWord, placeKey, placeWatched, posterMeta, timeLeft } from "../data/display.ts";
-import { onContinue } from "../data/home.ts";
+import { durationWord } from "../data/display.ts";
 import { useViewer, type ViewerValue } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { CardLabelLine, CardMeta } from "./CardMeta.tsx";
-import { PlaceLine } from "./PlaceLine.tsx";
 import { Picture, pictureName } from "./Picture.tsx";
-import { TitleMenu } from "./TitleMenu.tsx";
 import { savedFocusKey } from "./focus.ts";
 import { endsAt } from "./useClock.ts";
 import { rowShapes, useRowWindow, type RowShape } from "./rowWindow.ts";
+import { TitleColor } from "./useTitleColor.ts";
 
 export interface PosterGridHandle {
   // Whether that letter's first title is in the list yet.
@@ -40,15 +38,8 @@ interface PosterGridProps {
   endsFrom?: number;
   // Told the last title mounted, so a list loaded in pages can load ahead.
   onRange?: (last: number) => void;
-}
-
-function isStarted(title: DisplayTitle, viewer: ViewerValue): boolean {
-  return viewer.hasPlace(placeKey(title), Boolean(title.place));
-}
-
-// A card draws its place line for a started title that has its title menu.
-function showsPlace(title: DisplayTitle, viewer: ViewerValue): boolean {
-  return !title.listOnly && Boolean(title.place) && isStarted(title, viewer);
+  // The page takes the color of the title with the grid's tab stop: the one focused last, or the first.
+  takesColor?: boolean;
 }
 
 function rowClass({ twoLines, place }: RowShape): string {
@@ -65,15 +56,12 @@ function gridClass(kind: PosterKind, endsFrom: number | undefined): string {
   return "browse__grid browse__grid--ends browse__grid--labels";
 }
 
-export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange }: PosterGridProps) {
+export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiveLetter, endsFrom, onRange, takesColor = false }: PosterGridProps) {
   const grid = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
-  const viewer = useViewer();
-  // The server's list grows in place, so its length says when the cards are new as well as the list itself.
-  const cards = useMemo(
-    () => titles.map((title) => ({ name: title.name, place: showsPlace(title, viewer) })),
-    [titles, titles.length, viewer],
-  );
+  // The server's list grows in place, so its length says when the cards are new as well as the list itself. The first
+  // release draws no place line on a card.
+  const cards = useMemo(() => titles.map((title) => ({ name: title.name, place: false })), [titles, titles.length]);
   const [chosen, setActive] = useState(() => {
     const key = savedFocusKey();
     return Math.max(0, titles.findIndex((title) => `${kind}/${title.id}` === key));
@@ -184,6 +172,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
     );
   }
 
+  const colorTitle = titles[active];
   return (
     <div
       className={gridClass(kind, endsFrom)}
@@ -195,6 +184,7 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
       aria-rowcount={rowCount}
       aria-colcount={columns}
     >
+      {takesColor && colorTitle && <TitleColor key={colorTitle.id} title={colorTitle} />}
       <RowRuler ref={ruler} />
       {segments.map((segment) => {
         if (segment.kind === "gap") {
@@ -209,7 +199,6 @@ export function PosterGrid({ ref, titles, kind, emptyMessage, emptyBody, onActiv
                   title={title}
                   kind={kind}
                   index={first + column}
-                  place={cards[first + column]?.place ?? false}
                   tabStop={active === first + column}
                   endsFrom={endsFrom}
                   onFocus={onFocus}
@@ -250,105 +239,50 @@ interface PosterCellProps {
   title: DisplayTitle;
   kind: PosterKind;
   index: number;
-  // The same value a row's shape is worked out from, so room kept and line drawn cannot drift.
-  place: boolean;
   tabStop: boolean;
   endsFrom: number | undefined;
   onFocus: (event: FocusEvent<HTMLAnchorElement>, index: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>, index: number) => void;
 }
 
-interface Caption {
-  meta: string;
-  // When the title ends, beside the time left on the place line.
-  placeEnds?: string;
+// Every poster is captioned with its year; while Finish by is set, with its time left and when it ends.
+function caption(title: DisplayTitle, viewer: ViewerValue, endsFrom: number | undefined): string {
+  if (endsFrom === undefined) return title.year ? String(title.year) : "";
+  const left = minutesToGo(title, viewer);
+  return words["format.endsAt"]({ length: durationWord(left), time: endsAt(endsFrom, left) });
 }
 
-// The year or seasons; while Finish by is set, the running time and when it ends, which the place line says for a started title.
-function caption(title: DisplayTitle, viewer: ViewerValue, started: boolean, endsFrom: number | undefined): Caption {
-  if (endsFrom === undefined) return { meta: posterMeta(title) };
-  const ends = endsAt(endsFrom, minutesToGo(title, viewer));
-  if (started && title.place) return { meta: durationWord(title.place.durationMinutes), placeEnds: ends };
-  return { meta: words["format.endsAt"]({ length: durationWord(minutesToGo(title, viewer)), time: ends }) };
-}
-
-function cardName(title: DisplayTitle, started: boolean, { meta, placeEnds }: Caption): string {
+function cardName(title: DisplayTitle, meta: string): string {
   const parts = meta ? [title.name, meta] : [title.name];
   if (title.label) parts.push(title.label);
-  if (started && title.place) {
-    const left = timeLeft(title.place);
-    parts.push(placeEnds ? words["format.endsAt"]({ length: left, time: placeEnds }) : left);
-  }
   return pictureName(title, "poster", parts.join(", "));
 }
 
-function PosterCell({ title, kind, index, place, tabStop, endsFrom, onFocus, onKeyDown }: PosterCellProps) {
+// A poster opens its title's page; the first release offers no Resume and no watched controls on it.
+function PosterCell({ title, kind, index, tabStop, endsFrom, onFocus, onKeyDown }: PosterCellProps) {
   const viewer = useViewer();
-  const started = isStarted(title, viewer);
-  const lines = caption(title, viewer, started, endsFrom);
+  const meta = caption(title, viewer, endsFrom);
   const besideMeta = endsFrom === undefined ? title.label : undefined;
   const underMeta = endsFrom === undefined ? undefined : title.label;
-  // shortcut: a server's title opens its page but has no title menu, since nothing of it plays or is marked yet;
-  // give it the menu once the server serves playback or watched marks.
-  if (title.listOnly) {
-    return (
-      <Link
-        className="poster-card"
-        to={`/title/${title.id}`}
-        data-ask-ahead={title.id}
-        aria-label={cardName(title, started, lines)}
-        tabIndex={tabStop ? 0 : -1}
-        data-index={index}
-        data-focus-key={`${kind}/${title.id}`}
-        data-title-focus=""
-        onFocus={(event) => onFocus(event, index)}
-        onKeyDown={(event) => onKeyDown(event, index)}
-      >
-        <Picture title={title} shape="poster" />
-        <span className="poster-card__caption">
-          <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
-          <CardMeta className="poster-card__meta" facts={lines.meta} label={besideMeta} />
-          {underMeta && <CardLabelLine label={underMeta} />}
-        </span>
-      </Link>
-    );
-  }
   return (
-    <TitleMenu
-      target={{
-        title,
-        key: placeKey(title),
-        watched: placeWatched(title),
-        hasPlace: started,
-        onContinue: onContinue(title.id, viewer.historyOf),
-        showDetails: true,
-      }}
+    <Link
+      className="poster-card"
+      to={`/title/${title.id}`}
+      data-ask-ahead={title.id}
+      aria-label={cardName(title, meta)}
+      tabIndex={tabStop ? 0 : -1}
+      data-index={index}
+      data-focus-key={`${kind}/${title.id}`}
+      data-title-focus=""
+      onFocus={(event) => onFocus(event, index)}
+      onKeyDown={(event) => onKeyDown(event, index)}
     >
-      <Link
-        className="poster-card"
-        to={`/title/${title.id}`}
-        data-ask-ahead={title.id}
-        aria-label={cardName(title, started, lines)}
-        tabIndex={tabStop ? 0 : -1}
-        data-index={index}
-        data-focus-key={`${kind}/${title.id}`}
-        data-title-focus=""
-        onFocus={(event) => onFocus(event, index)}
-        onKeyDown={(event) => onKeyDown(event, index)}
-      >
-        <Picture title={title} shape="poster" />
-        <span className="poster-card__caption">
-          <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
-          <CardMeta className="poster-card__meta" facts={lines.meta} label={besideMeta} />
-          {underMeta && <CardLabelLine label={underMeta} />}{" "}
-          {/* The card's name already says the time left. */}
-          {place && title.place && (
-            <span className="poster-card__place" aria-hidden="true">
-              <PlaceLine title={title} place={title.place} endsAt={lines.placeEnds} />
-            </span>
-          )}
-        </span>
-      </Link>
-    </TitleMenu>
+      <Picture title={title} shape="poster" />
+      <span className="poster-card__caption">
+        <span className="poster-card__title" title={title.name}>{title.name}</span>{" "}
+        <CardMeta className="poster-card__meta" facts={meta} label={besideMeta} />
+        {underMeta && <CardLabelLine label={underMeta} />}
+      </span>
+    </Link>
   );
 }

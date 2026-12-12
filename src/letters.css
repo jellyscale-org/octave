@@ -33,20 +33,20 @@
   list-style: none;
 }
 
+/* A column 24 wide, each letter a whole 24 by 24 target: 13 SemiBold, the current one rose. */
 .letter-index__letter {
   display: block;
   inline-size: 100%;
-  min-inline-size: var(--sys-size-control);
+  min-inline-size: var(--sys-size-target-min);
   min-block-size: var(--sys-size-target-min);
-  padding: 0 var(--sys-space-s);
+  padding: 0;
   border: 0;
-  border-inline-start: var(--ref-border-heavy) solid transparent;
   background: transparent;
   color: var(--sys-color-text-secondary);
-  font-family: var(--sys-type-card-title-font-family);
-  font-size: var(--sys-type-meta-font-size);
-  font-weight: var(--sys-type-card-title-font-weight);
-  line-height: var(--sys-type-meta-line-height);
+  font-family: var(--sys-type-label-font-family);
+  font-size: 0.8125rem;
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: 1.5rem;
   text-align: center;
   cursor: pointer;
 }
@@ -56,7 +56,6 @@
 }
 
 .letter-index__letter[aria-current="true"] {
-  border-inline-start-color: var(--sys-color-accent-mark);
   color: var(--sys-color-text-accent);
 }
 
@@ -67,16 +66,6 @@
 
 /* ---------- A narrow window's letter strip ---------- */
 
-/* The strip sits below the line of controls, which takes the window's whole width. Only in a window too short for
-   that, where the strip rises beside the line, does the line end short of it. */
-.browse--strip-beside-line .browse__line-scroll {
-  margin-inline-end: calc(var(--sys-size-target-min) * 2);
-}
-
-.browse--strip-beside-line .browse__line .chip {
-  max-inline-size: calc(100vw - var(--page-inset) - var(--sys-size-target-min) * 2 - var(--sys-space-s));
-}
-
 /* The strip's column beside the grid: what of its 48 px the right gutter doesn't already give. */
 .browse__strip-room {
   inline-size: max(0px, calc(var(--sys-size-target-min) * 2 - var(--page-inset)));
@@ -84,20 +73,21 @@
 
 /* One control down the window's right edge, 48 px wide, its letters drawn small. Its size and place come from the
    window with its browser bars shown (svh) and from where the grid starts at the top of the page, so scrolling never
-   grows, shrinks or moves it under a dragging finger. It is centered in the window where that keeps it below the line
-   of controls, and otherwise starts level with the grid; in a short window it rises beside the line of controls,
-   which ends short of it. */
+   grows, shrinks or moves it under a dragging finger. It is centered in the window where that keeps it below the
+   heading, and otherwise starts level with the grid; it always ends above the pill at the window's foot. */
 .letter-strip {
+  --strip-foot: calc(var(--sys-size-control) + var(--sys-space-s) * 4);
+  /* A very short window, such as 320 by 256, gives it what room is left rather than push it past the top. */
   --strip-height: clamp(
-    calc(var(--sys-size-target-min) * 9),
-    100svh - var(--strip-start, 50svh) - var(--sys-space-s),
+    min(calc(var(--sys-size-target-min) * 9), 100svh - var(--strip-foot) - var(--sys-space-s)),
+    100svh - var(--strip-start, 50svh) - var(--strip-foot),
     calc(var(--sys-size-target-min) * 18)
   );
   position: fixed;
   z-index: 11;
   inset-block-start: min(
     max(var(--strip-start, 50svh), 50svh - var(--strip-height) / 2),
-    100svh - var(--strip-height) - var(--sys-space-s)
+    100svh - var(--strip-height) - var(--strip-foot)
   );
   inset-inline-end: 0;
   inline-size: calc(var(--sys-size-target-min) * 2);

@@ -20,6 +20,31 @@ test("five keys from page load reach the first film", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "7 Days South" })).toBeVisible();
 });
 
+test("the page takes the first title's color, then each title's the keyboard reaches, and never one only hovered", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(films);
+  const color = () => page.evaluate(() => document.documentElement.dataset.titleColor ?? null);
+  await expect.poll(color).toMatch(/^\d+$/);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await grid.getByRole("link").first().focus();
+  const seen = new Set([await color()]);
+  for (let step = 0; step < 4; step += 1) {
+    await page.keyboard.press("ArrowRight");
+    seen.add(await color());
+  }
+  expect(seen.size).toBeGreaterThan(1);
+  const focused = await color();
+  await grid.getByRole("link").nth(7).hover();
+  expect(await color()).toBe(focused);
+
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await screenReady(page, "Home");
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await screenReady(page, "Settings");
+  expect(await color()).toBeNull();
+});
+
 test("Films opens on a count, a poster grid and no buttons on the posters", async ({ page }) => {
   await page.goto(films);
   await expect(page.getByText(/^40 films$/)).toBeVisible();
@@ -39,91 +64,28 @@ test("a card with no picture shows the letter its title is filed under, after a 
   await expect(card).toBeInViewport();
 });
 
-test("Not watched yet filters at once and Clear all restores the list", async ({ page }) => {
+test("Films offers sort alone, with no watch filter, Finish by or Clear all", async ({ page }) => {
   await page.goto(films);
-  const filters = page.getByRole("group", { name: "Filters" });
-  const clear = filters.getByRole("button", { name: "Clear all" });
-  const unwatched = filters.getByRole("button", { name: "Not watched yet" });
-  await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveCount(0);
-  await expect(clear).toHaveAttribute("aria-disabled", "true");
-  await expect(unwatched).toHaveAttribute("aria-pressed", "false");
-  await unwatched.click();
-  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/filter=not-watched/);
-  const counted = await page.getByText(/^\d+ of 40 films$/).textContent();
-  expect(counted).not.toMatch(/^40 of/);
-  await expect(page.getByRole("link", { name: /^Borrowed Time/ })).toHaveCount(0);
-  await expect(clear).toHaveAttribute("aria-disabled", "false");
-  await clear.click();
-  await expect(clear).toHaveAttribute("aria-disabled", "true");
-  await expect(clear).toBeFocused();
-  await expect(unwatched).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText(/^40 films$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveText("Title, A to Z");
+  await expect(page.getByRole("group", { name: "Filters" })).toHaveCount(0);
+  for (const name of [/^Not watched yet/, /^In progress/, /^Finish by/, /^Clear all/, /^Filter and sort/]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0);
+  }
 });
 
-test("the filters in use are kept for Films on this device, apart from Shows", async ({ page }) => {
-  await page.goto(films);
-  const unwatched = page.getByRole("button", { name: "Not watched yet" });
-  await unwatched.click();
-  const counted = await page.getByText(/^\d+ of 40 films$/).textContent();
-  await page.getByRole("link", { name: "Home", exact: true }).click();
-  await screenReady(page, "Home");
-  await page.getByRole("link", { name: "Shows", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("link", { name: "Films", exact: true }).click();
-  await expect(page).toHaveURL(/#\/films$/);
-  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText(counted ?? "")).toBeVisible();
-  await page.reload();
-  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Clear all" }).click();
-  await page.reload();
-  await expect(unwatched).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByText(/^40 films$/)).toBeVisible();
-});
-
-test("with storage blocked, filters still filter and only remembering them fails, quietly", async ({ page }) => {
-  await page.addInitScript(() => {
-    Storage.prototype.setItem = () => { throw new DOMException("Storage is full", "QuotaExceededError"); };
-  });
-  await page.goto(films);
-  const unwatched = page.getByRole("button", { name: "Not watched yet" });
-  await unwatched.click();
-  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/filter=not-watched/);
-  await expect(page.getByText(/^\d+ of 40 films$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Borrowed Time/ })).toHaveCount(0);
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(page.getByText(/^40 films$/)).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
-});
-
-test("In progress keeps only started titles with their place", async ({ page }) => {
-  await page.goto(films);
-  const filters = page.getByRole("group", { name: "Filters" });
-  await filters.getByRole("button", { name: "In progress" }).click();
-  await expect(page).toHaveURL(/filter=in-progress/);
-  await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
-  const grid = page.getByRole("grid", { name: "Films" });
-  await expect(grid.getByRole("link", { name: /^7 Days South, 2026, 37 min left/ })).toBeVisible();
-  await expect(grid.getByText(/^\d+( h \d+)? min left$/)).toHaveCount(7);
-});
-
-test("a length filter from an old address or kept on this device is ignored", async ({ page }) => {
+test("a filter named in the address or kept on this device leaves the whole list showing", async ({ page }) => {
   await page.goto(`${films}?filter=under`);
   await expect(page.getByText(/^40 films$/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Under/ })).toHaveCount(0);
   await expect(page).toHaveURL(/#\/films\?filter=none$/);
-  await page.goto(`${films}?filter=under&filter=in-progress`);
-  await expect(page).toHaveURL(/#\/films\?filter=in-progress$/);
-  await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
+  await page.goto(`${films}?filter=not-watched&filter=in-progress&finish=23:30`);
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
 
-  await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ goStraight: "robin", withOthers: false, filmsFilters: ["under", "in-progress"], showsFilters: ["under"] })));
+  await page.evaluate(() => localStorage.setItem("octave.web.preferences", JSON.stringify({ goStraight: "robin", withOthers: false, filmsFilters: ["not-watched", "in-progress"], filmsFinishBy: Date.now() + 3_600_000 })));
   await page.goto(films);
   await page.reload();
-  await expect(page.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
+  await expect(page.getByText(/^40 films$/)).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Films" }).getByRole("link", { name: /^Borrowed Time/ })).toBeVisible();
 });
 
 test("full filters, their sheet and the sample filters stay unavailable before server filtering", async ({ page }) => {
@@ -244,7 +206,6 @@ test("a letter chosen in another order switches to title order, says so, and kee
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Marrow and Stone/);
   await expect(page.getByRole("button", { name: "Jump to M" })).toHaveAttribute("aria-current", "true");
   await expect(page).toHaveURL(/#\/films$/);
-  await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
 
   await page.reload();
   await expect(sort).toHaveText("Title, A to Z");
@@ -268,18 +229,6 @@ test("after a new sort the letter index marks the top title's letter, not the on
   await expect(index.locator("[aria-current]")).toHaveCount(1);
   await expect(index.locator("[aria-current]")).toHaveAccessibleName(`Jump to ${topName?.charAt(0).toUpperCase()}`);
   await expect(page.getByRole("button", { name: "Jump to M" })).not.toHaveAttribute("aria-current", "true");
-});
-
-test("a letter switches the order but keeps the filters in use", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${films}?sort=newest&filter=in-progress`);
-  await page.getByRole("navigation", { name: "Letters" }).focus();
-  await page.keyboard.press("k");
-  await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to K.");
-  await expect(page).toHaveURL(/#\/films\?filter=in-progress$/);
-  await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
-  await page.getByRole("button", { name: "Not watched yet" }).click();
-  await expect(page.getByRole("status")).toHaveText("");
 });
 
 test("modified letters do not jump the letter index", async ({ page }) => {
@@ -376,59 +325,35 @@ test("responsive letter controls keep focus across the breakpoint", async ({ pag
   await expect(page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to #" })).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(index).toBeFocused();
-  const sort = page.getByRole("button", { name: /^Sort by/ });
-  await sort.focus();
+  await page.getByRole("button", { name: /^Sort by/ }).focus();
   await page.setViewportSize({ width: 390, height: 640 });
-  await expect(sort).toBeFocused();
+  await expect(page.getByRole("button", { name: "Sort: Title, A to Z" })).toBeFocused();
 });
 
-test("a narrow window's quick filters apply at once, and Filter and sort counts them", async ({ page }) => {
+test("a narrow window's sort pill names the order, and its sheet applies a choice and closes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
-  const filtersButton = page.getByRole("button", { name: /^Filter and sort/ });
-  await expect(filtersButton).toHaveText("Filter and sort");
-  const unwatched = page.getByRole("button", { name: "Not watched yet" });
-  await unwatched.click();
-  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/filter=not-watched/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(filtersButton).toHaveText("Filter and sort (1)");
-  await expect(filtersButton).toHaveAccessibleName("Filter and sort, 1 filter on");
-  await expect(page.getByRole("button", { name: "Clear all" })).toHaveCount(0);
-});
-
-test("a narrow window's Filter and sort sheet applies each filter at once and clears them all", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 740 });
-  await page.goto(films);
-  const filtersButton = page.getByRole("button", { name: /^Filter and sort/ });
-  await filtersButton.press("Enter");
-  const sheet = page.getByRole("dialog", { name: "Filter and sort" });
-  const inProgress = sheet.getByRole("checkbox", { name: "In progress" });
-  await expect(sheet.getByRole("checkbox", { name: "Not watched yet" })).toBeFocused();
-  await inProgress.check();
-  await expect(page).toHaveURL(/filter=in-progress/);
-  await expect(sheet.getByRole("button", { name: "Show 7 titles" })).toBeVisible();
-  await sheet.getByRole("radio", { name: "Newest added" }).check();
+  const pill = page.getByRole("button", { name: "Sort: Title, A to Z" });
+  await expect(pill).toHaveText("Title, A to Z");
+  await expect(page.getByRole("button", { name: /^Filter and sort/ })).toHaveCount(0);
+  await pill.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Sort by" });
+  const inUse = sheet.getByRole("button", { name: "Title, A to Z" });
+  await expect(inUse).toBeFocused();
+  await expect(inUse).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: /^Clear all|^Show/ })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Newest added" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(page).toHaveURL(/sort=newest/);
-  await expect(sheet.getByText(/Save as|Your filters|For everyone|Sample/)).toHaveCount(0);
+  const newest = page.getByRole("button", { name: "Sort: Newest added" });
+  await expect(newest).toBeFocused();
+  await expect(page.getByRole("grid", { name: "Films" }).getByRole("link").first()).toHaveAccessibleName(/^Zero Hour/);
 
-  await sheet.getByRole("button", { name: "Show 7 titles" }).click();
+  await newest.click();
+  await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(filtersButton).toBeFocused();
-  await expect(filtersButton).toHaveText("Filter and sort (1)");
-  await expect(filtersButton).toHaveAccessibleName("Filter and sort, 1 filter on");
-  await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveText("Newest added");
-
-  await filtersButton.click();
-  const clear = sheet.getByRole("button", { name: "Clear all" });
-  await clear.click();
-  await expect(clear).toHaveAttribute("aria-disabled", "true");
-  await expect(clear).toBeFocused();
-  await expect(inProgress).not.toBeChecked();
-  await page.keyboard.press("Escape");
-  await expect(sheet).toHaveCount(0);
-  await expect(filtersButton).toHaveText("Filter and sort");
-  await expect(page.getByText(/^40 films$/)).toBeVisible();
+  await expect(newest).toBeFocused();
+  await expect(page).toHaveURL(/sort=newest/);
 });
 
 const stripLetters = [..."#ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
@@ -445,33 +370,23 @@ async function stripSpots(page: Page) {
 }
 
 for (const size of [{ width: 320, height: 640 }, { width: 360, height: 740 }]) {
-  test(`on an upright ${size.width} by ${size.height} phone the letter strip draws every letter below the full-width line of controls and stays put as the page scrolls`, async ({ page }) => {
+  test(`on an upright ${size.width} by ${size.height} phone the letter strip draws every letter above the sort pill and stays put as the page scrolls`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto(films);
     await screenReady(page, "Films");
     const strip = page.getByRole("navigation", { name: "Letters" });
     await expect(strip.locator("li")).toHaveText(stripLetters);
     const before = await stripSpots(page);
-    const line = page.locator(".browse__line-scroll");
-    const lineBox = async () => {
-      const box = await line.boundingBox();
-      if (!box) throw new Error("no line of controls");
-      return box;
-    };
-    const atTop = await lineBox();
-    expect(atTop.x + atTop.width).toBeGreaterThanOrEqual(size.width - 1);
-    expect(before.box.y).toBeGreaterThanOrEqual(atTop.y + atTop.height);
+    const pill = page.getByRole("button", { name: /^Sort: / });
+    const pillBox = await pill.boundingBox();
+    if (!pillBox) throw new Error("no sort pill");
+    expect(before.box.y + before.box.height).toBeLessThanOrEqual(pillBox.y);
 
     await page.mouse.move(size.width / 2, size.height / 2);
     await page.mouse.wheel(0, 1600);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
     expect(await strip.boundingBox()).toEqual(before.box);
-    await page.mouse.wheel(0, -120);
-    await expect(page.getByRole("button", { name: /^Filter and sort/ })).toBeInViewport();
-    expect(await strip.boundingBox()).toEqual(before.box);
-    await page.waitForFunction(() => document.getAnimations().length === 0);
-    const returned = await lineBox();
-    expect(before.box.y).toBeGreaterThanOrEqual(returned.y + returned.height);
+    expect(await pill.boundingBox()).toEqual(pillBox);
   });
 }
 
@@ -485,12 +400,12 @@ test("a tap on a narrow window's letter strip in another order switches to title
 
   // A spot whose letter has no films chooses the next letter that has some.
   await page.mouse.click(spots.at("T").x, spots.at("T").y);
-  await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveText("Title, A to Z");
+  await expect(page.getByRole("button", { name: /^Sort: / })).toHaveText("Title, A to Z");
   await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to U.");
   await expect(page.getByRole("link", { name: /^Uphill/ })).toBeInViewport();
 
   await page.getByRole("button", { name: "Back to Newest added" }).click();
-  await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveText("Newest added");
+  await expect(page.getByRole("button", { name: /^Sort: / })).toHaveText("Newest added");
   await expect(page).toHaveURL(/sort=newest/);
   await expect(page.getByRole("status")).toHaveText("");
   await expect(page.getByRole("button", { name: "Back to Newest added" })).toHaveCount(0);
@@ -557,7 +472,7 @@ test("a narrow window's letter strip is one Tab stop, reached by Skip to letters
   await expect(strip.getByRole("button", { name: "Jump to S" })).toBeFocused();
 
   // Nothing is chosen until Enter, which switches to title order and focuses the letter's first title.
-  await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveText("Newest added");
+  await expect(page.getByRole("button", { name: /^Sort: / })).toHaveText("Newest added");
   await page.keyboard.press("Enter");
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Salt and Light/);
   await expect(page.getByRole("status")).toHaveText("Sorted by title, A to Z, to jump to S.");
@@ -572,31 +487,24 @@ test("a screen reader's press on a strip letter, a click with no pointer gesture
   await expect(page.locator(":focus")).toHaveAccessibleName(/^Salt and Light/);
 });
 
-test("a narrow window's line of controls goes as the page scrolls down and comes back on the way up", async ({ page }) => {
+test("a narrow window's sort pill stays in view, and a card the keyboard reaches is never left under it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto(films);
-  const filtersButton = page.getByRole("button", { name: /^Filter and sort/ });
-  const uncovered = () => filtersButton.evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    const found = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return box.top >= 0 && Boolean(found && element.contains(found));
-  });
+  const pill = page.getByRole("button", { name: /^Sort: / });
   await page.mouse.move(150, 500);
   await page.mouse.wheel(0, 1600);
-  await expect.poll(uncovered).toBe(false);
-  await page.mouse.wheel(0, -120);
-  await expect.poll(uncovered).toBe(true);
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  await expect(pill).toBeInViewport({ ratio: 1 });
 
-  // Tabbing on into the grid takes the line away again, so it never covers the focused title.
-  await filtersButton.focus();
-  await expect.poll(uncovered).toBe(true);
-  await page.evaluate(() => {
-    const cards = Array.from(document.querySelectorAll<HTMLElement>("[role=grid] a"));
-    cards.find((card) => card.getBoundingClientRect().top > window.innerHeight / 2)?.focus();
-  });
-  await expect(page.locator("[role=grid] a:focus")).toHaveCount(1);
-  await expect.poll(uncovered).toBe(false);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.getByRole("grid", { name: "Films" }).getByRole("link").first().focus();
+  for (let step = 0; step < 6; step += 1) {
+    await page.keyboard.press("ArrowDown");
+    const pillBox = await pill.boundingBox();
+    const cardBox = await page.locator(":focus").boundingBox();
+    if (!pillBox || !cardBox) throw new Error("nothing to measure");
+    expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(pillBox.y);
+  }
 });
 
 test("Home and End jump through a crowded grid without blanking the app", async ({ page }) => {
@@ -650,22 +558,30 @@ test("a poster opens its page and Back restores the place and the focused card",
   await expect(grid).toBeVisible();
 });
 
-test("Shows has its own grid and poster captions with seasons", async ({ page }) => {
+test("Shows has its own grid, each poster captioned with its title and year", async ({ page }) => {
   await page.goto(shows);
   await expect(page.getByText(/^\d+ shows$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /^After the Flood, 1 season, 19 min left/ })).toBeVisible();
+  const card = page.getByRole("link", { name: /^After the Flood, 2026/ });
+  await expect(card).toBeVisible();
+  await expect(card.locator(".poster-card__meta")).toHaveText("2026");
 });
 
-test("a poster's title menu is reused and opens at the pointer", async ({ page }) => {
+test("a poster opens its page and offers no Resume, no place and no watched controls", async ({ page }) => {
   await page.goto(films);
-  await page.getByRole("link", { name: /^Ice Bound/ }).click({ button: "right" });
-  await expect(page.getByRole("menu", { name: /Ice Bound/ })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  const grid = page.getByRole("grid", { name: "Films" });
+  await expect(grid.getByRole("link", { name: "7 Days South, 2026, no picture", exact: true })).toBeVisible();
+  await expect(grid.getByText(/min left/)).toHaveCount(0);
+  const card = grid.getByRole("link", { name: /^Ice Bound/ });
+  await card.click({ button: "right" });
   await expect(page.getByRole("menu")).toHaveCount(0);
+  await card.focus();
+  await card.press("Shift+F10");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await card.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Ice Bound" })).toBeVisible();
 });
 
-test("a crowded library mounts a screenful and keeps letters, keys, Back and filtering", async ({ page }) => {
+test("a crowded library mounts a screenful and keeps letters, keys and Back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${appAddress}?crowd=12400#/films`);
   const grid = page.getByRole("grid", { name: "Films" });
@@ -699,10 +615,6 @@ test("a crowded library mounts a screenful and keeps letters, keys, Back and fil
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(grid.getByRole("link", { name: /^7 Days South/ })).toBeInViewport();
   await expect(focused).toHaveAttribute("aria-label", name ?? "");
-
-  await page.getByRole("button", { name: "Not watched yet" }).click();
-  await expect(page.getByText(/of 12,4\d\d films$/)).toBeVisible();
-  expect(await grid.getByRole("link").count()).toBeLessThan(200);
 });
 
 test("the page's height stays put as a crowded grid draws and undraws rows on the way down and back", async ({ page }) => {
@@ -723,23 +635,6 @@ test("the page's height stays put as a crowded grid draws and undraws rows on th
     heights.push(await height());
   }
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
-});
-
-test("quick filters work from the keyboard", async ({ page }) => {
-  await page.setViewportSize({ width: 720, height: 740 });
-  await page.goto(films);
-  const clear = page.getByRole("button", { name: "Clear all", exact: true });
-  const unwatched = page.getByRole("button", { name: "Not watched yet" });
-  await unwatched.focus();
-  await page.keyboard.press("Space");
-  await expect(unwatched).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/filter=not-watched/);
-  await clear.focus();
-  await page.keyboard.press("Enter");
-  await expect(clear).toHaveAttribute("aria-disabled", "true");
-  await expect(clear).toBeFocused();
-  await expect(page).toHaveURL(/#\/films$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a sort menu opens on the chosen sort and keeps focus on Tab", async ({ page }) => {
@@ -765,124 +660,3 @@ test("without Finish by, a film's label ends its meta line and is in its name", 
   await expect(workprint.locator(".poster-card__meta")).toHaveText("Workprint");
 });
 
-test.describe("Finish by", () => {
-  test.use({ locale: "en-GB", timezoneId: "UTC" });
-
-  test.beforeEach(async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-01T21:10:00Z"));
-  });
-
-  test("offers five half hours from 45 minutes away and keeps only what ends by the chosen one", async ({ page }) => {
-    await page.goto(films);
-    const finish = page.getByRole("button", { name: "Finish by: any time" });
-    await finish.click();
-    const times = page.getByRole("menuitemradio");
-    await expect(times).toHaveText(["Finish by: any time", "22:00", "22:30", "23:00", "23:30", /^0?0:00$/]);
-    await expect(times.first()).toBeFocused();
-    await page.getByRole("menuitemradio", { name: "22:00" }).click();
-    await expect(page.getByRole("button", { name: "Finish by 22:00" })).toBeFocused();
-    await expect(page).toHaveURL(/finish=22%3A00|finish=22:00/);
-    await expect(page.getByText(/^4 of 40 films$/)).toBeVisible();
-    const grid = page.getByRole("grid", { name: "Films" });
-    await expect(grid.getByRole("link", { name: /^7 Days South, 1 h 44 min, 37 min left, ends at 21:47/ })).toBeVisible();
-    await expect(grid.getByText("37 min left, ends at 21:47")).toBeVisible();
-
-    await page.getByRole("button", { name: "Finish by 22:00" }).click();
-    await page.getByRole("menuitemradio", { name: "23:30" }).click();
-    await expect(grid.getByRole("link", { name: /^Ash and Amber, 1 h 51 min, ends at 23:01/ })).toBeVisible();
-    await expect(grid.getByText("1 h 51 min, ends at 23:01")).toBeVisible();
-  });
-
-  test("a filter that finds nothing says so, and Clear all shows everything again", async ({ page }) => {
-    await page.goto(`${films}?filter=not-watched&finish=21:15`);
-    await expect(page.getByText("No films match these filters")).toBeVisible();
-    await expect(page.getByText(/^0 of 40 films$/)).toBeVisible();
-    await page.getByRole("button", { name: "Clear all" }).last().click();
-    await expect(page.getByText(/^40 films$/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Filters" }).getByRole("button").first()).toBeFocused();
-    await expect(page).toHaveURL(/#\/films$/);
-  });
-
-  test("in a narrow window, the controls stay when nothing matches, with no letter to jump to", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 740 });
-    await page.goto(`${films}?filter=not-watched&finish=21:15`);
-    await expect(page.getByText("No films match these filters")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Letters" }).getByRole("button")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Filter and sort, 2 filters on" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Filter and sort, 2 filters on" })).toHaveText("Filter and sort (2)");
-    await page.getByRole("button", { name: "Clear all" }).click();
-    await expect(page.getByText(/^40 films$/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Not watched yet" })).toBeFocused();
-  });
-
-  test("the address wins over the filters this device kept", async ({ page }) => {
-    await page.goto(films);
-    await page.getByRole("button", { name: "Not watched yet" }).click();
-    await page.goto(`${films}?filter=in-progress`);
-    await expect(page.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByText(/^7 of 40 films$/)).toBeVisible();
-  });
-
-  test("an address naming only a time that has passed shows everything, not the kept filters", async ({ page }) => {
-    await page.goto(films);
-    await page.getByRole("button", { name: "Not watched yet" }).click();
-    await page.goto(`${films}?finish=21:00`);
-    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByText(/^40 films$/)).toBeVisible();
-  });
-
-  test("a kept Finish by time survives a reload, and is dropped once it has passed", async ({ page }) => {
-    await page.goto(films);
-    await page.getByRole("button", { name: "Finish by: any time" }).click();
-    await page.getByRole("menuitemradio", { name: "22:00" }).click();
-    await page.goto(`${appAddress}#/shows`);
-    await page.goto(films);
-    await page.reload();
-    await expect(page.getByRole("button", { name: "Finish by 22:00" })).toBeVisible();
-    await expect(page.getByText(/^4 of 40 films$/)).toBeVisible();
-    await page.clock.setFixedTime(new Date("2026-12-01T22:05:00Z"));
-    await page.reload();
-    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
-    await expect(page.getByText(/^40 films$/)).toBeVisible();
-  });
-
-  test("two cuts of one film are told apart by name, and each label has its own line under the time", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${appAddress}?crowd=1#/films?finish=23:30`);
-    const grid = page.getByRole("grid", { name: "Films" });
-    const theatrical = grid.getByRole("link", { name: "The Understudies, 1 h 59 min, ends at 23:09", exact: true });
-    const cut = grid.getByRole("link", { name: "The Understudies, 2 h 11 min, ends at 23:21, Director's Cut", exact: true });
-    await expect(theatrical).toBeVisible();
-    await expect(cut).toBeVisible();
-    await expect(cut.locator(".poster-card__meta")).toHaveText("2 h 11 min, ends at 23:21");
-    await expect(cut.locator(".card-label-line")).toHaveText("Director's Cut");
-
-    // Every label's line lies inside its caption, so none is hidden under the time. Rows mount as they near the
-    // window, so the page is scrolled through.
-    const shown = new Set<string>();
-    for (let step = 0; step < 60 && shown.size < 5; step += 1) {
-      const lines = await grid.locator(".card-label-line").evaluateAll((elements) => elements.map((element) => {
-        const caption = element.closest(".poster-card__caption")?.getBoundingClientRect();
-        const box = element.getBoundingClientRect();
-        const inside = caption !== undefined && box.height > 0 && box.bottom <= caption.bottom + 0.5;
-        return { text: element.textContent ?? "", inside };
-      }));
-      for (const line of lines) {
-        expect(line.inside, line.text).toBe(true);
-        shown.add(line.text);
-      }
-      await page.mouse.wheel(0, 700);
-    }
-    expect([...shown].sort()).toEqual(["Director's Cut", "Director's Cut Pt 2", "Extended Cut Restored from the Original Camera Negative", "Workprint", "النسخة الممتدة"]);
-  });
-
-  test("a chosen time that has passed returns to any time", async ({ page }) => {
-    await page.goto(`${films}?finish=21:00`);
-    await expect(page.getByRole("button", { name: "Finish by: any time" })).toBeVisible();
-    await expect(page.getByText(/^40 films$/)).toBeVisible();
-    await expect(page).toHaveURL(/#\/films\?filter=none$/);
-  });
-});

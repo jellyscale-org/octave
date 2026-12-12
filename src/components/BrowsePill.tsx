@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { sortWord, type SortId } from "../data/browse.ts";
+import { sortIds } from "../data/preferences.ts";
+import { words } from "../words.ts";
+import { Icon } from "./Icons.tsx";
+import { Sheet } from "./Sheet.tsx";
+
+// A narrow window's one control near its foot. While only sort is offered it names the sort in use and opens Sort by;
+// with filters it is Filter and sort, with how many are on.
+export function SortPill({ sort, onPick }: { sort: SortId; onPick: (sort: SortId) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        className="browse-pill"
+        type="button"
+        data-control="sort"
+        aria-haspopup="dialog"
+        aria-label={words["sort.pill"]({ order: sortWord(sort) })}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="sort" />
+        <span>{sortWord(sort)}</span>
+      </button>
+      {open && <SortSheet sort={sort} onPick={onPick} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function FilterPill({ count, onOpen }: { count: number; onOpen: () => void }) {
+  return (
+    <button
+      className="browse-pill"
+      type="button"
+      data-control="filters"
+      aria-haspopup="dialog"
+      aria-label={count > 0 ? words["action.filtersCount"]({ count }) : words["action.filters"]()}
+      onClick={onOpen}
+    >
+      <Icon name="filter" />
+      <span>{words["action.filters"]()}</span>
+      {count > 0 && <span className="browse-pill__count">{count}</span>}
+    </button>
+  );
+}
+
+// Sorting never changes the count, so choosing a row applies it and closes the sheet.
+function SortSheet({ sort, onPick, onClose }: { sort: SortId; onPick: (sort: SortId) => void; onClose: () => void }) {
+  return (
+    <Sheet title={words["action.sortBy"]()} place="bottom" onClose={onClose}>
+      {(close) => (
+        <ul className="sort-sheet">
+          {sortIds.map((id) => (
+            <li key={id}>
+              <button
+                className="sheet-row"
+                type="button"
+                aria-pressed={id === sort}
+                data-autofocus={id === sort || undefined}
+                onClick={() => {
+                  onPick(id);
+                  close();
+                }}
+              >
+                <span>{sortWord(id)}</span>
+                {id === sort && <Icon name="check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}

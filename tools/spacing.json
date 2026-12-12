@@ -66,8 +66,8 @@
     {
       "path": "src/letters.css",
       "property": "inset-block-start",
-      "value": "min( max(var(--strip-start, 50svh), 50svh - var(--strip-height) / 2), 100svh - var(--strip-height) - var(--sys-space-s) )",
-      "reason": "Placement computed from the window's size: the letter strip centers on its letter and stays inside the window."
+      "value": "min( max(var(--strip-start, 50svh), 50svh - var(--strip-height) / 2), 100svh - var(--strip-height) - var(--strip-foot) )",
+      "reason": "Placement computed from the window's size: the letter strip centers on its letter and stays inside the window, above the pill at its foot."
     }
   ]
 }

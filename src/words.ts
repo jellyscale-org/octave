@@ -219,6 +219,7 @@ export const words = {
   "sort.oldestAdded": () => `Oldest added`,
   "sort.current": ({ order }: { order: string | number }) => `${order}`,
   "sort.trigger": ({ order }: { order: string | number }) => `Sort by ${order}`,
+  "sort.pill": ({ order }: { order: string | number }) => `Sort: ${order}`,
   "letters.switchedToTitle": ({ letter }: { letter: string | number }) => `Sorted by title, A to Z, to jump to ${letter}.`,
   "letters.backToOrder": ({ order }: { order: string | number }) => `Back to ${order}`,
   "filter.all": () => `All`,
