@@ -414,8 +414,8 @@ test.describe("choosing an episode in a narrow window", () => {
 
   test("an episode not ready is no link, and the keyboard passes over it to play the next", async ({ page }) => {
     await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
-    await expect(page.locator(".episode").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
-    await page.getByRole("link", { name: /^1, Episode 1/ }).focus();
+    await expect(page.locator(".episode-card").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
+    await page.getByRole("link", { name: /^Episode 1, / }).focus();
     for (const name of [/Low Tide/, /The Long Night/, /Episodes 6 and 7/, /Pilot/]) {
       await page.keyboard.press("ArrowDown");
       await expect(page.getByRole("link", { name })).toBeFocused();

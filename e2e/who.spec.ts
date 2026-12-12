@@ -35,7 +35,7 @@ test("a reload or a second tab asks again and never draws the page first", async
   await choose(page, "Robin");
   await page.getByRole("link", { name: "The Long Quiet", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "The Long Quiet" })).toBeVisible();
-  await expect(page.getByText(/24 min left/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^The Long Quiet, Play/ })).toBeVisible();
   await seenScreens(page);
 
   await page.reload();
@@ -57,7 +57,7 @@ test("Back and Forward never draw a page from an earlier choice", async ({ page 
   await page.goto(`${appAddress}?people=2`);
   await choose(page, "Robin");
   await page.getByRole("link", { name: "The Long Quiet", exact: true }).click();
-  await expect(page.getByText(/24 min left/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^The Long Quiet, Play/ })).toBeVisible();
   await page.getByRole("link", { name: "Films", exact: true }).click();
   await screenReady(page, "Films");
   const menu = await openAccountMenu(page);
