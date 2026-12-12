@@ -349,6 +349,17 @@ test("a name that means different things in different models has no constant", (
   assert.doesNotMatch(typescript, /export const kind/);
 });
 
+test("the contract's reasons become a list of their names", () => {
+  const document = {
+    components: { schemas: {} },
+    "x-actions": {},
+    "x-reasons": { "device-cannot-play": { action: "choose-another" }, "failed": { action: "retry" } },
+  };
+  const outputs = renderContractModels(document);
+  const typescript = outputs.find((output) => output.path.endsWith("models.ts")).content;
+  assert.match(typescript, /export const reasons = \["device-cannot-play", "failed"\] as const;/);
+});
+
 test("fields that come together stay optional", () => {
   const schema = {
     type: "object",

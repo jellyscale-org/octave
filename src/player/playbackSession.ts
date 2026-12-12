@@ -21,7 +21,9 @@ export type SessionState =
   | { status: "starting" }
   | { status: "playing"; source: PlayerSource }
   | { status: "refused"; reason: string; action: Action }
-  | { status: "failed" };
+  | { status: "failed" }
+  // An answer whose delivery this release does not know: the general message, never a claim about the device.
+  | { status: "unknown-answer" };
 
 export interface PlaybackTarget {
   titleId: string;
@@ -252,10 +254,10 @@ export function createSession(
       return set({ status: "failed" });
     }
     // A delivery this player never stated, from a newer server: an answer this release does not know, so the
-    // general failure shows rather than a refusal this app made up.
+    // general message shows rather than a refusal this app made up.
     if (!kind) {
       void server.end(playback.id);
-      return set({ status: "failed" });
+      return set({ status: "unknown-answer" });
     }
     current = playback;
     startedAt = Date.now();

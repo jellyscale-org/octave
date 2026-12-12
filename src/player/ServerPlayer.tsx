@@ -75,6 +75,13 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
       </div>
     );
   }
+  if (state.status === "unknown-answer") {
+    return (
+      <div className="player">
+        <CantPlay kind={kind} back={back} unknownAnswer />
+      </div>
+    );
+  }
   const title = details.kind === "episode" ? untrusted(details.showName) ?? "" : untrusted(details.name) ?? "";
   return (
     <Player

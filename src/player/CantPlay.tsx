@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
-import { knownReason, refusalWords } from "../components/ListStates.tsx";
+import { knownReason, refusalWords, unknownReasonWords } from "../components/ListStates.tsx";
 import { words } from "../words.ts";
 
 function Message({ heading, body, children }: { heading: string; body: string; children: ReactNode }) {
@@ -33,15 +33,27 @@ function refusalMessage(refusal: Refusal, kind: string): { heading: string; body
 }
 
 // The reason's words on the dark ground, with its action focused; the screen never goes blank.
-export function CantPlay({ kind, back, onRetry, refusal }: {
+// unknownAnswer: the server's Play answer is one this release does not know, so it gets the general message, never
+// a claim about the device.
+export function CantPlay({ kind, back, onRetry, refusal, unknownAnswer }: {
   kind: string;
   back: { to: string; word: string; name?: string };
   onRetry?: () => void;
   refusal?: Refusal;
+  unknownAnswer?: boolean;
 }) {
   const retry = useRef<HTMLButtonElement>(null);
   const leave = useRef<HTMLAnchorElement>(null);
   useEffect(() => (retry.current ?? leave.current)?.focus(), []);
+
+  if (unknownAnswer) {
+    const { title, body } = unknownReasonWords("choose-another");
+    return (
+      <Message heading={title} body={body}>
+        <Link ref={leave} className="button button--primary" to={back.to}>{back.word}</Link>
+      </Message>
+    );
+  }
 
   if (refusal) {
     const { heading, body } = refusalMessage(refusal, kind);
