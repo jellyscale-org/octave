@@ -95,7 +95,7 @@ test("a show lists its episodes as the server does, asking once for each running
   await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
   // Specials come last, and a season's own name stands for it.
   await expect(page.getByRole("tab")).toHaveText(["Season 1", "\u2068The Last Winter\u2069", "Specials"]);
-  const rows = page.locator(".episode-card .visually-hidden");
+  const rows = page.locator(".episode-row .visually-hidden");
   await expect(rows).toHaveText([
     "Episode 1, 41 min", "Episode 2, \u2068Low Tide\u2069, 42 min", "Episodes 4 and 5, \u2068The Long Night\u2069, 44 min", "Episodes 6 and 7, 46 min",
     "Episode 8, \u2068Unfinished\u2069, Not ready yet", "\u2068Pilot\u2069, 49 min", "Unnumbered episode, 49 min",
@@ -121,7 +121,7 @@ test("an episode's own address opens its show at its season", async ({ page }) =
 test("a show whose first episode isn't ready says so where the action would be", async ({ page }) => {
   await openSignedIn(page, titleAddress("show-ferry"));
   await expect(page.getByText("Episode 1 isn’t ready to play yet.")).toBeVisible();
-  await expect(page.locator(".episode-card .visually-hidden")).toHaveText(["Episode 1, Not ready yet", "Episode 2, 42 min"]);
+  await expect(page.locator(".episode-row .visually-hidden")).toHaveText(["Episode 1, Not ready yet", "Episode 2, 42 min"]);
 });
 
 test("more than five seasons use a Season menu, each season with its own address", async ({ page }) => {
@@ -143,7 +143,7 @@ test("names from the server are shown cleaned of direction controls, each in its
   await expect(tabs).toHaveText(["\u2068retniw\u2069", "Season 1"]);
   const ids = await tabs.evaluateAll((elements) => elements.map((element) => element.id));
   expect(new Set(ids).size).toBe(2);
-  await expect(page.locator(".episode-card__name [aria-hidden='true']")).toHaveText([`\u2068${pilot}\u2069`]);
+  await expect(page.locator(".episode-row__name")).toHaveText([`\u2068${pilot}\u2069`]);
   expect(await page.locator("main").textContent()).not.toContain("\u0007");
   await expect(page.locator("main")).not.toContainText(/[\u202A-\u202E\u2066\u2067]/);
 
@@ -429,18 +429,49 @@ test.describe("in a wide window", () => {
     await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^The Harbour, Play episode 1, Season 1, episode 1 · 41 min$/ })).toBeVisible();
     // The names a viewer sees, beside the sentence a screen reader hears.
-    await expect(page.locator(".episode-card__name [aria-hidden='true']")).toHaveText([
+    await expect(page.locator(".episode-row__name")).toHaveText([
       "Episode 1", "2 · ⁨Low Tide⁩", "4 and 5 · ⁨The Long Night⁩", "Episodes 6 and 7", "8 · ⁨Unfinished⁩", "⁨Pilot⁩", "Unnumbered episode",
     ]);
-    await expect(page.locator(".episode-card__meta").first()).toHaveText("41 min");
-    // Unfinished isn't ready, so it is no link; a server's episode has no still or description.
-    await expect(page.locator(".episode-card").getByRole("link")).toHaveCount(6);
-    await expect(page.getByRole("link", { name: "Episode 2, ⁨Low Tide⁩, 42 min", exact: true })).toBeVisible();
-    await expect(page.locator(".episode-card").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
-    await expect(page.locator(".episode-card img, .episode-card__about")).toHaveCount(0);
+    await expect(page.locator(".episode-row__time").first()).toHaveText("41 min");
+    // A server's episodes have no stills, so they are a list of rows, never cards with empty pictures.
+    await expect(page.locator(".episode-card")).toHaveCount(0);
+    await expect(page.locator(".episode-row").getByRole("link")).toHaveCount(6);
     await page.getByRole("tab", { name: "Specials" }).click();
     await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/specials$`));
     await expect(page.getByRole("tab", { name: "Specials" })).toBeFocused();
+  });
+
+  test("an episode row plays its episode; one not ready is no link and says so", async ({ page }) => {
+    await openSignedIn(page, titleAddress(harbour));
+    const unfinished = page.locator(".episode-row").filter({ hasText: "Unfinished" });
+    await expect(unfinished).toContainText("Not ready yet");
+    await expect(unfinished.getByRole("link")).toHaveCount(0);
+    const lowTide = page.getByRole("link", { name: "Episode 2, ⁨Low Tide⁩, 42 min", exact: true });
+    await expect(lowTide).toHaveAttribute("href", /#\/watch\/[^/?]+$/);
+    await lowTide.click();
+    await expect(page).toHaveURL(/#\/watch\//);
+  });
+
+  test("the episode rows are one Tab stop: the arrows move between the rows that play, and Enter plays", async ({ page }) => {
+    await openSignedIn(page, titleAddress(harbour));
+    await page.getByRole("tab", { name: "Specials" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Episode 1, 41 min", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("link", { name: /^Episode 2, ⁨Low Tide⁩/ })).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(page.getByRole("link", { name: "Unnumbered episode, 49 min", exact: true })).toBeFocused();
+    // Down past Episodes 6 and 7 passes over Unfinished, which doesn't play.
+    await page.keyboard.press("Home");
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("link", { name: "⁨Pilot⁩, 49 min", exact: true })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByRole("tab", { name: "Specials" })).toBeFocused();
+    // Tab returns to the row last focused.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "⁨Pilot⁩, 49 min", exact: true })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#\/watch\//);
   });
 
   for (const id of ["film-rooms", harbour]) {
@@ -464,15 +495,15 @@ test("while a show's episodes answer late, Audio, Subtitles and each running tim
     await route.continue();
   });
   await openSignedIn(page, titleAddress(harbour));
-  const rows = page.locator(".episode-card");
+  const rows = page.locator(".episode-row");
   await expect(rows).toHaveCount(7);
   const places = () => rows.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top + window.scrollY)));
   const before = await places();
 
   release();
-  await expect(page.locator(".episode-card .visually-hidden").first()).toHaveText("Episode 1, 41 min");
+  await expect(page.locator(".episode-row .visually-hidden").first()).toHaveText("Episode 1, 41 min");
   await expect(page.getByText("English 5.1")).toBeVisible();
-  await expect(page.locator(".episode-card .visually-hidden").last()).toHaveText("Unnumbered episode, 49 min");
+  await expect(page.locator(".episode-row .visually-hidden").last()).toHaveText("Unnumbered episode, 49 min");
   expect(await places()).toEqual(before);
 });
 

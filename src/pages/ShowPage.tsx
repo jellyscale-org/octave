@@ -21,7 +21,7 @@ import {
 import { useEpisodeDetails } from "../data/titles.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
-import { EpisodeCard } from "../components/EpisodeCard.tsx";
+import { allHaveStills, EpisodeCard, EpisodeRow } from "../components/EpisodeCard.tsx";
 import { PlayButton } from "../components/PlayButton.tsx";
 import { chosenSubtitle, chosenTrack, TrackChoicesWaiting, TrackRows } from "../components/TrackChoices.tsx";
 import { Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
@@ -73,8 +73,10 @@ function cardAfter(key: string, index: number, reachable: readonly number[], col
 
 // How many cards the grid draws across, as laid out.
 function columnsOf(list: HTMLElement | null): number {
-  if (!list) return 1;
-  return getComputedStyle(list).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+  const template = list ? getComputedStyle(list).gridTemplateColumns : "none";
+  // A list of rows is one across.
+  if (template === "none") return 1;
+  return template.split(" ").filter(Boolean).length;
 }
 
 export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
@@ -98,6 +100,8 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
   const reachable = episodes.flatMap((episode, index) => (episode.ready || (sample && own.has(episode.id)) ? [index] : []));
   const selected = reachable.includes(activeEpisode) ? activeEpisode : reachable[0];
   const tabs = seasonsAsTabs(seasons);
+  // A season whose every episode has a still shows them as cards; a server sends no stills, so its seasons are lists.
+  const cards = allHaveStills(episodes, own);
 
   const { known, answered } = useEpisodeDetails([...(toPlay ? [toPlay.episode.id] : []), ...episodes.map((episode) => episode.id)], viewer.historyOf);
   const minutesOf = (id: string) => lengthMinutes(readyVersions(known.get(id)?.versions ?? [])[0]);
@@ -126,7 +130,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     setActiveEpisode(0);
   }
 
-  // The grid is one Tab stop, moved within by the arrows, Home and End.
+  // A season's episodes are one Tab stop, moved within by the arrows, Home and End.
   function onEpisodeKeyDown(event: KeyboardEvent<HTMLElement>, index: number) {
     if (!gridKeys.has(event.key)) return;
     event.preventDefault();
@@ -207,11 +211,12 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
               <p>{words["empty.seasonBody"]()}</p>
             </div>
           ) : (
-            <ol className="episode-cards" ref={grid}>
+            <ol className={cards ? "episode-cards" : "episode-list"} ref={grid}>
               {episodes.map((episode, index) => {
                 const at = own.get(episode.id);
+                const Episode = cards ? EpisodeCard : EpisodeRow;
                 return (
-                  <EpisodeCard
+                  <Episode
                     key={episode.id}
                     episode={episode}
                     minutes={minutesOf(episode.id)}
