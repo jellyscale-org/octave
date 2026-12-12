@@ -131,6 +131,28 @@ a {
   }
 }
 
+/* Over a stage the bar is translucent and the stage runs under it from the window's top: the ground at 60% at the
+   edges, 94% under the words, which keeps every word at 4.5:1 over any picture. The negative margin pulls the page
+   up by the measured bar, so in a tall window it still sticks and the page scrolls beneath it. */
+.header--over-stage {
+  margin-block-end: calc(-1 * var(--header-block-size));
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--sys-color-ground) 60%, transparent),
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 20%,
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 80%,
+    color-mix(in srgb, var(--sys-color-ground) 60%, transparent)
+  );
+}
+
+/* A stage route whose first words are no stage (nothing to continue, a notice line, a title page's problem) keeps
+   them below the bar that rides over the stage. */
+.header--over-stage ~ .main .home__empty,
+.header--over-stage ~ .main .straight-line,
+.header--over-stage ~ .main .page-title {
+  margin-block-start: var(--header-block-size);
+}
+
 .header__brand {
   /* The drawn wordmark, sized by its height; its width follows its outline's shape. */
   inline-size: calc(var(--sys-size-avatar) * 3.3);
@@ -185,6 +207,7 @@ a {
   min-inline-size: 0;
   flex: 0 1 calc(var(--sys-size-row-poster-width) * 1.6);
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sys-space-m);
   margin-inline-start: auto;
 }

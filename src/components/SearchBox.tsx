@@ -15,6 +15,7 @@ import {
   readSearchState,
   rememberSearchNotWatched,
   searchAddress,
+  searchOffered,
   searchTitles,
 } from "../data/search.ts";
 import { useViewer } from "../data/viewer.tsx";
@@ -54,7 +55,7 @@ export function SearchBox() {
   const popupOpen = focused && !closed && optionCount > 0 && (!hasQuery || matches.length > 0);
 
   useLayoutEffect(() => {
-    if (!viewer.preferences.singleKeys) return;
+    if (!searchOffered || !viewer.preferences.singleKeys) return;
     function focusSearch(event: KeyboardEvent) {
       if (!isPlainSingleKey(event, "/")) return;
       event.preventDefault();

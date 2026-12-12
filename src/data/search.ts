@@ -4,6 +4,9 @@ import { sampleLibrary } from "./home.ts";
 import { sortName } from "./browse.ts";
 import type { ViewerValue } from "./viewer.tsx";
 
+// Search is not offered in the shell yet: no entry point there and no "/" shortcut. Its field shows only on the search screen itself, reached by address.
+export const searchOffered = false;
+
 export type SearchKind = "all" | "films" | "shows";
 
 export interface SearchState {

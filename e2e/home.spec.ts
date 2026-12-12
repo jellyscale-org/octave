@@ -181,8 +181,8 @@ test("a poster opens its title's page", async ({ page }) => {
 });
 
 test("the search box takes a query to the search page", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const box = page.getByRole("combobox", { name: "Search films and shows" });
   await box.fill("low tide");
   await box.press("Enter");
@@ -305,7 +305,7 @@ for (const size of [{ width: 390, height: 844 }]) {
       }), name).toBe(true);
     }
     expect(reached).toEqual(expect.arrayContaining([
-      "Home", "Films", "Shows", "Search films and shows", "Search", "Account: Robin",
+      "Home", "Films", "Shows", "Account: Robin",
       expect.stringMatching(/^Resume Saltmarsh Radio,\s?38 min left, ends at /), "Details",
       "Scroll Continue watching forward", "Resume The Long Quiet 1 h 56 min, 24 min left", "The Long Quiet",
       "See all Recently added", "Scroll Recently added forward", last,
@@ -323,7 +323,6 @@ for (const width of [320, 640]) {
     const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(pageOverflow).toBeLessThanOrEqual(0);
     await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: "Search" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeInViewport({ ratio: 1 });
   });
 }
