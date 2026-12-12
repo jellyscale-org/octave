@@ -94,7 +94,7 @@ test("a Play press that never frames is not paired with a card-started playback"
   expect(before.pressed).toHaveLength(1);
   expect(before.frames).toHaveLength(0);
 
-  await page.goto(`${appAddress}#/title/saltmarsh-radio`);
+  await page.goto(`${appAddress}#/title/saltmarsh-radio/season/2`);
   await page.getByRole("link", { name: /The Crossing/ }).click();
   await startPlaying(page);
 
