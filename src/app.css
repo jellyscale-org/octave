@@ -167,13 +167,37 @@ a {
 }
 
 /* The wordmark's mask clips any outline on the link itself, so its wrapper carries the whole rose ring, shown for
-   keyboard focus only; its local scrim keeps the glyphs readable over any picture. */
+   keyboard focus only; its local scrim keeps the glyphs readable over any picture. The scrim is feathered: solid
+   ground tone behind the glyphs, fading into the translucent bar beyond the wrapper, so no box edge shows. */
 .header__brandwrap {
+  position: relative;
   display: inline-flex;
   flex: none;
   padding: var(--sys-space-xs) var(--sys-space-s);
   border-radius: var(--ref-radius-small);
-  background: color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
+}
+
+.header__brandwrap::before,
+.header__nav::before,
+.header__account::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 88%, transparent 100%);
+}
+
+.header__brandwrap::before {
+  inset-block: calc(var(--sys-space-s) * -1);
+  inset-inline: calc(var(--sys-space-l) * -1);
+}
+
+.header__nav::before {
+  inset-block: calc(var(--sys-space-s) * -1);
+  inset-inline: calc(var(--sys-space-2xl) * -1);
+}
+
+.header__account::before {
+  inset: calc(var(--sys-space-s) * -1);
 }
 
 .header__brandwrap:has(> .header__brand:focus-visible) {
@@ -197,8 +221,10 @@ a {
   mask: url("../public/wordmark.svg") center / contain no-repeat;
 }
 
-/* Very large text in a narrow window wraps the links rather than push the page sideways. */
+/* Very large text in a narrow window wraps the links rather than push the page sideways. One feathered scrim
+   behind the whole group of links (see the wordmark wrapper), so the words sit plainly on the bar. */
 .header__nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -212,8 +238,6 @@ a {
   align-items: center;
   padding-inline: var(--sys-space-s);
   border-radius: var(--ref-radius-small);
-  /* A local scrim behind the words, at 94% of the ground over any picture. */
-  background: color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
   color: var(--comp-tab-text-rest);
   font-family: var(--sys-type-label-font-family);
   font-size: 0.9375rem;
@@ -295,13 +319,12 @@ a {
   background: transparent;
 }
 
-/* A 40 px disc of the text tone at 14% over a local scrim, in a 44 px target: the disc takes on its ground
-   while its glyph keeps contrast over any picture. */
+/* A 40 px disc of the text tone at 14% in a 44 px target, over the feathered scrim: the disc takes on its
+   ground while its glyph keeps contrast over any picture. */
 .header__account {
+  position: relative;
   border-radius: var(--ref-radius-full);
-  background:
-    radial-gradient(circle, color-mix(in srgb, var(--sys-color-text-primary) 14%, transparent) 0 20px, transparent 20px) center no-repeat,
-    color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--sys-color-text-primary) 14%, transparent) 0 20px, transparent 20px) center no-repeat;
 }
 
 /* Narrow: one row still, the wordmark and links first and the account last; the block padding leaves room for
