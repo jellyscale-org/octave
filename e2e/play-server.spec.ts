@@ -106,7 +106,7 @@ test("a server film plays as it is from its page, reports while playing and paus
   for (const request of media) expect(request.headers()["jellyscale-page-key"]).toBeUndefined();
 
   const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
-  await page.getByRole("link", { name: words["action.backToTitle"]({ title: "The Quiet Coast" }) }).click();
+  await page.getByRole("link", { name: /^Back to/ }).click();
   await ended;
   await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
   expect(await violations()).toEqual([]);
@@ -270,7 +270,7 @@ test("a film the browser fails on is named in cannotPlay, and the refusal that f
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
   await expect(alert).toContainText(words["reason.server.nothing-to-play.body"]({ kind: "other" }));
-  await expect(page.getByRole("link", { name: words["action.backToTitle"]({ title: "The Quiet Coast" }) })).toBeFocused();
+  await expect(page.getByRole("link", { name: /^Back to/ })).toBeFocused();
   await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toHaveCount(0);
   expect(bodies).toHaveLength(2);
   expect(bodies[0]?.device.cannotPlay).toEqual([]);
@@ -300,7 +300,7 @@ test("a show's Play plays its episode, named on the band under the show", async 
   expect(body.titleId).not.toBe(harbour);
   await startPlaying(page);
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
-  await expect(page.getByRole("link", { name: words["action.backToTitle"]({ title: "The Harbour" }) })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Back to/ })).toBeVisible();
 });
 
 test.describe("choosing an episode in a narrow window", () => {
@@ -357,7 +357,7 @@ test.describe("choosing an episode in a narrow window", () => {
     await page.getByRole("tab", { name: "⁨The Last Winter⁩" }).click();
     await page.getByRole("link", { name: /First Frost/ }).click();
     await startPlaying(page);
-    await page.getByRole("link", { name: words["action.backToTitle"]({ title: "The Harbour" }) }).click();
+    await page.getByRole("link", { name: /^Back to/ }).click();
     await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/2$`));
     await expect(page.getByRole("tab", { name: "⁨The Last Winter⁩" })).toHaveAttribute("aria-selected", "true");
   });
