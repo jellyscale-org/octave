@@ -246,9 +246,9 @@ test("the search shortcut stays out of an open dialog", async ({ page }) => {
 test("Every shortcut hides character-key hints when they are off", async ({ page }) => {
   await page.goto(settings);
   await page.getByText("Every shortcut", { exact: true }).click();
-  await expect(page.getByRole("definition").filter({ hasText: searchName })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "This list" })).toBeVisible();
   await page.getByRole("switch", { name: "Single-key shortcuts" }).click();
-  await expect(page.getByRole("definition").filter({ hasText: searchName })).toHaveCount(0);
+  await expect(page.getByRole("definition").filter({ hasText: "This list" })).toHaveCount(0);
   await expect(page.getByText("Play or pause", { exact: true })).toBeVisible();
   await page.keyboard.press("?");
   await expect(page.getByRole("dialog")).toHaveCount(0);
