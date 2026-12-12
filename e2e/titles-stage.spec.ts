@@ -50,6 +50,32 @@ test("with more contrast asked for, the scrim keeps the safe strength over any p
   expect(await scrimStrength(page)).toBe(0.94);
 });
 
+// The scrim's strength in the frame that first draws the page at `size`: read a frame later, once it has painted.
+async function strengthAfterResize(page: Page, size: { width: number; height: number }): Promise<number> {
+  await page.setViewportSize(size);
+  return page.evaluate(() => new Promise<number>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const scrim = document.querySelector(".title-card__scrim");
+      resolve(scrim ? Number(getComputedStyle(scrim).opacity) : Number.NaN);
+    }));
+  }));
+}
+
+test("words a resize moves onto a brighter part raise the scrim in the same frame, and it lowers only once the size holds still", async ({ page }) => {
+  // White above, black below: in a tall window the words sit on the black; a shorter one lifts them into the white.
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await openOver(page, png(1280, 720, (_, row) => (row < 420 ? [255, 255, 255] : [0, 0, 0])));
+  await expect.poll(() => scrimStrength(page)).toBe(0.4);
+
+  const raised = await strengthAfterResize(page, { width: 2560, height: 1000 });
+  expect(raised).toBeGreaterThan(0.5);
+
+  // A dwell long enough that the frame after the resize is read well inside it.
+  await page.evaluate(() => document.documentElement.style.setProperty("--sys-motion-duration-dwell", "1s"));
+  expect(await strengthAfterResize(page, { width: 2560, height: 1440 })).toBe(raised);
+  await expect.poll(() => scrimStrength(page)).toBe(0.4);
+});
+
 // Black, with a one-pixel white line every sixth row: detail that reading too coarsely averages away.
 const fineLines = png(1920, 1080, (_, row) => (row % 6 === 0 ? [255, 255, 255] : [0, 0, 0]));
 
