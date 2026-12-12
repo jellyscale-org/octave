@@ -7,12 +7,16 @@ import { usePictureSource } from "./usePictureSource.ts";
 import { useStage, type StageForm } from "./stage/useStage.ts";
 
 // While a stage is mounted the shell's bar rides over it; without one the bar stays in flow.
-export function useStagePresent() {
-  const setPresent = useContext(StagePresenceContext);
+export function useStagePresent(kind: "film" | "show" | null = null) {
+  const presence = useContext(StagePresenceContext);
   useLayoutEffect(() => {
-    setPresent?.(true);
-    return () => setPresent?.(false);
-  }, [setPresent]);
+    presence?.setPresent(true);
+    presence?.setKind(kind);
+    return () => {
+      presence?.setPresent(false);
+      presence?.setKind(null);
+    };
+  }, [presence, kind]);
 }
 
 // What fills the stage, from the pictures the server lists, never from what loads, so nothing moves as they arrive.
@@ -34,7 +38,7 @@ interface StageProps {
 // The stage a title's page and Home's lead share, edge to edge under the top bar: the title's wide picture behind the
 // words, else its poster whole against the trailing edge, else its type card; the words at the foot on the leading side.
 export function Stage({ title, settling = false, compact = false, children }: StageProps) {
-  useStagePresent();
+  useStagePresent(title.kind);
   const form = stageForm(title);
   const { stage, body, scrim, picture } = useStage(form);
   const wide = title.art?.wide;
@@ -77,7 +81,7 @@ export function Stage({ title, settling = false, compact = false, children }: St
 // The stacked form, for a window under 600 px wide or taller than wide: the picture edge to edge under the top bar,
 // in a place the window's size sets, then the words beginning on its faded foot.
 export function StackedStage({ title, children }: { title: DisplayTitle; children: ReactNode }) {
-  useStagePresent();
+  useStagePresent(title.kind);
   const form = stageForm(title);
   return (
     <div className={`stacked stacked--${form}`}>

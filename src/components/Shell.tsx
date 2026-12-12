@@ -1,13 +1,14 @@
 import {
   createContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
 } from "react";
-import { Link, NavLink, useMatch } from "react-router";
+import { Link, useMatch } from "react-router";
 import { stateSearch, type BrowseKind } from "../data/browse.ts";
 import { searchOffered } from "../data/search.ts";
 import type { Preferences } from "../data/preferences.ts";
@@ -27,8 +28,15 @@ interface ShellProps {
   mainRef: RefObject<HTMLElement | null>;
 }
 
+export type StageKind = "film" | "show";
+
+interface StagePresence {
+  setPresent: (present: boolean) => void;
+  setKind: (kind: StageKind | null) => void;
+}
+
 // A stage reports itself while mounted, so the bar rides over a stage wherever one is drawn and stays in flow on a page with none.
-export const StagePresenceContext = createContext<((present: boolean) => void) | null>(null);
+export const StagePresenceContext = createContext<StagePresence | null>(null);
 
 // The page keeps what has focus clear of the header, whose height changes as it wraps. It is measured as the header
 // is attached, which comes before the page's own layout effects, so a page that sizes itself by it, such as the
@@ -68,7 +76,15 @@ export function Shell({ children, mainRef }: ShellProps) {
   const onPlayer = useMatch("/watch/:titleId") !== null;
   // The bar rides over a stage while one is mounted, in flow everywhere else.
   const [stagePresent, setStagePresent] = useState(false);
+  const [stageKind, setStageKind] = useState<StageKind | null>(null);
+  const stagePresence = useMemo<StagePresence>(() => ({ setPresent: setStagePresent, setKind: setStageKind }), []);
   const overStage = stagePresent;
+  const titleMatch = useMatch("/title/:titleId");
+  const seasonMatch = useMatch("/title/:titleId/season/:seasonId");
+  const onTitle = titleMatch !== null || seasonMatch !== null;
+  const filmsCurrent = onTitle && stageKind === "film";
+  const showsCurrent = onTitle && stageKind === "show";
+  const homeCurrent = useMatch({ path: "/", end: true }) !== null;
 
   useLayoutEffect(() => {
     if (!viewer.preferences.singleKeys || onPlayer) return;
@@ -105,14 +121,14 @@ export function Shell({ children, mainRef }: ShellProps) {
   // The player fills the window with its own Back; a header behind it would only take focus out of sight.
   if (onPlayer) {
     return (
-      <StagePresenceContext.Provider value={setStagePresent}>
+      <StagePresenceContext.Provider value={stagePresence}>
         <main className="main" id="content" tabIndex={-1} ref={mainRef}>{children}</main>
       </StagePresenceContext.Provider>
     );
   }
 
   return (
-    <StagePresenceContext.Provider value={setStagePresent}>
+    <StagePresenceContext.Provider value={stagePresence}>
       <a
         className="skip-link"
         href="#content"
@@ -154,15 +170,15 @@ export function Shell({ children, mainRef }: ShellProps) {
           <Link className="header__brand" to="/" aria-label="Octave" />
         </span>
         <nav className="header__nav" aria-label={words["nav.main"]()}>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>
+          <Link className={homeCurrent ? "nav__link nav__link--current" : "nav__link"} aria-current={homeCurrent ? "page" : undefined} to="/">
             {words["nav.home"]()}
-          </NavLink>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("films", viewer.preferences)}>
+          </Link>
+          <Link className={onFilms || filmsCurrent ? "nav__link nav__link--current" : "nav__link"} aria-current={onFilms || filmsCurrent ? "page" : undefined} to={browseAddress("films", viewer.preferences)}>
             {words["nav.films"]()}
-          </NavLink>
-          <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to={browseAddress("shows", viewer.preferences)}>
+          </Link>
+          <Link className={onShows || showsCurrent ? "nav__link nav__link--current" : "nav__link"} aria-current={onShows || showsCurrent ? "page" : undefined} to={browseAddress("shows", viewer.preferences)}>
             {words["nav.shows"]()}
-          </NavLink>
+          </Link>
         </nav>
         <div className="header__end">
           {(searchOffered || onSearch) && <SearchBox />}

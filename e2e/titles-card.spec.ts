@@ -89,6 +89,7 @@ for (const { width, height } of [{ width: 1440, height: 900 }, { width: 2560, he
     expect(stage?.width).toBeCloseTo(window.width, 0);
     expect(stage?.y).toBeCloseTo(header?.y ?? 0, 0);
     expect(window.scrolls).toBe(false);
+    await expect(page.getByRole("link", { name: "Films" })).toHaveAttribute("aria-current", "page");
     // The section beneath peeks above the fold.
     const below = await page.getByRole("heading", { name: "Cast and crew" }).boundingBox();
     expect(below?.y).toBeLessThan(height);
@@ -228,6 +229,7 @@ test("a title with no picture keeps the same card, with no description it has no
 
 test("a show's card names its next episode, and its season opens from the heading as a menu", async ({ page }) => {
   await openCard(page, show);
+  await expect(page.getByRole("link", { name: "Shows" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Show · Drama · 2024 · 3 seasons", { exact: true })).toBeVisible();
   await expect(page.locator(".title-card__note")).toHaveText("\u2068Storm Signal\u2069");
   await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Resume episode 4, 38 minutes left, ends at \d/ })).toBeVisible();

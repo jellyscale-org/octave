@@ -131,19 +131,25 @@ a {
   }
 }
 
-/* Over a stage the bar is translucent and the stage runs under it from the window's top: the ground at 66% at the
-   top edge and 72% at the bottom, 94% between, which keeps every word at 4.5:1 and every header focus ring at 3:1
-   over any picture, controls near the edges included. The negative margin pulls the page up by the measured bar,
-   so in a tall window it still sticks and the page scrolls beneath it. */
+/* Over a stage the bar is a light translucent tone (the ground at 55%) and the stage runs under it from the
+   window's top; words and controls carry a local scrim at 94% behind them, which keeps every word at 4.5:1 and
+   every header focus ring at 3:1 over any picture. The negative margin pulls the page up by the measured bar, so
+   in a tall window it still sticks and the page scrolls beneath it. */
 .header--over-stage {
   margin-block-end: calc(-1 * var(--header-block-size));
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--sys-color-ground) 66%, transparent),
-    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 12%,
-    color-mix(in srgb, var(--sys-color-ground) 94%, transparent) 88%,
-    color-mix(in srgb, var(--sys-color-ground) 72%, transparent)
-  );
+  background: color-mix(in srgb, var(--sys-color-ground) 55%, transparent);
+}
+
+@media (prefers-contrast: more) {
+  .header--over-stage {
+    background: color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
+  }
+}
+
+/* A dark halo under the rose ring, so the ring meets 3:1 wherever it falls, bar tone included. */
+.header :focus-visible {
+  box-shadow: 0 0 0 calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width) + 2px)
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
 }
 
 /* A stage route whose first words are no stage (nothing to continue, a notice line, a title page's problem) keeps
@@ -160,16 +166,21 @@ a {
   padding-block-start: max(0px, calc(var(--header-block-size) - var(--stacked-overlap)));
 }
 
-/* The wordmark's mask clips any outline on the link itself, so its wrapper carries the whole rose ring. */
+/* The wordmark's mask clips any outline on the link itself, so its wrapper carries the whole rose ring, shown for
+   keyboard focus only; its local scrim keeps the glyphs readable over any picture. */
 .header__brandwrap {
   display: inline-flex;
   flex: none;
+  padding: var(--sys-space-xs) var(--sys-space-s);
   border-radius: var(--ref-radius-small);
+  background: color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
 }
 
-.header__brandwrap:focus-within {
+.header__brandwrap:has(> .header__brand:focus-visible) {
   outline: var(--sys-focus-ring-width) solid var(--sys-color-focus-ring);
   outline-offset: var(--sys-focus-ring-offset);
+  box-shadow: 0 0 0 calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width) + 2px)
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
 }
 
 .header__brand:focus-visible {
@@ -201,9 +212,11 @@ a {
   align-items: center;
   padding-inline: var(--sys-space-s);
   border-radius: var(--ref-radius-small);
+  /* A local scrim behind the words, at 94% of the ground over any picture. */
+  background: color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
   color: var(--comp-tab-text-rest);
   font-family: var(--sys-type-label-font-family);
-  font-size: var(--sys-type-label-font-size);
+  font-size: 0.9375rem;
   font-weight: var(--sys-type-label-font-weight);
   text-decoration: none;
 }
@@ -221,18 +234,23 @@ a {
   position: absolute;
   inset-inline: var(--sys-space-s);
   inset-block-end: 0;
-  block-size: var(--ref-border-heavy);
+  block-size: var(--ref-border-rule);
   background: var(--comp-tab-indicator);
 }
 
 .header__end {
   display: flex;
   min-inline-size: 0;
-  flex: 0 1 calc(var(--sys-size-row-poster-width) * 1.6);
+  flex: 0 1 auto;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sys-space-m);
   margin-inline-start: auto;
+}
+
+/* While the search field is in the bar (on the search screen), the trailing end makes room for it. */
+.header__end:has(.header__search) {
+  flex-basis: calc(var(--sys-size-row-poster-width) * 1.6);
 }
 
 /* The search field: one outlined box holding the field and its button. */
@@ -250,6 +268,8 @@ a {
 .header__search:has(input:focus-visible) {
   outline: var(--sys-focus-ring-width) solid var(--comp-field-ring);
   outline-offset: var(--sys-focus-ring-offset);
+  box-shadow: 0 0 0 calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width) + 2px)
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
 }
 
 .header__search input {
@@ -275,26 +295,25 @@ a {
   background: transparent;
 }
 
+/* A 40 px disc of the text tone at 14% over a local scrim, in a 44 px target: the disc takes on its ground
+   while its glyph keeps contrast over any picture. */
 .header__account {
   border-radius: var(--ref-radius-full);
-  background: var(--sys-color-surface-control);
-  border-color: var(--sys-color-surface-control);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--sys-color-text-primary) 14%, transparent) 0 20px, transparent 20px) center no-repeat,
+    color-mix(in srgb, var(--sys-color-ground) 94%, transparent);
 }
 
-/* Narrow: the wordmark and links on one line, then search and the account button. */
+/* Narrow: one row still, the wordmark and links first and the account last; the block padding leaves room for
+   the full focus ring above the first row, never clipped at the window's top. */
 @media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
   .header {
     row-gap: var(--sys-space-xs);
-    padding-block: var(--sys-space-xs) var(--sys-space-s);
+    padding-block: var(--sys-space-s);
   }
 
   .header__nav {
     margin-inline-start: auto;
-  }
-
-  .header__end {
-    flex: 1 1 100%;
-    gap: var(--sys-space-s);
   }
 }
 
