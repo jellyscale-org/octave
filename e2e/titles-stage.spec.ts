@@ -64,7 +64,7 @@ async function strengthAfterResize(page: Page, size: { width: number; height: nu
 test("words a resize moves onto a brighter part raise the scrim in the same frame, and it lowers only once the size holds still", async ({ page }) => {
   // White above, black below: in a tall window the words sit on the black; a shorter one lifts them into the white.
   await page.setViewportSize({ width: 2560, height: 1440 });
-  await openOver(page, png(1280, 720, (_, row) => (row < 420 ? [255, 255, 255] : [0, 0, 0])));
+  await openOver(page, png(1280, 720, (_, row) => (row < 300 ? [255, 255, 255] : [0, 0, 0])));
   await expect.poll(() => scrimStrength(page)).toBe(0.4);
 
   const raised = await strengthAfterResize(page, { width: 2560, height: 1000 });

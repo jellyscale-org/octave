@@ -4,22 +4,17 @@ import type { Episode as ServerEpisode } from "../contract/models.ts";
 import type { DisplayTitle, EpisodeAt } from "../data/display.ts";
 import { durationWord } from "../data/display.ts";
 import { episodeNumbers, episodeTitle, episodeWatchAddress, spansNumbers } from "../data/titleDetails.ts";
+import { untrusted } from "../data/untrusted.ts";
 import { words } from "../words.ts";
 
-// "Episode 4" or "Episodes 4 and 5", heard before the name; nothing for an episode with no number.
-function episodeLabel(episode: ServerEpisode): string | undefined {
-  const numbers = episodeNumbers(episode);
-  if (numbers === undefined) return undefined;
-  if (spansNumbers(episode)) return words["episode.untitledNumbers"]({ numbers });
-  return words["format.episodeUntitled"]({ episode: numbers });
-}
-
-// "1 · The Crossing", as shown; the name alone for an episode with no number.
-function caption(episode: ServerEpisode): string {
+// An episode with a number and a name of its own: shown "1 · The Crossing", heard "Episode 1, The Crossing". Any other
+// is its title alone, "Episode 1" or "Pilot", so nothing is said twice.
+function captions(episode: ServerEpisode): { shown: string; heard: string } {
   const numbers = episodeNumbers(episode);
   const name = episodeTitle(episode);
-  if (numbers === undefined) return name;
-  return words["format.factPair"]({ first: numbers, rest: name });
+  if (numbers === undefined || !untrusted(episode.name)) return { shown: name, heard: name };
+  const label = spansNumbers(episode) ? words["episode.untitledNumbers"]({ numbers }) : words["format.episodeUntitled"]({ episode: numbers });
+  return { shown: words["format.factPair"]({ first: numbers, rest: name }), heard: `${label}, ${name}` };
 }
 
 // Not ready, else its running time once known.
@@ -54,11 +49,11 @@ interface EpisodeCardProps {
 // One of a season's episodes: its still, its number and name, its running time and its description.
 export function EpisodeCard({ episode, minutes, timePending, sample, focusKey, active, onKeyDown }: EpisodeCardProps) {
   const plays = episode.ready || Boolean(sample);
-  const name = episodeTitle(episode);
+  const { shown, heard: called } = captions(episode);
   const meta = cardMeta(plays, minutes);
   const still = sample?.at.episode.still;
   const note = sample?.at.episode.note;
-  const heard = [episodeLabel(episode), name, meta].filter(Boolean).join(", ");
+  const heard = [called, meta].filter(Boolean).join(", ");
   return (
     <li className="episode-card">
       <div className="episode-card__picture">
@@ -70,16 +65,16 @@ export function EpisodeCard({ episode, minutes, timePending, sample, focusKey, a
         {plays ? (
           <Link className="episode-card__play" to={playAddress(episode, sample)} data-focus-key={focusKey} tabIndex={active ? 0 : -1} onKeyDown={onKeyDown}>
             <span className="visually-hidden">{heard}</span>
-            <span aria-hidden="true">{caption(episode)}</span>
+            <span aria-hidden="true">{shown}</span>
           </Link>
         ) : (
           <>
             <span className="visually-hidden">{heard}</span>
-            <span aria-hidden="true">{caption(episode)}</span>
+            <span aria-hidden="true">{shown}</span>
           </>
         )}
       </h3>
-      {(meta || timePending) && <p className="episode-card__meta" aria-hidden="true">{meta || " "}</p>}
+      {(meta || timePending) && <p className="episode-card__meta" aria-hidden="true">{meta || "\u00a0"}</p>}
       {note && <p className="episode-card__about">{note}</p>}
     </li>
   );
