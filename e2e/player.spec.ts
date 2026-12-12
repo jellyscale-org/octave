@@ -378,6 +378,34 @@ test.describe("on a touch screen", () => {
     });
   }
 
+  test("a touch long press names Mute without pressing it, and a short tap still presses", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(film);
+    await startPlaying(page);
+    // Paused, the band stays shown.
+    await page.keyboard.press("k");
+    await expect.poll(() => isPaused(page)).toBe(true);
+
+    const mute = page.getByRole("button", { name: words["action.mute"](), exact: true });
+    const box = await mute.boundingBox();
+    if (!box) throw new Error("Mute has no box");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    // A real held touch: the name shows, the release does not press, and Mute stays Mute.
+    const session = await page.context().newCDPSession(page);
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+    await expect(mute.getByText(words["action.mute"](), { exact: true })).toBeVisible();
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(400);
+    await expect(page.getByRole("button", { name: words["action.mute"](), exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: words["action.unmute"](), exact: true })).toHaveCount(0);
+
+    // A short tap is a press.
+    await page.touchscreen.tap(x, y);
+    await expect(page.getByRole("button", { name: words["action.unmute"](), exact: true })).toBeVisible();
+  });
+
   test("at 390×844 a tap at either end of the timeline reaches it", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(film);
