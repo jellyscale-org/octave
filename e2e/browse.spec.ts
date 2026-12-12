@@ -140,7 +140,7 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await screenReady(page, "Home");
   await page.getByRole("link", { name: "Films", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeFocused();
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
   await expect(page).toHaveURL(/sort=newest/);
@@ -152,13 +152,13 @@ test("sorting has its own address, one Back leaves the list, and each kind keeps
   await screenReady(page, "Films");
   await page.getByRole("link", { name: "Shows", exact: true }).click();
   await expect(page).toHaveURL(/#\/shows$/);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Films", exact: true }).click();
   await expect(page).toHaveURL(/#\/films\?sort=newest$/);
-  await expect(page.getByRole("button", { name: "Sort" })).toBeVisible();
-  await page.getByRole("button", { name: "Sort" }).click();
+  await expect(page.getByRole("button", { name: /^(Title|Newest|Oldest)/ })).toBeVisible();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Newest added" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await page.goBack();
@@ -176,12 +176,12 @@ test("a failed sort save keeps the current list and explains why", async ({ page
   await page.goto(films);
   const firstTitle = page.getByRole("grid", { name: "Films" }).getByRole("link").first();
   await expect(firstTitle).toHaveAccessibleName(/^7 Days South/);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
   await expect(page.getByRole("alert")).toHaveText("Something went wrong in Octave. Try again.");
   await expect(page).toHaveURL(/#\/films$/);
   await expect(firstTitle).toHaveAccessibleName(/^7 Days South/);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toBeChecked();
   await page.keyboard.press("Escape");
   await page.goto(films);
@@ -191,23 +191,23 @@ test("a failed sort save keeps the current list and explains why", async ({ page
 
 test("Films and Shows remember separate sorts after a reload without a sort in the address", async ({ page }) => {
   await page.goto(films);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
   await page.goto(films);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Newest added" })).toBeChecked();
   await page.keyboard.press("Escape");
 
   await page.goto(shows);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await page.getByRole("menuitemradio", { name: "Oldest added" }).click();
   await page.goto(shows);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Oldest added" })).toBeChecked();
   await page.keyboard.press("Escape");
 
   await page.goto(films);
-  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
   await expect(page.getByRole("menuitemradio", { name: "Newest added" })).toBeChecked();
 });
 
@@ -376,7 +376,7 @@ test("responsive letter controls keep focus across the breakpoint", async ({ pag
   await expect(page.getByRole("navigation", { name: "Letters" }).getByRole("button", { name: "Jump to #" })).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(index).toBeFocused();
-  const sort = page.getByRole("button", { name: "Sort" });
+  const sort = page.getByRole("button", { name: /^(Title|Newest|Oldest)/ });
   await sort.focus();
   await page.setViewportSize({ width: 390, height: 640 });
   await expect(sort).toBeFocused();
@@ -742,13 +742,13 @@ test("quick filters work from the keyboard", async ({ page }) => {
 
 test("a sort menu opens on the chosen sort and keeps focus on Tab", async ({ page }) => {
   await page.goto(`${films}?sort=newest`);
-  await page.getByRole("button", { name: "Sort" }).press("Enter");
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).press("Enter");
   const chosen = page.getByRole("menuitemradio", { name: "Newest added" });
   await expect(chosen).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(chosen).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Sort" })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^(Title|Newest|Oldest)/ })).toBeFocused();
 });
 
 test("without Finish by, a film's label ends its meta line and is in its name", async ({ page }) => {

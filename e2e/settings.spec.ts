@@ -135,7 +135,7 @@ test("invalid and hostile stored values are ignored and unknown fields are never
     await expect(page.getByRole("switch", { name: "Autoplay next episode" })).toBeChecked();
     await expect(page.getByLabel("Skip back and forward by")).toHaveValue("10");
     await page.goto(`${appAddress}#/films`);
-    await page.getByRole("button", { name: "Sort" }).click();
+    await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
     await expect(page.getByRole("menuitemradio", { name: "Title, A to Z" })).toBeChecked();
     await page.keyboard.press("Escape");
   }
@@ -220,8 +220,8 @@ test("? opens the shortcut sheet outside Keyboard settings and returns focus", a
 
 test("the search shortcut stays out of an open menu", async ({ page }) => {
   await page.goto(`${appAddress}#/films`);
-  await page.getByRole("button", { name: "Sort" }).click();
-  const menu = page.getByRole("menu", { name: "Sort" });
+  await page.getByRole("button", { name: /^(Title|Newest|Oldest)/ }).click();
+  const menu = page.getByRole("menu", { name: "Sort by" });
   await expect(menu).toBeVisible();
   await page.keyboard.press("/");
   await expect(page.getByRole("combobox", { name: searchName })).not.toBeFocused();
