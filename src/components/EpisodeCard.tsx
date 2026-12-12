@@ -46,6 +46,18 @@ interface EpisodeCardProps {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
+// The card's picture: the episode's still. A server sends none yet; until a card without one is designed, its place
+// keeps the placeholder tone.
+function EpisodeStill({ still }: { still: string | undefined }) {
+  return (
+    <div className="episode-card__picture">
+      <span className="episode-card__still" aria-hidden="true">
+        {still && <img src={still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
+      </span>
+    </div>
+  );
+}
+
 // One of a season's episodes: its still, its number and name, its running time and its description.
 export function EpisodeCard({ episode, minutes, timePending, sample, focusKey, active, onKeyDown }: EpisodeCardProps) {
   const plays = episode.ready || Boolean(sample);
@@ -59,11 +71,7 @@ export function EpisodeCard({ episode, minutes, timePending, sample, focusKey, a
   const heard = [called, length, fresh].filter(Boolean).join(", ");
   return (
     <li className="episode-card">
-      <div className="episode-card__picture">
-        <span className="episode-card__still" aria-hidden="true">
-          {still && <img src={still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
-        </span>
-      </div>
+      <EpisodeStill still={still} />
       <h3 className="episode-card__name">
         {plays ? (
           <Link className="episode-card__play" to={playAddress(episode, sample)} data-focus-key={focusKey} tabIndex={active ? 0 : -1} onKeyDown={onKeyDown}>
