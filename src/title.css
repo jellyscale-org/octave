@@ -20,15 +20,21 @@
 
 /* ---------- The page ---------- */
 
-/*
- * The design's page edge, 16 to 56 px with the window (4% of it), and secondary text in the foundations' gray for a
- * title's ground, cooler and lighter than on the neutral ground.
- */
+/* The design's page edge: 4% of the window, never under 16 px or over 56 px. */
 .main > .title-page.title-page--card {
-  --title-edge: clamp(var(--sys-space-m), 4vw, 56px);
+  --title-edge: clamp(16px, 4vw, 56px);
   --stage-inset: var(--title-edge);
-  --sys-color-text-secondary: var(--ref-color-cool-200);
-  --comp-tab-text-rest: var(--ref-color-cool-200);
+}
+
+/*
+ * Secondary text on a title's ground is a light gray tinted with its hue, as its ground is. With more contrast asked
+ * for, the token sheet makes it primary text, so it is left alone then.
+ */
+@media not (prefers-contrast: more) {
+  html[data-title-color] .title-page {
+    --sys-color-text-secondary: var(--title-secondary);
+    --comp-tab-text-rest: var(--title-secondary);
+  }
 }
 
 /* ---------- The words on the stage ---------- */

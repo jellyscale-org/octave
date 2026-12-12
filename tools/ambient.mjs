@@ -29,6 +29,7 @@ const seeThroughRoles = [
 
 // The system roles each ambient role replaces wherever a title is the screen's subject.
 const systemRoles = {
+  secondary: ["sys.color.text.secondary"],
   ground: ["sys.color.ground"],
   raised: ["sys.color.surface.raised", "sys.color.surface.placeholder"],
   control: ["sys.color.surface.control", "sys.color.surface.highlight"],
@@ -39,6 +40,9 @@ const systemRoles = {
   edge: ["sys.color.player.edge"],
   sheet: ["sys.color.player.sheet"],
 };
+
+// Secondary text on a title's ground: a light gray tinted with its hue, as the foundations draw it (#c9d2dd on blue).
+const secondaryTone = { lightness: 0.86, chroma: 0.018 };
 
 const typeCardTones = [
   { role: "tint", lightness: 0.3, chroma: 0.045 },
@@ -76,8 +80,17 @@ function solidTone(hue, startChroma, luminanceLimit) {
 }
 
 function neutralTones() {
-  const neutral = readJson("design/tokens/primitive/color.tokens.json").ref.color.neutral;
-  return Object.fromEntries(Object.entries(neutral).filter(([key]) => !key.startsWith("$")).map(([key, token]) => [key, token.$value]));
+  const { neutral, warm } = readJson("design/tokens/primitive/color.tokens.json").ref.color;
+  const tones = Object.fromEntries(Object.entries(neutral).filter(([key]) => !key.startsWith("$")).map(([key, token]) => [key, token.$value]));
+  // With no hue, secondary text is the system's own.
+  return { ...tones, secondary: warm["300"].$value };
+}
+
+function secondaryAt(hue) {
+  const components = [secondaryTone.lightness, secondaryTone.chroma, hue];
+  const linear = oklchToLinear(components);
+  if (!isInGamut(linear)) throw new Error(`Secondary text at hue ${hue} is outside sRGB`);
+  return { components, hex: linearToHex(linear) };
 }
 
 function withSeeThrough(solid) {
@@ -91,12 +104,12 @@ function hueRow(bin, neutral) {
     const limit = relativeLuminance(neutral[key].hex);
     return [role, solidTone(hue, chroma, limit)];
   });
-  return { name: String(bin), tones: withSeeThrough(Object.fromEntries(solid)) };
+  return { name: String(bin), tones: { ...withSeeThrough(Object.fromEntries(solid)), secondary: secondaryAt(hue) } };
 }
 
 function neutralRow(neutral) {
   const solid = { ground: neutral["900"], raised: neutral["850"], control: neutral["800"], wash: neutral["900"] };
-  return { name: "neutral", tones: withSeeThrough(solid) };
+  return { name: "neutral", tones: { ...withSeeThrough(solid), secondary: neutral.secondary } };
 }
 
 function typeCard(bin) {

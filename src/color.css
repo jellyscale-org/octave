@@ -17,6 +17,7 @@ html[data-title-color] {
   --title-raised: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-raised), var(--color-raised) var(--title-mix));
   --title-control: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-control), var(--color-control) var(--title-mix));
   --title-wash: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-wash), var(--color-wash) var(--title-mix));
+  --title-secondary: color-mix(in srgb-linear, var(--ref-color-ambient-neutral-secondary), var(--color-secondary) var(--title-mix));
   --sys-color-ground: var(--title-ground);
   background:
     linear-gradient(var(--title-wash) var(--header-block-size), var(--title-ground) 100svh) no-repeat,
