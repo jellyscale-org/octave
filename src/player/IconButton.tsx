@@ -18,25 +18,20 @@ function useTip() {
   return { tip, handlers: { onPointerEnter: place, onFocus: place } };
 }
 
-// An icon alone, named, with its name in a tooltip for the pointer and the keyboard.
-// size sets the glyph: an ordinary icon, the transport's skips, or the larger Pause. menu marks a button that opens a
-// sheet, whose open state draws the ring round its icon.
-export function IconButton({ icon, label, onPress, pressed, expanded, menu = false, size = "icon", ref }: {
+// A quiet icon alone, named, with its name in a tooltip for the pointer and the keyboard.
+export function IconButton({ icon, label, onPress, pressed, expanded, ref }: {
   icon: string;
   label: string;
   onPress: () => void;
   pressed?: boolean;
   expanded?: boolean;
-  menu?: boolean;
-  size?: "icon" | "skip" | "large";
   ref?: Ref<HTMLButtonElement>;
 }) {
   const { tip, handlers } = useTip();
-  const classes = ["player-icon", `player-icon--${size}`, menu ? "player-icon--menu" : ""].filter(Boolean).join(" ");
   return (
     <button
       ref={ref}
-      className={classes}
+      className="player-icon"
       type="button"
       aria-label={label}
       aria-pressed={pressed}
@@ -52,7 +47,7 @@ export function IconButton({ icon, label, onPress, pressed, expanded, menu = fal
 export function IconLink({ icon, label, caption, to }: { icon: string; label: string; caption?: string; to: string }) {
   const { tip, handlers } = useTip();
   return (
-    <Link className="player-icon player-icon--icon" to={to} aria-label={label} {...handlers}>
+    <Link className="player-icon player-icon--back" to={to} aria-label={label} {...handlers}>
       <Face icon={icon} label={caption ?? label} tip={tip} />
     </Link>
   );

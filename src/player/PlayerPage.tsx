@@ -5,6 +5,7 @@ import { sampleSource } from "../data/films.ts";
 import { findTitle } from "../data/home.ts";
 import { listsFromServer } from "../data/serverLists.ts";
 import { sampleDetails, sampleEpisodeIn } from "../data/sampleDetails.ts";
+import { TitleColor } from "../components/useTitleColor.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { takePlayerStart } from "../data/who.ts";
 import { words } from "../words.ts";
@@ -70,6 +71,7 @@ function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: U
   if (!title || !source) {
     return (
       <div className="player">
+        {title && <TitleColor title={title} />}
         <CantPlay kind={kind} back={back} />
       </div>
     );
@@ -79,15 +81,18 @@ function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: U
   const next = details?.kind === "show" ? nextAfter(details.seasons, playing) : undefined;
   // A new title gets a new <video>: an element that held one engine is not reused by the next.
   return (
-    <Player
-      key={playing}
-      id={playing}
-      title={title.name}
-      episode={episodeLine(title, chosen)}
-      kind={kind}
-      back={back}
-      source={source}
-      next={next && { ...next, to: `/watch/${next.id}` }}
-    />
+    <>
+      <TitleColor title={title} />
+      <Player
+        key={playing}
+        id={playing}
+        title={title.name}
+        episode={episodeLine(title, chosen)}
+        kind={kind}
+        back={back}
+        source={source}
+        next={next && { ...next, to: `/watch/${next.id}` }}
+      />
+    </>
   );
 }

@@ -27,7 +27,9 @@ export interface ControlsProps {
   onMenu: (menu: PlayerMenu) => void;
   onSubtitles: (id: string | undefined) => void;
   onAudio: (id: string) => void;
-  // Measured, so the picture's subtitles and the transport keep clear of the panel.
+  // The episode that follows, played at once by its button in the row; episodes only.
+  onNext?: () => void;
+  // Measured, so the picture's subtitles keep clear of the panel.
   panel: Ref<HTMLDivElement>;
   // Where the keyboard goes when the offer to play the next episode closes.
   pause: Ref<HTMLButtonElement>;
@@ -41,7 +43,8 @@ function useEndsAt(duration: number, time: number): string | undefined {
   return endsAt(Date.now(), Math.max(0, duration - time) / 60);
 }
 
-// The web player's controls: one panel at the foot, bare icons elsewhere, all shown and hidden together.
+// The web player's controls: Back alone at the top left, and one bar at the foot on a scrim of the
+// title's ground: the title and episode, the timeline and times, then one row of icon buttons.
 export function PlayerControls(props: ControlsProps) {
   const { state, controls, menu, onMenu } = props;
   const close = () => onMenu(undefined);
@@ -50,17 +53,82 @@ export function PlayerControls(props: ControlsProps) {
     <IconButton
       icon={icon}
       label={label}
-      menu
       expanded={menu === name}
       onPress={() => onMenu(menu === name ? undefined : name)}
     />
   );
+  const rightSide = props.buffering
+    ? <span className="timeline__ends" role="status">{words["state.buffering"]()}</span>
+    : ends && <span className="timeline__ends">{words["player.endsAt"]({ time: ends })}</span>;
 
   return (
     <>
       <div className="player-top">
-        <div className="player-top__group">
-          <IconLink icon="back" label={props.back.name ?? props.back.word} caption={words["action.back"]()} to={props.back.to} />
+        <IconLink icon="back" label={props.back.name ?? props.back.word} caption={words["action.back"]()} to={props.back.to} />
+      </div>
+      <div className="player-panel" ref={props.panel}>
+        <div className="player-panel__names">
+          <h1 className="player-panel__title" tabIndex={-1}>{props.title}</h1>
+          {props.episode && <p className="player-panel__episode">{props.episode}</p>}
+        </div>
+        <Timeline time={state.time} duration={state.duration} buffered={state.buffered} ends={rightSide} onSeek={controls.seek} />
+        <div className="player-row">
+          <IconButton
+            icon="arrow-counter-clockwise"
+            label={words["action.skipBack"]({ count: controls.skipSeconds })}
+            onPress={() => controls.skip(-1)}
+          />
+          <IconButton
+            icon={state.paused ? "play" : "pause"}
+            label={state.paused ? words["action.play"]() : words["action.pause"]()}
+            onPress={controls.playPause}
+            ref={props.pause}
+          />
+          <IconButton
+            icon="arrow-clockwise"
+            label={words["action.skipForward"]({ count: controls.skipSeconds })}
+            onPress={() => controls.skip(1)}
+          />
+          <IconButton
+            icon={state.muted ? "muted" : "volume"}
+            label={state.muted ? words["action.unmute"]() : words["action.mute"]()}
+            onPress={controls.toggleMute}
+          />
+          <input
+            className="player-volume"
+            type="range"
+            min={0}
+            max={1}
+            step={0.1}
+            value={state.muted ? 0 : state.volume}
+            style={{ "--volume": `${(state.muted ? 0 : state.volume) * 100}%` } as CSSProperties}
+            aria-label={words["player.volume"]()}
+            data-own-arrows=""
+            onChange={(event) => controls.setVolume(Number(event.target.value))}
+          />
+          <span className="player-row__spacer" aria-hidden="true" />
+          {menuButton("tracks", "subtitles-and-audio", words["action.subtitlesAndAudio"]())}
+          {menu === "tracks" && <TracksMenu tracks={props.tracks} onSubtitles={props.onSubtitles} onAudio={props.onAudio} onClose={close} />}
+          {props.onNext && (
+            <IconButton
+              icon="skip-forward"
+              label={words["action.nextEpisode"]()}
+              onPress={props.onNext}
+            />
+          )}
+          {menuButton("info", "info", words["action.howItPlays"]())}
+          {menu === "info" && (
+            <HowItPlays
+              title={props.title}
+              episode={props.episode}
+              state={state}
+              facts={props.facts()}
+              tracks={props.tracks}
+              asItIs={props.asItIs}
+              how={props.how}
+              onClose={close}
+            />
+          )}
           {controls.hasPictureInPicture && (
             <IconButton
               icon="picture-in-picture"
@@ -74,79 +142,6 @@ export function PlayerControls(props: ControlsProps) {
             label={controls.fullScreen ? words["action.exitFullScreen"]() : words["action.fullScreen"]()}
             onPress={controls.toggleFullScreen}
           />
-        </div>
-        <div className="player-top__group player-top__sound">
-          <input
-            className="player-volume"
-            type="range"
-            min={0}
-            max={1}
-            step={0.1}
-            value={state.muted ? 0 : state.volume}
-            style={{ "--volume": `${(state.muted ? 0 : state.volume) * 100}%` } as CSSProperties}
-            aria-label={words["player.volume"]()}
-            data-own-arrows=""
-            onChange={(event) => controls.setVolume(Number(event.target.value))}
-          />
-          <IconButton
-            icon={state.muted ? "muted" : "volume"}
-            label={state.muted ? words["action.unmute"]() : words["action.mute"]()}
-            onPress={controls.toggleMute}
-          />
-        </div>
-      </div>
-      <div className="player-transport">
-        <IconButton
-          icon={`skip-back-${controls.skipSeconds}`}
-          label={words["action.skipBack"]({ count: controls.skipSeconds })}
-          size="skip"
-          onPress={() => controls.skip(-1)}
-        />
-        <IconButton
-          icon={state.paused ? "play" : "pause"}
-          label={state.paused ? words["action.play"]() : words["action.pause"]()}
-          size="large"
-          onPress={controls.playPause}
-          ref={props.pause}
-        />
-        <IconButton
-          icon={`skip-forward-${controls.skipSeconds}`}
-          label={words["action.skipForward"]({ count: controls.skipSeconds })}
-          size="skip"
-          onPress={() => controls.skip(1)}
-        />
-      </div>
-      <div className="player-panel" ref={props.panel}>
-        <div className="player-panel__head">
-          <div className="player-panel__names">
-            <h1 className="player-panel__title" tabIndex={-1}>{props.title}</h1>
-            {props.episode && <p className="player-panel__episode">{props.episode}</p>}
-            {props.buffering ? (
-              <p className="player-panel__ends" role="status">{words["state.buffering"]()}</p>
-            ) : (
-              ends && <p className="player-panel__ends">{words["player.endsAt"]({ time: ends })}</p>
-            )}
-          </div>
-          <div className="player-panel__menus">
-            {menuButton("tracks", "subtitles-and-audio", words["action.subtitlesAndAudio"]())}
-            {menu === "tracks" && <TracksMenu tracks={props.tracks} onSubtitles={props.onSubtitles} onAudio={props.onAudio} onClose={close} />}
-            {menuButton("info", "info", words["action.howItPlays"]())}
-            {menu === "info" && (
-              <HowItPlays
-                title={props.title}
-                episode={props.episode}
-                state={state}
-                facts={props.facts()}
-                tracks={props.tracks}
-                asItIs={props.asItIs}
-                how={props.how}
-                onClose={close}
-              />
-            )}
-          </div>
-        </div>
-        <div className="player-panel__time">
-          <Timeline time={state.time} duration={state.duration} buffered={state.buffered} onSeek={controls.seek} />
         </div>
       </div>
     </>

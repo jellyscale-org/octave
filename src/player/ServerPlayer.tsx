@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { TitleColor } from "../components/useTitleColor.ts";
+import { posterArt, wideArt } from "../data/posters.ts";
 import type { EpisodeDetails, FilmDetails } from "../contract/models.ts";
 import { episodeNumbers, episodeTitle, seasonSlug } from "../data/titleDetails.ts";
 import { useTitle } from "../data/titles.ts";
@@ -38,11 +40,12 @@ function backFrom(details: Playable): { to: string; word: string; name?: string 
   return { to: `/title/${details.id}`, word };
 }
 
-// What the player says while Play is asked: the dark ground, never a blank page.
+// What the player says while Play is asked: the words on the dark ground, never a blank page. The loading
+// pattern is not designed yet, so this stays minimal.
 function Starting() {
   return (
     <div className="player">
-      <p className="visually-hidden" role="status">{words["state.loading"]()}</p>
+      <p className="player__starting" role="status">{words["state.loading"]()}</p>
     </div>
   );
 }
@@ -83,19 +86,27 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
     );
   }
   const title = details.kind === "episode" ? untrusted(details.showName) ?? "" : untrusted(details.name) ?? "";
+  // The bar's scrim takes the title's ground: its poster or wide picture where the details carry one (a film),
+  // else the same color its name gives. Episode details carry no picture of their own.
+  const art = details.kind === "film"
+    ? { poster: posterArt(details.poster)?.poster, wide: wideArt(details.widePicture) }
+    : undefined;
   return (
-    <Player
-      id={details.id}
-      title={title}
-      episode={details.kind === "episode" ? episodeLine(details) : undefined}
-      kind={kind}
-      back={back}
-      source={state.source}
-      next={next && { ...next, to: `/watch/${next.id}` }}
-      onVideo={setVideo}
-      takeError={playback.takeError}
-      onRetry={playback.retry}
-    />
+    <>
+      <TitleColor title={{ name: title, art }} />
+      <Player
+        id={details.id}
+        title={title}
+        episode={details.kind === "episode" ? episodeLine(details) : undefined}
+        kind={kind}
+        back={back}
+        source={state.source}
+        next={next && { ...next, to: `/watch/${next.id}` }}
+        onVideo={setVideo}
+        takeError={playback.takeError}
+        onRetry={playback.retry}
+      />
+    </>
   );
 }
 

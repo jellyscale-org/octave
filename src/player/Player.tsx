@@ -235,6 +235,7 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
             onMenu={setMenu}
             onSubtitles={chooseSubtitles}
             onAudio={engine.chooseAudio}
+            onNext={next ? playNext : undefined}
             pause={pause}
             panel={setPanelBox}
           />
