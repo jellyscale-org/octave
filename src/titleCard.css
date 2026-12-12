@@ -759,13 +759,13 @@
 .episode-card {
   position: relative;
   min-inline-size: 0;
-  border-radius: var(--ref-radius-large);
+  border-radius: var(--ref-radius-row);
 }
 
 .episode-card__picture {
   position: relative;
   overflow: hidden;
-  border-radius: var(--ref-radius-large);
+  border-radius: var(--ref-radius-row);
 }
 
 .episode-card__still {
@@ -824,7 +824,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: var(--ref-radius-large);
+  border-radius: var(--ref-radius-row);
 }
 
 .episode-card__play:focus-visible {

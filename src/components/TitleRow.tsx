@@ -139,8 +139,8 @@ export function TitleRow({ row, note, seeAll, countKnown = true }: TitleRowProps
   }
 
   const arrows = [
-    { direction: -1 as const, name: words["action.scrollBack"]({ row: heading }), icon: "back" as const, disabled: atEnds.back },
-    { direction: 1 as const, name: words["action.scrollForward"]({ row: heading }), icon: "next" as const, disabled: atEnds.forward },
+    { direction: -1 as const, name: words["action.scrollBack"]({ row: heading }), icon: "caret-left" as const, disabled: atEnds.back },
+    { direction: 1 as const, name: words["action.scrollForward"]({ row: heading }), icon: "caret-right" as const, disabled: atEnds.forward },
   ];
 
   function afterRemove(index: number) {

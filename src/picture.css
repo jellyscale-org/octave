@@ -5,7 +5,7 @@
 .picture {
   display: block;
   overflow: hidden;
-  border-radius: var(--ref-radius-small);
+  border-radius: var(--ref-radius-row);
   background: var(--comp-card-placeholder);
 }
 
@@ -55,10 +55,10 @@
   position: relative;
   display: -webkit-box;
   overflow: hidden;
-  font-family: var(--sys-type-heading-font-family);
+  font-family: var(--sys-type-display-font-family);
   /* Part of the picture: sized by the slot, not by the text size setting, which the caption follows. */
   font-size: 11cqi;
-  font-weight: var(--sys-type-heading-font-weight);
+  font-weight: var(--sys-type-display-font-weight);
   line-height: var(--sys-type-heading-line-height);
   letter-spacing: var(--sys-type-heading-letter-spacing);
   overflow-wrap: break-word;

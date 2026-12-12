@@ -79,7 +79,7 @@
   margin-block-end: var(--sys-space-xl);
 }
 
-/* Outlined with full corners; selected is a check, rose words and border on a rose tint. */
+/* A pill on the control tone (the primary text tone at 14%); chosen fills rose with dark words on the web. */
 .chip {
   display: inline-flex;
   min-block-size: var(--sys-size-control);
@@ -87,9 +87,9 @@
   align-items: center;
   gap: var(--sys-space-xs);
   padding-inline: var(--sys-space-m);
-  border: var(--ref-border-rule) solid var(--sys-color-line-strong);
+  border: var(--ref-border-rule) solid transparent;
   border-radius: var(--ref-radius-full);
-  background: transparent;
+  background: color-mix(in srgb, var(--sys-color-text-primary) 14%, transparent);
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: var(--sys-type-label-font-size);
@@ -116,23 +116,28 @@
 }
 
 .chip:hover {
-  border-color: var(--sys-color-text-primary);
+  background: color-mix(in srgb, var(--sys-color-text-primary) 22%, transparent);
 }
 
 .chip[aria-pressed="true"],
 .chip--selected {
-  border-color: var(--sys-color-accent-mark);
-  background: var(--sys-color-accent-tint);
-  color: var(--sys-color-text-accent);
+  border-color: transparent;
+  background: var(--sys-color-accent-fill);
+  color: var(--sys-color-text-on-accent);
+}
+
+.chip[aria-pressed="true"]:hover,
+.chip--selected:hover {
+  background: var(--sys-color-accent-fill);
 }
 
 .chip:active {
-  background: var(--sys-color-surface-highlight);
+  background: color-mix(in srgb, var(--sys-color-text-primary) 22%, transparent);
 }
 
 .chip[aria-pressed="true"]:active,
 .chip--selected:active {
-  border-color: var(--sys-color-text-primary);
+  background: var(--sys-color-accent-fill);
 }
 
 .quick-filters__clear {
