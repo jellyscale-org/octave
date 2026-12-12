@@ -22,6 +22,12 @@ export function startedByItself(id: string): void {
   lastStartedByItself = id;
 }
 
+// The viewer took the next episode themselves, by its button or Play now: the new page says so and takes the
+// keyboard, as one the countdown started does, without carrying the run of untouched pages on.
+export function tookNextEpisode(id: string): void {
+  lastStartedByItself = id;
+}
+
 // Whether the next page may start without asking first.
 export function startsByItself(): boolean {
   return streak < watchedWithoutAPress;

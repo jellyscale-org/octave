@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useViewer } from "../data/viewer.tsx";
 import { beforeAsk, forgetPlayerStart, notePlayerTime } from "../data/who.ts";
-import { opened, pressed, startedByItself, startsByItself } from "./autoPlay.ts";
+import { opened, pressed, startedByItself, startsByItself, tookNextEpisode } from "./autoPlay.ts";
 import { PlayerControls, type PlayerMenu } from "./Controls.tsx";
 import { CantPlay } from "./CantPlay.tsx";
 import { Countdown } from "./Countdown.tsx";
@@ -114,6 +114,7 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
 
   function playNext() {
     if (!next) return;
+    tookNextEpisode(next.id);
     navigate(next.to, { replace: true });
   }
 
@@ -236,6 +237,7 @@ export function Player({ title, episode, kind, back, source, next, id, onVideo, 
             onSubtitles={chooseSubtitles}
             onAudio={engine.chooseAudio}
             onNext={next ? playNext : undefined}
+            singleKeys={singleKeys}
             pause={pause}
             panel={setPanelBox}
           />

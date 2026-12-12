@@ -234,7 +234,7 @@ async function controlNames(page: Page): Promise<string[]> {
     words["action.skipForward"]({ count: 10 }),
     words["action.mute"](),
     ...(volume > 0 ? [words["player.volume"]()] : []),
-    words["action.subtitlesAndAudio"](),
+    `${words["action.subtitlesAndAudio"]()}. ${words["player.toggleSubtitlesKey"]()}`,
     words["action.howItPlays"](),
     ...(pip > 0 ? [words["action.pictureInPicture"]()] : []),
     words["action.fullScreen"](),
@@ -417,7 +417,8 @@ test("tooltips and the time pointed at on the timeline stay inside a narrow wind
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(film);
   await startPlaying(page);
-  const insideWindow = (box: { x: number; width: number } | null) => box !== null && box.x >= 0 && box.x + box.width <= 320;
+  const insideWindow = (box: { x: number; y: number; width: number; height: number } | null) =>
+    box !== null && box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 640;
 
   const backLink = page.getByRole("link", { name: backName, exact: true });
   await backLink.hover();
@@ -432,7 +433,11 @@ test("tooltips and the time pointed at on the timeline stay inside a narrow wind
     await control.hover();
     const tip = control.getByText(name, { exact: true });
     await expect(tip).toBeVisible();
-    expect(insideWindow(await tip.boundingBox()), name).toBe(true);
+    expect(insideWindow(await tip.boundingBox()), `${name} on hover`).toBe(true);
+    // The keyboard shows the same name, inside the window in both directions too.
+    await control.focus();
+    await expect(tip).toBeVisible();
+    expect(insideWindow(await tip.boundingBox()), `${name} on keyboard focus`).toBe(true);
   }
 
   const slider = await page.getByRole("slider", { name: words["player.timeline"]() }).boundingBox();
