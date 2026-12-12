@@ -50,7 +50,7 @@ export function CantPlay({ kind, back, onRetry, refusal, unknownAnswer }: {
     const { title, body } = unknownReasonWords("choose-another");
     return (
       <Message heading={title} body={body}>
-        <Link ref={leave} className="button button--primary" to={back.to}>{back.word}</Link>
+        <Link ref={leave} className="button button--primary" to={back.to}>{back.name ?? back.word}</Link>
       </Message>
     );
   }
