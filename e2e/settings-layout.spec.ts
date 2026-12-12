@@ -58,7 +58,7 @@ for (const size of [
     await page.keyboard.press("Tab");
     await expectFocusedInView(page);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("definition").filter({ hasText: "Search films and shows" })).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: "This list" })).toBeVisible();
 
     await page.getByRole("link", { name: "Playback", exact: true }).focus();
     await page.keyboard.press("Enter");

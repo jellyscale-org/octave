@@ -28,8 +28,8 @@ async function expectPopupInside(page: Page) {
 for (const size of sizes) {
   test(`suggestions fit a ${size.width} by ${size.height} window and resizing keeps focus`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto(appAddress);
-    await screenReady(page, "Home");
+    await page.goto(`${appAddress}#/search`);
+    await screenReady(page, "Search");
     const field = page.getByRole("combobox", { name: "Search films and shows" });
     await field.fill("a");
     await field.press("ArrowDown");
@@ -56,13 +56,8 @@ for (const size of [
 ]) {
   test(`at ${size.width} wide the keyboard alone searches, filters and opens a result`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto(appAddress);
-    await screenReady(page, "Home");
-    await page.getByRole("heading", { level: 1, name: "Home" }).focus();
-
-    await page.keyboard.press("/");
-    await page.keyboard.type("winter");
-    await page.keyboard.press("Enter");
+    await page.goto(`${appAddress}#/search?q=winter`);
+    await screenReady(page, "Search");
     const heading = page.getByRole("heading", { level: 1, name: "Search" });
     await expect(heading).toBeFocused();
 
@@ -89,7 +84,7 @@ for (const size of [
 
 // Watches Home's lead's probe for the flip away from the wide stage, and acts in the same task. It returns once the
 // observer is attached, so the window's size change that follows can never race the observer being there.
-async function actOnLeadFlip(page: Page, act: "focus search" | "blur") {
+async function actOnLeadFlip(page: Page, act: "focus account" | "blur") {
   await page.evaluate((what) => {
     const probe = document.querySelector(".title-layout-probe");
     if (!probe) throw new Error("no lead to flip");
@@ -98,7 +93,7 @@ async function actOnLeadFlip(page: Page, act: "focus search" | "blur") {
     const observer = new MutationObserver(() => {
       if (probe.getAttribute("data-wide") !== "false") return;
       observer.disconnect();
-      if (what === "focus search") document.getElementById("search-field")?.focus();
+      if (what === "focus account") document.querySelector<HTMLElement>(".header__account")?.focus();
       if (what === "blur" && document.activeElement instanceof HTMLElement) document.activeElement.blur();
       state.leadFlipped = true;
     });
@@ -112,16 +107,16 @@ async function awaitLeadFlip(page: Page) {
   await page.waitForFunction(() => (window as unknown as { leadFlipped?: boolean }).leadFlipped === true, undefined, { timeout: 5000 });
 }
 
-test("when Home's lead changes layout, the search field keeps focus", async ({ page }) => {
+test("when Home's lead changes layout, focus in the header keeps focus", async ({ page }) => {
   await page.setViewportSize({ width: 1001, height: 900 });
   await page.goto(appAddress);
   await screenReady(page, "Home");
   await page.getByRole("heading", { level: 1, name: "Home" }).focus();
-  // The lead's layout flips as soon as the probe reports it; the viewer reaches Search before that flip draws.
-  await actOnLeadFlip(page, "focus search");
+  // The lead's layout flips as soon as the probe reports it; the viewer reaches the account button before that flip draws.
+  await actOnLeadFlip(page, "focus account");
   await page.setViewportSize({ width: 1000, height: 900 });
   await awaitLeadFlip(page);
-  await expect(page.getByRole("combobox", { name: "Search films and shows" })).toBeFocused();
+  await expect(page.locator(".header__account")).toBeFocused();
 });
 
 test("a viewer's blur is left alone when Home's lead changes layout", async ({ page }) => {

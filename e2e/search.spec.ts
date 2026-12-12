@@ -14,8 +14,8 @@ async function announcementTimes(page: Page) {
 }
 
 test("a suggestion is chosen only after Down and Enter opens its title", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   const suggestions = page.getByRole("listbox", { name: "Suggestions" });
@@ -27,8 +27,10 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
   await field.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
-  await page.goBack();
-  await screenReady(page, "Home");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
 
   await field.fill("glass");
   await field.press("ArrowDown");
@@ -39,8 +41,8 @@ test("a suggestion is chosen only after Down and Enter opens its title", async (
 });
 
 test("results rank title starts first and keep kind and watched filters in the address", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   await page.getByRole("combobox", { name: fieldName }).fill("winter");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const grid = page.getByRole("grid", { name: "Search" });
@@ -56,13 +58,13 @@ test("results rank title starts first and keep kind and watched filters in the a
   await expect(grid.getByRole("link")).toHaveCount(1);
   await expect(grid.getByRole("link")).toHaveAccessibleName(/^Winter Crossing/);
   await expect(page).toHaveURL(/filter=not-watched/);
-  await page.goBack();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
 });
 
 test("Escape closes suggestions before it empties the box, and leaving closes them", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   await expect(page.getByRole("listbox")).toBeVisible();
@@ -77,8 +79,8 @@ test("Escape closes suggestions before it empties the box, and leaving closes th
 });
 
 test("recent searches reopen from the empty field", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   await field.press("Enter");
@@ -92,8 +94,8 @@ test("recent searches reopen from the empty field", async ({ page }) => {
 });
 
 test("IME composition never submits early", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.focus();
   await field.fill("glass");
@@ -104,7 +106,7 @@ test("IME composition never submits early", async ({ page }) => {
     return event.defaultPrevented;
   });
   expect(compositionEnter).toBe(true);
-  await expect(page).toHaveURL(appAddress);
+  await expect(field).toBeFocused();
   await field.dispatchEvent("compositionend");
   const nativeCompositionEnter = await field.evaluate((element) => {
     const event = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true });
@@ -112,9 +114,10 @@ test("IME composition never submits early", async ({ page }) => {
     return event.defaultPrevented;
   });
   expect(nativeCompositionEnter).toBe(true);
-  await expect(page).toHaveURL(appAddress);
+  await expect(field).toBeFocused();
   await field.press("Enter");
   await expect(page).toHaveURL(/#\/search\?q=glass$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
 });
 
 test("no results and empty libraries explain what happens next", async ({ page, request }) => {
@@ -188,8 +191,8 @@ test("the skip link stays first on Search", async ({ page }) => {
 });
 
 test("clicking the popup's heading keeps the field focused and its list controlled", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("glass");
   await field.press("Enter");
@@ -234,20 +237,25 @@ test("result announcements advance once a second during continuous typing", asyn
   await expect(status).toHaveText("3 titles");
 });
 
-test("Not watched yet stays on for the next search after leaving Search", async ({ page }) => {
+test("leaving Search drops its filter from the next search opened by address", async ({ page }) => {
   await page.goto(`${appAddress}#/search?q=winter&filter=not-watched`);
   await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeFocused();
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: fieldName });
   await field.fill("winter");
   await field.press("Enter");
-  await expect(page).toHaveURL(/filter=not-watched/);
-  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
+  await expect(page).toHaveURL(/#\/search\?q=winter$/);
+  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(3);
 
   await page.getByRole("button", { name: "Not watched yet" }).click();
+  await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeFocused();
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   await field.fill("winter");
   await field.press("Enter");
   await expect(page).toHaveURL(/#\/search\?q=winter$/);

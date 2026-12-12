@@ -367,7 +367,7 @@
   --ref-color-veil-hairline: rgba(236, 232, 225, 0.2);
   --ref-color-veil-play-mark: rgba(0, 0, 0, 0.72);
   --ref-color-veil-scrim: rgba(16, 16, 16, 0.72);
-  --ref-color-warm-100: #d9d4cc;
+  --ref-color-warm-100: #e4e0d9;
   --ref-color-warm-300: #aaa59d;
   --ref-color-warm-50: #ece8e1;
   --ref-color-warm-500: #77726b;
@@ -442,7 +442,7 @@
   --sys-color-player-edge: rgba(16, 16, 16, 0.9);
   --sys-color-player-fill: #f29ac0;
   --sys-color-player-line-buffered: #ece8e1;
-  --sys-color-player-line-rest: #d9d4cc;
+  --sys-color-player-line-rest: #e4e0d9;
   --sys-color-player-panel: rgba(16, 16, 16, 0.63);
   --sys-color-player-sheet: rgba(26, 26, 26, 0.97);
   --sys-color-player-text-primary: #ece8e1;
@@ -459,7 +459,7 @@
   --sys-color-surface-raised: #1a1a1a;
   --sys-color-text-accent: #f29ac0;
   --sys-color-text-disabled: #77726b;
-  --sys-color-text-display: #d9d4cc;
+  --sys-color-text-display: #e4e0d9;
   --sys-color-text-on-accent: #2b0e1b;
   --sys-color-text-on-focus: #2b0e1b;
   --sys-color-text-on-primary: #1d1a17;
@@ -936,7 +936,7 @@
   --ref-color-veil-hairline: rgba(236, 232, 225, 0.2);
   --ref-color-veil-play-mark: rgba(0, 0, 0, 0.72);
   --ref-color-veil-scrim: rgba(16, 16, 16, 0.72);
-  --ref-color-warm-100: #d9d4cc;
+  --ref-color-warm-100: #e4e0d9;
   --ref-color-warm-300: #aaa59d;
   --ref-color-warm-50: #ece8e1;
   --ref-color-warm-500: #77726b;
@@ -1011,7 +1011,7 @@
   --sys-color-player-edge: rgba(16, 16, 16, 0.9);
   --sys-color-player-fill: #f29ac0;
   --sys-color-player-line-buffered: #ece8e1;
-  --sys-color-player-line-rest: #d9d4cc;
+  --sys-color-player-line-rest: #e4e0d9;
   --sys-color-player-panel: rgba(16, 16, 16, 0.63);
   --sys-color-player-sheet: rgba(26, 26, 26, 0.97);
   --sys-color-player-text-primary: #ece8e1;

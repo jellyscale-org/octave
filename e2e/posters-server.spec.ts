@@ -130,11 +130,11 @@ test.describe("a title's stage in a wide window", () => {
     // Opened by its own link, the page knew no color: it took it as the poster arrived.
     await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
     expect(await colorArrived(page)).toBe(true);
-    // It stands against the window's trailing edge, its top under the top bar.
+    // It stands against the window's trailing edge, its top at the window's top, under the top bar.
     const poster = await page.locator(".title-card__poster img").boundingBox();
     const header = await page.locator(".header").boundingBox();
     expect((poster?.x ?? 0) + (poster?.width ?? 0)).toBeCloseTo(await page.evaluate(() => document.documentElement.clientWidth), 0);
-    expect(poster?.y).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
+    expect(poster?.y).toBeCloseTo(header?.y ?? 0, 0);
   });
 
   // Down to the narrowest wide stage.

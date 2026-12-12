@@ -30,11 +30,13 @@ test("a choice outside the fixed set is refused and nothing is stored", async ({
   expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBe(before);
 });
 
-test("single-key shortcuts persist and control both search and letter keys", async ({ page }) => {
+test("single-key shortcuts persist and control letter keys, and / stays idle while search is not offered", async ({ page }) => {
   await page.goto(appAddress);
-  await expect(page.getByRole("combobox", { name: searchName })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: searchName })).toHaveCount(0);
+  const heading = page.getByRole("heading", { level: 1, name: "Home" });
+  await heading.focus();
   await page.keyboard.press("/");
-  await expect(page.getByRole("combobox", { name: searchName })).toBeFocused();
+  await expect(heading).toBeFocused();
 
   await page.goto(settings);
   const singleKeys = page.getByRole("switch", { name: "Single-key shortcuts" });
@@ -56,7 +58,7 @@ test("single-key shortcuts persist and control both search and letter keys", asy
   await page.goto(settings);
   await singleKeys.click();
   await page.keyboard.press("/");
-  await expect(page.getByRole("combobox", { name: searchName })).toBeFocused();
+  await expect(singleKeys).toBeFocused();
 });
 
 test("preference writes keep another tab's changes and follow them without a reload", async ({ context, page }) => {
@@ -80,15 +82,15 @@ test("preference writes keep another tab's changes and follow them without a rel
   await otherPage.close();
 });
 
-test("the search shortcut leaves typing, IME and modified keys alone", async ({ page }) => {
-  await page.goto(appAddress);
-  await screenReady(page, "Home");
+test("the hidden search shortcut leaves typing and modified keys alone", async ({ page }) => {
+  await page.goto(`${appAddress}#/search`);
+  await screenReady(page, "Search");
   const field = page.getByRole("combobox", { name: searchName });
   await field.focus();
   await page.keyboard.press("/");
   await expect(field).toHaveValue("/");
   await field.fill("");
-  await page.getByRole("heading", { level: 1, name: "Home" }).focus();
+  await page.getByRole("heading", { level: 1, name: "Search" }).focus();
 
   for (const init of [
     { ctrlKey: true },
@@ -102,11 +104,12 @@ test("the search shortcut leaves typing, IME and modified keys alone", async ({ 
       return event.defaultPrevented;
     }, init);
     expect(prevented).toBe(false);
-    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
   }
 
   await page.keyboard.press("/");
-  await expect(field).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Search" })).toBeFocused();
+  await expect(field).not.toBeFocused();
 });
 
 test("invalid and hostile stored values are ignored and unknown fields are never kept", async ({ page }) => {
@@ -195,7 +198,7 @@ test("full storage rolls settings back and explains the failure", async ({ page 
   await expect(singleKeys).toBeChecked();
   await expect(page.getByRole("alert")).toHaveText("Something went wrong in Octave. Try again.");
   await page.keyboard.press("/");
-  await expect(page.getByRole("combobox", { name: searchName })).toBeFocused();
+  await expect(singleKeys).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -207,7 +210,7 @@ test("? opens the shortcut sheet outside Keyboard settings and returns focus", a
   const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Done" })).toBeFocused();
-  await expect(sheet.getByRole("definition").filter({ hasText: searchName })).toBeVisible();
+  await expect(sheet.getByRole("definition").filter({ hasText: "This list" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(heading).toBeFocused();
@@ -224,7 +227,7 @@ test("the search shortcut stays out of an open menu", async ({ page }) => {
   const menu = page.getByRole("menu", { name: "Sort by" });
   await expect(menu).toBeVisible();
   await page.keyboard.press("/");
-  await expect(page.getByRole("combobox", { name: searchName })).not.toBeFocused();
+  await expect(page.getByRole("combobox", { name: searchName })).toHaveCount(0);
   await expect(menu).toBeVisible();
 });
 
@@ -236,7 +239,7 @@ test("the search shortcut stays out of an open dialog", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: /Clear your place in The Long Quiet/ });
   await expect(dialog).toBeVisible();
   await page.keyboard.press("/");
-  await expect(page.getByRole("combobox", { name: searchName })).not.toBeFocused();
+  await expect(page.getByRole("combobox", { name: searchName })).toHaveCount(0);
   await expect(dialog).toBeVisible();
 });
 

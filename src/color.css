@@ -39,7 +39,8 @@ html[data-title-color] body {
   background: transparent;
 }
 
-html[data-title-color] .header {
+/* Where the bar rides over a stage it keeps its own translucent scrim instead of the solid wash. */
+html[data-title-color] .header:not(.header--over-stage) {
   background: var(--title-wash);
 }
 

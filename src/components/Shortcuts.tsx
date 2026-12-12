@@ -1,3 +1,4 @@
+import { searchOffered } from "../data/search.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 
@@ -7,7 +8,7 @@ export function ShortcutList() {
     <dl className="shortcuts__list">
       {viewer.preferences.singleKeys && (
         <>
-          <div><dt><kbd>/</kbd></dt><dd>{words["search.fieldLabel"]()}</dd></div>
+          {searchOffered && <div><dt><kbd>/</kbd></dt><dd>{words["search.fieldLabel"]()}</dd></div>}
           <div><dt><kbd>?</kbd></dt><dd>{words["shortcut.list"]()}</dd></div>
           <div><dt><kbd>Shift+N</kbd></dt><dd>{words["action.nextEpisode"]()}</dd></div>
           <div><dt><kbd>C</kbd></dt><dd>{words["shortcut.subtitles"]()}</dd></div>

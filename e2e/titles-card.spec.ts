@@ -87,7 +87,7 @@ for (const { width, height } of [{ width: 1440, height: 900 }, { width: 2560, he
     const window = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth }));
     expect(stage?.x).toBe(0);
     expect(stage?.width).toBeCloseTo(window.width, 0);
-    expect(stage?.y).toBeCloseTo((header?.y ?? 0) + (header?.height ?? 0), 0);
+    expect(stage?.y).toBeCloseTo(header?.y ?? 0, 0);
     expect(window.scrolls).toBe(false);
     // The section beneath peeks above the fold.
     const below = await page.getByRole("heading", { name: "Cast and crew" }).boundingBox();

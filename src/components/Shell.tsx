@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { stateSearch, type BrowseKind } from "../data/browse.ts";
+import { searchOffered } from "../data/search.ts";
 import type { Preferences } from "../data/preferences.ts";
 import { useViewer } from "../data/viewer.tsx";
 import { useWho } from "../data/who.ts";
@@ -58,6 +59,8 @@ export function Shell({ children, mainRef }: ShellProps) {
 
   // The player fills the window and answers its own single keys.
   const onPlayer = pathname.startsWith("/watch/");
+  // Home's lead and a title page open on a stage: the bar rides over it there, in flow everywhere else.
+  const overStage = pathname === "/" || pathname.startsWith("/title/");
 
   useLayoutEffect(() => {
     if (!viewer.preferences.singleKeys || onPlayer) return;
@@ -133,7 +136,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           {words["nav.skipToLetters"]()}
         </a>
       )}
-      <header className="header" ref={measureHeader}>
+      <header className={overStage ? "header header--over-stage" : "header"} ref={measureHeader}>
         <Link className="header__brand" to="/" aria-label="Octave" />
         <nav className="header__nav" aria-label={words["nav.main"]()}>
           <NavLink className={({ isActive }) => (isActive ? "nav__link nav__link--current" : "nav__link")} to="/" end>
@@ -147,7 +150,7 @@ export function Shell({ children, mainRef }: ShellProps) {
           </NavLink>
         </nav>
         <div className="header__end">
-          <SearchBox />
+          {(searchOffered || pathname.startsWith("/search")) && <SearchBox />}
           {account && <AccountButton account={account} />}
           {!account && (
             <Link className="icon-button header__account" to="/settings/keyboard" aria-label={words["nav.account"]()} title={words["nav.account"]()}>

@@ -81,7 +81,7 @@ for (const width of [320, 390, 720]) {
     await screenReady(page, "Films");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    const names = [/^Sort by/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
+    const names = [/^Sort by/, "Not watched yet", "In progress", "Finish by: any time"];
     if (width <= 700) names.unshift(/^Filter and sort/);
     for (const name of names) {
       const control = page.getByRole("button", { name, exact: typeof name === "string" });
