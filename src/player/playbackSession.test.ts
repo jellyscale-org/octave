@@ -96,10 +96,19 @@ async function passSeconds(count: number) {
 }
 
 test("a playback reports as often as Play asks while playing and paused", async () => {
-  for (const everyMs of [4_000, 20_000]) {
+  const cases = [
+    { reportEveryMs: 4_000, endsAfterSilenceMs: 120_000, everyMs: 4_000 },
+    { reportEveryMs: 20_000, endsAfterSilenceMs: 120_000, everyMs: 20_000 },
+    // Long answers still leave headroom under the gate, and a short silence window wins over Play's interval.
+    { reportEveryMs: 300_000, endsAfterSilenceMs: 300_000, everyMs: 40_000 },
+    { reportEveryMs: 20_000, endsAfterSilenceMs: 30_000, everyMs: 10_000 },
+  ];
+  for (const { reportEveryMs, endsAfterSilenceMs, everyMs } of cases) {
     mock.timers.enable({ apis: ["setInterval", "Date"] });
     try {
-      const { server, reports } = fakeServer({ answer: (answer) => ({ ...answer, reportEveryMs: everyMs }) });
+      const { server, reports } = fakeServer({
+        answer: (answer) => ({ ...answer, reportEveryMs, endsAfterSilenceMs }),
+      });
       const video = new FakeVideo();
       const session = createSession({ titleId: "film" }, server, () => undefined, [], origin);
       session.attach(video);

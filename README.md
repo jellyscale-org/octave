@@ -75,7 +75,7 @@ docker run -p 8080:8080 --read-only --tmpfs /tmp -e JELLYSCALE_ADDRESS=http://je
 
 - `src/player/` loads only when a title is opened; hls.js is a further chunk, fetched only for a stream. `pnpm budgets` counts what `index.html` names as the first load and lists later chunks apart.
 - `src/player/linkGuard.ts` follows `spec/cases/media-links.json`; `pnpm test` runs those cases.
-- A release build plays a server's film or episode as it is (`src/player/playbackSession.ts`): Play with a statement of only what this browser says it decodes (`src/player/deviceStatement.ts`), `choosesAudio` false; reports every 10 s playing (sooner if the server asks) and every 30 s paused; Play again from the last position after any end; the end when the viewer leaves. A version the browser fails on while its link still answers is named in `cannotPlay`, kept for the open app only. The fake server in `e2e/fake/server.ts` serves the same operations and an MP4 test film.
+- A release build plays a server's film or episode as it is (`src/player/playbackSession.ts`): Play with a statement of only what this browser says it decodes (`src/player/deviceStatement.ts`), `choosesAudio` false; reports at the interval Play gives in every state (sooner when the server's silence window needs it, and never leaving a gap past 45 s); Play again from the last position after any end; the end when the viewer leaves. A version the browser fails on while its link still answers is named in `cannotPlay`, kept for the open app only. The fake server in `e2e/fake/server.ts` serves the same operations and an MP4 test film.
 - Test films come from `pnpm films` (ffmpeg, VP9 and Opus) into `e2e/films/out/`, which is not committed; a sample build copies them to `dist/films/`.
 
 ## Read next
