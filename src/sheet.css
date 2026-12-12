@@ -1,4 +1,4 @@
-/* Modal sheets on narrow windows: Filters, and Jump to a letter. */
+/* Modal sheets on narrow windows: Filter and sort, and Sort by. */
 
 .sheet-dialog {
   max-inline-size: 100vw;
@@ -32,7 +32,7 @@
   block-size: 100%;
 }
 
-/* Jump to a letter rises from the foot of the window. */
+/* Sort by rises from the foot of the window. */
 .sheet-dialog--bottom {
   inline-size: 100vw;
   margin-block-start: auto;
@@ -40,7 +40,9 @@
 
 .sheet-dialog--bottom .sheet-dialog__body {
   overflow-y: auto;
-  border-block-start: var(--ref-border-hairline) solid var(--sys-color-line-strong);
+  padding: var(--sys-space-s) var(--sys-space-m) var(--sys-space-xl);
+  border-start-start-radius: var(--ref-radius-sheet);
+  border-start-end-radius: var(--ref-radius-sheet);
 }
 
 .filter-sheet__list {
@@ -98,4 +100,64 @@
   flex: none;
   margin: 0;
   accent-color: var(--sys-color-accent-mark);
+}
+
+/* A sheet's head: a handle, the heading at 20 SemiBold and a 44 round Close. */
+.sheet-dialog__handle {
+  inline-size: 2.25rem;
+  block-size: 0.3125rem;
+  align-self: center;
+  margin-block-end: var(--sys-space-m);
+  border-radius: var(--ref-radius-full);
+  background: color-mix(in srgb, var(--sys-color-text-primary) 28%, transparent);
+}
+
+.sheet-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sys-space-m);
+  margin-block-end: var(--sys-space-m);
+}
+
+.sheet-dialog__head .sheet__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: var(--sys-type-label-font-weight);
+}
+
+.sheet-dialog__close {
+  inline-size: calc(var(--sys-size-target-min) * 2);
+  block-size: calc(var(--sys-size-target-min) * 2);
+  flex: none;
+}
+
+/* Sort by's rows: 48 tall, 17 in the text tone; the one in use in SemiBold with a check at its end. */
+.sort-sheet {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-row {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: calc(var(--sys-size-target-min) * 2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sys-space-m);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ref-radius-small);
+  background: transparent;
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-body-font-family);
+  font-size: var(--sys-type-body-font-size);
+  text-align: start;
+  cursor: pointer;
+}
+
+.sheet-row[aria-pressed="true"] {
+  font-weight: var(--sys-type-label-font-weight);
 }

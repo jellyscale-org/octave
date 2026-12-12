@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-// Narrow takes the phone's one line of controls and Jump to a letter; wide has the letter index, folded where short.
+// Narrow takes the phone's layout: the sort pill at the window's foot and the letter strip; wide has the letter index, folded where short.
 export type BrowseLayout = "narrow" | "wide";
 
 function narrowQuery() {

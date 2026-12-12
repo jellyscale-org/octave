@@ -272,8 +272,9 @@ test.describe("Home's lead in a wide window", () => {
     await expectDrawn(lead.locator("img"), harbourPoster);
     await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
 
-    await page.getByRole("link", { name: "Films", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Films" })).toBeVisible();
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     expect(await screenColor(page)).toBeNull();
   });
 

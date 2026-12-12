@@ -529,6 +529,18 @@ a {
   --icon-source: url("../public/icons/subtitles-and-audio.svg");
 }
 
+.icon--sort {
+  --icon-source: url("../public/icons/sort.svg");
+}
+
+.icon--filter {
+  --icon-source: url("../public/icons/filter.svg");
+}
+
+.icon--close {
+  --icon-source: url("../public/icons/close.svg");
+}
+
 /* Without hover, targets are at least twice the smallest. */
 @media (hover: none) {
   .button,

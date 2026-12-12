@@ -303,11 +303,11 @@ test("an answer that isn't jellyscale's says the films couldn't load", async ({ 
 });
 
 const windows = [
-  { name: "on a phone", viewport: { width: 390, height: 844 } },
-  { name: "in a wide window", viewport: { width: 1280, height: 720 } },
+  { name: "on a phone", viewport: { width: 390, height: 844 }, sort: words["sort.pill"]({ order: words["sort.titleAscending"]() }) },
+  { name: "in a wide window", viewport: { width: 1280, height: 720 }, sort: sortName },
 ];
 
-for (const { name, viewport } of windows) {
+for (const { name, viewport, sort } of windows) {
   test(`${name}, the sort, the letters and the placeholders hold their places while the list loads, so nothing moves when it arrives`, async ({ page }) => {
     await page.setViewportSize(viewport);
     let release = () => {};
@@ -329,7 +329,7 @@ for (const { name, viewport } of windows) {
       }).observe(document, { subtree: true, childList: true });
     });
     await openSignedIn(page, films);
-    await expect(page.getByRole("button", { name: sortName })).toBeVisible();
+    await expect(page.getByRole("button", { name: sort })).toBeVisible();
     const waiting = page.locator("[data-placeholders]");
     await expect(waiting).toBeVisible();
     // The first pictures, where the placeholders draw them and where the titles do.

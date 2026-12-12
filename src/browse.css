@@ -1,4 +1,5 @@
-/* Films and Shows: the heading and count, the quick filters, a grid of large posters and the letter index. */
+/* Films and Shows: the heading and count, sort, a grid of captioned posters and the letter index, on the color of the
+   focused or first title (color.css), with no plate. */
 
 /* ---------- Heading ---------- */
 
@@ -7,16 +8,32 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sys-space-xs) var(--sys-space-m);
-  margin-block-end: var(--sys-space-l);
+  margin-block: var(--sys-space-2xl) var(--sys-space-xl);
 }
 
+/* A page heading on the web: 32 to 48 SemiBold, with the window, in steps whose lines are whole pixels, so the heading
+   adds no fraction of a pixel to the page's height. */
 .browse__heading {
   color: var(--sys-color-text-display);
   font-family: var(--sys-type-heading-font-family);
-  font-size: var(--sys-type-heading-font-size);
-  font-weight: var(--sys-type-heading-font-weight);
-  line-height: var(--sys-type-heading-line-height);
+  font-size: 2rem;
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: 2.25rem;
   letter-spacing: var(--sys-type-heading-letter-spacing);
+}
+
+@media (min-width: @breakpoint-rem(ref.breakpoint.width.browse-vertical-min)) {
+  .browse__heading {
+    font-size: 2.5rem;
+    line-height: 2.75rem;
+  }
+}
+
+@media (min-width: @breakpoint-rem(ref.breakpoint.width.page-roomy-min)) {
+  .browse__heading {
+    font-size: 3rem;
+    line-height: 3.25rem;
+  }
 }
 
 .browse__count {
@@ -27,24 +44,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Sort ends its own line under the heading, where the watch filter will start it. */
 .browse__tools {
   display: flex;
+  flex-basis: 100%;
   flex-wrap: wrap;
-  align-self: center;
-  align-items: center;
+  justify-content: flex-end;
   gap: var(--sys-space-s);
-  margin-inline-start: auto;
-}
-
-.browse__tools .button {
-  padding-inline: var(--sys-space-m) var(--sys-space-s);
-}
-
-@media (max-width: @breakpoint(ref.breakpoint.width.content-narrow-max)) {
-  .browse__tools {
-    flex-basis: 100%;
-    margin-inline-start: 0;
-  }
+  margin-block-start: var(--sys-space-l);
 }
 
 /* "Sorted by title, A to Z, to jump to M." after a letter switched the order, with Back to the earlier order;
@@ -151,79 +158,61 @@
   cursor: default;
 }
 
-/* ---------- A narrow window's one line of controls ---------- */
+/* ---------- A narrow window's pill ---------- */
 
-/* It reaches the window's edges and scrolls sideways; a control cut at the edge says there is more. */
-.browse__line {
-  position: sticky;
-  z-index: 10;
-  inset-block-start: 0;
-  margin-block-end: var(--sys-space-l);
-  margin-inline: calc(-1 * var(--page-inset));
-  border-block-end: var(--ref-border-hairline) solid transparent;
-  background: var(--sys-color-ground);
+/* Near the window's foot at its trailing side, on the raised tone at 80%. The page keeps room for it at its foot, and a
+   card brought into view by the keyboard stops above it, never under it. */
+.browse--narrow {
+  padding-block-end: calc(var(--sys-size-control) + var(--sys-space-s) * 4);
 }
 
-@media (min-height: @breakpoint(ref.breakpoint.height.short)) {
-  .browse__line {
-    inset-block-start: var(--header-block-size);
-  }
+:root:has(.browse--narrow) {
+  scroll-padding-block-end: calc(var(--sys-size-control) + var(--sys-space-s) * 4);
 }
 
-/* Back at the top of the window after a scroll up: a line beneath it. */
-.browse__line--stuck {
-  border-block-end-color: var(--sys-color-line-subtle);
+/* 16 from the window's trailing edge and its foot. */
+.browse__pill {
+  position: fixed;
+  z-index: 12;
+  inset-block-end: calc(var(--sys-space-s) * 2);
+  inset-inline-end: calc(var(--sys-space-s) * 2);
+  max-inline-size: calc(100vw - var(--sys-space-s) * 4);
 }
 
-/* Gone behind the header, or above the window where the header scrolls away. */
-.browse__line--tucked {
-  transform: translateY(-100%);
-}
-
-.browse__line-scroll {
-  display: flex;
+.browse-pill {
+  display: inline-flex;
+  min-block-size: max(3rem, calc(var(--sys-size-target-min) * 2));
+  max-inline-size: 100%;
+  align-items: center;
   gap: var(--sys-space-s);
-  /* The room above and below is inside the scrolling box, so a focused control's ring isn't cut. */
-  padding-block: var(--sys-space-s);
-  overflow-x: auto;
-  scroll-padding-inline: var(--page-inset);
-  scrollbar-width: none;
+  padding-inline: var(--sys-space-m);
+  border: 0;
+  border-radius: var(--ref-radius-full);
+  background: color-mix(in srgb, var(--sys-color-surface-raised) 80%, transparent);
+  color: var(--sys-color-text-primary);
+  font-family: var(--sys-type-label-font-family);
+  font-size: 0.9375rem;
+  font-weight: var(--sys-type-label-font-weight);
+  line-height: var(--sys-type-label-line-height);
+  text-align: start;
+  cursor: pointer;
 }
 
-/* The gutters, as items, so the last control can scroll clear of the edge. */
-.browse__line-scroll::before,
-.browse__line-scroll::after {
-  content: "";
-  flex: none;
-  inline-size: calc(var(--page-inset) - var(--sys-space-s));
+.browse-pill:hover {
+  background: var(--sys-color-surface-raised);
 }
 
-.browse__line-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.browse__line .quick-filters {
-  flex-wrap: nowrap;
-  margin: 0;
-}
-
-/* Every control, and the menus' wrappers, keeps its own width rather than shrink into the line. */
-.browse__line-scroll > *,
-.browse__line .quick-filters > * {
-  flex: none;
-}
-
-/* Each control keeps its words on one line, unless larger text makes it wider than the window. */
-.browse__line .chip {
-  flex: none;
-  min-block-size: calc(var(--sys-size-target-min) * 2);
-  max-inline-size: calc(100vw - 2 * var(--page-inset));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .browse__line {
-    transition: transform var(--sys-motion-duration-focus) var(--sys-motion-easing-standard);
-  }
+/* How many filters are on, in a circle drawn in the text tone. */
+.browse-pill__count {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--ref-radius-full);
+  background: var(--sys-color-text-primary);
+  color: var(--sys-color-surface-raised);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Grid ---------- */
@@ -232,7 +221,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--sys-space-xl);
+  gap: var(--sys-space-l);
 }
 
 /* The letters, wherever they are, take a column beside the grid. */
@@ -249,19 +238,25 @@
 }
 
 .browse__grid {
-  --title-line: calc(var(--sys-type-card-title-font-size) * var(--sys-type-label-line-height));
-  --meta-line: calc(var(--sys-type-meta-font-size) * var(--sys-type-meta-line-height));
+  /* A caption: the title at 15 SemiBold, the year at 13 in secondary text. */
+  --caption-title-size: 0.9375rem;
+  --caption-meta-size: 0.8125rem;
+  --title-line: calc(var(--caption-title-size) * var(--sys-type-label-line-height));
+  --meta-line: calc(var(--caption-meta-size) * var(--sys-type-meta-line-height));
   --title-lines: 1;
   --meta-lines: 1;
   --label-lines: 0;
   --place-lines: 1;
   --place-room: 0px;
-  --column-gap: var(--sys-space-gutter);
+  /* Posters 24 apart on the web, 20 across rows and 12 between columns in the phone's layout. */
+  --column-gap: var(--sys-space-l);
   --card-min: 8rem;
+  --poster-min: 12.5rem;
+  --most-columns: 5;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--sys-space-gutter);
+  gap: var(--sys-space-l);
 }
 
 /* While Finish by is set, the meta line and the place line's words may take two lines each. */
@@ -277,16 +272,36 @@
 
 /* A narrow window gives the letters the right gutter and a little more, so two posters still fit at 320 px. */
 .browse--narrow .browse__grid {
+  --column-gap: var(--sys-space-gutter);
   --card-min: 7rem;
 }
 
-/* As many large posters as fit, never fewer than two across while each stays 8 rem wide (7 when narrow); larger text
-   needs wider cards, so the grid drops to fewer columns rather than cut words. */
+/* A type card's title is a title set large: never under 28 px on the web, or 24 in the phone's layout. */
+.browse__grid .type-card__title {
+  font-size: max(13cqi, 1.75rem);
+}
+
+.browse--narrow .browse__grid .type-card__title {
+  font-size: max(13cqi, 1.5rem);
+}
+
+/* As many posters as fit, fitted to the width: five across at the widest, never fewer than two while each stays 8 rem
+   wide (7 when narrow); larger text needs wider cards, so the grid drops to fewer columns rather than cut words. */
 .browse__row {
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, max(min(var(--sys-size-poster-width), (100% - var(--column-gap)) / 2), var(--card-min))), 1fr)
+    minmax(
+      min(
+        100%,
+        max(
+          min(var(--poster-min), (100% - var(--column-gap)) / 2),
+          (100% - (var(--most-columns) - 1) * var(--column-gap)) / var(--most-columns),
+          var(--card-min)
+        )
+      ),
+      1fr
+    )
   );
   column-gap: var(--column-gap);
 }
@@ -325,6 +340,8 @@
 /* The lines its row keeps, two at most, at any text size: the whole title is in the card's name and its tooltip. */
 .browse__grid .poster-card__title {
   display: -webkit-box;
+  font-size: var(--caption-title-size);
+  font-weight: var(--sys-type-label-font-weight);
   overflow: hidden;
   -webkit-line-clamp: var(--title-lines);
 }
@@ -351,6 +368,11 @@
   inline-size: 100%;
   aspect-ratio: 2 / 3;
   margin-block-end: var(--sys-space-s);
+}
+
+.browse__grid .poster-card__meta,
+.browse__grid .card-label-line {
+  font-size: var(--caption-meta-size);
 }
 
 .browse__item .poster-card__meta,
@@ -431,4 +453,10 @@
   .chip {
     transition: none;
   }
+}
+
+/* Sort: a pill 40 tall, its words 15 SemiBold, the order in use and a caret. */
+.browse__sort {
+  min-block-size: 2.5rem;
+  font-size: 0.9375rem;
 }

@@ -52,25 +52,25 @@ function findCollisions(page: Page) {
   });
 }
 
-test("on a 390 px phone, a chip focused by keyboard in the line of controls shows its whole focus ring", async ({ page }) => {
+test("on a 390 px phone, the sort pill focused by keyboard shows its whole focus ring inside the window", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${appAddress}#/films`);
   await screenReady(page, "Films");
-  const chips = page.locator(".browse__line-scroll .chip");
-  await chips.nth(1).focus();
-  await page.keyboard.press("Shift+Tab");
-  await expect(chips.first()).toBeFocused();
+  const pill = page.getByRole("button", { name: /^Sort: / });
+  // The pill comes last, after the grid and the letters, as it does on screen.
+  await page.getByRole("grid", { name: "Films" }).getByRole("link").first().focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(pill).toBeFocused();
 
-  const room = await chips.first().evaluate((chip) => {
-    const style = getComputedStyle(chip);
+  const room = await pill.evaluate((element) => {
+    const style = getComputedStyle(element);
     const ring = style.outlineStyle === "none" ? 0 : Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
-    const box = chip.getBoundingClientRect();
-    const line = chip.closest(".browse__line-scroll")?.getBoundingClientRect();
-    if (!line) throw new Error("no line of controls");
-    return { ring, above: box.top - ring - line.top, below: line.bottom - (box.bottom + ring) };
+    const box = element.getBoundingClientRect();
+    return { ring, right: window.innerWidth - (box.right + ring), below: window.innerHeight - (box.bottom + ring) };
   });
   expect(room.ring).toBeGreaterThan(0);
-  expect(room.above).toBeGreaterThanOrEqual(0);
+  expect(room.right).toBeGreaterThanOrEqual(0);
   expect(room.below).toBeGreaterThanOrEqual(0);
 });
 

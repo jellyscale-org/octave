@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ClearAll, QuickFilters, SortMenu, type FinishBy } from "../components/BrowseFilters.tsx";
+import { FilterPill, SortPill } from "../components/BrowsePill.tsx";
 import { FilterSheet } from "../components/FilterSheet.tsx";
 import { LetterIndex } from "../components/LetterIndex.tsx";
 import { LetterStrip } from "../components/LetterStrip.tsx";
@@ -8,7 +9,6 @@ import { ListPlaceholders, ListProblem } from "../components/ListStates.tsx";
 import { PosterGrid, type PosterGridHandle } from "../components/PosterGrid.tsx";
 import { focusControl, useBrowseLayout } from "../components/browseLayout.ts";
 import { useFocusOnNavigate } from "../components/focus.ts";
-import { useReturningLine } from "../components/returningLine.ts";
 import { useMinuteClock } from "../components/useClock.ts";
 import {
   activeFinish,
@@ -36,6 +36,10 @@ import { words } from "../words.ts";
 
 const minute = 60_000;
 
+// The first release offers sort alone: the watch filter, Finish by and the whole Filter and sort sheet return with
+// watched controls. Off, no filter kept on this device or named in the address applies either.
+const filtersOffered = false;
+
 interface PendingJump {
   letter: string;
   focusCard: boolean;
@@ -57,15 +61,12 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const now = useMinuteClock();
   const layout = useBrowseLayout();
   const narrow = layout === "narrow";
-  const { marker, line, stuck, tucked } = useReturningLine(narrow);
   // The letter the viewer chose or focused; until then, the top title's.
   const [currentLetter, setCurrentLetter] = useState<string | undefined>(undefined);
   // The letter a switch to title order was made for, said under the count until the next change.
   const [switchedFor, setSwitchedFor] = useState<string | undefined>(undefined);
   const [earlier, setEarlier] = useState<EarlierOrder | undefined>(undefined);
   const [sheetOpen, setSheetOpen] = useState(false);
-  // Only a window too short for the strip below the line of controls has it beside the line.
-  const [stripBesideLine, setStripBesideLine] = useState(false);
   const pendingJump = useRef<PendingJump | undefined>(undefined);
   const pendingPlace = useRef<Omit<EarlierOrder, "sort"> | undefined>(undefined);
   const lastMounted = useRef(0);
@@ -89,8 +90,8 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   }, [kind, viewer.historyOf, server]);
   // Sample builds have their whole library at once; the server's arrives page by page.
   const complete = !listsFromServer || (server.status === "ready" && server.complete);
-  const options = useMemo(() => filterOptions(allTitles, viewer), [allTitles, viewer]);
-  const offersFinish = useMemo(() => carriesRunningTimes(allTitles), [allTitles]);
+  const options = useMemo(() => (filtersOffered ? filterOptions(allTitles, viewer) : []), [allTitles, viewer]);
+  const offersFinish = useMemo(() => filtersOffered && carriesRunningTimes(allTitles), [allTitles]);
   const canFilter = options.length > 0 || offersFinish;
   const state = useMemo(() => {
     const filters = parsed.filters.filter((id) => options.some((option) => option.id === id));
@@ -250,21 +251,14 @@ export function Browse({ kind }: { kind: BrowseKind }) {
   const sortMenu = (className: string) => <SortMenu sort={state.sort} onPick={pickSort} className={className} />;
   const status = switchedFor ? words["letters.switchedToTitle"]({ letter: switchedFor }) : "";
 
-  let lineClass = "browse__line";
-  if (stuck) lineClass += " browse__line--stuck";
-  if (tucked) lineClass += " browse__line--tucked";
-  let pageClass = "browse";
-  if (narrow) pageClass += " browse--narrow";
-  if (narrow && stripBesideLine) pageClass += " browse--strip-beside-line";
+  const pageClass = narrow ? "browse browse--narrow" : "browse";
 
   return (
     <div className={pageClass}>
       <div className="browse__head">
         <h1 className="browse__heading" tabIndex={-1} ref={heading}>{words[kind === "films" ? "heading.films" : "heading.shows"]()}</h1>
         <p className="browse__count" aria-live="polite">{countWords}</p>
-        {!narrow && controlsShown && (
-          <div className="browse__tools">{sortMenu("button button--secondary browse__sort")}</div>
-        )}
+        {!narrow && controlsShown && <div className="browse__tools">{sortMenu("chip browse__sort")}</div>}
         <div className="browse__switched">
           <p className="browse__status" role="status">{status}</p>
           {switchedFor && earlier && (
@@ -275,36 +269,6 @@ export function Browse({ kind }: { kind: BrowseKind }) {
         </div>
       </div>
       {viewer.preferenceError && <p className="browse__message" role="alert">{viewer.preferenceError}</p>}
-      {narrow && controlsShown && (
-        <>
-          <div ref={marker} />
-          <div className={lineClass} ref={line}>
-            {/* A control the keyboard reaches is brought whole into view, not left cut at the edge. A press is
-                left alone: scrolling then would slide the page under the pointer, and the press would miss. */}
-            <div
-              className="browse__line-scroll"
-              onFocus={(event) => {
-                if (event.target.matches(":focus-visible")) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
-              }}
-            >
-              {canFilter && (
-                <button
-                  className="chip"
-                  type="button"
-                  data-control="filters"
-                  aria-haspopup="dialog"
-                  aria-label={filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}
-                  onClick={() => setSheetOpen(true)}
-                >
-                  <span>{filtersOn > 0 ? words["action.filtersCountShort"]({ count: filtersOn }) : words["action.filters"]()}</span>
-                </button>
-              )}
-              {sortMenu("chip")}
-              {canFilter && <QuickFilters options={options} selected={state.filters} onToggle={toggleFilter} finish={finish} />}
-            </div>
-          </div>
-        </>
-      )}
       {!narrow && hasTitles && canFilter && (
         <QuickFilters
           options={options}
@@ -342,6 +306,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
               onActiveLetter={setCurrentLetter}
               endsFrom={finishBy === undefined ? undefined : now}
               onRange={onRange}
+              takesColor
             />
           )}
           {server.status === "ready" && server.pageProblem && (
@@ -377,10 +342,15 @@ export function Browse({ kind }: { kind: BrowseKind }) {
             current={current}
             onPreview={byTitle ? (letter) => grid.current?.jump(letter, false) : undefined}
             onChoose={chooseLetter}
-            onBesideLine={setStripBesideLine}
           />
         )}
       </div>
+      {/* At the window's foot, so it comes last in the page as it does on screen. */}
+      {narrow && controlsShown && (
+        <div className="browse__pill">
+          {canFilter ? <FilterPill count={filtersOn} onOpen={() => setSheetOpen(true)} /> : <SortPill sort={state.sort} onPick={pickSort} />}
+        </div>
+      )}
     </div>
   );
 }

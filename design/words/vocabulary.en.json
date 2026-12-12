@@ -249,6 +249,7 @@
     "sort.oldestAdded": "Oldest added",
     "sort.current": "{order}",
     "sort.trigger": "Sort by {order}",
+    "sort.pill": "Sort: {order}",
     "letters.switchedToTitle": "Sorted by title, A to Z, to jump to {letter}.",
     "letters.backToOrder": "Back to {order}",
 
