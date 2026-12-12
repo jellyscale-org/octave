@@ -80,6 +80,29 @@ test("Play presses and first frames leave paired marks, with a new number for th
   expect(second.frames[1]?.startTime).toBeGreaterThan(second.pressed[1]?.startTime ?? Infinity);
 });
 
+test("a Play press that never frames is not paired with a card-started playback", async ({ page }) => {
+  const filmLink = "**/films/file/film.webm";
+  await page.route(filmLink, (route) => route.abort());
+  await page.goto(`${appAddress}#/title/glasshouse`);
+  await page.locator("[data-focus-key='title/primary']").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("link", { name: backName }).click();
+  await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
+  await page.unroute(filmLink);
+
+  const before = await timingMarks(page);
+  expect(before.pressed).toHaveLength(1);
+  expect(before.frames).toHaveLength(0);
+
+  await page.goto(`${appAddress}#/title/saltmarsh-radio`);
+  await page.getByRole("link", { name: /The Crossing/ }).click();
+  await startPlaying(page);
+
+  const after = await timingMarks(page);
+  expect(after.pressed).toHaveLength(1);
+  expect(after.frames).toHaveLength(0);
+});
+
 test("a converted stream plays, seeks and switches audio and subtitles without pausing", async ({ page }) => {
   const violations = await watchPolicy(page);
   const requested = requestedPaths(page);
