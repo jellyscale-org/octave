@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Place } from "../data/display.ts";
 import { timeLeft } from "../data/display.ts";
 import { words } from "../words.ts";
+import { markPlayPressed } from "../player/playMarks.ts";
 import { spoken } from "../player/time.ts";
 import { Icon } from "./Icons.tsx";
 import { endsAt } from "./useClock.ts";
@@ -52,8 +53,12 @@ function playedShare(place: Place): string {
 // A title's Resume or Play: a capsule led by a rose disc, ringed by the place. Its name is both its lines.
 export function PlayButton({ action, title, titleFirst, detail, place, focusKey, onClick }: PlayButtonProps) {
   const ring = place ? ({ "--played": playedShare(place) } as CSSProperties) : undefined;
+  const play = () => {
+    markPlayPressed();
+    onClick();
+  };
   return (
-    <button className="play-button" type="button" data-focus-key={focusKey} onClick={onClick}>
+    <button className="play-button" type="button" data-focus-key={focusKey} onClick={play}>
       <span className={place ? "play-button__ring play-button__ring--place" : "play-button__ring"} style={ring} aria-hidden="true">
         <span className="play-button__disc">
           <Icon name="play" />
