@@ -6,6 +6,7 @@ export interface AudioCapability {
 }
 
 export interface CannotPlay {
+  picture?: string;
   trackId: string | null;
   versionId: string;
 }
@@ -128,6 +129,9 @@ export interface HowContainer {
 
 export interface HowPicture {
   codec: string;
+  filmCodec?: string;
+  filmHeight?: number;
+  filmWidth?: number;
   hdr: string;
   height: number;
   sent: string;
@@ -184,8 +188,10 @@ export interface Picture {
 }
 
 export interface PlayRequest {
+  audioTrackId?: string;
   device: DeviceStatement;
   startMs?: number;
+  subtitleTrackId?: string;
   titleId: string;
   versionId?: string;
 }
@@ -202,6 +208,8 @@ export interface Playback {
   link: string;
   mimeType: string;
   reportEveryMs: number;
+  selectedAudioTrackId?: string;
+  selectedSubtitleTrackId?: string;
   startMs: number;
   streamStartMs?: number;
   subtitles: readonly TrackDelivery[];
@@ -291,6 +299,7 @@ export interface Track {
 export interface TrackDelivery {
   delivery: string;
   fileOrder: number | null;
+  link?: string;
   reason: string | null;
   trackId: string;
 }

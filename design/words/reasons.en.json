@@ -191,6 +191,11 @@
       "use": "octave.unknown-reason",
       "designReview": true
     },
+    "machines-too-slow": {
+      "when": "No machine, or pair of machines, is fast enough to convert this film as it plays.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
     "cannot-play-yet": {
       "when": "A kind of film the server can’t play yet, such as a disc image or folder.",
       "use": "octave.unknown-reason",
@@ -233,6 +238,16 @@
     },
     "picture-not-found": {
       "when": "The title has no picture with the version asked for.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "track-not-found": {
+      "when": "The title has no matching audio or subtitle track on the version asked for.",
+      "use": "octave.unknown-reason",
+      "designReview": true
+    },
+    "track-unavailable": {
+      "when": "The server or player cannot deliver the chosen track; no other track was substituted.",
       "use": "octave.unknown-reason",
       "designReview": true
     },
