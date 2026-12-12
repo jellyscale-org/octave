@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { nameBin } from "../data/ambientHue.ts";
 import { cardLetter, type DisplayTitle } from "../data/display.ts";
 import { words } from "../words.ts";
@@ -31,14 +31,42 @@ export function pictureName(title: DisplayTitle, shape: "wide" | "poster", name:
   return words["a11y.typeCard"]({ title: name });
 }
 
+// Whether the title overflows its card at the serif's minimum: a word wider than the card, or more lines than it keeps.
+// Checked again as the card is resized and once the serif has loaded.
+function useTitleCut(card: RefObject<HTMLSpanElement | null>): boolean {
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const words = card.current?.querySelector<HTMLElement>(".type-card__title");
+    if (!card.current || !words) return undefined;
+    let open = true;
+    const check = () => {
+      if (!open) return;
+      // Glyphs reach a little past the tight lines; a line clamped away overflows by a whole one.
+      const halfLine = Number.parseFloat(getComputedStyle(words).fontSize) / 2;
+      setCut(words.scrollWidth > words.clientWidth + 1 || words.scrollHeight > words.clientHeight + halfLine);
+    };
+    check();
+    void document.fonts.ready.then(check);
+    const observer = new ResizeObserver(check);
+    observer.observe(card.current);
+    return () => {
+      open = false;
+      observer.disconnect();
+    };
+  }, [card]);
+  return cut;
+}
+
 function TypeCard({ title, shape, wordless }: { title: DisplayTitle; shape: "wide" | "poster"; wordless: boolean }) {
+  const card = useRef<HTMLSpanElement>(null);
+  const cut = useTitleCut(card);
   // The center of the title's color bin, so its type card and its page agree.
   const hue = { "--type-card-hue": nameBin(title.name) * 15 + 7.5 } as CSSProperties;
   // The words are drawn, not text: the card's caption and its name already say them. The card shows its title, or,
-  // too small for it, its initial alone (picture.css).
+  // where it can't fit, its initial alone (picture.css).
   if (wordless) return <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true" />;
   return (
-    <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true">
+    <span className={`picture picture--${shape} type-card`} style={hue} aria-hidden="true" ref={card} data-cut={cut || undefined}>
       <span className="type-card__title" data-words={title.name} />
       <span className="type-card__initial" data-words={cardLetter(title.name)} />
     </span>

@@ -7,7 +7,8 @@ interface StripProps {
   available: readonly string[];
   current: string | undefined;
   // Moves the grid while the finger is down, in title order only; undefined in another order.
-  onPreview: ((letter: string) => void) | undefined;
+  // Nothing puts the grid back where it was.
+  onPreview: ((letter: string | undefined) => void) | undefined;
   onChoose: (letter: string, focusCard: boolean) => void;
 }
 
@@ -113,7 +114,9 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
   }, []);
 
   function goBack(held: Gesture) {
-    if (onPreview) window.scrollTo({ top: held.startScroll, behavior: "instant" });
+    if (!onPreview) return;
+    onPreview(undefined);
+    window.scrollTo({ top: held.startScroll, behavior: "instant" });
   }
 
   function follow(event: PointerEvent<HTMLElement>) {

@@ -309,6 +309,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
               onRange={onRange}
               watchControls={watchControlsOffered}
               takesColor
+              order={state.sort}
             />
           )}
           {server.status === "ready" && server.pageProblem && (
@@ -342,7 +343,7 @@ export function Browse({ kind }: { kind: BrowseKind }) {
           <LetterStrip
             available={available}
             current={current}
-            onPreview={byTitle ? (letter) => grid.current?.jump(letter, false) : undefined}
+            onPreview={byTitle ? (letter) => grid.current?.preview(letter) : undefined}
             onChoose={chooseLetter}
           />
         )}

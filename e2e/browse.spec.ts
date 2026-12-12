@@ -54,6 +54,35 @@ test("the page takes the first title's color, and another's only once focus rest
   expect(await screenColor(page)).toBeNull();
 });
 
+test("leaving the grid before focus rests keeps the ground, and every new sort starts it again from its first title", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${films}?sort=titleDesc`);
+  await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
+  const zeroHour = await screenColor(page);
+  const grid = page.getByRole("grid", { name: "Films" });
+  await expect(grid.getByRole("link").first()).toHaveAccessibleName(/^Zero Hour/);
+
+  await grid.getByRole("link").first().focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Tab");
+  await expect(grid.locator(":focus")).toHaveCount(0);
+  await page.clock.runFor(1000);
+  expect(await screenColor(page)).toBe(zeroHour);
+
+  await grid.getByRole("link").first().focus();
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(1000);
+  await expect.poll(() => screenColor(page)).not.toBe(zeroHour);
+
+  // Newest added starts with Zero Hour too, and still takes its color again.
+  await page.getByRole("button", { name: /^Sort by/ }).click();
+  await page.getByRole("menuitemradio", { name: "Newest added" }).click();
+  await expect(grid.getByRole("link").first()).toHaveAccessibleName(/^Zero Hour/);
+  await page.clock.runFor(1000);
+  expect(await screenColor(page)).toBe(zeroHour);
+});
+
 test("in a narrow window, a letter tapped on the strip leaves the ground alone, and a new sort takes its first title's", async ({ page }) => {
   await page.clock.install();
   await page.setViewportSize({ width: 390, height: 740 });
@@ -97,6 +126,22 @@ test("a card with no picture shows its title on its own color, with no letter be
   await expect(card.locator(".type-card__initial")).toBeHidden();
   await page.getByRole("button", { name: "Jump to P" }).click();
   await expect(card).toBeInViewport();
+});
+
+test("in the phone's layout a type card keeps a title that fits at the serif's minimum, and shows the initial alone for one that can't", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(films);
+  const blueHour = page.getByRole("link", { name: "Blue Hour, 2025, no picture", exact: true });
+  await expect(blueHour.locator(".type-card__title")).toBeVisible();
+  await expect(blueHour.locator(".type-card__initial")).toBeHidden();
+
+  // Home's narrower row has no room for "Northbound", one word, at 24 px.
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await screenReady(page, "Home");
+  const northbound = page.getByRole("region", { name: "Recently added" }).getByRole("link", { name: /^Northbound/ });
+  await expect(northbound.locator(".type-card__initial")).toBeVisible();
+  await expect(northbound.locator(".type-card__initial")).toHaveAttribute("data-words", "N");
+  await expect(northbound.locator(".type-card__title")).toBeHidden();
 });
 
 test("Films offers sort alone, with no watch filter, Finish by or Clear all", async ({ page }) => {
@@ -555,6 +600,15 @@ test("a finger on a narrow window's letter strip shows the letter large, moves t
     }
   };
 
+  // A drag slid off without choosing puts back the grid's place and its one Tab stop.
+  const grid = page.getByRole("grid", { name: "Films" });
+  const tabStop = grid.locator("a[tabindex='0']");
+  await expect(tabStop).toHaveAccessibleName(/^7 Days South/);
+  await drag([spots.at("A"), spots.at("N"), { x: spots.box.x - 80, y: spots.at("N").y }]);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.getByRole("link", { name: /^7 Days South/ })).toBeInViewport();
+  await expect(tabStop).toHaveAccessibleName(/^7 Days South/);
+
   await drag(["A", "E", "J", "M"].map(spots.at));
   await expect(large).toHaveText("M");
   await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
@@ -570,6 +624,7 @@ test("a finger on a narrow window's letter strip shows the letter large, moves t
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
   await expect(page.getByRole("link", { name: /^Zero Hour/ })).not.toBeInViewport();
+  await expect(tabStop).toHaveAccessibleName(/^Marrow and Stone/);
   await context.close();
 });
 
