@@ -226,6 +226,7 @@ a {
 
 .header__search .icon-button {
   border-color: transparent;
+  background: transparent;
 }
 
 .header__account {
@@ -302,7 +303,7 @@ a {
   gap: var(--sys-space-s);
   padding-inline: var(--sys-space-l);
   border: var(--ref-border-rule) solid transparent;
-  border-radius: var(--ref-radius-small);
+  border-radius: var(--ref-radius-full);
   background: transparent;
   color: var(--sys-color-text-primary);
   font-family: var(--sys-type-label-font-family);
@@ -350,6 +351,7 @@ a {
   background: var(--sys-color-text-display);
 }
 
+/* A round button: a circle on the control tone (the primary text tone at 14%). */
 .icon-button {
   display: inline-flex;
   inline-size: var(--sys-size-control);
@@ -359,9 +361,9 @@ a {
   justify-content: center;
   padding: 0;
   color: var(--sys-color-text-primary);
-  background: transparent;
-  border: var(--ref-border-hairline) solid var(--sys-color-line-subtle);
-  border-radius: var(--ref-radius-small);
+  background: color-mix(in srgb, var(--sys-color-text-primary) 14%, transparent);
+  border: var(--ref-border-hairline) solid transparent;
+  border-radius: var(--ref-radius-full);
   text-decoration: none;
   cursor: pointer;
 }
@@ -385,8 +387,12 @@ a {
   --icon-source: url("../public/icons/back.svg");
 }
 
-.icon--next {
-  --icon-source: url("../public/icons/next.svg");
+.icon--caret-left {
+  --icon-source: url("../public/icons/caret-left.svg");
+}
+
+.icon--caret-right {
+  --icon-source: url("../public/icons/caret-right.svg");
 }
 
 .icon--search {
