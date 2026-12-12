@@ -3,7 +3,7 @@ import type { DisplayTitle, Person } from "../data/display.ts";
 import { words } from "../words.ts";
 import { ChoiceMenu } from "./ChoiceMenu.tsx";
 import { Icon } from "./Icons.tsx";
-import type { ChoiceRowProps } from "./PlayGroup.tsx";
+import type { ChoiceRowProps } from "./TrackChoices.tsx";
 import { Stage } from "./Stage.tsx";
 
 const nameList = new Intl.ListFormat("en", { type: "unit", style: "short" });
@@ -60,17 +60,11 @@ export function CardDescription({ text }: { text: string }) {
   );
 }
 
-// "Starring" and the first three names, then "Director".
-function Credits({ people }: { people: readonly Person[] }) {
+// "With" and the first three of the cast.
+function Cast({ people }: { people: readonly Person[] }) {
   const stars = people.filter((person) => person.credit === "star").slice(0, mostStars).map((person) => person.name);
-  const directors = people.filter((person) => person.credit === "director").map((person) => person.name);
-  if (stars.length === 0 && directors.length === 0) return null;
-  return (
-    <div className="title-card__credits">
-      {stars.length > 0 && <p><span>{words["credits.starring"]()}</span> {nameList.format(stars)}</p>}
-      {directors.length > 0 && <p><span>{words["credits.director"]()}</span> {nameList.format(directors)}</p>}
-    </div>
-  );
+  if (stars.length === 0) return null;
+  return <p className="title-card__cast">{words["credits.with"]({ names: nameList.format(stars) })}</p>;
 }
 
 interface TitleCardProps {
@@ -81,53 +75,28 @@ interface TitleCardProps {
   label?: string;
   facts: string;
   description?: string;
-  actions: ReactNode;
-  // Mark as watched and More, kept together on one line.
-  rounds?: ReactNode;
-  note?: string;
   people?: readonly Person[];
+  // Play, or the words that take its place.
+  actions: ReactNode;
+  // Audio, Subtitles and Version, on their own line beneath.
+  choices?: ReactNode;
   // Something still to come could change the words' height: they are drawn, and focusable, but not yet shown.
   settling?: boolean;
-  // The compact stage, in a window at most the wide stage's breakpoint wide and at least as wide as tall.
-  compact?: boolean;
 }
 
-// Whether the round buttons have wrapped to start a line of the action row: then they show their words, so the
-// line starts with Mark as watched itself, not the space it keeps for its words.
-function useRoundsWrapped() {
-  const row = useRef<HTMLDivElement>(null);
-  const [wrapped, setWrapped] = useState(false);
-
-  useLayoutEffect(() => {
-    const element = row.current;
-    const rounds = element?.querySelector(".card-rounds");
-    if (!element || !rounds) return;
-    const check = () => setWrapped(Math.abs(rounds.getBoundingClientRect().left - element.getBoundingClientRect().left) < 1);
-    const observer = new ResizeObserver(check);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return { row, wrapped };
-}
-
-// A film's or show's page on the wide stage.
-export function TitleCard({ name, headingRef, title, label, facts, description, actions, rounds, note, people, settling = false, compact = false }: TitleCardProps) {
-  const { row, wrapped } = useRoundsWrapped();
+// A film's or show's page on its stage: the facts, the title, its description and cast, then Play and the choices.
+export function TitleCard({ name, headingRef, title, label, facts, description, people, actions, choices, settling = false }: TitleCardProps) {
   return (
-    <Stage title={title} settling={settling} compact={compact}>
+    <Stage title={title} settling={settling}>
       <div className="title-card__intro">
+        {facts && <p className="title-card__facts">{facts}</p>}
         <h1 className="title-card__name" tabIndex={-1} ref={headingRef}>{name}</h1>
         {label && <p className="title-card__label">{label}</p>}
-        {facts && <p className="title-card__facts">{facts}</p>}
-        {description && <CardDescription text={description} />}
+        {description && <p className="title-card__description">{description}</p>}
+        {people && <Cast people={people} />}
       </div>
-      <div className="title-card__actions" ref={row} data-wrapped={wrapped || undefined}>
-        {actions}
-        {rounds && <div className="card-rounds">{rounds}</div>}
-      </div>
-      {note && <p className="title-card__note">{note}</p>}
-      {people && <Credits people={people} />}
+      <div className="title-card__actions">{actions}</div>
+      {choices}
     </Stage>
   );
 }

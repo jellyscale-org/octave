@@ -3,7 +3,6 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useFocusOnNavigate } from "../components/focus.ts";
 import { refusalWords } from "../components/ListStates.tsx";
 import { TitleColor } from "../components/useTitleColor.ts";
-import { useWideTitle } from "../components/useWideTitle.ts";
 import type { TitleDetails } from "../data/catalog.ts";
 import { findTitle } from "../data/home.ts";
 import { displayed } from "../data/serverLists.ts";
@@ -29,7 +28,6 @@ export function TitlePage() {
   const viewer = useViewer();
   const [attempt, setAttempt] = useState(0);
   const state = useTitle(titleId, viewer.historyOf, attempt);
-  const { wide, compact, probe, compactProbe } = useWideTitle();
 
   if (state.status === "loading") return <p className="visually-hidden" role="status">{words["state.loading"]()}</p>;
   if (state.status !== "ok") return <TitleProblem state={state} onRetry={() => setAttempt((count) => count + 1)} />;
@@ -45,11 +43,9 @@ export function TitlePage() {
   return (
     <>
       <TitleColor key={details.id} title={sample ?? displayed(details, details.kind)} />
-      <span className="title-layout-probe" ref={probe} aria-hidden="true" />
-      <span className="title-layout-probe title-layout-probe--compact" ref={compactProbe} aria-hidden="true" />
       {details.kind === "film"
-        ? <FilmPage key={details.id} details={details} sample={sample} wide={wide} compact={compact} />
-        : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} wide={wide} compact={compact} />}
+        ? <FilmPage key={details.id} details={details} sample={sample} />
+        : <ShowPage key={details.id} details={details} sample={sample} seasonId={seasonId ?? search.get("season") ?? undefined} />}
     </>
   );
 }
