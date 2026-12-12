@@ -37,7 +37,7 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await page.goto(films);
 
-    const sort = page.getByRole("button", { name: /^(Title|Newest|Oldest)/ });
+    const sort = page.getByRole("button", { name: /^Sort by/ });
     await sort.click();
     await insideWindow(page, page.getByRole("menu", { name: "Sort by" }));
     await page.keyboard.press("Escape");
@@ -81,7 +81,7 @@ for (const width of [320, 390, 720]) {
     await screenReady(page, "Films");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    const names = [/^(Title|Newest|Oldest)/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
+    const names = [/^Sort by/, "Not watched yet", "In progress", "Finish by: any time", "Search"];
     if (width <= 700) names.unshift(/^Filter and sort/);
     for (const name of names) {
       const control = page.getByRole("button", { name, exact: typeof name === "string" });

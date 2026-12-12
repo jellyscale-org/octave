@@ -38,7 +38,7 @@ test("a film opens with its heading, then the primary action, with the whole not
 test("a film's play group says what will play and when it ends, and its tracks can be changed there", async ({ page }) => {
   await page.goto(titleAddress("the-long-quiet"));
   await expect(page.getByText(/^24 min left, ends at \d{1,2}:\d{2}/)).toBeVisible();
-  const about = page.getByRole("region", { name: "About" });
+  const about = page.getByRole("region", { name: "About this film" });
   await expect(about.getByText("El largo silencio")).toBeVisible();
   await expect(about.getByText("Spanish 5.1; English stereo")).toBeVisible();
 
@@ -66,7 +66,7 @@ test("a film's other actions are tiles: Start over only with a place, the mark t
   const tiles = page.locator(".tiles").getByRole("button");
   await expect(tiles).toHaveText(["Start over", "Mark as watched", "More"]);
   await page.getByRole("button", { name: "Mark as watched" }).click();
-  await expect(tiles).toHaveText(["Start over", "Watched", "More"]);
+  await expect(tiles).toHaveText(["Start over", "Mark as not watched", "More"]);
   await page.goto(titleAddress("browse-ash-and-amber"));
   await expect(page.locator(".tiles").getByRole("button", { name: "Start over" })).toHaveCount(0);
   await expect(page.locator(".tiles").getByRole("button", { name: "More" })).toBeVisible();
@@ -103,7 +103,7 @@ test("a film's actions mark, clear and remove from Continue watching", async ({ 
   const mark = page.getByRole("button", { name: "Mark as watched" });
   await mark.click();
   await expect(page.getByRole("status")).toHaveText("Marked as watched.");
-  await expect(page.getByRole("button", { name: "Watched" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark as not watched" })).toBeVisible();
 
   const more = page.getByRole("button", { name: "More", exact: true });
   await more.click();

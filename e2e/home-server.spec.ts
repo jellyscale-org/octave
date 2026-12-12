@@ -54,7 +54,7 @@ test("a card opens its title's page, and See all opens the list newest first", a
   await page.goBack();
   await row(page, "Films").getByRole("link", { name: "See all Films" }).click();
   await expect(page).toHaveURL(`${fakeServerAddress}#/films?sort=newest`);
-  await expect(page.getByRole("button", { name: "Newest added" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sort by/ })).toBeVisible();
 });
 
 test("a row that fails holds its error and Try again, and the other row works", async ({ page }) => {

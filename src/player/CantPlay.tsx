@@ -35,7 +35,7 @@ function refusalMessage(refusal: Refusal, kind: string): { heading: string; body
 // The reason's words on the dark ground, with its action focused; the screen never goes blank.
 export function CantPlay({ kind, back, onRetry, refusal }: {
   kind: string;
-  back: { to: string; word: string };
+  back: { to: string; word: string; name?: string };
   onRetry?: () => void;
   refusal?: Refusal;
 }) {

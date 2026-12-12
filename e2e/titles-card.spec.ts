@@ -55,7 +55,7 @@ test("a film's card says its facts, description, place and credits, with its peo
   const cast = page.getByRole("region", { name: "Cast and crew" });
   await expect(cast.getByRole("listitem")).toHaveCount(6);
   await expect(cast.getByRole("link")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "About" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "About this film" })).toHaveCount(0);
   await expect(page.locator(".tile")).toHaveCount(0);
 });
 
@@ -167,7 +167,7 @@ test("a round button shows its words on hover and keyboard focus, and Escape hid
   // Pressing it marks what it plays, and its words say what it will do next.
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveText("Marked as watched.");
-  await expect(page.getByRole("button", { name: "Watched" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Mark as not watched" })).toBeFocused();
 });
 
 test("at rest only the circle answers the pointer, so the space a round button keeps presses nothing", async ({ page }) => {
@@ -178,7 +178,7 @@ test("at rest only the circle answers the pointer, so the space a round button k
   await page.mouse.click(box.x + 4, box.y + box.height / 2);
   await expect(page.getByRole("button", { name: "Mark as watched" })).toBeVisible();
   await page.mouse.click(box.x + box.width - box.height / 2, box.y + box.height / 2);
-  await expect(page.getByRole("button", { name: "Watched" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark as not watched" })).toBeVisible();
 });
 
 test("where the action row wraps, Mark as watched and More start the next line together, words shown, and hovering moves nothing", async ({ page }) => {

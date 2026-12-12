@@ -288,8 +288,15 @@ export function Browse({ kind }: { kind: BrowseKind }) {
               }}
             >
               {canFilter && (
-                <button className="chip" type="button" data-control="filters" aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
-                  <span>{filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}</span>
+                <button
+                  className="chip"
+                  type="button"
+                  data-control="filters"
+                  aria-haspopup="dialog"
+                  aria-label={filtersOn > 0 ? words["action.filtersCount"]({ count: filtersOn }) : words["action.filters"]()}
+                  onClick={() => setSheetOpen(true)}
+                >
+                  <span>{filtersOn > 0 ? words["action.filtersCountShort"]({ count: filtersOn }) : words["action.filters"]()}</span>
                 </button>
               )}
               {sortMenu("chip")}

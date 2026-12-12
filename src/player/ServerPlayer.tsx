@@ -21,13 +21,19 @@ function episodeLine(episode: EpisodeDetails): string {
   return words["format.episodeLong"]({ season: episode.seasonNumber, episode: numbers, title: name });
 }
 
-// An episode goes back to its own season of the show.
-function backFrom(details: Playable): { to: string; word: string } {
+// An episode goes back to its own season of the show. The player's arrow says Back; its name and the return
+// link after a failure say where it goes.
+function backFrom(details: Playable): { to: string; word: string; name?: string } {
   if (details.kind === "episode") {
     const season = seasonSlug({ number: details.seasonNumber, specials: details.seasonSpecials });
-    return { to: `/title/${details.showId}/season/${season}`, word: words["action.backToShow"]() };
+    return {
+      to: `/title/${details.showId}/season/${season}`,
+      word: words["action.backToShow"](),
+      name: words["action.backToTitle"]({ title: untrusted(details.showName) ?? "" }),
+    };
   }
-  return { to: `/title/${details.id}`, word: words["action.backToDetails"]() };
+  const word = words["action.backToTitle"]({ title: untrusted(details.name) ?? "" });
+  return { to: `/title/${details.id}`, word };
 }
 
 // What the player says while Play is asked: the dark ground, never a blank page.

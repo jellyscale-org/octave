@@ -63,9 +63,9 @@ function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: U
     if (!sample || startAt === undefined) return sample;
     return { ...sample, start: { at: startAt, paused: true } };
   }, [kind, startAt]);
-  const back = title?.kind === "show"
-    ? { to: `/title/${title.id}`, word: words["action.backToShow"]() }
-    : { to: title ? `/title/${title.id}` : "/", word: words["action.backToDetails"]() };
+  const back = title
+    ? { to: `/title/${title.id}`, word: words["action.backToTitle"]({ title: title.name }) }
+    : { to: "/", word: words["action.backToDetails"]() };
 
   if (!title || !source) {
     return (
