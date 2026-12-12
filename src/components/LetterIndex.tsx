@@ -17,15 +17,21 @@ const mostColumns = 3;
 
 // Where one column of whole letters doesn't fit the index's height, it folds into two columns, then three; past
 // that it scrolls inside itself.
-function rowsThatFit(index: HTMLElement, headRoom: RefObject<number | null>): number {
+function rowsThatFit(index: HTMLElement, headRoom: RefObject<{ height: number; width: number } | null>): number {
   const letter = index.querySelector<HTMLElement>("button");
   const stuckRoom = parseFloat(getComputedStyle(index).maxBlockSize);
   if (!letter || letter.offsetHeight <= 0 || !Number.isFinite(stuckRoom) || stuckRoom <= 0) return letters.length;
   // Before the index sticks, its natural place below the page's head is where its letters first show: fit those
-  // too. The head's height is measured at the top and kept, so restoring a deep scroll never refits the rows.
+  // too. The head's height is measured once per width at the top and kept, so neither restoring a deep scroll nor
+  // the grid drawing its rows ever refits the columns and moves the page.
   const stuckTop = parseFloat(getComputedStyle(index).insetBlockStart) || 0;
-  if (window.scrollY === 0) headRoom.current = index.getBoundingClientRect().top - stuckTop;
-  const room = Math.min(stuckRoom, window.innerHeight - stuckTop - (headRoom.current ?? 0));
+  if (window.scrollY === 0 && (headRoom.current === null || headRoom.current.width !== window.innerWidth)) {
+    headRoom.current = { height: index.getBoundingClientRect().top - stuckTop, width: window.innerWidth };
+  }
+  // With touch-sized letters the fitted index can run past the window's foot at its natural place; with pointer
+  // letters it fits the stuck room, as before.
+  const naturalRoom = window.innerHeight - stuckTop - (headRoom.current?.height ?? 0);
+  const room = window.matchMedia("(hover: none)").matches ? Math.min(stuckRoom, naturalRoom) : stuckRoom;
   const rowsFit = Math.max(1, Math.floor(room / letter.offsetHeight));
   const columns = Math.min(mostColumns, Math.ceil(letters.length / rowsFit));
   return Math.ceil(letters.length / columns);
@@ -33,7 +39,7 @@ function rowsThatFit(index: HTMLElement, headRoom: RefObject<number | null>): nu
 
 function useRows(index: RefObject<HTMLElement | null>): number {
   const [rows, setRows] = useState<number>(letters.length);
-  const headRoom = useRef<number | null>(null);
+  const headRoom = useRef<{ height: number; width: number } | null>(null);
   useLayoutEffect(() => {
     const element = index.current;
     if (!element) return;
