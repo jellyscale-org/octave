@@ -7,21 +7,25 @@ import { awaitColor } from "./pictureColor.ts";
 
 const roles = ["ground", "raised", "control", "wash"] as const;
 
+// A screen's subject needs only its name and picture to take its color.
+type ColorTitle = Pick<DisplayTitle, "name" | "art">;
+
 // The picture a title's color comes from: its poster, or with none its wide picture.
-function colorPicture(title: DisplayTitle): string | undefined {
+function colorPicture(title: ColorTitle): string | undefined {
   return currentPoster(title.art?.poster) ?? title.art?.wide;
 }
 
 // A title with no picture at all takes its color from its name, known at once.
-function knownColor(title: DisplayTitle): HueBin | undefined {
+function knownColor(title: ColorTitle): HueBin | undefined {
   const link = colorPicture(title);
   if (link === undefined) return nameBin(title.name);
   return keptColor(window.location.origin, link);
 }
 
 // The screen around a title takes its color once: as it opens when the color is known, else when its picture has
-// loaded, and never again while it is open. Screens with no title stay neutral.
-export function useTitleColor(title: DisplayTitle): void {
+// loaded, and never again while it is open. Screens with no title stay neutral. A screen that holds only the
+// title's name and picture (the player) takes its color the same way.
+export function useTitleColor(title: ColorTitle): void {
   const [opened] = useState(() => knownColor(title));
   const [arrived, setArrived] = useState<HueBin>();
   const link = colorPicture(title);
@@ -55,7 +59,7 @@ export function useTitleColor(title: DisplayTitle): void {
 }
 
 // Gives the screen its title's color. Key it by the title, so another title opens as another screen's subject.
-export function TitleColor({ title }: { title: DisplayTitle }): null {
+export function TitleColor({ title }: { title: ColorTitle }): null {
   useTitleColor(title);
   return null;
 }

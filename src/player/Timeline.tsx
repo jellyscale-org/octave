@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { words } from "../words.ts";
 import { keepInside } from "./keepInside.ts";
 import { clock, spokenPlace } from "./time.ts";
@@ -19,12 +19,15 @@ function pointedShare(event: PointerEvent<HTMLElement>, track: HTMLElement): num
   return Math.min(1, Math.max(0, fraction));
 }
 
-// A slider read as time over a 4 px line: the buffered part, the rose fill to the place and, with a mouse, the knob.
-// Pointing at it shows the time there; a click jumps and dragging scrubs. Left and Right skip through the player's keys.
-export function Timeline({ time, duration, buffered, onSeek }: {
+// A slider read as time over a 4 px line across the width: a track, the buffered part, the rose fill to the place
+// and a round knob in the primary text. Under it, the time played at the left and, at the right, what the caller
+// puts there (when it ends, or that it is buffering) and the time left. Pointing at it shows the time there; a
+// click jumps and dragging scrubs. Left and Right skip through the player's keys.
+export function Timeline({ time, duration, buffered, ends, onSeek }: {
   time: number;
   duration: number;
   buffered: number;
+  ends?: ReactNode;
   onSeek: (time: number) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -40,7 +43,6 @@ export function Timeline({ time, duration, buffered, onSeek }: {
 
   return (
     <div className="timeline">
-      <span className="timeline__time">{clock(time)}</span>
       <div className="timeline__bar" style={style} onPointerMove={point} onPointerLeave={() => setPointed(undefined)}>
         <div className="timeline__track" ref={track} aria-hidden="true">
           <span className="timeline__buffered" />
@@ -63,7 +65,13 @@ export function Timeline({ time, duration, buffered, onSeek }: {
           onChange={(event) => onSeek(Number(event.target.value))}
         />
       </div>
-      <span className="timeline__remaining">{words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}</span>
+      <div className="timeline__times">
+        <span className="timeline__time">{clock(time)}</span>
+        <span className="timeline__right">
+          {ends}
+          <span className="timeline__remaining">{words["player.remaining"]({ time: clock(Math.max(0, duration - time)) })}</span>
+        </span>
+      </div>
     </div>
   );
 }

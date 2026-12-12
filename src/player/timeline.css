@@ -1,41 +1,32 @@
-/* The player's timeline: a 4 px line, rose to the place, a gap, what is loaded and the rest, each edged, and with a
-   mouse a knob. Its drag area is a whole target tall, ending at the gesture area and reaching up. */
+/* The player's timeline: a 4 px line across the width — a track, the buffered part, the rose fill to the place
+   and a round knob in the primary text — with the time played under it at the left and the time left at the
+   right. Its drag area is a whole target tall. */
 .timeline {
   --thumb: 20px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: end;
-  block-size: 100%;
-  column-gap: var(--sys-space-m);
+  margin-block-start: var(--sys-space-s);
   font-family: var(--sys-type-label-font-family);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1rem;
+  font-size: 0.9375rem;
+  font-weight: var(--ref-font-weight-regular);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
-}
-
-/* The time remaining keeps a column as wide as the two menu icons' targets, so the line ends where they begin. */
-.timeline__remaining {
-  min-inline-size: calc(var(--target) * 2);
-  text-align: end;
 }
 
 .timeline__bar {
   position: relative;
   display: grid;
-  block-size: 100%;
+  block-size: var(--target);
   min-inline-size: 0;
 }
 
-/* The line sits 8 px from the foot of its drag area; the track lines up with the knob's path, half a knob in. */
+/* The line sits in the middle of its drag area; the track lines up with the knob's path, half a knob in. */
 .timeline__track {
   position: absolute;
-  inset-block-end: 8px;
+  inset-block-start: 50%;
   inset-inline: calc(var(--thumb) / 2);
+  translate: 0 -50%;
   block-size: 4px;
-  background: var(--sys-color-player-line-rest);
+  background: var(--sys-color-player-track);
   border-radius: var(--ref-radius-full);
-  box-shadow: 0 0 0 1.5px var(--sys-color-player-edge);
   pointer-events: none;
 }
 
@@ -50,7 +41,7 @@
 .timeline__buffered {
   inset-inline-start: calc(var(--place) + 3px);
   inline-size: max(0px, calc(var(--buffered) - var(--place) - 3px));
-  background: var(--sys-color-player-line-buffered);
+  background: var(--sys-color-player-buffered);
 }
 
 .timeline__fill {
@@ -58,19 +49,16 @@
   background: var(--sys-color-player-fill);
 }
 
-/* With a mouse the knob is primary text, ringed in rose, then edged; touch has none. */
+/* With a mouse the knob is a round disc in the primary text; touch has none. */
 @media (hover: hover) {
   .timeline__track::after {
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: var(--place);
-    inline-size: 14px;
-    block-size: 14px;
+    inline-size: 16px;
+    block-size: 16px;
     background: var(--sys-color-player-text-primary);
     border-radius: 50%;
-    box-shadow:
-      0 0 0 2px var(--sys-color-player-fill),
-      0 0 0 3.5px var(--sys-color-player-edge);
     content: "";
     translate: -50% -50%;
   }
@@ -146,21 +134,23 @@
   outline-offset: var(--sys-focus-ring-offset);
 }
 
-/* A window 195 px wide, a phone upright at 200% zoom: the title row has wrapped, so the line is centered in its row. */
-@media (max-width: 340px) {
-  .timeline {
-    align-items: center;
-    /* The menu targets sit on the row above, so the drag area keeps its target instead of their column. */
-    column-gap: var(--sys-space-s);
-  }
+/* ---------- The times under the line: played at the left, ends and time left at the right ---------- */
 
-  .timeline__remaining {
-    min-inline-size: 0;
-  }
+.timeline__times {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sys-space-s) var(--sys-space-m);
+  margin-block-start: var(--sys-space-xs);
+}
 
-  .timeline__track {
-    inset-block-end: auto;
-    inset-block-start: 50%;
-    translate: 0 -50%;
-  }
+.timeline__right {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+  gap: var(--sys-space-s) var(--sys-space-m);
+  text-align: end;
+}
+
+.timeline__ends {
+  color: var(--sys-color-player-text-secondary);
 }

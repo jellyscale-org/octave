@@ -221,22 +221,23 @@ test("a click outside the shortcut list closes it without pausing", async ({ pag
   expect(await isPaused(page)).toBe(false);
 });
 
-// Every control the player draws, named as the viewer hears it, in the tab order the web player sets.
+// Every control the player draws, named as the viewer hears it, in the tab order the web player sets:
+// Back, the timeline, then the bar's row from the transport to full screen.
 async function controlNames(page: Page): Promise<string[]> {
   const pip = await page.getByRole("button", { name: words["action.pictureInPicture"]() }).count();
   const volume = await page.getByRole("slider", { name: words["player.volume"]() }).count();
   return [
     backName,
-    ...(pip > 0 ? [words["action.pictureInPicture"]()] : []),
-    words["action.fullScreen"](),
-    ...(volume > 0 ? [words["player.volume"]()] : []),
-    words["action.mute"](),
+    words["player.timeline"](),
     words["action.skipBack"]({ count: 10 }),
     words["action.pause"](),
     words["action.skipForward"]({ count: 10 }),
+    words["action.mute"](),
+    ...(volume > 0 ? [words["player.volume"]()] : []),
     words["action.subtitlesAndAudio"](),
     words["action.howItPlays"](),
-    words["player.timeline"](),
+    ...(pip > 0 ? [words["action.pictureInPicture"]()] : []),
+    words["action.fullScreen"](),
   ];
 }
 
