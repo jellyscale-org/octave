@@ -683,7 +683,10 @@ async function startPlayback(request: IncomingMessage, response: ServerResponse)
   if (!body || typeof body.titleId !== "string" || typeof body.device !== "object" || body.device === null) return refuse(response, "invalid-request");
   if (body.startMs !== undefined && (!Number.isInteger(body.startMs) || Number(body.startMs) < 0)) return refuse(response, "invalid-request");
   const outcome = cookies(request).get("fake-play");
-  if (outcome === "unknown-action") return json(response, 422, { service: "jellyscale", reason: "made-up-reason", action: "made-up-action" });
+  if (outcome === "unknown-action") return json(response, 422, { service: "jellyscale", reason: "failed", action: "made-up-action" });
+  if (outcome === "unknown-reason") return json(response, 422, { service: "jellyscale", reason: "made-up-reason", action: "choose-another" });
+  if (outcome === "unknown-both") return json(response, 422, { service: "jellyscale", reason: "made-up-reason", action: "made-up-action" });
+  if (outcome === "extra-field") return json(response, 500, { service: "jellyscale", reason: "failed", action: "retry", newField: { anything: 1 }, anotherNewField: null });
   if (outcome) return refuse(response, outcome);
   const details = titleDetails.get(body.titleId.toLowerCase()) ?? titleDetails.get(body.titleId);
   if (!details) return refuse(response, "title-not-found");

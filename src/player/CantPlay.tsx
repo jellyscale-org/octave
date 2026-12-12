@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
-import { refusalWords } from "../components/ListStates.tsx";
+import { knownReason, refusalWords } from "../components/ListStates.tsx";
 import { words } from "../words.ts";
 
 function Message({ heading, body, children }: { heading: string; body: string; children: ReactNode }) {
@@ -25,7 +25,7 @@ function refusalMessage(refusal: Refusal, kind: string): { heading: string; body
   if (refusal.reason === "title-not-found") {
     return { heading: words["reason.server.title-not-found.title"]({ kind }), body: words["reason.server.title-not-found.body"]() };
   }
-  if (refusal.action === "choose-another") {
+  if (refusal.action === "choose-another" && knownReason(refusal.reason)) {
     return { heading: words["reason.octave.player-failed.title"]({ kind }), body: words["reason.server.nothing-to-play.body"]({ kind: "other" }) };
   }
   const { title, body } = refusalWords(refusal.reason, refusal.action);

@@ -251,10 +251,11 @@ export function createSession(
       void server.end(playback.id);
       return set({ status: "failed" });
     }
-    // A delivery this player never stated, from a newer server: it can't play here, and asking again changes nothing.
+    // A delivery this player never stated, from a newer server: an answer this release does not know, so the
+    // general failure shows rather than a refusal this app made up.
     if (!kind) {
       void server.end(playback.id);
-      return set({ status: "refused", reason: "device-cannot-play", action: "choose-another" });
+      return set({ status: "failed" });
     }
     current = playback;
     startedAt = Date.now();
