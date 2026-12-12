@@ -630,19 +630,22 @@ test("the player has no serious or critical accessibility finding", async ({ pag
 
 test("a subtitle request that never answers is canceled at 10 s, before the stall watchdog", async ({ page }) => {
   const aborted: string[] = [];
+  const requested = requestedPaths(page);
   page.on("requestfailed", (request) => aborted.push(request.url()));
   const subtitleAborted = () => aborted.some((address) => address.endsWith("/films/file/en.vtt"));
-  await page.clock.install();
-  const subtitleRequested = page.waitForRequest("**/films/file/en.vtt");
+  const subtitleRequested = () => requested.some((address) => address.endsWith("/films/file/en.vtt"));
+  // Stop the clock before the player asks, so no time between browser calls can spend the timeout.
+  await page.clock.install({ time: new Date("2026-12-01T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-01T12:01:00Z"));
   await page.route("**/films/file/en.vtt", () => undefined);
   await page.goto(film);
-  await subtitleRequested;
-  // From here page time moves only by runFor, never by real waiting. Sample the pause point in the browser
-  // with room for the call back, so the fake clock is never asked to move to a time it has already passed.
-  const pausedAt = await page.evaluate(() => Date.now() + 2_000);
-  await page.clock.pauseAt(pausedAt);
+  // The paused page needs clock ticks to draw; advance a little at a time until it asks.
+  await expect.poll(async () => {
+    await page.clock.runFor(100);
+    return subtitleRequested();
+  }, { timeout: 10_000 }).toBe(true);
 
-  await page.clock.runFor(7_000);
+  await page.clock.runFor(9_000);
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(subtitleAborted()).toBe(false);
 
