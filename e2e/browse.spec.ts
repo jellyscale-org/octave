@@ -20,29 +20,62 @@ test("five keys from page load reach the first film", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "7 Days South" })).toBeVisible();
 });
 
-test("the page takes the first title's color, then each title's the keyboard reaches, and never one only hovered", async ({ page }) => {
+const screenColor = (page: Page) => page.evaluate(() => document.documentElement.dataset.titleColor ?? null);
+
+test("the page takes the first title's color, and another's only once focus rests on it, never one only hovered", async ({ page }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(films);
-  const color = () => page.evaluate(() => document.documentElement.dataset.titleColor ?? null);
-  await expect.poll(color).toMatch(/^\d+$/);
+  await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
+  const first = await screenColor(page);
   const grid = page.getByRole("grid", { name: "Films" });
   await grid.getByRole("link").first().focus();
-  const seen = new Set([await color()]);
-  for (let step = 0; step < 4; step += 1) {
-    await page.keyboard.press("ArrowRight");
-    seen.add(await color());
-  }
-  expect(seen.size).toBeGreaterThan(1);
-  const focused = await color();
+
+  // Passing titles leaves the ground alone, and each move starts the wait again.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(150);
+  await page.keyboard.press("ArrowLeft");
+  await page.clock.runFor(150);
+  expect(await screenColor(page)).toBe(first);
+  await page.clock.runFor(400);
+  await expect.poll(() => screenColor(page)).not.toBe(first);
+  const rested = await screenColor(page);
+
   await grid.getByRole("link").nth(7).hover();
-  expect(await color()).toBe(focused);
+  await page.clock.runFor(1000);
+  expect(await screenColor(page)).toBe(rested);
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await screenReady(page, "Home");
   await page.getByRole("button", { name: /^Account/ }).click();
   await page.getByRole("menuitem", { name: "Settings" }).click();
   await screenReady(page, "Settings");
-  expect(await color()).toBeNull();
+  expect(await screenColor(page)).toBeNull();
+});
+
+test("in a narrow window, a letter tapped on the strip leaves the ground alone, and a new sort takes its first title's", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(`${films}?sort=newest`);
+  await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
+  const newestFirst = await screenColor(page);
+  await page.goto(films);
+  await expect.poll(() => screenColor(page)).toMatch(/^\d+$/);
+  const titleFirst = await screenColor(page);
+
+  const spots = await stripSpots(page);
+  await page.mouse.click(spots.at("M").x, spots.at("M").y);
+  await expect(page.getByRole("link", { name: /^Marrow and Stone/ })).toBeInViewport();
+  await page.clock.runFor(1000);
+  expect(await screenColor(page)).toBe(titleFirst);
+
+  const pill = page.getByRole("button", { name: /^Sort: / });
+  await pill.click();
+  await page.getByRole("dialog", { name: "Sort by" }).getByRole("button", { name: "Newest added" }).click();
+  await expect(pill).toBeFocused();
+  await page.clock.runFor(1000);
+  expect(await screenColor(page)).toBe(newestFirst);
 });
 
 test("Films opens on a count, a poster grid and no buttons on the posters", async ({ page }) => {
@@ -356,6 +389,98 @@ test("a narrow window's sort pill names the order, and its sheet applies a choic
   await expect(sheet).toHaveCount(0);
   await expect(newest).toBeFocused();
   await expect(page).toHaveURL(/sort=newest/);
+});
+
+test("the Sort by sheet keeps Tab inside it, and a window widened while it is open hands focus to Sort", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(films);
+  await page.getByRole("button", { name: /^Sort: / }).click();
+  const sheet = page.getByRole("dialog", { name: "Sort by" });
+  const close = sheet.getByRole("button", { name: "Close" });
+  const last = sheet.getByRole("button", { name: "Oldest added" });
+  await last.focus();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+  for (let step = 0; step < 6; step += 1) {
+    await page.keyboard.press("Tab");
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+  }
+
+  await page.setViewportSize({ width: 720, height: 740 });
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Sort by/ })).toBeFocused();
+});
+
+test("while the Sort by sheet is open the list underneath stays still, and a short window scrolls the sheet itself", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(films);
+  await page.mouse.move(150, 300);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const place = await page.evaluate(() => window.scrollY);
+  await page.getByRole("button", { name: /^Sort: / }).click();
+  const sheet = page.getByRole("dialog", { name: "Sort by" });
+  await expect(sheet).toBeVisible();
+  await page.mouse.move(150, 40);
+  await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.scrollY)).toBe(place);
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.getByRole("button", { name: /^Sort: / }).click();
+  const body = sheet.locator(".sheet-dialog__body");
+  await body.evaluate((element) => element.scrollTo({ top: 0, behavior: "instant" }));
+  const box = await body.boundingBox();
+  if (!box) throw new Error("no sheet");
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+for (const width of [320, 390, 600, 700]) {
+  test(`at ${width} px the grid keeps two posters a row`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(films);
+    const grid = page.getByRole("grid", { name: "Films" });
+    await expect(grid).toHaveAttribute("aria-colcount", "2");
+    const row = grid.getByRole("row").first();
+    await expect(row.getByRole("gridcell")).toHaveCount(2);
+  });
+}
+
+test("in a 320 by 256 window every letter on the strip takes its own press and shows its focus clear of the top bar and the pill", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto(films);
+  await screenReady(page, "Films");
+  const { box, at } = await stripSpots(page);
+  const pill = await page.getByRole("button", { name: /^Sort: / }).boundingBox();
+  if (!pill) throw new Error("no sort pill");
+  expect(pill.x + pill.width <= box.x || pill.y >= box.y + box.height).toBe(true);
+  for (const letter of stripLetters) {
+    const point = at(letter);
+    const pressed = await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest(".letter-strip")), point);
+    expect(pressed, letter).toBe(true);
+  }
+
+  const strip = page.getByRole("navigation", { name: "Letters" });
+  await strip.getByRole("button", { name: "Jump to #" }).focus();
+  for (const letter of ["A", "B", "C", "D"]) {
+    await page.keyboard.press("ArrowDown");
+    const focused = strip.getByRole("button", { name: `Jump to ${letter}` });
+    await expect(focused).toBeFocused();
+    const shown = await focused.evaluate((element) => {
+      const spot = element.getBoundingClientRect();
+      const found = document.elementFromPoint(spot.left + spot.width / 2, spot.top + spot.height / 2);
+      return spot.top >= 0 && spot.bottom <= window.innerHeight && Boolean(found?.closest(".letter-strip"));
+    });
+    expect(shown, letter).toBe(true);
+  }
+  await expect(page.locator(".letter-strip__bubble")).toHaveText("D");
 });
 
 const stripLetters = [..."#ABCDEFGHIJKLMNOPQRSTUVWXYZ"];

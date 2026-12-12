@@ -254,6 +254,8 @@
   --poster-min: 12.5rem;
   --most-columns: 5;
   position: relative;
+  /* The grid keeps its own place as rows are drawn and undrawn; a browser's scroll anchoring would move it twice. */
+  overflow-anchor: none;
   display: flex;
   flex-direction: column;
   gap: var(--sys-space-l);
@@ -271,9 +273,11 @@
 }
 
 /* A narrow window gives the letters the right gutter and a little more, so two posters still fit at 320 px. */
+/* The phone's layout keeps two posters a row across the whole narrow range. */
 .browse--narrow .browse__grid {
   --column-gap: var(--sys-space-gutter);
   --card-min: 7rem;
+  --most-columns: 2;
 }
 
 /* A grid's type card sets its title a little larger, as drawn: about 32 px on a 240 px poster. */

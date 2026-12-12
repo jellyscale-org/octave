@@ -67,6 +67,8 @@
   line-height: var(--sys-type-heading-line-height);
   letter-spacing: var(--sys-type-heading-letter-spacing);
   overflow-wrap: break-word;
+  /* A word too long for a small card at the serif's minimum breaks at a syllable, with a hyphen. */
+  hyphens: auto;
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -77,7 +79,8 @@
   font-size: max(6.5cqi, var(--type-card-least));
 }
 
-@container (max-width: 95px) {
+/* Under 150 px a card can't hold a title's words at the serif's minimum without splitting them. */
+@container (max-width: 149px) {
   .type-card__title {
     display: none;
   }

@@ -10,8 +10,13 @@
   color: var(--sys-color-text-primary);
 }
 
+/* Over a 50% black scrim, with the page underneath held still. */
 .sheet-dialog::backdrop {
-  background: var(--comp-sheet-scrim);
+  background: rgb(0 0 0 / 50%);
+}
+
+:root:has(.sheet-dialog[open]) {
+  overflow: hidden;
 }
 
 .sheet-dialog__body {
@@ -38,8 +43,10 @@
   margin-block-start: auto;
 }
 
+/* A window too short for every row scrolls the sheet itself. */
 .sheet-dialog--bottom .sheet-dialog__body {
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--sys-space-s) var(--sys-space-m) var(--sys-space-xl);
   border-start-start-radius: var(--ref-radius-sheet);
   border-start-end-radius: var(--ref-radius-sheet);
@@ -127,8 +134,8 @@
 }
 
 .sheet-dialog__close {
-  inline-size: calc(var(--sys-size-target-min) * 2);
-  block-size: calc(var(--sys-size-target-min) * 2);
+  inline-size: var(--sys-size-control);
+  block-size: var(--sys-size-control);
   flex: none;
 }
 

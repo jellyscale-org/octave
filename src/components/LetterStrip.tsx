@@ -91,7 +91,7 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
   const roving = focused !== undefined && available.includes(focused) ? focused : (current ?? available[0]);
 
   // Where the grid starts at the top of the page, which the strip stays below, so it never moves under a dragging
-  // finger.
+  // finger; and the top bar's height, which it never goes under.
   useLayoutEffect(() => {
     const element = strip.current;
     const grid = element?.parentElement?.parentElement;
@@ -103,6 +103,7 @@ export function LetterStrip({ available, current, onPreview, onChoose }: StripPr
       measuredWidth = window.innerWidth;
       const start = grid.getBoundingClientRect().top + window.scrollY;
       element.style.setProperty("--strip-start", `${start}px`);
+      element.style.setProperty("--strip-header", `${document.querySelector(".header")?.getBoundingClientRect().height ?? 0}px`);
     };
     // Before the first paint too, so the strip is never first drawn at its fallback place.
     measure();

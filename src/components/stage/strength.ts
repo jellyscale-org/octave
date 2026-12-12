@@ -12,7 +12,7 @@ export function milliseconds(time: string, fallback: number): number {
   return time.trim().endsWith("ms") ? amount : amount * 1000;
 }
 
-function dwellMilliseconds(): number {
+export function dwellMilliseconds(): number {
   return milliseconds(getComputedStyle(document.documentElement).getPropertyValue("--sys-motion-duration-dwell"), 250);
 }
 
