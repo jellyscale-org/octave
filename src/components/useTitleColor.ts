@@ -5,7 +5,7 @@ import { keptColor } from "../data/keptColors.ts";
 import { currentPoster } from "../data/posters.ts";
 import { awaitColor } from "./pictureColor.ts";
 
-const roles = ["ground", "raised", "control", "wash"] as const;
+const roles = ["ground", "raised", "control", "wash", "secondary"] as const;
 
 // A screen's subject needs only its name and picture to take its color.
 type ColorTitle = Pick<DisplayTitle, "name" | "art">;

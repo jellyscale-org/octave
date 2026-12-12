@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { brightestUnder, emptyMap, foldStrip, type Placement } from "./brightMap.ts";
 import { leastStrength, luminance, over, type Need, type Rgb } from "./contrast.ts";
@@ -7,6 +8,20 @@ const ground: Rgb = [16, 16, 16];
 const white: Rgb = [255, 255, 255];
 const secondary: Rgb = [170, 165, 157];
 const ring: Rgb = [242, 154, 192];
+
+interface Tone {
+  $value: { hex: string };
+}
+
+// Every title's own ground and secondary text: one row per hue bin, and the neutral row.
+const ambient: Record<string, Record<string, Tone>> = JSON.parse(
+  readFileSync(new URL("../../../design/tokens/primitive/ambient.tokens.json", import.meta.url), "utf8"),
+).ref.color.ambient;
+
+function rgbOf(tone: Tone | undefined): Rgb {
+  const hex = tone?.$value.hex ?? "#000000";
+  return [Number.parseInt(hex.slice(1, 3), 16), Number.parseInt(hex.slice(3, 5), 16), Number.parseInt(hex.slice(5, 7), 16)];
+}
 
 function contrast(first: Rgb, second: Rgb): number {
   const [light, dark] = [luminance(first), luminance(second)].sort((one, other) => other - one);
@@ -24,12 +39,17 @@ function mapOf(width: number, height: number, paint: (column: number, row: numbe
   return map;
 }
 
-test("over white the scrim is the least strength that keeps every word 4.5:1 and every ring 3:1, with 5% to spare", () => {
-  const needs: Need[] = [{ under: white, color: secondary, ratio: 4.5 }, { under: white, color: ring, ratio: 3 }];
-  const strength = leastStrength(needs, ground, 0.4, 0.94);
-  assert.ok(contrast(secondary, over(ground, white, strength)) >= 4.5 * 1.05);
-  assert.ok(contrast(ring, over(ground, white, strength)) >= 3 * 1.05);
-  assert.ok(contrast(secondary, over(ground, white, strength - 0.01)) < 4.5 * 1.05);
+test("over white, on every title's ground, the scrim is the least strength that keeps its secondary words 4.5:1 and rings 3:1, with 5% to spare", () => {
+  for (const [bin, row] of Object.entries(ambient)) {
+    const [own, words] = [rgbOf(row.ground), rgbOf(row.secondary)];
+    const needs: Need[] = [{ under: white, color: words, ratio: 4.5 }, { under: white, color: ring, ratio: 3 }];
+    const strength = leastStrength(needs, own, 0.4, 0.94);
+    assert.ok(strength < 0.94, `bin ${bin} needs the safe ceiling`);
+    assert.ok(contrast(words, over(own, white, strength)) >= 4.5 * 1.05, `bin ${bin}'s words`);
+    assert.ok(contrast(ring, over(own, white, strength)) >= 3 * 1.05, `bin ${bin}'s ring`);
+    const less = over(own, white, strength - 0.01);
+    assert.ok(contrast(words, less) < 4.5 * 1.05 || contrast(ring, less) < 3 * 1.05, `bin ${bin} could be lighter`);
+  }
 });
 
 test("over black the scrim rests at its floor, and what no strength can hold keeps the safe ceiling", () => {

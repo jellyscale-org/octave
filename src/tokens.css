@@ -62,6 +62,7 @@
   --ref-color-ambient-0-panel: rgba(26, 12, 15, 0.63);
   --ref-color-ambient-0-raised: #261418;
   --ref-color-ambient-0-scrim: rgba(26, 12, 15, 0.72);
+  --ref-color-ambient-0-secondary: #dccccf;
   --ref-color-ambient-0-sheet: rgba(38, 20, 24, 0.97);
   --ref-color-ambient-0-stage: rgba(26, 12, 15, 0.94);
   --ref-color-ambient-0-wash: #2e1017;
@@ -72,6 +73,7 @@
   --ref-color-ambient-1-panel: rgba(26, 12, 12, 0.63);
   --ref-color-ambient-1-raised: #271514;
   --ref-color-ambient-1-scrim: rgba(26, 12, 12, 0.72);
+  --ref-color-ambient-1-secondary: #ddcdcc;
   --ref-color-ambient-1-sheet: rgba(39, 21, 20, 0.97);
   --ref-color-ambient-1-stage: rgba(26, 12, 12, 0.94);
   --ref-color-ambient-1-wash: #2f1010;
@@ -82,6 +84,7 @@
   --ref-color-ambient-10-panel: rgba(6, 18, 11, 0.63);
   --ref-color-ambient-10-raised: #0c1d14;
   --ref-color-ambient-10-scrim: rgba(6, 18, 11, 0.72);
+  --ref-color-ambient-10-secondary: #c8d5cc;
   --ref-color-ambient-10-sheet: rgba(12, 29, 20, 0.97);
   --ref-color-ambient-10-stage: rgba(6, 18, 11, 0.94);
   --ref-color-ambient-10-wash: #001f0f;
@@ -92,6 +95,7 @@
   --ref-color-ambient-11-panel: rgba(3, 18, 14, 0.63);
   --ref-color-ambient-11-raised: #081d17;
   --ref-color-ambient-11-scrim: rgba(3, 18, 14, 0.72);
+  --ref-color-ambient-11-secondary: #c6d5d0;
   --ref-color-ambient-11-sheet: rgba(8, 29, 23, 0.97);
   --ref-color-ambient-11-stage: rgba(3, 18, 14, 0.94);
   --ref-color-ambient-11-wash: #011e17;
@@ -102,6 +106,7 @@
   --ref-color-ambient-12-panel: rgba(2, 18, 17, 0.63);
   --ref-color-ambient-12-raised: #061d1b;
   --ref-color-ambient-12-scrim: rgba(2, 18, 17, 0.72);
+  --ref-color-ambient-12-secondary: #c5d5d3;
   --ref-color-ambient-12-sheet: rgba(6, 29, 27, 0.97);
   --ref-color-ambient-12-stage: rgba(2, 18, 17, 0.94);
   --ref-color-ambient-12-wash: #021e1c;
@@ -112,6 +117,7 @@
   --ref-color-ambient-13-panel: rgba(2, 18, 20, 0.63);
   --ref-color-ambient-13-raised: #061d1f;
   --ref-color-ambient-13-scrim: rgba(2, 18, 20, 0.72);
+  --ref-color-ambient-13-secondary: #c4d5d6;
   --ref-color-ambient-13-sheet: rgba(6, 29, 31, 0.97);
   --ref-color-ambient-13-stage: rgba(2, 18, 20, 0.94);
   --ref-color-ambient-13-wash: #011d20;
@@ -122,6 +128,7 @@
   --ref-color-ambient-14-panel: rgba(3, 18, 23, 0.63);
   --ref-color-ambient-14-raised: #061c22;
   --ref-color-ambient-14-scrim: rgba(3, 18, 23, 0.72);
+  --ref-color-ambient-14-secondary: #c5d4d9;
   --ref-color-ambient-14-sheet: rgba(6, 28, 34, 0.97);
   --ref-color-ambient-14-stage: rgba(3, 18, 23, 0.94);
   --ref-color-ambient-14-wash: #031d24;
@@ -132,6 +139,7 @@
   --ref-color-ambient-15-panel: rgba(4, 17, 25, 0.63);
   --ref-color-ambient-15-raised: #0a1c25;
   --ref-color-ambient-15-scrim: rgba(4, 17, 25, 0.72);
+  --ref-color-ambient-15-secondary: #c6d3db;
   --ref-color-ambient-15-sheet: rgba(10, 28, 37, 0.97);
   --ref-color-ambient-15-stage: rgba(4, 17, 25, 0.94);
   --ref-color-ambient-15-wash: #031c29;
@@ -142,6 +150,7 @@
   --ref-color-ambient-16-panel: rgba(7, 16, 26, 0.63);
   --ref-color-ambient-16-raised: #0e1b27;
   --ref-color-ambient-16-scrim: rgba(7, 16, 26, 0.72);
+  --ref-color-ambient-16-secondary: #c8d2dc;
   --ref-color-ambient-16-sheet: rgba(14, 27, 39, 0.97);
   --ref-color-ambient-16-stage: rgba(7, 16, 26, 0.94);
   --ref-color-ambient-16-wash: #041b30;
@@ -152,6 +161,7 @@
   --ref-color-ambient-17-panel: rgba(10, 16, 27, 0.63);
   --ref-color-ambient-17-raised: #131a28;
   --ref-color-ambient-17-scrim: rgba(10, 16, 27, 0.72);
+  --ref-color-ambient-17-secondary: #cbd1dd;
   --ref-color-ambient-17-sheet: rgba(19, 26, 40, 0.97);
   --ref-color-ambient-17-stage: rgba(10, 16, 27, 0.94);
   --ref-color-ambient-17-wash: #0d1931;
@@ -162,6 +172,7 @@
   --ref-color-ambient-18-panel: rgba(14, 15, 27, 0.63);
   --ref-color-ambient-18-raised: #171928;
   --ref-color-ambient-18-scrim: rgba(14, 15, 27, 0.72);
+  --ref-color-ambient-18-secondary: #ced0dd;
   --ref-color-ambient-18-sheet: rgba(23, 25, 40, 0.97);
   --ref-color-ambient-18-stage: rgba(14, 15, 27, 0.94);
   --ref-color-ambient-18-wash: #151731;
@@ -172,6 +183,7 @@
   --ref-color-ambient-19-panel: rgba(17, 14, 27, 0.63);
   --ref-color-ambient-19-raised: #1b1827;
   --ref-color-ambient-19-scrim: rgba(17, 14, 27, 0.72);
+  --ref-color-ambient-19-secondary: #d1cfdc;
   --ref-color-ambient-19-sheet: rgba(27, 24, 39, 0.97);
   --ref-color-ambient-19-stage: rgba(17, 14, 27, 0.94);
   --ref-color-ambient-19-wash: #1c1530;
@@ -182,6 +194,7 @@
   --ref-color-ambient-2-panel: rgba(26, 12, 9, 0.63);
   --ref-color-ambient-2-raised: #261510;
   --ref-color-ambient-2-scrim: rgba(26, 12, 9, 0.72);
+  --ref-color-ambient-2-secondary: #dccdc9;
   --ref-color-ambient-2-sheet: rgba(38, 21, 16, 0.97);
   --ref-color-ambient-2-stage: rgba(26, 12, 9, 0.94);
   --ref-color-ambient-2-wash: #2c130b;
@@ -192,6 +205,7 @@
   --ref-color-ambient-20-panel: rgba(19, 13, 25, 0.63);
   --ref-color-ambient-20-raised: #1e1725;
   --ref-color-ambient-20-scrim: rgba(19, 13, 25, 0.72);
+  --ref-color-ambient-20-secondary: #d4ceda;
   --ref-color-ambient-20-sheet: rgba(30, 23, 37, 0.97);
   --ref-color-ambient-20-stage: rgba(19, 13, 25, 0.94);
   --ref-color-ambient-20-wash: #22142d;
@@ -202,6 +216,7 @@
   --ref-color-ambient-21-panel: rgba(21, 13, 23, 0.63);
   --ref-color-ambient-21-raised: #211623;
   --ref-color-ambient-21-scrim: rgba(21, 13, 23, 0.72);
+  --ref-color-ambient-21-secondary: #d7cdd8;
   --ref-color-ambient-21-sheet: rgba(33, 22, 35, 0.97);
   --ref-color-ambient-21-stage: rgba(21, 13, 23, 0.94);
   --ref-color-ambient-21-wash: #261229;
@@ -212,6 +227,7 @@
   --ref-color-ambient-22-panel: rgba(24, 12, 21, 0.63);
   --ref-color-ambient-22-raised: #241520;
   --ref-color-ambient-22-scrim: rgba(24, 12, 21, 0.72);
+  --ref-color-ambient-22-secondary: #d9cdd5;
   --ref-color-ambient-22-sheet: rgba(36, 21, 32, 0.97);
   --ref-color-ambient-22-stage: rgba(24, 12, 21, 0.94);
   --ref-color-ambient-22-wash: #2a1124;
@@ -222,6 +238,7 @@
   --ref-color-ambient-23-panel: rgba(25, 12, 18, 0.63);
   --ref-color-ambient-23-raised: #26151c;
   --ref-color-ambient-23-scrim: rgba(25, 12, 18, 0.72);
+  --ref-color-ambient-23-secondary: #dbccd2;
   --ref-color-ambient-23-sheet: rgba(38, 21, 28, 0.97);
   --ref-color-ambient-23-stage: rgba(25, 12, 18, 0.94);
   --ref-color-ambient-23-wash: #2c101d;
@@ -232,6 +249,7 @@
   --ref-color-ambient-3-panel: rgba(25, 13, 6, 0.63);
   --ref-color-ambient-3-raised: #25160d;
   --ref-color-ambient-3-scrim: rgba(25, 13, 6, 0.72);
+  --ref-color-ambient-3-secondary: #dbcec6;
   --ref-color-ambient-3-sheet: rgba(37, 22, 13, 0.97);
   --ref-color-ambient-3-stage: rgba(25, 13, 6, 0.94);
   --ref-color-ambient-3-wash: #2b1406;
@@ -242,6 +260,7 @@
   --ref-color-ambient-4-panel: rgba(23, 14, 5, 0.63);
   --ref-color-ambient-4-raised: #23170a;
   --ref-color-ambient-4-scrim: rgba(23, 14, 5, 0.72);
+  --ref-color-ambient-4-secondary: #d9cfc5;
   --ref-color-ambient-4-sheet: rgba(35, 23, 10, 0.97);
   --ref-color-ambient-4-stage: rgba(23, 14, 5, 0.94);
   --ref-color-ambient-4-wash: #281602;
@@ -252,6 +271,7 @@
   --ref-color-ambient-5-panel: rgba(21, 15, 4, 0.63);
   --ref-color-ambient-5-raised: #201809;
   --ref-color-ambient-5-scrim: rgba(21, 15, 4, 0.72);
+  --ref-color-ambient-5-secondary: #d7d0c4;
   --ref-color-ambient-5-sheet: rgba(32, 24, 9, 0.97);
   --ref-color-ambient-5-stage: rgba(21, 15, 4, 0.94);
   --ref-color-ambient-5-wash: #241800;
@@ -262,6 +282,7 @@
   --ref-color-ambient-6-panel: rgba(19, 16, 4, 0.63);
   --ref-color-ambient-6-raised: #1d1a09;
   --ref-color-ambient-6-scrim: rgba(19, 16, 4, 0.72);
+  --ref-color-ambient-6-secondary: #d4d1c4;
   --ref-color-ambient-6-sheet: rgba(29, 26, 9, 0.97);
   --ref-color-ambient-6-stage: rgba(19, 16, 4, 0.94);
   --ref-color-ambient-6-wash: #1f1902;
@@ -272,6 +293,7 @@
   --ref-color-ambient-7-panel: rgba(15, 16, 4, 0.63);
   --ref-color-ambient-7-raised: #1a1b0a;
   --ref-color-ambient-7-scrim: rgba(15, 16, 4, 0.72);
+  --ref-color-ambient-7-secondary: #d1d2c5;
   --ref-color-ambient-7-sheet: rgba(26, 27, 10, 0.97);
   --ref-color-ambient-7-stage: rgba(15, 16, 4, 0.94);
   --ref-color-ambient-7-wash: #1a1b01;
@@ -282,6 +304,7 @@
   --ref-color-ambient-8-panel: rgba(12, 17, 6, 0.63);
   --ref-color-ambient-8-raised: #161c0d;
   --ref-color-ambient-8-scrim: rgba(12, 17, 6, 0.72);
+  --ref-color-ambient-8-secondary: #ced3c7;
   --ref-color-ambient-8-sheet: rgba(22, 28, 13, 0.97);
   --ref-color-ambient-8-stage: rgba(12, 17, 6, 0.94);
   --ref-color-ambient-8-wash: #131d03;
@@ -292,6 +315,7 @@
   --ref-color-ambient-9-panel: rgba(9, 18, 8, 0.63);
   --ref-color-ambient-9-raised: #101c0f;
   --ref-color-ambient-9-scrim: rgba(9, 18, 8, 0.72);
+  --ref-color-ambient-9-secondary: #cbd4c9;
   --ref-color-ambient-9-sheet: rgba(16, 28, 15, 0.97);
   --ref-color-ambient-9-stage: rgba(9, 18, 8, 0.94);
   --ref-color-ambient-9-wash: #091e08;
@@ -302,11 +326,11 @@
   --ref-color-ambient-neutral-panel: rgba(16, 16, 16, 0.63);
   --ref-color-ambient-neutral-raised: #1a1a1a;
   --ref-color-ambient-neutral-scrim: rgba(16, 16, 16, 0.72);
+  --ref-color-ambient-neutral-secondary: #aaa59d;
   --ref-color-ambient-neutral-sheet: rgba(26, 26, 26, 0.97);
   --ref-color-ambient-neutral-stage: rgba(16, 16, 16, 0.94);
   --ref-color-ambient-neutral-wash: #101010;
   --ref-color-black: #000000;
-  --ref-color-cool-200: #c9d2dd;
   --ref-color-green-300: #84dfa5;
   --ref-color-neutral-800: #242424;
   --ref-color-neutral-850: #1a1a1a;
@@ -633,6 +657,7 @@
   --ref-color-ambient-0-panel: rgba(26, 12, 15, 0.63);
   --ref-color-ambient-0-raised: #261418;
   --ref-color-ambient-0-scrim: rgba(26, 12, 15, 0.72);
+  --ref-color-ambient-0-secondary: #dccccf;
   --ref-color-ambient-0-sheet: rgba(38, 20, 24, 0.97);
   --ref-color-ambient-0-stage: rgba(26, 12, 15, 0.94);
   --ref-color-ambient-0-wash: #2e1017;
@@ -643,6 +668,7 @@
   --ref-color-ambient-1-panel: rgba(26, 12, 12, 0.63);
   --ref-color-ambient-1-raised: #271514;
   --ref-color-ambient-1-scrim: rgba(26, 12, 12, 0.72);
+  --ref-color-ambient-1-secondary: #ddcdcc;
   --ref-color-ambient-1-sheet: rgba(39, 21, 20, 0.97);
   --ref-color-ambient-1-stage: rgba(26, 12, 12, 0.94);
   --ref-color-ambient-1-wash: #2f1010;
@@ -653,6 +679,7 @@
   --ref-color-ambient-10-panel: rgba(6, 18, 11, 0.63);
   --ref-color-ambient-10-raised: #0c1d14;
   --ref-color-ambient-10-scrim: rgba(6, 18, 11, 0.72);
+  --ref-color-ambient-10-secondary: #c8d5cc;
   --ref-color-ambient-10-sheet: rgba(12, 29, 20, 0.97);
   --ref-color-ambient-10-stage: rgba(6, 18, 11, 0.94);
   --ref-color-ambient-10-wash: #001f0f;
@@ -663,6 +690,7 @@
   --ref-color-ambient-11-panel: rgba(3, 18, 14, 0.63);
   --ref-color-ambient-11-raised: #081d17;
   --ref-color-ambient-11-scrim: rgba(3, 18, 14, 0.72);
+  --ref-color-ambient-11-secondary: #c6d5d0;
   --ref-color-ambient-11-sheet: rgba(8, 29, 23, 0.97);
   --ref-color-ambient-11-stage: rgba(3, 18, 14, 0.94);
   --ref-color-ambient-11-wash: #011e17;
@@ -673,6 +701,7 @@
   --ref-color-ambient-12-panel: rgba(2, 18, 17, 0.63);
   --ref-color-ambient-12-raised: #061d1b;
   --ref-color-ambient-12-scrim: rgba(2, 18, 17, 0.72);
+  --ref-color-ambient-12-secondary: #c5d5d3;
   --ref-color-ambient-12-sheet: rgba(6, 29, 27, 0.97);
   --ref-color-ambient-12-stage: rgba(2, 18, 17, 0.94);
   --ref-color-ambient-12-wash: #021e1c;
@@ -683,6 +712,7 @@
   --ref-color-ambient-13-panel: rgba(2, 18, 20, 0.63);
   --ref-color-ambient-13-raised: #061d1f;
   --ref-color-ambient-13-scrim: rgba(2, 18, 20, 0.72);
+  --ref-color-ambient-13-secondary: #c4d5d6;
   --ref-color-ambient-13-sheet: rgba(6, 29, 31, 0.97);
   --ref-color-ambient-13-stage: rgba(2, 18, 20, 0.94);
   --ref-color-ambient-13-wash: #011d20;
@@ -693,6 +723,7 @@
   --ref-color-ambient-14-panel: rgba(3, 18, 23, 0.63);
   --ref-color-ambient-14-raised: #061c22;
   --ref-color-ambient-14-scrim: rgba(3, 18, 23, 0.72);
+  --ref-color-ambient-14-secondary: #c5d4d9;
   --ref-color-ambient-14-sheet: rgba(6, 28, 34, 0.97);
   --ref-color-ambient-14-stage: rgba(3, 18, 23, 0.94);
   --ref-color-ambient-14-wash: #031d24;
@@ -703,6 +734,7 @@
   --ref-color-ambient-15-panel: rgba(4, 17, 25, 0.63);
   --ref-color-ambient-15-raised: #0a1c25;
   --ref-color-ambient-15-scrim: rgba(4, 17, 25, 0.72);
+  --ref-color-ambient-15-secondary: #c6d3db;
   --ref-color-ambient-15-sheet: rgba(10, 28, 37, 0.97);
   --ref-color-ambient-15-stage: rgba(4, 17, 25, 0.94);
   --ref-color-ambient-15-wash: #031c29;
@@ -713,6 +745,7 @@
   --ref-color-ambient-16-panel: rgba(7, 16, 26, 0.63);
   --ref-color-ambient-16-raised: #0e1b27;
   --ref-color-ambient-16-scrim: rgba(7, 16, 26, 0.72);
+  --ref-color-ambient-16-secondary: #c8d2dc;
   --ref-color-ambient-16-sheet: rgba(14, 27, 39, 0.97);
   --ref-color-ambient-16-stage: rgba(7, 16, 26, 0.94);
   --ref-color-ambient-16-wash: #041b30;
@@ -723,6 +756,7 @@
   --ref-color-ambient-17-panel: rgba(10, 16, 27, 0.63);
   --ref-color-ambient-17-raised: #131a28;
   --ref-color-ambient-17-scrim: rgba(10, 16, 27, 0.72);
+  --ref-color-ambient-17-secondary: #cbd1dd;
   --ref-color-ambient-17-sheet: rgba(19, 26, 40, 0.97);
   --ref-color-ambient-17-stage: rgba(10, 16, 27, 0.94);
   --ref-color-ambient-17-wash: #0d1931;
@@ -733,6 +767,7 @@
   --ref-color-ambient-18-panel: rgba(14, 15, 27, 0.63);
   --ref-color-ambient-18-raised: #171928;
   --ref-color-ambient-18-scrim: rgba(14, 15, 27, 0.72);
+  --ref-color-ambient-18-secondary: #ced0dd;
   --ref-color-ambient-18-sheet: rgba(23, 25, 40, 0.97);
   --ref-color-ambient-18-stage: rgba(14, 15, 27, 0.94);
   --ref-color-ambient-18-wash: #151731;
@@ -743,6 +778,7 @@
   --ref-color-ambient-19-panel: rgba(17, 14, 27, 0.63);
   --ref-color-ambient-19-raised: #1b1827;
   --ref-color-ambient-19-scrim: rgba(17, 14, 27, 0.72);
+  --ref-color-ambient-19-secondary: #d1cfdc;
   --ref-color-ambient-19-sheet: rgba(27, 24, 39, 0.97);
   --ref-color-ambient-19-stage: rgba(17, 14, 27, 0.94);
   --ref-color-ambient-19-wash: #1c1530;
@@ -753,6 +789,7 @@
   --ref-color-ambient-2-panel: rgba(26, 12, 9, 0.63);
   --ref-color-ambient-2-raised: #261510;
   --ref-color-ambient-2-scrim: rgba(26, 12, 9, 0.72);
+  --ref-color-ambient-2-secondary: #dccdc9;
   --ref-color-ambient-2-sheet: rgba(38, 21, 16, 0.97);
   --ref-color-ambient-2-stage: rgba(26, 12, 9, 0.94);
   --ref-color-ambient-2-wash: #2c130b;
@@ -763,6 +800,7 @@
   --ref-color-ambient-20-panel: rgba(19, 13, 25, 0.63);
   --ref-color-ambient-20-raised: #1e1725;
   --ref-color-ambient-20-scrim: rgba(19, 13, 25, 0.72);
+  --ref-color-ambient-20-secondary: #d4ceda;
   --ref-color-ambient-20-sheet: rgba(30, 23, 37, 0.97);
   --ref-color-ambient-20-stage: rgba(19, 13, 25, 0.94);
   --ref-color-ambient-20-wash: #22142d;
@@ -773,6 +811,7 @@
   --ref-color-ambient-21-panel: rgba(21, 13, 23, 0.63);
   --ref-color-ambient-21-raised: #211623;
   --ref-color-ambient-21-scrim: rgba(21, 13, 23, 0.72);
+  --ref-color-ambient-21-secondary: #d7cdd8;
   --ref-color-ambient-21-sheet: rgba(33, 22, 35, 0.97);
   --ref-color-ambient-21-stage: rgba(21, 13, 23, 0.94);
   --ref-color-ambient-21-wash: #261229;
@@ -783,6 +822,7 @@
   --ref-color-ambient-22-panel: rgba(24, 12, 21, 0.63);
   --ref-color-ambient-22-raised: #241520;
   --ref-color-ambient-22-scrim: rgba(24, 12, 21, 0.72);
+  --ref-color-ambient-22-secondary: #d9cdd5;
   --ref-color-ambient-22-sheet: rgba(36, 21, 32, 0.97);
   --ref-color-ambient-22-stage: rgba(24, 12, 21, 0.94);
   --ref-color-ambient-22-wash: #2a1124;
@@ -793,6 +833,7 @@
   --ref-color-ambient-23-panel: rgba(25, 12, 18, 0.63);
   --ref-color-ambient-23-raised: #26151c;
   --ref-color-ambient-23-scrim: rgba(25, 12, 18, 0.72);
+  --ref-color-ambient-23-secondary: #dbccd2;
   --ref-color-ambient-23-sheet: rgba(38, 21, 28, 0.97);
   --ref-color-ambient-23-stage: rgba(25, 12, 18, 0.94);
   --ref-color-ambient-23-wash: #2c101d;
@@ -803,6 +844,7 @@
   --ref-color-ambient-3-panel: rgba(25, 13, 6, 0.63);
   --ref-color-ambient-3-raised: #25160d;
   --ref-color-ambient-3-scrim: rgba(25, 13, 6, 0.72);
+  --ref-color-ambient-3-secondary: #dbcec6;
   --ref-color-ambient-3-sheet: rgba(37, 22, 13, 0.97);
   --ref-color-ambient-3-stage: rgba(25, 13, 6, 0.94);
   --ref-color-ambient-3-wash: #2b1406;
@@ -813,6 +855,7 @@
   --ref-color-ambient-4-panel: rgba(23, 14, 5, 0.63);
   --ref-color-ambient-4-raised: #23170a;
   --ref-color-ambient-4-scrim: rgba(23, 14, 5, 0.72);
+  --ref-color-ambient-4-secondary: #d9cfc5;
   --ref-color-ambient-4-sheet: rgba(35, 23, 10, 0.97);
   --ref-color-ambient-4-stage: rgba(23, 14, 5, 0.94);
   --ref-color-ambient-4-wash: #281602;
@@ -823,6 +866,7 @@
   --ref-color-ambient-5-panel: rgba(21, 15, 4, 0.63);
   --ref-color-ambient-5-raised: #201809;
   --ref-color-ambient-5-scrim: rgba(21, 15, 4, 0.72);
+  --ref-color-ambient-5-secondary: #d7d0c4;
   --ref-color-ambient-5-sheet: rgba(32, 24, 9, 0.97);
   --ref-color-ambient-5-stage: rgba(21, 15, 4, 0.94);
   --ref-color-ambient-5-wash: #241800;
@@ -833,6 +877,7 @@
   --ref-color-ambient-6-panel: rgba(19, 16, 4, 0.63);
   --ref-color-ambient-6-raised: #1d1a09;
   --ref-color-ambient-6-scrim: rgba(19, 16, 4, 0.72);
+  --ref-color-ambient-6-secondary: #d4d1c4;
   --ref-color-ambient-6-sheet: rgba(29, 26, 9, 0.97);
   --ref-color-ambient-6-stage: rgba(19, 16, 4, 0.94);
   --ref-color-ambient-6-wash: #1f1902;
@@ -843,6 +888,7 @@
   --ref-color-ambient-7-panel: rgba(15, 16, 4, 0.63);
   --ref-color-ambient-7-raised: #1a1b0a;
   --ref-color-ambient-7-scrim: rgba(15, 16, 4, 0.72);
+  --ref-color-ambient-7-secondary: #d1d2c5;
   --ref-color-ambient-7-sheet: rgba(26, 27, 10, 0.97);
   --ref-color-ambient-7-stage: rgba(15, 16, 4, 0.94);
   --ref-color-ambient-7-wash: #1a1b01;
@@ -853,6 +899,7 @@
   --ref-color-ambient-8-panel: rgba(12, 17, 6, 0.63);
   --ref-color-ambient-8-raised: #161c0d;
   --ref-color-ambient-8-scrim: rgba(12, 17, 6, 0.72);
+  --ref-color-ambient-8-secondary: #ced3c7;
   --ref-color-ambient-8-sheet: rgba(22, 28, 13, 0.97);
   --ref-color-ambient-8-stage: rgba(12, 17, 6, 0.94);
   --ref-color-ambient-8-wash: #131d03;
@@ -863,6 +910,7 @@
   --ref-color-ambient-9-panel: rgba(9, 18, 8, 0.63);
   --ref-color-ambient-9-raised: #101c0f;
   --ref-color-ambient-9-scrim: rgba(9, 18, 8, 0.72);
+  --ref-color-ambient-9-secondary: #cbd4c9;
   --ref-color-ambient-9-sheet: rgba(16, 28, 15, 0.97);
   --ref-color-ambient-9-stage: rgba(9, 18, 8, 0.94);
   --ref-color-ambient-9-wash: #091e08;
@@ -873,11 +921,11 @@
   --ref-color-ambient-neutral-panel: rgba(16, 16, 16, 0.63);
   --ref-color-ambient-neutral-raised: #1a1a1a;
   --ref-color-ambient-neutral-scrim: rgba(16, 16, 16, 0.72);
+  --ref-color-ambient-neutral-secondary: #aaa59d;
   --ref-color-ambient-neutral-sheet: rgba(26, 26, 26, 0.97);
   --ref-color-ambient-neutral-stage: rgba(16, 16, 16, 0.94);
   --ref-color-ambient-neutral-wash: #101010;
   --ref-color-black: #000000;
-  --ref-color-cool-200: #c9d2dd;
   --ref-color-green-300: #84dfa5;
   --ref-color-neutral-800: #242424;
   --ref-color-neutral-850: #1a1a1a;
