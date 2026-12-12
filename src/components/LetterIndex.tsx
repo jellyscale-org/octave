@@ -17,12 +17,15 @@ const mostColumns = 3;
 
 // Where one column of whole letters doesn't fit the index's height, it folds into two columns, then three; past
 // that it scrolls inside itself.
-function rowsThatFit(index: HTMLElement): number {
+function rowsThatFit(index: HTMLElement, headRoom: RefObject<number | null>): number {
   const letter = index.querySelector<HTMLElement>("button");
   const stuckRoom = parseFloat(getComputedStyle(index).maxBlockSize);
-  // Before the index sticks, its natural place below the page's head is where its letters first show: fit those too.
-  const room = Math.min(stuckRoom, window.innerHeight - index.getBoundingClientRect().top);
   if (!letter || letter.offsetHeight <= 0 || !Number.isFinite(stuckRoom) || stuckRoom <= 0) return letters.length;
+  // Before the index sticks, its natural place below the page's head is where its letters first show: fit those
+  // too. The head's height is measured at the top and kept, so restoring a deep scroll never refits the rows.
+  const stuckTop = parseFloat(getComputedStyle(index).insetBlockStart) || 0;
+  if (window.scrollY === 0) headRoom.current = index.getBoundingClientRect().top - stuckTop;
+  const room = Math.min(stuckRoom, window.innerHeight - stuckTop - (headRoom.current ?? 0));
   const rowsFit = Math.max(1, Math.floor(room / letter.offsetHeight));
   const columns = Math.min(mostColumns, Math.ceil(letters.length / rowsFit));
   return Math.ceil(letters.length / columns);
@@ -30,10 +33,11 @@ function rowsThatFit(index: HTMLElement): number {
 
 function useRows(index: RefObject<HTMLElement | null>): number {
   const [rows, setRows] = useState<number>(letters.length);
+  const headRoom = useRef<number | null>(null);
   useLayoutEffect(() => {
     const element = index.current;
     if (!element) return;
-    const measure = () => setRows(rowsThatFit(element));
+    const measure = () => setRows(rowsThatFit(element, headRoom));
     // Measured before the first paint, as the index's width sets how many posters fit beside it.
     measure();
     // The window, zoom, text size and the header's height all change the room; each resizes the window, the page or
