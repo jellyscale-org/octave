@@ -128,7 +128,7 @@ Octave Web is the web app for jellyscale: a React single-page app. Every agent f
 - Hold every gate in this section from the first build.
 - Meet Core Web Vitals at the 75th percentile of page loads, on mobile and desktop separately: Largest Contentful Paint 2.5 s or less, Interaction to Next Paint 200 ms or less, Cumulative Layout Shift 0.1 or less.
 - Until real-user data exists, check them before release in installed Chrome: the median of five runs at 10 Mbit/s, a 40 ms round trip and a 4x slower CPU.
-- Meet WCAG 2.2 AA at the default text size, with no serious or critical automated finding on any screen; make every journey work with the keyboard alone.
+- Meet WCAG 2.2 AA at the default text size, including reflow at 320 CSS px, with no serious or critical automated finding on any screen; make every journey work with the keyboard alone.
 - Keep text contrast at 4.5:1, and at 3:1 for large text and for focus rings, progress and borders that carry meaning.
 - Name every control; run a screen-reader pass each release; honor reduced-motion and caption settings; flash at most three times a second.
 - Report playback to the server every 10 s (±2) playing and every 30 s (±5) paused; never leave a gap over 45 s with the app in front.
