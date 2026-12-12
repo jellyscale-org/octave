@@ -26,13 +26,15 @@ function episodeLine(episode: EpisodeDetails): string {
 function backFrom(details: Playable): { to: string; word: string; name?: string } {
   if (details.kind === "episode") {
     const season = seasonSlug({ number: details.seasonNumber, specials: details.seasonSpecials });
+    const show = untrusted(details.showName);
     return {
       to: `/title/${details.showId}/season/${season}`,
       word: words["action.backToShow"](),
-      name: words["action.backToTitle"]({ title: untrusted(details.showName) ?? "" }),
+      name: show ? words["action.backToTitle"]({ title: show }) : words["action.backToShow"](),
     };
   }
-  const word = words["action.backToTitle"]({ title: untrusted(details.name) ?? "" });
+  const name = untrusted(details.name);
+  const word = name ? words["action.backToTitle"]({ title: name }) : words["action.backToDetails"]();
   return { to: `/title/${details.id}`, word };
 }
 

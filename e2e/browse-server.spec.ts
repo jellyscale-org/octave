@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import { words } from "../src/words.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { recordRequests, seedSignIn } from "./signIn.ts";
 
@@ -7,6 +8,7 @@ import { recordRequests, seedSignIn } from "./signIn.ts";
 // among invented titles: 354 films in pages of 100, 129 of them under Y, none under X.
 test.use({ storageState: emptyBrowser });
 
+const sortName = words["sort.trigger"]({ order: words["sort.titleAscending"]() });
 const films = `${fakeServerAddress}#/films`;
 const shows = `${fakeServerAddress}#/shows`;
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -44,7 +46,7 @@ test("Films loads the server's pages only as the viewer nears the end, in its ti
   // The server gives no count, so none shows until every page is in.
   await expect(page.getByText(/^\d+ films$/)).toHaveCount(0);
   expect(listRequests(sent, "/api/v1/films")).toHaveLength(1);
-  await expect(page.getByRole("button", { name: /^Sort by/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: sortName })).toBeVisible();
   await expect(page.getByRole("button", { name: "Not watched yet" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Clear all" })).toHaveCount(0);
 
@@ -167,7 +169,7 @@ test("a list whose order changed is read again from its start, letters and all, 
 test("Sort asks the server for its order instead of sorting on the page", async ({ page }) => {
   const sent = recordRequests(page);
   await openSignedIn(page, films);
-  await page.getByRole("button", { name: /^Sort by/ }).click();
+  await page.getByRole("button", { name: sortName }).click();
   await page.getByRole("menuitemradio", { name: "Newest added" }).click();
 
   await expect(page.getByRole("grid", { name: "Films" }).locator("[data-index='0']")).toHaveAccessibleName("North 10, 1969, no picture");
@@ -327,7 +329,7 @@ for (const { name, viewport } of windows) {
       }).observe(document, { subtree: true, childList: true });
     });
     await openSignedIn(page, films);
-    await expect(page.getByRole("button", { name: /^Sort by/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: sortName })).toBeVisible();
     const waiting = page.locator("[data-placeholders]");
     await expect(waiting).toBeVisible();
     // The first pictures, where the placeholders draw them and where the titles do.
@@ -361,11 +363,11 @@ test("Sort chosen while the list loads hands focus to the words saying the list 
     await route.fulfill({ json: { films: [], next: null } });
   });
   await openSignedIn(page, films);
-  await page.getByRole("button", { name: /^Sort by/ }).focus();
+  await page.getByRole("button", { name: sortName }).focus();
 
   release();
   await expect(page.getByText("No films here yet")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: sortName })).toHaveCount(0);
   await expect(page.locator("#browse-grid")).toBeFocused();
 });
 

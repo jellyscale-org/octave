@@ -48,7 +48,7 @@ export function CantPlay({ kind, back, onRetry, refusal }: {
     return (
       <Message heading={heading} body={body}>
         {onRetry && <button ref={retry} className="button button--primary" type="button" onClick={onRetry}>{words["action.tryAgain"]()}</button>}
-        <Link ref={leave} className={onRetry ? "button button--quiet" : "button button--primary"} to={back.to}>{back.word}</Link>
+        <Link ref={leave} className={onRetry ? "button button--quiet" : "button button--primary"} to={back.to}>{back.name ?? back.word}</Link>
       </Message>
     );
   }
@@ -56,7 +56,7 @@ export function CantPlay({ kind, back, onRetry, refusal }: {
   if (!onRetry) {
     return (
       <Message heading={words["reason.server.nothing-to-play.title"]({ kind })} body={words["reason.server.nothing-to-play.body"]({ kind })}>
-        <Link ref={leave} className="button button--primary" to={back.to}>{back.word}</Link>
+        <Link ref={leave} className="button button--primary" to={back.to}>{back.name ?? back.word}</Link>
       </Message>
     );
   }
@@ -64,7 +64,7 @@ export function CantPlay({ kind, back, onRetry, refusal }: {
   return (
     <Message heading={words["reason.octave.player-failed.title"]({ kind })} body={words["reason.octave.player-failed.body"]()}>
       <button ref={retry} className="button button--primary" type="button" onClick={onRetry}>{words["action.tryAgain"]()}</button>
-      <Link className="button button--quiet" to={back.to}>{back.word}</Link>
+      <Link className="button button--quiet" to={back.to}>{back.name ?? back.word}</Link>
     </Message>
   );
 }

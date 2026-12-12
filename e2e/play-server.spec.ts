@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { untrusted } from "../src/data/untrusted.ts";
 import { clock } from "../src/player/time.ts";
 import { words } from "../src/words.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
@@ -13,6 +14,8 @@ test.use({ storageState: emptyBrowser });
 const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 const quietCoastVersion = "7d2a4f10-5c3e-4b9a-8f61-0e2d3c4b5a69";
 const harbour = "0d8c3a52-7b1e-4a4c-9c2f-6f1b2a9d4e11";
+const filmBack = words["action.backToTitle"]({ title: untrusted("The Quiet Coast") ?? "" });
+const showBack = words["action.backToTitle"]({ title: untrusted("The Harbour") ?? "" });
 
 interface PlayBody {
   titleId: string;
@@ -106,7 +109,7 @@ test("a server film plays as it is from its page, reports while playing and paus
   for (const request of media) expect(request.headers()["jellyscale-page-key"]).toBeUndefined();
 
   const ended = page.waitForRequest((request) => request.method() === "DELETE" && path(request).startsWith("/api/v1/playbacks/"));
-  await page.getByRole("link", { name: /^Back to/ }).click();
+  await page.getByRole("link", { name: filmBack }).click();
   await ended;
   await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
   expect(await violations()).toEqual([]);
@@ -270,7 +273,7 @@ test("a film the browser fails on is named in cannotPlay, and the refusal that f
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
   await expect(alert).toContainText(words["reason.server.nothing-to-play.body"]({ kind: "other" }));
-  await expect(page.getByRole("link", { name: /^Back to/ })).toBeFocused();
+  await expect(page.getByRole("link", { name: filmBack })).toBeFocused();
   await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toHaveCount(0);
   expect(bodies).toHaveLength(2);
   expect(bodies[0]?.device.cannotPlay).toEqual([]);
@@ -292,6 +295,18 @@ test("a refused Play says its reason with its action, and an unknown reason or a
   await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toBeFocused();
 });
 
+test("the return link after a failed Play names the show, or a destination when the server's name is unreadable", async ({ page }) => {
+  await cookie(page, "fake-play", "not-ready");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/harbour-1-2`);
+  await expect(page.getByRole("link", { name: showBack })).toBeVisible();
+
+  await openSignedIn(page, `${fakeServerAddress}#/watch/film-nameless`);
+  await expect(page.getByRole("link", { name: words["action.backToDetails"]() })).toBeVisible();
+
+  await openSignedIn(page, `${fakeServerAddress}#/watch/nameless-episode`);
+  await expect(page.getByRole("link", { name: words["action.backToShow"]() })).toBeVisible();
+});
+
 test("a show's Play plays its episode, named on the band under the show", async ({ page }) => {
   await openSignedIn(page, `${fakeServerAddress}#/title/${harbour}`);
   const asked = page.waitForRequest(isPlay);
@@ -300,7 +315,7 @@ test("a show's Play plays its episode, named on the band under the show", async 
   expect(body.titleId).not.toBe(harbour);
   await startPlaying(page);
   await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Back to/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: showBack })).toBeVisible();
 });
 
 test.describe("choosing an episode in a narrow window", () => {
@@ -357,7 +372,7 @@ test.describe("choosing an episode in a narrow window", () => {
     await page.getByRole("tab", { name: "⁨The Last Winter⁩" }).click();
     await page.getByRole("link", { name: /First Frost/ }).click();
     await startPlaying(page);
-    await page.getByRole("link", { name: /^Back to/ }).click();
+    await page.getByRole("link", { name: showBack }).click();
     await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/2$`));
     await expect(page.getByRole("tab", { name: "⁨The Last Winter⁩" })).toHaveAttribute("aria-selected", "true");
   });
