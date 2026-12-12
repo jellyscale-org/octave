@@ -50,11 +50,12 @@ function episodeToPlay(seasons: readonly Season[]): Located | undefined {
   return season && episode ? { season, episode } : undefined;
 }
 
-// Play's second line: "Season 1, episode 1 · 51 min", each part only where known.
-function playLine({ season, episode }: Located, minutes: number | undefined): string {
+// Where the episode Play plays sits, "Season 1, episode 1", for Play's second line; none for a special or an
+// episode with no number.
+function seasonAndEpisode({ season, episode }: Located): string | undefined {
   const numbers = episodeNumbers(episode);
-  const where = season.specials || numbers === undefined ? undefined : words["format.seasonEpisode"]({ season: season.number, episode: numbers });
-  return dotted([where, minutes === undefined ? undefined : durationWord(minutes)]);
+  if (season.specials || numbers === undefined) return undefined;
+  return words["format.seasonEpisode"]({ season: season.number, episode: numbers });
 }
 
 const gridKeys = new Set(["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"]);
@@ -148,8 +149,11 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
     if (!toPlay) return undefined;
     if (!toPlay.episode.ready) return <p className="title-page__not-ready" role="status">{episodeNotReady(toPlay.episode)}</p>;
     if (sample && !playAt) return undefined;
-    const otherSeason = season === toPlay.season ? undefined : toPlay.season;
-    const line = playLine(toPlay, minutesOf(toPlay.episode.id));
+    const where = seasonAndEpisode(toPlay);
+    const minutes = minutesOf(toPlay.episode.id);
+    const line = dotted([where, minutes === undefined ? undefined : durationWord(minutes)]);
+    // With another season open, Play names its season, unless its second line already does.
+    const otherSeason = season === toPlay.season || where ? undefined : toPlay.season;
     return (
       <PlayButton
         action={episodeAction(toPlay.episode, false, otherSeason)}

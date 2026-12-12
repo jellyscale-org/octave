@@ -66,6 +66,40 @@ test("in a sideways window the lead takes the compact stage, and its Resume and 
   await expect(lead.getByRole("link", { name: "Details" })).toBeFocused();
 });
 
+test("a classic scrollbar's width never draws the lead's compact stage before the wide one", async ({ page }) => {
+  await page.setViewportSize({ width: 1015, height: 900 });
+  // A classic scrollbar: the script's clientWidth leaves it out while the media queries count it, as real ones do.
+  await page.addInitScript(() => {
+    const drawn: string[] = [];
+    (window as unknown as { drawnForms: string[] }).drawnForms = drawn;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          for (const card of [node, ...node.querySelectorAll(".title-card, .stacked")]) {
+            if (card.classList.contains("stacked")) drawn.push("stacked");
+            else if (card.classList.contains("title-card--compact")) drawn.push("compact");
+            else if (card.classList.contains("title-card")) drawn.push("wide");
+          }
+        }
+      }
+    });
+    observer.observe(document, { childList: true, subtree: true });
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth");
+    Object.defineProperty(Element.prototype, "clientWidth", {
+      get() {
+        if (this === document.documentElement) return 1000;
+        return descriptor?.get?.call(this);
+      },
+      configurable: true,
+    });
+  });
+  await page.goto(appAddress);
+  await expect(row(page, "Saltmarsh Radio").getByRole("button", { name: "Resume Saltmarsh Radio" })).toBeVisible();
+  const drawn = await page.evaluate(() => [...new Set((window as unknown as { drawnForms: string[] }).drawnForms)]);
+  expect(drawn).toEqual(["wide"]);
+});
+
 test("Continue watching holds the titles after the lead's; a picture resumes and its title opens the page", async ({ page }) => {
   await page.goto(appAddress);
   const continueWatching = row(page, "Continue watching");

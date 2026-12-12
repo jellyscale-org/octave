@@ -68,6 +68,17 @@ test("on a phone, Play takes the whole line and every choice is at least a 44 px
   await context.close();
 });
 
+for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+  test(`on a ${size.width} by ${size.height} phone, Play is on the first screen under the longest description`, async ({ browser, browserName }) => {
+    const context = await browser.newContext({ viewport: size, hasTouch: true, isMobile: browserName === "chromium", storageState: goesStraightToRobin });
+    const page = await context.newPage();
+    await page.goto(`${appAddress}#/title/paper-lanterns`);
+    await screenReady(page);
+    await expect(page.getByRole("button", { name: /^Paper Lanterns, Play/ })).toBeInViewport({ ratio: 1 });
+    await context.close();
+  });
+}
+
 test("on touch, season tabs are 48 px targets", async ({ browser, browserName }) => {
   const context = await phone(browser, browserName, 390);
   const page = await context.newPage();
