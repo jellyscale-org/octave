@@ -75,6 +75,21 @@ test("the next episode is offered near the end of an episode, and Play now takes
   await playingTheNewPage(page);
 });
 
+test("the Next episode button in the bar advances with the transport focused and the episode announced", async ({ page }) => {
+  await page.goto(episode(2, 4));
+  await startPlaying(page);
+
+  await page.getByRole("button", { name: words["action.nextEpisode"](), exact: true }).click();
+  await expect(page).toHaveURL(next);
+  await playingTheNewPage(page);
+
+  // The keyboard is on the new episode's transport, never dropped to the page.
+  const transport = page.getByRole("button", { name: words["action.pause"](), exact: true }).or(page.getByRole("button", { name: words["action.play"](), exact: true }));
+  await expect(transport).toBeFocused();
+  // And the episode is announced.
+  await expect(page.getByRole("status").filter({ hasText: words["format.episodeLong"]({ season: 2, episode: 5, title: "The Listener" }) })).toBeVisible();
+});
+
 test("at zero the next episode plays by itself, and the offer is read out once at its start and once at its end", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(episode(2, 4));
@@ -308,7 +323,7 @@ for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
       words["action.skipForward"]({ count: 10 }),
       words["action.mute"](),
       words["player.volume"](),
-      words["action.subtitlesAndAudio"](),
+      `${words["action.subtitlesAndAudio"]()}. ${words["player.toggleSubtitlesKey"]()}`,
       words["action.howItPlays"](),
     ];
     for (const name of names) {

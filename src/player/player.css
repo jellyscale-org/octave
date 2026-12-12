@@ -5,9 +5,9 @@
 .player {
   --player-ground: var(--title-ground, var(--sys-color-ground));
   --top-inset: var(--sys-space-m);
-  --side-start: max(28px, calc(env(safe-area-inset-left) + 8px));
+  --side-start: max(16px, calc(env(safe-area-inset-left) + 8px));
   --side-end: max(28px, calc(env(safe-area-inset-right) + 8px));
-  --foot: max(var(--sys-space-s), env(safe-area-max-inset-bottom, env(safe-area-inset-bottom)));
+  --foot: max(12px, env(safe-area-max-inset-bottom, env(safe-area-inset-bottom)));
   --panel-pad-start: max(28px, calc(env(safe-area-inset-left) + 8px));
   --panel-pad-end: max(28px, calc(env(safe-area-inset-right) + 8px));
   --target: 44px;
@@ -94,8 +94,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Back carries a disc of the title's ground so it reads over any scene. */
+/* Back carries a disc of the title's ground so it reads over any scene, 48 px at the top left. */
 .player-icon--back {
+  inline-size: 48px;
+  block-size: 48px;
   background: color-mix(in srgb, var(--player-ground) 55%, transparent);
 }
 
@@ -121,6 +123,13 @@
 .player-icon__glyph--skip-forward { --icon-source: url("../../public/icons/skip-forward.svg"); }
 .player-icon__glyph--info { --icon-source: url("../../public/icons/info.svg"); }
 
+/* Play and Pause draw larger than the row's other glyphs. */
+.player-icon__glyph--play,
+.player-icon__glyph--pause {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
 /* Hover takes a disc of the control tone; an open menu's button, and a pressed toggle, keep it. */
 @media (hover: hover) {
   .player-icon:hover {
@@ -143,7 +152,20 @@
   border-radius: 50%;
 }
 
-/* A tooltip names the icon for the pointer and the keyboard, on a solid box; touch never shows it. */
+/* Back's ring sits over the picture, where rose alone is under 3:1 on a bright frame; a band of the title's
+   ground outside the ring gives it a surface it meets 3:1 against. */
+.player-icon--back:focus-visible {
+  box-shadow: 0 0 0 calc(var(--sys-focus-ring-offset) + var(--sys-focus-ring-width) + 3px)
+    color-mix(in srgb, var(--player-ground) 94%, transparent);
+}
+
+/* Back's name hangs below it, where there is room; above it would leave the window. */
+.player-icon--back .player-tip {
+  inset-block-end: auto;
+  inset-block-start: calc(100% + var(--sys-space-s));
+}
+
+/* A tooltip names the icon for the pointer and the keyboard, on a solid box; on touch a long press shows it. */
 .player-tip {
   position: absolute;
   z-index: 3;
@@ -174,7 +196,8 @@
   translate: calc(50% + var(--shift, 0px)) 0;
 }
 
-.player-icon:focus-visible > .player-tip {
+.player-icon:focus-visible > .player-tip,
+.player-icon[data-tip] > .player-tip {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
@@ -200,15 +223,31 @@
   cursor: pointer;
 }
 
+/* Two visible segments with a gap at the place, as drawn: the part played in the primary text, the rest on the
+   place track, and no knob. */
 .player-volume::-webkit-slider-runnable-track {
   block-size: 4px;
-  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-place-track) var(--volume));
+  background: linear-gradient(
+    to right,
+    var(--sys-color-player-text-primary) 0,
+    var(--sys-color-player-text-primary) calc(var(--volume) - 6px),
+    transparent calc(var(--volume) - 6px),
+    transparent calc(var(--volume) + 6px),
+    var(--sys-color-place-track) calc(var(--volume) + 6px)
+  );
   border-radius: var(--ref-radius-full);
 }
 
 .player-volume::-moz-range-track {
   block-size: 4px;
-  background: linear-gradient(to right, var(--sys-color-player-text-primary) var(--volume), var(--sys-color-place-track) var(--volume));
+  background: linear-gradient(
+    to right,
+    var(--sys-color-player-text-primary) 0,
+    var(--sys-color-player-text-primary) calc(var(--volume) - 6px),
+    transparent calc(var(--volume) - 6px),
+    transparent calc(var(--volume) + 6px),
+    var(--sys-color-place-track) calc(var(--volume) + 6px)
+  );
   border-radius: var(--ref-radius-full);
 }
 
@@ -216,7 +255,7 @@
   inline-size: 14px;
   block-size: 14px;
   margin-block-start: -5px;
-  background: var(--sys-color-player-text-primary);
+  background: transparent;
   border: 0;
   border-radius: 50%;
   appearance: none;
@@ -225,7 +264,7 @@
 .player-volume::-moz-range-thumb {
   inline-size: 14px;
   block-size: 14px;
-  background: var(--sys-color-player-text-primary);
+  background: transparent;
   border: 0;
   border-radius: 50%;
 }
@@ -249,22 +288,39 @@
   isolation: isolate;
 }
 
-/* The scrim fades up from the foot, strongest behind the words, clear where nothing is drawn. */
+/* The scrim follows the drawn controls: solid at the ground's full strength behind every word, icon and the
+   timeline however tall the bar wraps, and fading only above them, clear where nothing is drawn. At 96% of a
+   ground no lighter than the raised tone, the primary text keeps 4.5:1 and the rest 3:1 over a white frame. */
 .player-panel::before {
   position: absolute;
   z-index: -1;
   inset-block-end: 0;
   inset-inline: 0;
-  block-size: min(330px, 100dvh);
+  block-size: calc(100% + 180px);
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--player-ground) 96%, transparent) 0%,
-    color-mix(in srgb, var(--player-ground) 90%, transparent) 42%,
-    color-mix(in srgb, var(--player-ground) 55%, transparent) 70%,
+    color-mix(in srgb, var(--player-ground) 96%, transparent) 64%,
     transparent 100%
   );
   content: "";
   pointer-events: none;
+}
+
+/* With more contrast asked for, every scrim is the ground at 94%. */
+@media (prefers-contrast: more) {
+  .player-panel::before {
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--player-ground) 94%, transparent) 0%,
+      color-mix(in srgb, var(--player-ground) 94%, transparent) 64%,
+      transparent 100%
+    );
+  }
+
+  .player-icon--back {
+    background: color-mix(in srgb, var(--player-ground) 94%, transparent);
+  }
 }
 
 .player-panel__names {
@@ -280,12 +336,11 @@
   flex: 0 3 auto;
   min-inline-size: 0;
   overflow: hidden;
-  color: var(--sys-color-text-display);
+  color: var(--sys-color-player-text-primary);
   font-family: var(--sys-type-label-font-family);
   font-size: 1.75rem;
   font-weight: var(--ref-font-weight-semibold);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  line-height: 1;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -311,8 +366,22 @@
   margin-block-start: var(--sys-space-s);
 }
 
+/* Each group wraps whole; a narrow window stacks the secondary group under the transport instead of splitting it. */
+.player-row__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sys-space-s);
+}
+
+/* The transport is set apart from Mute and the volume by the reference gap. */
+.player-row__mute {
+  margin-inline-start: var(--sys-space-m);
+}
+
 .player-row__spacer {
   flex: 1 1 auto;
+  min-inline-size: var(--sys-space-s);
 }
 
 /* ---------- Touch: every target at least 48 px; the volume follows the device's own buttons ---------- */
@@ -331,7 +400,45 @@
 /* ---------- A window 195 px wide, a phone upright at 200% zoom: the bar wraps, nothing is hidden ---------- */
 
 @media (max-width: 340px) {
-  .player-row {
+  .player-row,
+  .player-row__group {
     gap: var(--sys-space-xs);
+  }
+
+  .player-volume {
+    inline-size: 64px;
+  }
+}
+
+/* ---------- A short window: the bar compresses whole, clear of Back and inside the window ---------- */
+
+@media (max-height: 20rem) {
+  .player {
+    --target: 36px;
+  }
+
+  .player-panel__names {
+    flex-wrap: nowrap;
+  }
+
+  .player-panel__title {
+    font-size: 1.25rem;
+  }
+
+  .player-panel__episode {
+    font-size: 0.8125rem;
+  }
+
+  .player-row {
+    margin-block-start: var(--sys-space-xs);
+  }
+
+  .player-row,
+  .player-row__group {
+    gap: var(--sys-space-xs);
+  }
+
+  .player-volume {
+    inline-size: 64px;
   }
 }

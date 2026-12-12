@@ -9,7 +9,7 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { CantPlay } from "./CantPlay.tsx";
 import { Player } from "./Player.tsx";
-import { useNextUp } from "./useNextUp.ts";
+import { useNextUp, useShowArt } from "./useNextUp.ts";
 import { usePlayback } from "./usePlayback.ts";
 
 type Playable = (FilmDetails & { kind: "film" }) | (EpisodeDetails & { kind: "episode" });
@@ -62,6 +62,7 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
   const back = backFrom(details);
   const kind = details.kind;
   const next = useNextUp(details.kind === "episode" ? details.showId : undefined, details.id);
+  const showArt = useShowArt(details.kind === "episode" ? details.showId : undefined);
 
   if (state.status === "starting") return <Starting />;
   if (state.status === "refused") {
@@ -79,14 +80,15 @@ function Playback({ details, versionId, resumeAt }: { details: Playable; version
     );
   }
   const title = details.kind === "episode" ? untrusted(details.showName) ?? "" : untrusted(details.name) ?? "";
-  // The bar's scrim takes the title's ground: its poster or wide picture where the details carry one (a film),
-  // else the same color its name gives. Episode details carry no picture of their own.
+  // The bar's scrim takes the title's ground: a film's own picture, an episode's show's picture, and only where
+  // there is no picture the same color the name gives. Keyed by the picture, so a show's picture arriving after
+  // the episode opened replaces the name's color instead of being locked out by it.
   const art = details.kind === "film"
     ? { poster: posterArt(details.poster)?.poster, wide: wideArt(details.widePicture) }
-    : undefined;
+    : showArt;
   return (
     <>
-      <TitleColor title={{ name: title, art }} />
+      <TitleColor key={art?.poster ?? art?.wide ?? title} title={{ name: title, art }} loadPicture />
       <Player
         id={details.id}
         title={title}

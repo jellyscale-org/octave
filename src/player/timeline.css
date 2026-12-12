@@ -1,9 +1,10 @@
-/* The player's timeline: a 4 px line across the width — a track, the buffered part, the rose fill to the place
-   and a round knob in the primary text — with the time played under it at the left and the time left at the
-   right. Its drag area is a whole target tall. */
+/* The player's timeline: an outlined rail across the width at the bar's margins — a track, the buffered part,
+   the rose fill to the place and a round knob in the primary text — with the time played under it at the left
+   and the time left at the right. Its drag area is a whole target tall, reaching up over the title row's foot
+   so the drawn line sits where the reference draws it without losing the target. */
 .timeline {
   --thumb: 20px;
-  margin-block-start: var(--sys-space-s);
+  margin-block-start: calc(var(--sys-space-s) - var(--sys-space-m));
   font-family: var(--sys-type-label-font-family);
   font-size: 0.9375rem;
   font-weight: var(--ref-font-weight-regular);
@@ -18,14 +19,15 @@
   min-inline-size: 0;
 }
 
-/* The line sits in the middle of its drag area; the track lines up with the knob's path, half a knob in. */
+/* The rail runs edge to edge at the bar's margins, outlined, its line near the foot of its drag area. */
 .timeline__track {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline: calc(var(--thumb) / 2);
-  translate: 0 -50%;
-  block-size: 4px;
-  background: var(--sys-color-player-track);
+  inset-block-end: calc(var(--sys-space-s) + var(--sys-space-xs));
+  inset-inline: 0;
+  box-sizing: border-box;
+  block-size: 6px;
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--sys-color-player-text-primary) 55%, transparent);
   border-radius: var(--ref-radius-full);
   pointer-events: none;
 }
@@ -41,7 +43,7 @@
 .timeline__buffered {
   inset-inline-start: calc(var(--place) + 3px);
   inline-size: max(0px, calc(var(--buffered) - var(--place) - 3px));
-  background: var(--sys-color-player-buffered);
+  background: color-mix(in srgb, var(--sys-color-player-text-primary) 32%, transparent);
 }
 
 .timeline__fill {
@@ -49,19 +51,17 @@
   background: var(--sys-color-player-fill);
 }
 
-/* With a mouse the knob is a round disc in the primary text; touch has none. */
-@media (hover: hover) {
-  .timeline__track::after {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-start: var(--place);
-    inline-size: 16px;
-    block-size: 16px;
-    background: var(--sys-color-player-text-primary);
-    border-radius: 50%;
-    content: "";
-    translate: -50% -50%;
-  }
+/* The knob is a round disc in the primary text, on touch as with a mouse. */
+.timeline__track::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--place);
+  inline-size: 16px;
+  block-size: 16px;
+  background: var(--sys-color-player-text-primary);
+  border-radius: 50%;
+  content: "";
+  translate: -50% -50%;
 }
 
 .timeline__point {
@@ -151,6 +151,28 @@
   text-align: end;
 }
 
+/* The secondary tone on a title's ground. */
 .timeline__ends {
-  color: var(--sys-color-player-text-secondary);
+  color: #c9d2dd;
+}
+
+@media (prefers-contrast: more) {
+  .timeline__ends {
+    color: var(--sys-color-player-text-primary);
+  }
+}
+
+/* A short window: the drag area stops reaching over the title row, and the bar compresses whole. */
+@media (max-height: 20rem) {
+  .timeline {
+    margin-block-start: var(--sys-space-s);
+  }
+
+  .timeline__track {
+    inset-block-end: var(--sys-space-s);
+  }
+
+  .timeline__times {
+    margin-block-start: var(--sys-space-xs);
+  }
 }

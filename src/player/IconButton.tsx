@@ -1,4 +1,4 @@
-import { useRef, type Ref, type RefObject } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent, type Ref, type RefObject } from "react";
 import { Link } from "react-router";
 import { keepInside } from "./keepInside.ts";
 
@@ -11,32 +11,83 @@ function Face({ icon, label, tip }: { icon: string; label: string; tip: RefObjec
   );
 }
 
-// The tooltip moves inside the window as it shows, so one at the window's edge is never cut.
+const longPressMs = 450;
+
+// The tooltip moves inside the window as it shows, so one at the window's edge is never cut. On touch there is
+// no hover, so a long press shows the name instead, and the release that ends it does not also press the button.
 function useTip() {
   const tip = useRef<HTMLSpanElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const named = useRef(false);
+  const [longPressed, setLongPressed] = useState(false);
   const place = () => keepInside(tip.current);
-  return { tip, handlers: { onPointerEnter: place, onFocus: place } };
+  const cancel = () => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+  };
+  const release = () => {
+    cancel();
+    if (named.current) {
+      named.current = false;
+      setLongPressed(false);
+    }
+  };
+  const press = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "touch") return;
+    cancel();
+    timer.current = window.setTimeout(() => {
+      named.current = true;
+      setLongPressed(true);
+      place();
+    }, longPressMs);
+  };
+  // A click that ends a long press named the button without pressing it.
+  const clickThrough = () => {
+    if (!named.current) return true;
+    named.current = false;
+    setLongPressed(false);
+    return false;
+  };
+  return {
+    tip,
+    shown: longPressed,
+    handlers: {
+      onPointerEnter: place,
+      onFocus: place,
+      onPointerDown: press,
+      onPointerUp: release,
+      onPointerLeave: release,
+      onPointerCancel: release,
+      onContextMenu: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
+    },
+    clickThrough,
+  };
 }
 
-// A quiet icon alone, named, with its name in a tooltip for the pointer and the keyboard.
-export function IconButton({ icon, label, onPress, pressed, expanded, ref }: {
+// A quiet icon alone, named, with its name in a tooltip for the pointer, the keyboard and a long touch press.
+export function IconButton({ icon, label, onPress, pressed, expanded, className, ref }: {
   icon: string;
   label: string;
   onPress: () => void;
   pressed?: boolean;
   expanded?: boolean;
+  className?: string;
   ref?: Ref<HTMLButtonElement>;
 }) {
-  const { tip, handlers } = useTip();
+  const { tip, shown, handlers, clickThrough } = useTip();
+  const classes = ["player-icon", className ?? ""].filter(Boolean).join(" ");
   return (
     <button
       ref={ref}
-      className="player-icon"
+      className={classes}
       type="button"
       aria-label={label}
       aria-pressed={pressed}
       aria-expanded={expanded}
-      onClick={onPress}
+      data-tip={shown || undefined}
+      onClick={() => {
+        if (clickThrough()) onPress();
+      }}
       {...handlers}
     >
       <Face icon={icon} label={label} tip={tip} />
@@ -45,9 +96,9 @@ export function IconButton({ icon, label, onPress, pressed, expanded, ref }: {
 }
 
 export function IconLink({ icon, label, caption, to }: { icon: string; label: string; caption?: string; to: string }) {
-  const { tip, handlers } = useTip();
+  const { tip, shown, handlers } = useTip();
   return (
-    <Link className="player-icon player-icon--back" to={to} aria-label={label} {...handlers}>
+    <Link className="player-icon player-icon--back" to={to} aria-label={label} data-tip={shown || undefined} {...handlers}>
       <Face icon={icon} label={caption ?? label} tip={tip} />
     </Link>
   );

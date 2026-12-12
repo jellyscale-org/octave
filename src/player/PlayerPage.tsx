@@ -71,7 +71,7 @@ function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: U
   if (!title || !source) {
     return (
       <div className="player">
-        {title && <TitleColor title={title} />}
+        {title && <TitleColor title={title} loadPicture />}
         <CantPlay kind={kind} back={back} />
       </div>
     );
@@ -82,7 +82,7 @@ function SamplePlayer({ titleId, search, startAt }: { titleId: string; search: U
   // A new title gets a new <video>: an element that held one engine is not reused by the next.
   return (
     <>
-      <TitleColor title={title} />
+      <TitleColor title={title} loadPicture />
       <Player
         key={playing}
         id={playing}
