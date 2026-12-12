@@ -37,9 +37,9 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await page.goto(films);
 
-    const sort = page.getByRole("button", { name: "Sort" });
+    const sort = page.getByRole("button", { name: /^(Title|Newest|Oldest)/ });
     await sort.click();
-    await insideWindow(page, page.getByRole("menu", { name: "Sort" }));
+    await insideWindow(page, page.getByRole("menu", { name: "Sort by" }));
     await page.keyboard.press("Escape");
 
     const card = page.getByRole("link", { name: /^Ice Bound/ });
