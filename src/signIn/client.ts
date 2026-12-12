@@ -32,8 +32,9 @@ const operations = {
 export type Operation = keyof typeof operations;
 
 const pageKeyHeader = "Jellyscale-Page-Key";
-// The contract asks apps to wait at least 15 seconds for an answer.
-const answerWait = 30_000;
+// The contract asks apps to wait at least 15 seconds for an answer. A report waits this long too, so the player's
+// cadence keeps its next report inside the 45 s gate only while this stays under it.
+export const answerWait = 30_000;
 
 export interface CallOptions {
   body?: object;

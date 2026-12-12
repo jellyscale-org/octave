@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import type { CannotPlay, PlayRequest, Playback, PlaybackReport } from "../contract/models.ts";
 import type { ReportResult } from "../data/playbacks.ts";
+import { answerWait } from "../signIn/client.ts";
 import { forgetFilmStart, noteFilmStart, noteStreamStart } from "./filmClock.ts";
 import { createSession, mediaLink, type PlaybackServer, type SessionState } from "./playbackSession.ts";
 
@@ -587,4 +588,34 @@ test("a delivery this app never stated shows the general message, never a device
 
   assert.deepEqual(states, [{ status: "unknown-answer" }]);
   assert.deepEqual(ended.map((end) => end.id), ["p1"]);
+}));
+
+test("a report the server never answers leaves every gap inside the 45 s gate, one report at a time", withTimers(async () => {
+  const cases = [
+    { reportEveryMs: 10_000, endsAfterSilenceMs: 120_000 },
+    { reportEveryMs: 300_000, endsAfterSilenceMs: 300_000 },
+  ];
+  for (const { reportEveryMs, endsAfterSilenceMs } of cases) {
+    // A report the server never answers is the client's own to give up on: it waits answerWait, then says it got
+    // no answer. The session's next report is due from the one that went out.
+    const { server, reports, most } = fakeServer({
+      answer: (answer) => ({ ...answer, reportEveryMs, endsAfterSilenceMs }),
+      holdReport: () => new Promise((resolve) => setTimeout(resolve, answerWait)),
+      reportAnswer: () => ({ kind: "failed" }),
+    });
+    const states: SessionState[] = [];
+    const session = createSession({ titleId: "film" }, server, (state) => states.push(state), [], origin);
+    session.attach(new FakeVideo());
+    session.open();
+    await settle();
+    await passSeconds(140);
+
+    assert.ok(reports.length >= 3, `only ${reports.length} reports went out`);
+    const gaps = reports.slice(1).map((sent, index) => sent.at - (reports.at(index)?.at ?? sent.at));
+    assert.ok(gaps.every((gap) => gap <= 45_000), `a gap of ${Math.max(...gaps)} ms`);
+    assert.equal(most.inFlight, 1);
+    // A report that gets no answer changes nothing the viewer sees.
+    assert.deepEqual(states.map((state) => state.status), ["playing"]);
+    session.close();
+  }
 }));
