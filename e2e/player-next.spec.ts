@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { words } from "../src/words.ts";
 import { untrusted } from "../src/data/untrusted.ts";
 import { screenReady } from "./ready.ts";
@@ -45,6 +45,16 @@ async function playingTheNewPage(page: Page) {
   await expect
     .poll(() => video(page).evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0))
     .toBe(true);
+}
+
+// Inside the window, and the top element at its middle is the control itself.
+function insideWindow(control: Locator) {
+  return control.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const within = box.left >= -1 && box.top >= -1 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1;
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return within && hit !== null && (element.contains(hit) || hit.contains(element));
+  });
 }
 
 test("the next episode is offered near the end of an episode, and Play now takes it", async ({ page }) => {
@@ -262,3 +272,51 @@ test("the end of an episode with nothing next opens the show's page", async ({ p
 
   await expect(page).toHaveURL(`${appAddress}#/title/saltmarsh-radio`, { timeout: 15_000 });
 });
+
+// A phone held sideways and upright.
+for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+  test(`on a phone at ${size.width}×${size.height} the offer and every control are inside the window and reached with the keyboard`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(episode(2, 4));
+    await startPlaying(page);
+    await seekNearTheEnd(page);
+    const offer = nextOffer(page);
+    await expect(offer).toBeVisible();
+
+    const playNow = offer.getByRole("button", { name: words["action.playNow"]() });
+    const watchCredits = offer.getByRole("button", { name: words["action.watchCredits"]() });
+    await expect(playNow).toBeFocused();
+    // Both of the offer's buttons are inside the window before anything is focused to bring them into view.
+    expect(await insideWindow(playNow)).toBe(true);
+    expect(await insideWindow(watchCredits)).toBe(true);
+    // The offer opens on Play now, and Tab keeps to its own two buttons.
+    await page.keyboard.press("Tab");
+    await expect(watchCredits).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(playNow).toBeFocused();
+
+    // Closed, it leaves the transport its keyboard; every control of the band is inside the window before it is focused.
+    await page.keyboard.press("Escape");
+    await expect(offer).toBeHidden();
+    await expect(page.getByRole("button", { name: words["action.pause"]() })).toBeFocused();
+
+    const names = [
+      words["action.backToShow"](),
+      words["player.timeline"](),
+      words["action.skipBack"]({ count: 10 }),
+      words["action.pause"](),
+      words["action.skipForward"]({ count: 10 }),
+      words["action.mute"](),
+      words["player.volume"](),
+      words["action.subtitlesAndAudio"](),
+      words["action.howItPlays"](),
+    ];
+    for (const name of names) {
+      const control = page.getByRole("button", { name, exact: true }).or(page.getByRole("slider", { name, exact: true })).or(page.getByRole("link", { name, exact: true }));
+      expect(await control.count(), name).toBeGreaterThan(0);
+      expect(await insideWindow(control.first()), name).toBe(true);
+      await control.first().focus();
+      await expect(control.first(), name).toBeFocused();
+    }
+  });
+}
