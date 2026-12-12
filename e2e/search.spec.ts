@@ -268,6 +268,19 @@ test("leaving Search drops its filter from the next search opened by address", a
   await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(3);
 });
 
+test("every address the router accepts for Search fills and drives the field", async ({ page }) => {
+  for (const address of [`${appAddress}#/Search?q=winter`, `${appAddress}#/search/?q=winter`]) {
+    await page.goto(address);
+    await screenReady(page, "Search");
+    const field = page.getByRole("combobox", { name: fieldName });
+    await expect(field).toHaveValue("winter");
+    await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(3);
+    await field.fill("glass");
+    await expect(page.getByRole("grid", { name: "Search" }).getByRole("link")).toHaveCount(2);
+    await expect(page).toHaveURL(/#\/search\?q=glass$/);
+  }
+});
+
 test("the player route has no search box", async ({ page }) => {
   await page.goto(`${appAddress}#/watch/the-long-quiet`);
   await expect(page.getByRole("link", { name: "Back to The Long Quiet" })).toBeVisible();

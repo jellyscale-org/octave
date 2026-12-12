@@ -327,6 +327,19 @@ for (const width of [320, 640]) {
   });
 }
 
+test("at 390 px the top bar is one 64 px row with every control", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(appAddress);
+  await screenReady(page, "Home");
+  const header = await page.locator(".header").boundingBox();
+  expect(header?.height).toBe(64);
+  await expect(page.getByRole("link", { name: "Octave" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Home" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Films" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Shows" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Account: Robin" })).toBeInViewport({ ratio: 1 });
+});
+
 test("with reduced motion a row jumps instead of sliding", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(appAddress);

@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useMatch, useNavigate } from "react-router";
 import type { DisplayTitle } from "../data/display.ts";
 import {
   filterSearchTitles,
@@ -37,7 +37,8 @@ export function SearchBox() {
   const list = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
-  const onResults = location.pathname === "/search";
+  // Matched as the router matches, so any address it accepts for this screen fills and drives the field.
+  const onResults = useMatch("/search") !== null;
   const [query, setQuery] = useState(() => onResults ? readSearchState(location.search).query : "");
   const [focused, setFocused] = useState(false);
   const [closed, setClosed] = useState(false);
