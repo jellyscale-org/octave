@@ -8,7 +8,7 @@ import { addPersonButton, recordRequests, seedSignIn } from "./signIn.ts";
 // and invented titles for what the examples don't show: several versions, versions not ready, episodes spanning
 // numbers or none, and episodes not ready. The Quiet Coast and The Harbour have posters; no title has a wide picture
 // or a note, unless a test injects one.
-// The narrow layout, under 600 px wide; the wide stage is tested at the end.
+// A window under 600 px wide; the wide window is tested at the end.
 test.use({ storageState: emptyBrowser, viewport: { width: 599, height: 800 } });
 
 const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
@@ -37,11 +37,12 @@ test("a film's card in Films opens its page from the server, with only what the 
   await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeFocused();
   await expect(page.getByText("\u2068Director’s cut\u2069", { exact: true })).toBeVisible();
   await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
-  // The server remembers no place yet, so the film plays from its start; it serves no picture, note or people,
-  // so the picture's place holds the title's hue alone under its heading.
+  // The server remembers no place yet, so the film plays from its start; it serves no picture, description or cast,
+  // so the stage holds the title's hue alone, and nothing invented stands in for the rest.
   await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at / })).toBeVisible();
-  await expect(page.locator(".stacked__place .type-card")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
+  await expect(page.locator(".title-card .type-card")).toBeVisible();
+  await expect(page.locator(".title-card__description, .title-card__cast")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Mark as|^More$/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at \d/ })).toBeVisible();
 });
 
@@ -67,21 +68,15 @@ test("a film's versions are named by their picture, and choosing one changes its
   await expect(page.getByText("Film · 2004 · 1 h 50 min", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^12 Rooms, Play, Ends at \d/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
-
-  const about = page.getByRole("region", { name: "About this film" });
-  await expect(about.getByText("4K", { exact: true })).toBeVisible();
-  await expect(about.getByText("Another version: Not ready yet")).toBeVisible();
-  await expect(about.getByText("Another version: A disc image or folder, which can’t play here")).toBeVisible();
 });
 
-test("the contract's film has one ready version, so no Version row, and says why its other version can't play", async ({ page }) => {
+test("the contract's film has one ready version, so no Version choice", async ({ page }) => {
   await openSignedIn(page, titleAddress(quietCoast));
   await expect(page.getByRole("heading", { level: 1, name: "The Quiet Coast" })).toBeVisible();
   await expect(page.getByText("Film · 1961 · 1 h 35 min", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
   await expect(page.getByText("Audio", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Subtitles Off" })).toBeVisible();
-  await expect(page.getByText("Another version: Couldn’t be read. It will be tried again.")).toBeVisible();
 });
 
 test("a film with no ready version says it isn't ready to play, with no year it doesn't have", async ({ page }) => {
@@ -89,8 +84,7 @@ test("a film with no ready version says it isn't ready to play, with no year it 
   await expect(page.getByRole("heading", { level: 1, name: "Émile" })).toBeVisible();
   await expect(page.getByText("Not ready to play yet.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio|^Subtitles/ })).toHaveCount(0);
-  await expect(page.getByText("Another version: Couldn’t be read in full")).toBeVisible();
-  await expect(page.locator(".title-page__meta")).toHaveText("Film");
+  await expect(page.locator(".title-card__facts")).toHaveText("Film");
 });
 
 test("a show lists its episodes as the server does, asking once for each running time", async ({ page }) => {
@@ -101,10 +95,10 @@ test("a show lists its episodes as the server does, asking once for each running
   await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
   // Specials come last, and a season's own name stands for it.
   await expect(page.getByRole("tab")).toHaveText(["Season 1", "\u2068The Last Winter\u2069", "Specials"]);
-  const rows = page.locator(".episode .visually-hidden");
+  const rows = page.locator(".episode-card .visually-hidden");
   await expect(rows).toHaveText([
-    "1, Episode 1, 41 min", "2, \u2068Low Tide\u2069, 42 min", "4 and 5, \u2068The Long Night\u2069, 44 min", "6 and 7, Episodes 6 and 7, 46 min",
-    "8, \u2068Unfinished\u2069, Not ready yet", "\u2068Pilot\u2069, 49 min", "Unnumbered episode, 49 min",
+    "Episode 1, 41 min", "Episode 2, \u2068Low Tide\u2069, 42 min", "Episodes 4 and 5, \u2068The Long Night\u2069, 44 min", "Episodes 6 and 7, 46 min",
+    "Episode 8, \u2068Unfinished\u2069, Not ready yet", "\u2068Pilot\u2069, 49 min", "Unnumbered episode, 49 min",
   ]);
   await expect(page.getByText("Audio", { exact: true })).toBeVisible();
   const asked = titleRequests(sent);
@@ -113,7 +107,7 @@ test("a show lists its episodes as the server does, asking once for each running
 
   await page.getByRole("tab", { name: "Specials" }).click();
   await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/specials$`));
-  await expect(rows).toHaveText(["1, \u2068Christmas at the Harbour\u2069, 41 min"]);
+  await expect(rows).toHaveText(["Episode 1, \u2068Christmas at the Harbour\u2069, 41 min"]);
   await page.reload();
   await expect(page.getByRole("tab", { name: "Specials" })).toHaveAttribute("aria-selected", "true");
 });
@@ -127,7 +121,7 @@ test("an episode's own address opens its show at its season", async ({ page }) =
 test("a show whose first episode isn't ready says so where the action would be", async ({ page }) => {
   await openSignedIn(page, titleAddress("show-ferry"));
   await expect(page.getByText("Episode 1 isn’t ready to play yet.")).toBeVisible();
-  await expect(page.locator(".episode .visually-hidden")).toHaveText(["1, Episode 1, Not ready yet", "2, Episode 2, 42 min"]);
+  await expect(page.locator(".episode-card .visually-hidden")).toHaveText(["Episode 1, Not ready yet", "Episode 2, 42 min"]);
 });
 
 test("more than five seasons use a Season menu, each season with its own address", async ({ page }) => {
@@ -149,13 +143,13 @@ test("names from the server are shown cleaned of direction controls, each in its
   await expect(tabs).toHaveText(["\u2068retniw\u2069", "Season 1"]);
   const ids = await tabs.evaluateAll((elements) => elements.map((element) => element.id));
   expect(new Set(ids).size).toBe(2);
-  await expect(page.locator(".episode__name")).toHaveText([`\u2068${pilot}\u2069`]);
+  await expect(page.locator(".episode-card__name [aria-hidden='true']")).toHaveText([`\u2068${pilot}\u2069`]);
   expect(await page.locator("main").textContent()).not.toContain("\u0007");
   await expect(page.locator("main")).not.toContainText(/[\u202A-\u202E\u2066\u2067]/);
 
   await page.goto(titleAddress("film-mirror"));
-  await expect(page.locator(".title-page__label")).toHaveText("\u2068тuc s’rotcerid\u2069");
-  await expect(page.getByRole("region", { name: "About this film" })).toContainText("\u2068ראשי\u2069; \u2068\u05E4\u05E8\u05E9\u05E0\u05D5\u05EA\u2069");
+  await expect(page.locator(".title-card__label")).toHaveText("\u2068тuc s’rotcerid\u2069");
+  await expect(page.locator(".card-choices")).toContainText("\u2068ראשי\u2069");
   await expect(page.locator("main")).not.toContainText(/[\u202A-\u202E\u2066\u2067]/);
 });
 
@@ -340,13 +334,13 @@ for (const id of ["film-rooms", harbour]) {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto(titleAddress(id));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.locator(".choice").first()).toBeVisible();
+    await expect(page.locator(".card-choice").first()).toBeVisible();
     expect(await overflow(page)).toEqual([]);
   });
 
   test(`${id} has no serious accessibility finding`, async ({ page }) => {
     await openSignedIn(page, titleAddress(id));
-    await expect(page.locator(".choice").first()).toBeVisible();
+    await expect(page.locator(".card-choice").first()).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
     expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
   });
@@ -404,13 +398,13 @@ test.describe("in a wide window", () => {
     await expect(page.locator(".title-card__picture")).toHaveAttribute("src", new URL(servedPoster, fakeServerAddress).href, { timeout: 10_000 });
   });
 
-  test("a film's card shows only what the server reports: no picture, description or credits, and nothing below", async ({ page }) => {
+  test("a film's stage shows only what the server reports: no picture, description or cast, and nothing below", async ({ page }) => {
     await openSignedIn(page, titleAddress("film-rooms"));
     await expect(page.getByRole("heading", { level: 1, name: "12 Rooms" })).toBeVisible();
     await expect(page.locator(".title-card img")).toHaveCount(0);
     await expect(page.getByText("⁨Director’s cut⁩", { exact: true })).toBeVisible();
     await expect(page.getByText("Film · 2004 · 1 h 52 min", { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Starring|^Director /)).toHaveCount(0);
+    await expect(page.getByText(/^With |^Starring|^Director /)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cast and crew" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "About this film" })).toHaveCount(0);
     // The server remembers no place yet: Play, saying when the film would end, and no note, ring, mark or menu.
@@ -430,23 +424,23 @@ test.describe("in a wide window", () => {
     await expect(page.getByText("Film", { exact: true })).toBeVisible();
   });
 
-  test("a show's card lists its episodes as the server does, each ready one to play, under a season menu", async ({ page }) => {
+  test("a show's stage lists its episodes as the server does, each ready one to play, under its season tabs", async ({ page }) => {
     await openSignedIn(page, titleAddress(harbour));
     await expect(page.getByText("Show · 2012 · 3 seasons", { exact: true })).toBeVisible();
-    // The names a viewer sees: a playable card's name sits in its link, beside the sentence a screen reader hears.
-    await expect(page.locator(".episode-card__name:not(:has(a)), .episode-card__play > [aria-hidden='true']")).toHaveText([
-      "Episode 1", "⁨Low Tide⁩", "⁨The Long Night⁩", "Episodes 6 and 7", "⁨Unfinished⁩", "⁨Pilot⁩", "Unnumbered episode",
+    await expect(page.getByRole("button", { name: /^The Harbour, Play episode 1, Season 1, episode 1 · 41 min$/ })).toBeVisible();
+    // The names a viewer sees, beside the sentence a screen reader hears.
+    await expect(page.locator(".episode-card__name [aria-hidden='true']")).toHaveText([
+      "Episode 1", "2 · ⁨Low Tide⁩", "4 and 5 · ⁨The Long Night⁩", "Episodes 6 and 7", "8 · ⁨Unfinished⁩", "⁨Pilot⁩", "Unnumbered episode",
     ]);
-    await expect(page.locator(".episode-card__meta").first()).toHaveText("Episode 1 · 41 min");
-    // Unfinished isn't ready, so it is no link.
+    await expect(page.locator(".episode-card__meta").first()).toHaveText("41 min");
+    // Unfinished isn't ready, so it is no link; a server's episode has no still or description.
     await expect(page.locator(".episode-card").getByRole("link")).toHaveCount(6);
     await expect(page.getByRole("link", { name: "Episode 2, ⁨Low Tide⁩, 42 min", exact: true })).toBeVisible();
     await expect(page.locator(".episode-card").filter({ hasText: "Unfinished" }).getByRole("link")).toHaveCount(0);
-    const season = page.getByRole("button", { name: "Season 1, 3 seasons" });
-    await season.click();
-    await page.getByRole("menuitemradio", { name: /^Specials/ }).click();
+    await expect(page.locator(".episode-card img, .episode-card__about")).toHaveCount(0);
+    await page.getByRole("tab", { name: "Specials" }).click();
     await expect(page).toHaveURL(new RegExp(`#/title/${harbour}/season/specials$`));
-    await expect(page.getByRole("button", { name: "Specials, 3 seasons" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "Specials" })).toBeFocused();
   });
 
   for (const id of ["film-rooms", harbour]) {
@@ -470,14 +464,55 @@ test("while a show's episodes answer late, Audio, Subtitles and each running tim
     await route.continue();
   });
   await openSignedIn(page, titleAddress(harbour));
-  const rows = page.locator(".episode");
+  const rows = page.locator(".episode-card");
   await expect(rows).toHaveCount(7);
   const places = () => rows.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top + window.scrollY)));
   const before = await places();
 
   release();
-  await expect(page.locator(".episode .visually-hidden").first()).toHaveText("1, Episode 1, 41 min");
+  await expect(page.locator(".episode-card .visually-hidden").first()).toHaveText("Episode 1, 41 min");
   await expect(page.getByText("English 5.1")).toBeVisible();
-  await expect(page.locator(".episode .visually-hidden").last()).toHaveText("Unnumbered episode, 49 min");
+  await expect(page.locator(".episode-card .visually-hidden").last()).toHaveText("Unnumbered episode, 49 min");
   expect(await places()).toEqual(before);
+});
+
+test("a server's show draws its words unseen while the episode's tracks answer, then shows Audio and Subtitles", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Only the episodes' own details wait; the show answers at once.
+  await page.route((address) => address.pathname.startsWith("/api/v1/titles/") && !address.pathname.endsWith(harbour), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openSignedIn(page, titleAddress(harbour));
+  await expect(page.getByRole("heading", { level: 1, name: "The Harbour" })).toBeAttached();
+  await expect(page.locator(".title-card__body")).toHaveAttribute("data-settling");
+  await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
+
+  release();
+  await expect(page.locator(".title-card__body")).not.toHaveAttribute("data-settling");
+  // This episode has one audio track and no subtitles, so both are words, not menus.
+  await expect(page.locator(".card-choices")).toContainText("English 5.1");
+  await expect(page.locator(".card-choices")).toContainText("Subtitles");
+});
+
+test.describe("in a narrow window", () => {
+  test.use({ viewport: { width: 390, height: 700 } });
+
+  test("a poster-only film keeps Play and its choices reachable, with no serious accessibility finding", async ({ page }) => {
+    await openSignedIn(page, titleAddress(quietCoast));
+    const heading = page.getByRole("heading", { level: 1, name: "The Quiet Coast" });
+    await expect(heading).toBeVisible();
+    await expect(page.locator(".title-card--poster")).toBeVisible();
+    await heading.focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: /^The Quiet Coast, Play/ })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Subtitles Off" })).toBeFocused();
+    expect(await overflow(page)).toEqual([]);
+    const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+    expect(results.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+  });
 });

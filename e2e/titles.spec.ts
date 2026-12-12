@@ -6,7 +6,7 @@ import { watchPolicy } from "./violations.ts";
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-// The narrow layout, under 600 px wide; the compact stage is in titles-compact.spec.ts, the wide stage in titles-card.spec.ts.
+// A film's and a show's page, and Home's card menus, in a window under 600 px wide; the stage at wide sizes is in titles-card.spec.ts.
 test.use({ viewport: { width: 599, height: 800 } });
 
 function titleAddress(id: string, season?: number) {
@@ -20,7 +20,7 @@ async function openCardMenu(page: Page, name: string | RegExp) {
   return card;
 }
 
-test("a film opens with its heading, then the primary action, with the whole note and people", async ({ page }) => {
+test("a film opens with its heading, then Play, with its description, and offers nothing the first release hides", async ({ page }) => {
   const violations = await watchPolicy(page);
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
@@ -28,20 +28,19 @@ test("a film opens with its heading, then the primary action, with the whole not
   await page.getByRole("link", { name: "The Long Quiet", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "The Long Quiet" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: /The Long Quiet, Resume/ })).toBeFocused();
+  // The sample keeps a place in this film, but the first release plays from the start and shows no place.
+  await expect(page.getByRole("button", { name: /^The Long Quiet, Play, Ends at / })).toBeFocused();
   await expect(page.getByText("Two surveyors map a valley that is about to disappear under a new reservoir.")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Ada Ferris, no photo" })).toBeVisible();
+  for (const name of [/Resume/, "Start over", "Mark as watched", "More"]) {
+    await expect(page.getByRole("button", { name, exact: typeof name === "string" })).toHaveCount(0);
+  }
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
   expect(await violations()).toEqual([]);
   expect(failures).toEqual([]);
 });
 
-test("a film's play group says what will play and when it ends, and its tracks can be changed there", async ({ page }) => {
+test("a film's choices say what will play, and its tracks can be changed there", async ({ page }) => {
   await page.goto(titleAddress("the-long-quiet"));
-  await expect(page.getByText(/^24 min left, ends at \d{1,2}:\d{2}/)).toBeVisible();
-  const about = page.getByRole("region", { name: "About this film" });
-  await expect(about.getByText("El largo silencio")).toBeVisible();
-  await expect(about.getByText("Spanish 5.1; English stereo")).toBeVisible();
-
   const subtitles = page.getByRole("button", { name: "Subtitles English" });
   await subtitles.click();
   await expect(page.getByRole("menuitemradio", { name: "English" })).toBeFocused();
@@ -52,24 +51,12 @@ test("a film's play group says what will play and when it ends, and its tracks c
   await page.getByRole("menuitemradio", { name: "French" }).click();
   await expect(page.getByRole("button", { name: "Subtitles French" })).toBeFocused();
 
-  // A film not started has no ring and says only when it would end; one with a single track names it without a menu.
+  // A film with a single track names it without a menu, and with one version has no Version.
   await page.goto(titleAddress("browse-ash-and-amber"));
   await expect(page.getByRole("button", { name: /^Ash and Amber, Play, Ends at \d/ })).toBeVisible();
   await expect(page.getByText("Audio", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Audio/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Version/ })).toHaveCount(0);
-});
-
-test("a film's other actions are tiles: Start over only with a place, the mark that applies, and More", async ({ page }) => {
-  await page.goto(titleAddress("the-long-quiet"));
-  const tiles = page.locator(".tiles").getByRole("button");
-  await expect(tiles).toHaveText(["Start over", "Mark as watched", "More"]);
-  await page.getByRole("button", { name: "Mark as watched" }).click();
-  await expect(tiles).toHaveText(["Start over", "Mark as not watched", "More"]);
-  await page.goto(titleAddress("browse-ash-and-amber"));
-  await expect(page.locator(".tiles").getByRole("button", { name: "Start over" })).toHaveCount(0);
-  await expect(page.locator(".tiles").getByRole("button", { name: "More" })).toBeVisible();
 });
 
 test("a film's page works from the keyboard alone, in screen order", async ({ page }) => {
@@ -77,7 +64,7 @@ test("a film's page works from the keyboard alone, in screen order", async ({ pa
   await page.getByRole("link", { name: "The Long Quiet", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "The Long Quiet" })).toBeFocused();
-  for (const name of [/The Long Quiet, Resume/, "Audio Spanish 5.1", "Subtitles English", "Start over", "Mark as watched", "More"]) {
+  for (const name of [/^The Long Quiet, Play/, "Audio Spanish 5.1", "Subtitles English"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name, exact: typeof name === "string" })).toBeFocused();
   }
@@ -89,48 +76,10 @@ test("a film's page works from the keyboard alone, in screen order", async ({ pa
   await expect(page.getByRole("button", { name: "Audio English stereo" })).toBeFocused();
 });
 
-test("a film's Resume and Start over open the player at the place and at the beginning", async ({ page }) => {
+test("a film's Play opens the player at the film's own address", async ({ page }) => {
   await page.goto(titleAddress("the-long-quiet"));
-  await page.getByRole("button", { name: "Start over" }).click();
-  await expect(page).toHaveURL(/#\/watch\/the-long-quiet\?start=beginning$/);
-  await page.goBack();
-  await page.getByRole("button", { name: /The Long Quiet, Resume/ }).click();
+  await page.getByRole("button", { name: /^The Long Quiet, Play/ }).click();
   await expect(page).toHaveURL(/#\/watch\/the-long-quiet$/);
-});
-
-test("a film's actions mark, clear and remove from Continue watching", async ({ page }) => {
-  await page.goto(titleAddress("the-long-quiet"));
-  const mark = page.getByRole("button", { name: "Mark as watched" });
-  await mark.click();
-  await expect(page.getByRole("status")).toHaveText("Marked as watched.");
-  await expect(page.getByRole("button", { name: "Mark as not watched" })).toBeVisible();
-
-  const more = page.getByRole("button", { name: "More", exact: true });
-  await more.click();
-  await expect(page.getByRole("menuitem", { name: "Remove from Continue watching" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(more).toBeFocused();
-
-  await page.keyboard.press("Shift+F10");
-  await expect(page.getByRole("menu")).toBeVisible();
-  await page.getByRole("menuitem", { name: "Clear your place" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: /Clear your place in The Long Quiet/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Clear your place" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(more).toBeFocused();
-  await expect(page.getByRole("button", { name: /The Long Quiet, Resume/ })).toBeVisible();
-
-  await more.click();
-  await page.getByRole("menuitem", { name: "Clear your place" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Clear your place" }).click();
-  await expect(page.getByRole("status")).toHaveText("Your place is cleared.");
-  await expect(page.getByRole("button", { name: /The Long Quiet, Play/ })).toBeVisible();
-  await expect(page.getByRole("progressbar")).toHaveCount(0);
 });
 
 test("a card's menu opens without choosing, keeps its order and closes on Tab", async ({ page }) => {
@@ -199,21 +148,21 @@ test("removing a card from Continue watching moves focus to the card that replac
   await expect(page.locator(":focus")).toHaveAccessibleName(/Signal Fires/);
 });
 
-test("a show puts its action before the episodes and names its season and place", async ({ page }) => {
+test("a show offers Play episode 1 from season 1, with no place, watched marks or menus", async ({ page }) => {
   const violations = await watchPolicy(page);
   await page.goto(appAddress);
   await page.getByRole("region", { name: "Saltmarsh Radio" }).getByRole("link", { name: "Details" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Saltmarsh Radio" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeFocused();
-  await expect(page.getByRole("tab", { name: "Season 2" })).toHaveAttribute("aria-selected", "true");
-
-  const more = page.getByRole("button", { name: "More, \u2068Storm Signal\u2069" });
-  await more.focus();
-  await page.keyboard.press("Shift+F10");
-  await expect(page.getByRole("menuitem", { name: "Remove from Continue watching" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(more).toBeFocused();
+  // The sample's place is in season 2, episode 4; the first release starts at the first episode.
+  const play = page.getByRole("button", { name: /^Saltmarsh Radio, Play episode 1, Season 1, episode 1 · 51 min$/ });
+  await expect(play).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Season 1" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: /More/ })).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(page.getByText(/Watched|you stopped here|left, ends at/)).toHaveCount(0);
+  await play.click();
+  await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=1&episode=1$/);
   expect(await violations()).toEqual([]);
 });
 
@@ -233,22 +182,14 @@ test("changing season keeps focus on its tab and adds no history, so one Back re
 test("a season that doesn't exist shows the nearest one", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio", 9));
   await expect(page.getByRole("tab", { name: "Season 3" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("link", { name: /^1, \u2068After the Storm\u2069, / })).toBeVisible();
-});
-
-test("a show's More names its episode as the main button does", async ({ page }) => {
-  await page.goto(titleAddress("saltmarsh-radio"));
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeVisible();
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await expect(page.getByRole("menuitem", { name: "Resume S2 E4" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Play S2 E4" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Episode 1, \u2068After the Storm\u2069/ })).toBeVisible();
 });
 
 test("each season has its own address, and more than five use a Season menu", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio"));
   await page.getByRole("tab", { name: "Season 3" }).click();
   await expect(page).toHaveURL(/#\/title\/saltmarsh-radio\/season\/3$/);
-  await expect(page.getByRole("link", { name: /1.*\u2068After the Storm\u2069/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Episode 1, \u2068After the Storm\u2069/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("tab", { name: "Season 3" })).toHaveAttribute("aria-selected", "true");
 
@@ -263,36 +204,55 @@ test("each season has its own address, and more than five use a Season menu", as
   await page.getByRole("menuitemradio", { name: /^Season 4,/ }).click();
   await expect(page).toHaveURL(/#\/title\/the-cartographer\/season\/4$/);
   await expect(page.getByRole("button", { name: "Season 4, 6 seasons" })).toBeFocused();
-  await expect(page.getByRole("link", { name: /^1, Episode 1, / })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Episode 1, / })).toBeVisible();
 });
 
-test("an episode row plays that episode, names the viewer's place, and arrows move between rows", async ({ page }) => {
-  await page.goto(titleAddress("saltmarsh-radio"));
-  const current = page.getByRole("link", { name: /^4, \u2068Storm Signal\u2069, 38 min left, ends at .+, you stopped here$/ });
-  await expect(current).toBeVisible();
-  await expect(page.getByRole("link", { name: "2, \u2068Night Frequency\u2069, Watched" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "5, \u2068The Listener\u2069, New, 54 min" })).toBeVisible();
-
-  const first = page.getByRole("link", { name: /^1, \u2068The Crossing\u2069, / });
-  await first.focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("link", { name: /^2, \u2068Night Frequency\u2069/ })).toBeFocused();
-  await page.keyboard.press("End");
-  await expect(page.getByRole("link", { name: /^5, \u2068The Listener\u2069/ })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "More, \u2068The Listener\u2069" })).toBeFocused();
-
-  await page.getByRole("link", { name: /^5, \u2068The Listener\u2069/ }).click();
+test("an episode card plays that episode, with its running time and description and no place or mark", async ({ page }) => {
+  await page.goto(titleAddress("saltmarsh-radio", 2));
+  await expect(page.getByRole("link", { name: "Episode 4, \u2068Storm Signal\u2069, 52 min" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Episode 2, \u2068Night Frequency\u2069, 49 min" })).toBeVisible();
+  await expect(page.getByText("The storm cuts the coast road.")).toBeVisible();
+  await page.getByRole("link", { name: /^Episode 5, \u2068The Listener\u2069/ }).click();
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=5$/);
 });
 
-test("a show's page works from the keyboard alone: action, choices, seasons, More, then the episodes, with no Tonight", async ({ page }) => {
+test.describe("in a wide window", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a season's episodes are one Tab stop, and the arrows move across and down the grid as drawn", async ({ page }) => {
+    await page.goto(titleAddress("saltmarsh-radio", 2));
+    const episode = (number: number) => page.getByRole("link", { name: new RegExp(`^Episode ${number}, `) });
+    await expect(page.getByRole("tab", { name: "Season 2" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Season 3" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(episode(1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(episode(2)).toBeFocused();
+    // Three across: down from the second is the fifth, and down again leads nowhere.
+    await page.keyboard.press("ArrowDown");
+    await expect(episode(5)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(episode(5)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(episode(2)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(episode(5)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(episode(1)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByRole("tab", { name: "Season 3" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(episode(1)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=2&episode=1$/);
+  });
+});
+
+test("a show's page works from the keyboard alone: Play, choices, seasons, then the episodes", async ({ page }) => {
   await page.goto(titleAddress("saltmarsh-radio"));
   await page.getByRole("heading", { level: 1 }).focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume episode 4/ })).toBeFocused();
-  await expect(page.getByRole("group", { name: "Tonight" })).toHaveCount(0);
-  await expect(page.getByText("Stop after")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Play episode 1/ })).toBeFocused();
   for (const name of ["Audio English 5.1", "Subtitles Off"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name })).toBeFocused();
@@ -304,12 +264,10 @@ test("a show's page works from the keyboard alone: action, choices, seasons, Mor
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Season 3" })).toBeFocused();
   await expect(page).toHaveURL(/#\/title\/saltmarsh-radio\/season\/3$/);
-  // Another season open, the action names the season it plays from.
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Resume season 2, episode 4/ })).toBeVisible();
+  // Another season open, Play names the season it plays from.
+  await expect(page.getByRole("button", { name: /^Saltmarsh Radio, Play season 1, episode 1/ })).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "More", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: /^1, \u2068After the Storm\u2069, / })).toBeFocused();
+  await expect(page.getByRole("link", { name: /^Episode 1, \u2068After the Storm\u2069/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#\/watch\/saltmarsh-radio\?season=3&episode=1$/);
 });

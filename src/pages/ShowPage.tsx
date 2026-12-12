@@ -23,7 +23,7 @@ import { useViewer } from "../data/viewer.tsx";
 import { words } from "../words.ts";
 import { EpisodeCard } from "../components/EpisodeCard.tsx";
 import { PlayButton } from "../components/PlayButton.tsx";
-import { chosenSubtitle, chosenTrack, TrackRows } from "../components/TrackChoices.tsx";
+import { chosenSubtitle, chosenTrack, TrackChoicesWaiting, TrackRows } from "../components/TrackChoices.tsx";
 import { Seasons, seasonsAsTabs, seasonTabId } from "../components/Seasons.tsx";
 import { CardChoice, TitleCard } from "../components/TitleCard.tsx";
 import { useFocusOnNavigate } from "../components/focus.ts";
@@ -163,7 +163,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
   }
 
   const primary = action();
-  const choices = primary && audio.length > 0 && toPlay?.episode.ready && (
+  const tracks = primary && audio.length > 0 && toPlay?.episode.ready && (
     <div className="card-choices">
       <TrackRows
         audio={audio}
@@ -176,6 +176,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
       />
     </div>
   );
+  const choices = settling ? <TrackChoicesWaiting /> : tracks || undefined;
 
   return (
     <article className="title-page title-page--card">
@@ -188,7 +189,7 @@ export function ShowPage({ details, sample, seasonId }: ShowPageProps) {
         people={sample?.people}
         settling={settling}
         actions={primary}
-        choices={choices || undefined}
+        choices={choices}
       />
       <section className="title-section" aria-labelledby="episodes-heading">
         <h2 className="visually-hidden" id="episodes-heading">

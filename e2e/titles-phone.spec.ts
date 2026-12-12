@@ -9,7 +9,7 @@ function phone(browser: Browser, browserName: string, width: number): Promise<Br
   return browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 3, hasTouch: true, isMobile: browserName === "chromium", storageState: goesStraightToRobin });
 }
 
-// What a viewer would see go wrong: the page scrolling sideways, a part reaching outside the window or its episode row, or words cut off.
+// What a viewer would see go wrong: the page scrolling sideways, a part reaching outside the window or its episode card, or words cut off.
 function findProblems(page: Page) {
   return page.evaluate(() => {
     const found: string[] = [];
@@ -22,19 +22,18 @@ function findProblems(page: Page) {
       if (box.width === 0 || part.closest(".visually-hidden") || part.closest("[aria-hidden='true']")) continue;
       if (box.left < -tolerance || box.right > width + tolerance) found.push(`${part.className || part.tagName} reaches outside the window`);
     }
-    for (const row of document.querySelectorAll<HTMLElement>(".episode")) {
+    for (const row of document.querySelectorAll<HTMLElement>(".episode-card")) {
       const outer = row.getBoundingClientRect();
       for (const part of row.querySelectorAll<HTMLElement>("*")) {
         const box = part.getBoundingClientRect();
         if (box.width === 0 || part.closest(".visually-hidden")) continue;
         const outside = box.left < outer.left - tolerance || box.right > outer.right + tolerance || box.top < outer.top - tolerance || box.bottom > outer.bottom + tolerance;
-        if (outside) found.push(`${part.className || part.tagName} reaches outside its episode row`);
+        if (outside) found.push(`${part.className || part.tagName} reaches outside its episode card`);
       }
     }
-    // Only words in a box that clips them can be cut; a stage's description is clamped to two lines by design, with More.
+    // Only words in a box that clips them can be cut.
     for (const words of document.querySelectorAll<HTMLElement>("main *")) {
       if (getComputedStyle(words).overflowY === "visible" || !words.textContent || words.closest(".visually-hidden")) continue;
-      if (words.classList.contains("card-description__text")) continue;
       if (words.scrollHeight > words.clientHeight + tolerance) found.push(`${words.className || words.tagName} is cut`);
     }
     return found;
@@ -54,17 +53,18 @@ for (const width of [320, 360, 390]) {
   }
 }
 
-test("on a phone, a film's choice rows keep a 48 px touch target across the play group", async ({ browser, browserName }) => {
+test("on a phone, Play takes the whole line and every choice is at least a 44 px touch target", async ({ browser, browserName }) => {
   const context = await phone(browser, browserName, 390);
   const page = await context.newPage();
   await page.goto(film);
   await screenReady(page);
-  const row = page.getByRole("button", { name: "Audio Spanish 5.1" });
-  await row.scrollIntoViewIfNeeded();
-  const box = await row.boundingBox();
-  const group = await page.locator(".play-group").boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(48);
-  expect(box?.width).toBeGreaterThan((group?.width ?? 0) - 24);
+  const play = await page.getByRole("button", { name: /^The Long Quiet, Play/ }).boundingBox();
+  const words = await page.locator(".title-card__body").boundingBox();
+  expect(play?.height).toBeGreaterThanOrEqual(44);
+  expect(play?.width).toBeCloseTo(words?.width ?? 0, 0);
+  for (const name of ["Audio Spanish 5.1", "Subtitles English"]) {
+    expect((await page.getByRole("button", { name }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
   await context.close();
 });
 

@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { screenReady } from "./ready.ts";
 import { appAddress } from "./servers.ts";
 
 // Title pages here are in the narrow layout, under 600 px wide; the compact stage is in titles-compact.spec.ts, the
@@ -34,13 +33,10 @@ for (const size of [{ width: 1440, height: 900 }, { width: 800, height: 260 }, {
   });
 }
 
-test("removing on an episode row takes the show off Continue watching everywhere", async ({ page }) => {
-  await page.goto(`${appAddress}#/title/saltmarsh-radio`);
-  await page.getByRole("button", { name: "More, \u2068Storm Signal\u2069" }).click();
+test("removing the lead takes the show off Continue watching everywhere on Home", async ({ page }) => {
+  await page.goto(appAddress);
+  await page.getByRole("button", { name: "Resume Saltmarsh Radio" }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Remove from Continue watching" }).click();
-  await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Home", exact: true }).click();
-  await screenReady(page, "Home");
   await expect(page.getByRole("region", { name: "Continue watching" }).getByRole("link", { name: /Saltmarsh Radio/ })).toHaveCount(0);
   // The next title takes the lead.
   await expect(page.getByRole("button", { name: /Saltmarsh Radio$/ })).toHaveCount(0);
@@ -65,7 +61,7 @@ test("a cleared place leaves the lead, its name and the show's page", async ({ p
   await expect(lead.getByText("3 seasons")).toBeVisible();
   await expect(lead.getByRole("progressbar")).toHaveCount(0);
   await lead.getByRole("link", { name: "Details" }).click();
-  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Play episode 4/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Saltmarsh Radio, Play episode 1/ })).toBeVisible();
   await expect(page.getByText(/38 min left/)).toHaveCount(0);
 });
 
@@ -87,34 +83,13 @@ for (const button of ["left", "right"] as const) {
   });
 }
 
-test("Start over has its own address, and More says it opens a menu", async ({ page }) => {
-  await page.goto(`${appAddress}#/title/the-long-quiet`);
-  const more = page.getByRole("button", { name: "More", exact: true });
-  await expect(more).toHaveAttribute("aria-haspopup", "menu");
-  await expect(more).toHaveAttribute("aria-expanded", "false");
-  await more.click();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("menuitem", { name: "Resume" })).toHaveAttribute("href", /#\/watch\/the-long-quiet$/);
-  await expect(page.getByRole("menuitem", { name: "Start over" })).toHaveAttribute("href", /\?start=beginning$/);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Start over" }).click();
-  await expect(page).toHaveURL(/#\/watch\/the-long-quiet\?start=beginning$/);
-});
-
-test("a show's lead marks its episode, as the show's page does", async ({ page }) => {
+test("a show's lead marks its episode, and unmarks it", async ({ page }) => {
   await page.goto(appAddress);
   const card = page.getByRole("button", { name: /^(Resume|Play) Saltmarsh Radio(,|$)/ });
   await card.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Mark as watched" }).click();
   await card.click({ button: "right" });
-  await expect(page.getByRole("menuitem", { name: "Mark as not watched" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByRole("region", { name: "Saltmarsh Radio" }).getByRole("link", { name: "Details" }).click();
-  await expect(page.getByRole("link", { name: /\u2068Storm Signal\u2069, Watched/ })).toBeVisible();
-  await page.getByRole("button", { name: "More, \u2068Storm Signal\u2069" }).click();
   await page.getByRole("menuitem", { name: "Mark as not watched" }).click();
-  await page.getByRole("link", { name: "Home", exact: true }).click();
-  await screenReady(page, "Home");
   await card.click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Mark as watched" })).toBeVisible();
 });
