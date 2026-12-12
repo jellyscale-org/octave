@@ -1,4 +1,4 @@
-/* The player's timeline: an outlined rail across the width at the bar's margins — a track, the buffered part,
+/* The player's timeline: a rail across the width at the bar's margins — a track, the buffered part,
    the rose fill to the place and a round knob in the primary text — with the time played under it at the left
    and the time left at the right. Its drag area is a whole target tall, reaching up over the title row's foot
    so the drawn line sits where the reference draws it without losing the target. */
@@ -19,15 +19,14 @@
   min-inline-size: 0;
 }
 
-/* The rail runs edge to edge at the bar's margins, outlined, its line near the foot of its drag area. */
+/* The rail runs edge to edge at the bar's margins, its unplayed track in the place-track tone (#74706a), which
+   meets 3:1 on every allowed ground, near the foot of its drag area. */
 .timeline__track {
   position: absolute;
   inset-block-end: calc(var(--sys-space-s) + var(--sys-space-xs));
   inset-inline: 0;
-  box-sizing: border-box;
-  block-size: 6px;
-  background: transparent;
-  border: 1.5px solid color-mix(in srgb, var(--sys-color-player-text-primary) 55%, transparent);
+  block-size: 4px;
+  background: var(--sys-color-place-track);
   border-radius: var(--ref-radius-full);
   pointer-events: none;
 }
@@ -43,7 +42,7 @@
 .timeline__buffered {
   inset-inline-start: calc(var(--place) + 3px);
   inline-size: max(0px, calc(var(--buffered) - var(--place) - 3px));
-  background: color-mix(in srgb, var(--sys-color-player-text-primary) 32%, transparent);
+  background: var(--sys-color-player-line-buffered);
 }
 
 .timeline__fill {

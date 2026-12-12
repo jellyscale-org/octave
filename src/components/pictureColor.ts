@@ -1,5 +1,6 @@
 import { ambientBin, decodeHeight, decodeWidth, type HueBin } from "../data/ambientHue.ts";
 import { keepColor, keptColor } from "../data/keptColors.ts";
+import { fetchPosterBlob } from "../signIn/client.ts";
 
 // One small canvas for every decode; 24 by 36 pixels is about 3.4 KB.
 let canvas: HTMLCanvasElement | null = null;
@@ -43,11 +44,9 @@ export function awaitColor(link: string, arrive: (bin: HueBin) => void, load: bo
   listeners.add(arrive);
   waiting.set(link, listeners);
   if (load) {
-    // A picture is asked for with nothing of the account, as posters are everywhere in the app: no cookie, no
-    // redirect followed, and the bytes decoded from the fetched blob itself, never through an image element
-    // the policy would refuse or the account would ride along on.
-    fetch(link, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" })
-      .then((response) => (response.ok ? response.blob() : undefined))
+    // The bytes are decoded from the fetched blob itself, never through an image element the policy would
+    // refuse or the account would ride along on.
+    void fetchPosterBlob(link)
       .then(async (blob) => {
         if (!blob) return;
         const image = await createImageBitmap(blob);
