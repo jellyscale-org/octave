@@ -194,6 +194,26 @@ test("a browser that goes straight keeps playing a server film while the tab is 
   expect(await isPaused(page)).toBe(false);
 });
 
+test("a browser that goes straight keeps reporting at Play's interval while the tab is hidden", async ({ page }) => {
+  const reportTimes: number[] = [];
+  page.on("request", (request) => {
+    if (isReport(request, false)) reportTimes.push(Date.now());
+  });
+  // Play asks for 4 s reports, not the default 10 s; the hidden state must follow the same answer.
+  await cookie(page, "fake-report-every", "4000");
+  await cookie(page, "fake-silence", "60000");
+  await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
+  await startPlaying(page);
+
+  // Playwright does not throttle timers in hidden tabs, so this checks the code path, not browser throttling.
+  reportTimes.length = 0;
+  const away = await putTabAway(page);
+  expect(away).toMatchObject({ videos: 1, paused: false });
+  await expect.poll(() => reportTimes.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+  const gaps = reportTimes.slice(1).map((at, index) => at - (reportTimes[index] ?? 0));
+  expect(gaps.every((gap) => gap >= 3_000 && gap <= 7_000)).toBe(true);
+});
+
 test("a browser that goes straight keeps a server film's place when the page is left, and the page drawn again waits there", async ({ page }) => {
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
   await startPlaying(page);
