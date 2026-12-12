@@ -57,6 +57,12 @@ test("web words say episode labels as the cases require", () => {
   }
 });
 
+test("web words name exactly one filter, whatever the locale calls one", () => {
+  assert.equal(words["action.filtersCount"]({ count: 1 }), "Filter and sort, 1 filter on");
+  assert.equal(words["action.filtersCount"]({ count: 21 }), "Filter and sort, 21 filters on");
+  assert.equal(words["action.filtersCountShort"]({ count: 1 }), "Filter and sort (1)");
+});
+
 test("web words choose plural, exact and select forms", () => {
   assert.equal(words["format.filmCount"]({ count: 1204 }), "1,204 films");
   assert.equal(words["format.filmCount"]({ count: 1 }), "1 film");

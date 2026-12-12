@@ -24,7 +24,7 @@ interface FilterSheetProps {
 export function FilterSheet({ options, selected, onToggle, finish, sort, onSort, shownCount, anyOn, onClear, onClose }: FilterSheetProps) {
   const sortGroup = useId();
   return (
-    <Sheet title={words["heading.filters"]()} place="full" onClose={onClose}>
+    <Sheet title={words["heading.filterAndSort"]()} place="full" onClose={onClose}>
       {(close) => (
         <>
           <div className="filter-sheet__list">

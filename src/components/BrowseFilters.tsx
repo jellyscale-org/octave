@@ -54,6 +54,7 @@ export function SortMenu({ sort, onPick, className }: { sort: SortId; onPick: (s
     <div data-control="sort">
       <ChoiceMenu
         name={words["action.sortBy"]()}
+        buttonName={words["sort.trigger"]({ order: sortWord(sort) })}
         className={className}
         button={<><span>{label}</span><Icon name="down" /></>}
         choices={sortIds.map((id) => ({ id, label: sortWord(id), selected: id === sort }))}

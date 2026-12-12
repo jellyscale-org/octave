@@ -196,7 +196,7 @@ export function FilmPage({ details, sample, wide, compact }: FilmPageProps) {
           )}
         </div>
       )}
-      <section className="title-page__about" aria-labelledby="about-film">
+      <section className="title-page__about" aria-label={words["details.aboutFilmLandmark"]()}>
         {sample?.people && (
           <>
             <h2 className="title-page__heading">{words["heading.castAndCrew"]()}</h2>

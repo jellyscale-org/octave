@@ -9,6 +9,7 @@ import { watchPolicy } from "./violations.ts";
 const film = `${appAddress}#/watch/glasshouse`;
 const stream = `${appAddress}#/watch/saltmarsh-radio`;
 const failedWords = words["reason.octave.player-failed.title"]({ kind: "show" });
+const backName = words["action.backToTitle"]({ title: "Glasshouse" });
 
 const video = (page: Page) => page.locator("video");
 const currentTime = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => element.currentTime);
@@ -118,7 +119,7 @@ test("? on the player opens only the player's own shortcut list", async ({ page 
   // The app's own list was never asked for, so it doesn't appear once the viewer leaves the player.
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await page.getByRole("link", { name: backName }).click();
   // The band's heading has the same name, so wait for the app's header, drawn in the same pass as its list would be.
   await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
   await expect(page.getByRole("navigation", { name: words["nav.main"]() })).toBeVisible();
@@ -225,7 +226,7 @@ async function controlNames(page: Page): Promise<string[]> {
   const pip = await page.getByRole("button", { name: words["action.pictureInPicture"]() }).count();
   const volume = await page.getByRole("slider", { name: words["player.volume"]() }).count();
   return [
-    words["action.backToDetails"](),
+    backName,
     ...(pip > 0 ? [words["action.pictureInPicture"]()] : []),
     words["action.fullScreen"](),
     ...(volume > 0 ? [words["player.volume"]()] : []),
@@ -243,7 +244,7 @@ async function controlNames(page: Page): Promise<string[]> {
 async function tabThroughControls(page: Page): Promise<string[]> {
   const names = await controlNames(page);
   await page.mouse.move(120, 120);
-  await page.getByRole("link", { name: words["action.backToDetails"]() }).focus();
+  await page.getByRole("link", { name: backName }).focus();
   const reached: string[] = [];
   for (const [index] of names.entries()) {
     if (index > 0) await page.keyboard.press("Tab");
@@ -417,7 +418,13 @@ test("tooltips and the time pointed at on the timeline stay inside a narrow wind
   await startPlaying(page);
   const insideWindow = (box: { x: number; width: number } | null) => box !== null && box.x >= 0 && box.x + box.width <= 320;
 
-  const names = [words["action.backToDetails"](), words["action.mute"](), words["action.fullScreen"](), words["action.pictureInPicture"]()];
+  const backLink = page.getByRole("link", { name: backName, exact: true });
+  await backLink.hover();
+  const backTip = backLink.getByText(words["action.back"](), { exact: true });
+  await expect(backTip).toBeVisible();
+  expect(insideWindow(await backTip.boundingBox()), words["action.back"]()).toBe(true);
+
+  const names = [words["action.mute"](), words["action.fullScreen"](), words["action.pictureInPicture"]()];
   for (const name of names) {
     const control = page.getByRole("button", { name, exact: true }).or(page.getByRole("link", { name, exact: true }));
     if (await control.count() === 0) continue;
@@ -628,11 +635,12 @@ test("a subtitle request that never answers is canceled at 10 s, before the stal
   await page.route("**/films/file/en.vtt", () => undefined);
   await page.goto(film);
   await subtitleRequested;
-  // From here page time moves only by runFor, never by real waiting.
-  const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(now + 100);
+  // From here page time moves only by runFor, never by real waiting. Sample the pause point in the browser
+  // with room for the call back, so the fake clock is never asked to move to a time it has already passed.
+  const pausedAt = await page.evaluate(() => Date.now() + 2_000);
+  await page.clock.pauseAt(pausedAt);
 
-  await page.clock.runFor(9_000);
+  await page.clock.runFor(7_000);
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(subtitleAborted()).toBe(false);
 
@@ -656,7 +664,7 @@ test("leaving the player cancels a pending subtitle request", async ({ page }) =
   await page.goto(film);
   await subtitleRequested;
 
-  await page.getByRole("link", { name: words["action.backToDetails"]() }).click();
+  await page.getByRole("link", { name: backName }).click();
   await expect(page).toHaveURL(`${appAddress}#/title/glasshouse`);
   await screenReady(page);
   await expect.poll(() => aborted.some((address) => address.endsWith("/films/file/en.vtt"))).toBe(true);
@@ -747,7 +755,7 @@ test("document.open and right-clicking a media link cannot open the private addr
   expect(mediaMenuPrevented).toBe(true);
 
   await watchContextMenu();
-  await page.getByRole("link", { name: words["action.backToShow"]() }).click({ button: "right" });
+  await page.getByRole("link", { name: words["action.backToTitle"]({ title: "Saltmarsh Radio" }) }).click({ button: "right" });
   const backMenuPrevented = await page.evaluate(
     () => (window as unknown as { lastContextPrevented?: () => boolean | undefined }).lastContextPrevented?.(),
   );

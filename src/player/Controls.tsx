@@ -15,7 +15,7 @@ export type PlayerMenu = "tracks" | "info" | undefined;
 export interface ControlsProps {
   title: string;
   episode: string | undefined;
-  back: { to: string; word: string };
+  back: { to: string; word: string; name?: string };
   state: VideoState;
   controls: Controls;
   tracks: Tracks;
@@ -60,7 +60,7 @@ export function PlayerControls(props: ControlsProps) {
     <>
       <div className="player-top">
         <div className="player-top__group">
-          <IconLink icon="back" label={props.back.word} to={props.back.to} />
+          <IconLink icon="back" label={props.back.name ?? props.back.word} caption={words["action.back"]()} to={props.back.to} />
           {controls.hasPictureInPicture && (
             <IconButton
               icon="picture-in-picture"

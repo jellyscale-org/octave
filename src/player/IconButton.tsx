@@ -49,11 +49,11 @@ export function IconButton({ icon, label, onPress, pressed, expanded, menu = fal
   );
 }
 
-export function IconLink({ icon, label, to }: { icon: string; label: string; to: string }) {
+export function IconLink({ icon, label, caption, to }: { icon: string; label: string; caption?: string; to: string }) {
   const { tip, handlers } = useTip();
   return (
     <Link className="player-icon player-icon--icon" to={to} aria-label={label} {...handlers}>
-      <Face icon={icon} label={label} tip={tip} />
+      <Face icon={icon} label={caption ?? label} tip={tip} />
     </Link>
   );
 }

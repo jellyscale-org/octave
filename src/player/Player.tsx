@@ -23,7 +23,7 @@ export interface PlayerProps {
   title: string;
   episode: string | undefined;
   kind: string;
-  back: { to: string; word: string };
+  back: { to: string; word: string; name?: string };
   source: PlayerSource;
   // The episode that follows this one, and where playing it goes; episodes only.
   next?: NextUp & { to: string };
