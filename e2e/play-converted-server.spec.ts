@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { untrusted } from "../src/data/untrusted.ts";
 import { words } from "../src/words.ts";
 import { emptyBrowser, fakeServerAddress } from "./servers.ts";
 import { seedSignIn } from "./signIn.ts";
@@ -11,6 +12,7 @@ test.use({ storageState: emptyBrowser });
 
 const quietCoast = "5eb97db7-0e14-4f7e-a883-38f7173f875f";
 const quietCoastVersion = "7d2a4f10-5c3e-4b9a-8f61-0e2d3c4b5a69";
+const filmBack = words["action.backToTitle"]({ title: untrusted("The Quiet Coast") ?? "" });
 const streamStartMs = 2_000;
 
 interface PlayBody {
@@ -116,7 +118,7 @@ test("a film whose sound the browser can't play as a file plays converted, repor
   }
 
   const ended = page.waitForRequest(isEnd);
-  await page.getByRole("link", { name: /^Back to/ }).click();
+  await page.getByRole("link", { name: filmBack }).click();
   await ended;
   expect(await violations()).toEqual([]);
 });
@@ -135,7 +137,7 @@ test("a converted film seeks on the film's clock, and played again starts at the
   expect(Math.abs((await currentTime(page)) * 1000 + streamStartMs - laterAt)).toBeLessThan(300);
 
   const ended = page.waitForRequest(isEnd);
-  await page.getByRole("link", { name: /^Back to/ }).click();
+  await page.getByRole("link", { name: filmBack }).click();
   await ended;
 
   // Play asks for no place, so the server starts at the one the reports left.
@@ -157,7 +159,7 @@ test("a browser without Media Source Extensions lists no hls, and the converted 
   await openSignedIn(page, `${fakeServerAddress}#/watch/${quietCoast}`);
   expect(((await asked).postDataJSON() as PlayBody).device.delivery).toEqual(["file"]);
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Back to/ })).toBeFocused();
+  await expect(page.getByRole("link", { name: filmBack })).toBeFocused();
 });
 
 test("a converted stream the browser can't decode is named in cannotPlay once; failing again, the player stops and offers Try again", async ({ page }) => {
@@ -195,7 +197,7 @@ test("a delivery from a newer server that this app never stated says it can't pl
 
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(words["reason.octave.player-failed.title"]({ kind: "film" }));
-  await expect(page.getByRole("link", { name: /^Back to/ })).toBeFocused();
+  await expect(page.getByRole("link", { name: filmBack })).toBeFocused();
   await expect(page.getByRole("button", { name: words["action.tryAgain"]() })).toHaveCount(0);
   await expect(video(page)).toHaveCount(0);
   await ended;

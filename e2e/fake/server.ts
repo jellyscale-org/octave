@@ -507,6 +507,11 @@ titleDetails.set("film-mirror", film("film-mirror", "Mirror", 2020, [
     track("mirror-b", "audio", "heb", { title: "\u05E4\u05E8\u05E9\u05E0\u05D5\u05EA" }),
   ]),
 ], "\u202Eтuc s’rotcerid"));
+// A name made only of controls leaves nothing readable; the return link must still say where it goes.
+titleDetails.set("film-nameless", film("film-nameless", "\u0007", 2020, [ready("nameless-film-version", 90, 1920, "sdr", plainTracks)]));
+addShow("show-nameless", "\u0007", 2020, [
+  { id: "nameless-season", number: 1, episodes: [{ id: "nameless-episode", number: 1 }] },
+]);
 
 // What the signed-in person can carry on with, newest first: an episode, films, a show's next episode not started,
 // and a special of a show already listed, whose length isn't known.
